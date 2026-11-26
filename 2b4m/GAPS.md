@@ -19,6 +19,7 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 |---|---|---|---|---|
 | 0 | `div` on a field | `/` | LIBRARY | **DONE** `79e4160` — every field had `recip`, none had `div` |
 | 1 | `s.re` | `Complex.re` | LIBRARY | **present** — `std/complex.b4m:143` |
+| 1b | `abs` on ℝ | `abs` | LIBRARY | **DONE** `bb6cf25` — absent; the ε–N condition needs it |
 | 2 | Limit of a sequence | `Filter.Tendsto` | **DESIGN** | foundation present (completeness); formulation open |
 | 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | needs 2 |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | `std/function.b4m` is single-sorted (PAINPOINTS #2) |
@@ -53,5 +54,25 @@ where the exercise most likely stops, and saying so precisely is the valuable ou
 
 ## As built
 
-- #0 `div` — `std/field.b4m`, a definition block, with `divByItselfIsOne` and
-  `divByOneIsItself`. Additive for the four models over `field`.
+- **#0 `div`** — `std/field.b4m` (`79e4160`), a definition block with `divByItselfIsOne` and
+  `divByOneIsItself`. Additive for the four models over `field`: a model maps what it uses.
+- **#1b `abs`** — `std/real/abs.b4m` (`bb6cf25`), a two-arm definition block, four theorems. It
+  owes NOTHING: its conditions are literal complements, so `consistency: _` discharges by the
+  propositional route and `totality:` autodetects. Total and correctly so.
+
+## What building those two taught
+
+**The `recip`/`gcd` distinction matters for #2.** `std/integer/family-gcd.b4m` went RELATIONAL
+because a total `gcd` must invent `gcd(0, 0)` — the problem was TOTALIZATION, not partiality. A
+limit is the other shape: `oper lim(s) => Real requires converges(s)` invents nothing, because
+where the guard holds the value genuinely exists and is unique. So #2 should be a guarded
+`oper`, like `recip` and `sqrt`, and the relational route is not the precedent it first appears
+to be.
+
+**ℝ's order has no asymmetry axiom** — irreflexivity, transitivity and trichotomy only. Derive
+it at the instance needed.
+
+**`tautology` cannot substitute an equation into another atom.** `abs(a) = neg(a)` beside
+`less_than(abs(a), ZERO)` leaves both independent, and its countermodel says so explicitly. An
+arm-by-arm `common_conclusion` with an explicit `rewrite` per arm is the shape that works. This
+will recur throughout any ε–N reasoning.
