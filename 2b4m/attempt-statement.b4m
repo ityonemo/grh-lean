@@ -1,0 +1,51 @@
+// ATTEMPT 1 — state `DirichletLZerosOnLine` in 2b4m, and find where it breaks.
+//
+// The Lean statement (grh/src/Statements.lean):
+//
+//   ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
+//     0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2
+//
+// Working DOWN from the statement: declare what it mentions, let the checker name what is
+// missing, record that rather than inventing it.
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+
+sort Complex = complex.Complex
+sort Real = real.Real
+oper re = complex.re
+const RZERO = real.ZERO
+const RONE = real.ONE
+pred real_less_than = real.less_than
+
+// `s.re = 1/2` needs one half. GAP FOUND IMMEDIATELY: ℝ has no `div` — only
+// `recip(a) requires nonzero(a)` (std/real.b4m:168). So one half is `recip(RTWO)`, and writing
+// it owes `nonzero(RTWO)`, which is the no-totalization rule working as designed. Also no
+// `std/real/order.b4m`: ordering lives in `std/real.b4m` itself.
+oper recip = real.recip
+pred real_nonzero = real.nonzero
+const RTWO: Real
+axiom twoIsOnePlusOne: RTWO = real.add(RONE, RONE)
+axiom twoIsNonzero: real_nonzero(RTWO)
+
+// THE FIRST REAL GAP. The statement quantifies over a DIRICHLET CHARACTER and applies an
+// L-FUNCTION to it. 2b4m has neither, and neither is a one-line declaration:
+//
+//   - a character is a homomorphism (ℤ/N)ˣ → ℂˣ, so it needs functions BETWEEN TWO SORTS,
+//     which std/function.b4m does not have (it is single-sorted — PAINPOINTS #2);
+//   - an L-function is an infinite sum, analytically continued.
+//
+// Declared here as opaque so the SHAPE of the statement can be written down and checked. Each
+// is a recorded gap, not a modelling decision: an opaque `pred` says "we cannot say what this
+// is", which is exactly the finding.
+sort DirichletCharacter
+oper lFunction(chi: DirichletCharacter, s: Complex) => Complex
+
+// With those opaque, the statement itself IS expressible. That is worth knowing: the obstacle
+// is entirely in the VOCABULARY, not in 2b4m's ability to state the proposition.
+pred dirichletLZerosOnLine()
+axiom dirichletLZerosOnLineMeaning: dirichletLZerosOnLine() iff
+  (forall chi: DirichletCharacter; forall s: Complex;
+    real_less_than(RZERO, re(s)) ->
+    real_less_than(re(s), RONE) ->
+    lFunction(chi, s) = complex.ZERO ->
+    re(s) = recip(RTWO))
