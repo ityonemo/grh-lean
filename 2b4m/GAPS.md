@@ -24,7 +24,7 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`. `series/convergence.b4m` has the comparison test, the sum and negation rules, and absolute convergence; `series/geometric.b4m` the geometric series |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
 | 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **DONE** — `std/theories/dirichlet/character.b4m`: χ a homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, eight theorems transferred from `std/group/homomorphism.b4m` |
-| 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3 and 5; needs χ extended by zero off the units |
+| 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3 and 5; the coprimality bridge for χ-extended-by-zero is built (`std/integer/mod-n-units.b4m`) |
 | 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | the hard one; the statement is about the CONTINUED function |
 | 8 | `riemannZeta` | `riemannZeta` | LIBRARY | needs 6, 7 |
 | 9 | Character primitivity | `IsPrimitive` | LIBRARY | **unblocked** by 5 |
@@ -213,3 +213,13 @@ as a definition block, which is the style rule's preference, and the model could
 `homomorphism.definitionOfKernelMembership` against it. An opaque `pred` with a named axiom is
 what a MODEL SOURCE'S counterpart needs — the same shape `homomorphism.b4m` itself uses for
 `inKernel`, and for the same reason.
+
+**The coprimality bridge cost ZERO axioms, because `divides.b4m` had already done it.**
+`isUnit(cls(k)) iff gcd(k, N) = 1` looks like number theory to prove; it is translation.
+Bézout (`gcdIsCombination`), the unit-divisor characterization of coprimality
+(`gcdOneImpliesUnitDivisors` / `unitDivisorsImplyGcdOne`) and the quotient's congruence
+criterion (`clsCongruent`) were all in place, so the file composes them in both directions and
+assumes nothing. The one thing it had to BUILD was the k = 0 edge `gcdIsCombination`'s
+`a != ZERO` guard excludes — two lemmas, `mod(0, n) = 0` and `gcd(0, n) = n`, the second by a
+single Euclidean step. Searching the existing surface before writing was worth more than any
+proof technique here.

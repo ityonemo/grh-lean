@@ -48,8 +48,8 @@ missing is vocabulary. That bounds the problem usefully.
 3. **Dirichlet characters** — **DONE.** `std/theories/dirichlet/character.b4m`: χ is a
    homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, and eight theorems that transfer from
    `std/group/homomorphism.b4m` because both ends were already group-modelled.
-4. **The L-series**, given 1 and 3. Needs χ extended by zero off the units, which rests on
-   `isUnit(cls(k)) iff gcd(k, N) = 1` — a bridge `std/integer/mod-n.b4m` does not yet carry.
+4. **The L-series**, given 1 and 3. χ extended by zero off the units rests on
+   `isUnit(cls(k)) iff gcd(k, N) = 1`, now built as `std/integer/mod-n-units.b4m`.
 5. **Analytic continuation** — Mathlib's `LFunction` IS the continuation, so the statement is
    about the continued function, not the series. Expected to be the hardest.
 
@@ -88,3 +88,6 @@ design question and still the likely stopping point.
   `std/field/units.b4m` (built on an ORDERED field) could not serve.
 - `std/theories/dirichlet/character.b4m` — a Dirichlet character mod N, the first file under
   `std/theories/`. Three axioms and eight theorems, all transferred.
+- `std/integer/mod-n-units.b4m` — `isUnit(cls(k)) iff gcd(k, N) = 1`, the criterion that decides
+  unit-hood from an integer. Seven theorems, ZERO new axioms: both directions run through
+  Bézout, which `std/integer/divides.b4m` already proves.
