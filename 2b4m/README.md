@@ -45,8 +45,11 @@ missing is vocabulary. That bounds the problem usefully.
 2. **Functions between two sorts** — **DONE.** `std/function.b4m` is a PRIMITIVE two-sorted
    theory — `Fn` is a sort, so `apply` is total — and a homomorphism (ℤ/N)ˣ → ℂˣ is an ordinary
    function.
-3. **Dirichlet characters**, now unblocked by 2.
-4. **The L-series**, given 1 and 3.
+3. **Dirichlet characters** — **DONE.** `std/theories/dirichlet/character.b4m`: χ is a
+   homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, and eight theorems that transfer from
+   `std/group/homomorphism.b4m` because both ends were already group-modelled.
+4. **The L-series**, given 1 and 3. Needs χ extended by zero off the units, which rests on
+   `isUnit(cls(k)) iff gcd(k, N) = 1` — a bridge `std/integer/mod-n.b4m` does not yet carry.
 5. **Analytic continuation** — Mathlib's `LFunction` IS the continuation, so the statement is
    about the continued function, not the series. Expected to be the hardest.
 
@@ -54,9 +57,9 @@ The ε-toolkit those all depend on is in place: ℝ has TWO, `div` and halving, 
 triangle inequality in both the additive and the midpoint form, and ℕ has `max` to fuse two
 thresholds. Limit uniqueness needed every one of them, which is why it came first.
 
-With 1 and 2 done, the remaining path is vocabulary rather than analysis: a Dirichlet character
-is a function (ℤ/N)ˣ → ℂˣ, and an L-series is a sum — both now expressible. Analytic
-continuation (5) is still the open design question and still the likely stopping point.
+With 1, 2 and 3 done, the remaining path is vocabulary rather than analysis: an L-series is a
+sum over a character, and both pieces now exist. Analytic continuation (5) is still the open
+design question and still the likely stopping point.
 
 ## Landed so far
 
@@ -80,3 +83,8 @@ continuation (5) is still the open design question and still the likely stopping
   all of which limit uniqueness turned out to need.
 - `std/function.b4m` was re-rooted on a PRIMITIVE `Fn`, which closed the cross-sort-function
   gap and removed the relational carving predicate every caller used to mention.
+- `std/complex/units.b4m` — ℂˣ as a guarded group model, 7 theorems. The three closure facts it
+  nominates need only the FIELD axioms, so none of it touches an order, which is why
+  `std/field/units.b4m` (built on an ORDERED field) could not serve.
+- `std/theories/dirichlet/character.b4m` — a Dirichlet character mod N, the first file under
+  `std/theories/`. Three axioms and eight theorems, all transferred.

@@ -23,11 +23,11 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 2 | Limit of a sequence | `Filter.Tendsto` | **DESIGN** | **DONE** — `std/real/sequence/limit.b4m`: ε–N `convergesTo`, `converges`, guarded `lim`, UNIQUENESS, the algebra, order, squeeze, monotone convergence, Cauchy and subsequences |
 | 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`. `series/convergence.b4m` has the comparison test, the sum and negation rules, and absolute convergence; `series/geometric.b4m` the geometric series |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
-| 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **unblocked** by 4; ℤ/N exists (`std/integer/mod-n.b4m`) |
-| 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3; needs 5 |
+| 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **DONE** — `std/theories/dirichlet/character.b4m`: χ a homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, eight theorems transferred from `std/group/homomorphism.b4m` |
+| 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3 and 5; needs χ extended by zero off the units |
 | 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | the hard one; the statement is about the CONTINUED function |
 | 8 | `riemannZeta` | `riemannZeta` | LIBRARY | needs 6, 7 |
-| 9 | Character primitivity | `IsPrimitive` | LIBRARY | needs 5 |
+| 9 | Character primitivity | `IsPrimitive` | LIBRARY | **unblocked** by 5 |
 
 ## The open design questions, stated precisely
 
@@ -105,6 +105,12 @@ where the exercise most likely stops, and saying so precisely is the valuable ou
   with `r != 1` the powers provably CONVERGE TO ZERO — existence derived, not assumed. The
   remaining assembly (`sumUpTo -> 1/(1-r)` as a summability statement) is dividing the closed
   form by `(1-r)` and taking limits.
+- **#5 Dirichlet characters — COMPLETE.** `std/theories/dirichlet/character.b4m`, the first
+  file under `std/theories/` (the area for named theories, as distinct from the object layer).
+  Three axioms — multiplicativity, nonvanishing, the kernel's definition — and eight theorems,
+  every one a one-liner through a guarded model of `std/group/homomorphism.b4m`: χ(1) = 1,
+  χ(u⁻¹) = χ(u)⁻¹, the kernel as a normal subgroup, and injectivity from a trivial kernel. Both
+  ends of the map were already group-modelled, so the layer cost nothing but the definition.
 - **#0 `div`** — `std/field.b4m` (`79e4160`), a definition block with `divByItselfIsOne` and
   `divByOneIsItself`. Additive for the four models over `field`: a model maps what it uses.
 - **#1b `abs`** — `std/real/abs.b4m` (`bb6cf25`), a two-arm definition block, four theorems. It
@@ -186,3 +192,24 @@ Both of the "missing" pieces turned out cheap when built anyway, and are now in 
 `aBoundedNonincreasingSequenceConverges` is FREE from the negation rule (negate, apply monotone
 convergence, negate back), and `thePowersOfASubUnitAreNonincreasing` needs no induction at all —
 `r^(k+1) = r^k·r <= r^k·1 = r^k` is one multiplication by a nonnegative.
+
+**A character is cheap because BOTH ENDS were already groups.** `std/integer/mod-n.b4m` proved
+U(n) a group through `UnitsGroup`, and `std/complex/units.b4m` proved ℂˣ one through
+`ComplexUnitsGroup`. A Dirichlet character is then a homomorphism between two things the corpus
+already understands, and the whole of #5 is three axioms plus two model blocks. The work was
+done in the object layer, before the named theory was reached.
+
+**A model maps SYMBOLS, so a theory of MANY maps cannot be a sort of maps.**
+`std/group/homomorphism.b4m` fixes a single `phi`, and the character theory had to do the same:
+`evaluate(chi, u)` with a `Character` sort has the wrong ARITY to interpret a one-argument
+`phi`, and no projection recovers it (`@`-projection discharges axioms, not symbol maps). A
+fixed-`chi0` detour with a shim `oper` does check — probed, both theorems transferred — but the
+shim is per-character and nothing generalizes back over a `const`, since a `const` is one
+element. So the file fixes one `oper chi`, and several characters mean several `oper`s with the
+file modelled once each.
+
+**A definition block's clause has no name a model `<-` can take.** `inKernelOfCharacter` started
+as a definition block, which is the style rule's preference, and the model could not discharge
+`homomorphism.definitionOfKernelMembership` against it. An opaque `pred` with a named axiom is
+what a MODEL SOURCE'S counterpart needs — the same shape `homomorphism.b4m` itself uses for
+`inKernel`, and for the same reason.
