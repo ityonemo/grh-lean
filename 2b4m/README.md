@@ -40,7 +40,8 @@ missing is vocabulary. That bounds the problem usefully.
    (`std/real/sequence/limit.b4m`) has the ε–N condition, uniqueness, the algebra, order, the
    squeeze theorem, monotone convergence, Cauchy and subsequences; a series
    (`std/real/sequence/series.b4m`) is the limit of its partial sums, with the comparison test
-   and absolute convergence in `series/convergence.b4m`.
+   and absolute convergence in `series/convergence.b4m` and the geometric series in
+   `series/geometric.b4m`.
 2. **Functions between two sorts** — **DONE.** `std/function.b4m` is a PRIMITIVE two-sorted
    theory — `Fn` is a sort, so `apply` is total — and a homomorphism (ℤ/N)ˣ → ℂˣ is an ordinary
    function.
@@ -72,6 +73,8 @@ continuation (5) is still the open design question and still the likely stopping
   the sequence corpus lifted through a model, `summableTo`/`summable`/guarded `sum`, uniqueness
   of the total, the comparison test, the series sum and negation rules, and absolute
   convergence.
+- `std/real/sequence/series/geometric.b4m` — the closed form for every ratio, and the powers of
+  a sub-unit ratio converging to zero with existence derived.
 - the ε/2 toolkit on ℝ (TWO, `div`, halving), `absIsPositiveOnNonzero` at the ordered-ring
   layer, and `max`/`min` with 20 facts across ℕ, ℤ, ℚ, ℝ, ordered ring and ordered field —
   all of which limit uniqueness turned out to need.

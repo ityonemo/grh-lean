@@ -21,7 +21,7 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 1 | `s.re` | `Complex.re` | LIBRARY | **present** — `std/complex.b4m:143` |
 | 1b | `abs` on ℝ | `abs` | LIBRARY | **DONE** `bb6cf25` — absent; the ε–N condition needs it |
 | 2 | Limit of a sequence | `Filter.Tendsto` | **DESIGN** | **DONE** — `std/real/sequence/limit.b4m`: ε–N `convergesTo`, `converges`, guarded `lim`, UNIQUENESS, the algebra, order, squeeze, monotone convergence, Cauchy and subsequences |
-| 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`, with the comparison test and absolute convergence in `series/convergence.b4m` |
+| 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`. `series/convergence.b4m` has the comparison test, the sum and negation rules, and absolute convergence; `series/geometric.b4m` the geometric series |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
 | 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **unblocked** by 4; ℤ/N exists (`std/integer/mod-n.b4m`) |
 | 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3; needs 5 |
@@ -100,6 +100,11 @@ where the exercise most likely stops, and saying so precisely is the valuable ou
   total. `series/convergence.b4m` adds the comparison test, the series sum and negation rules,
   and absolute convergence. Ten theorems there, resting on the limit layer rather than on fresh
   ε reasoning.
+- **the GEOMETRIC SERIES** — `series/geometric.b4m`. The closed form
+  `(1 - r)·sumUpTo(k) = 1 - rᵏ` holds for EVERY ratio (induction on k), and for `0 <= r <= 1`
+  with `r != 1` the powers provably CONVERGE TO ZERO — existence derived, not assumed. The
+  remaining assembly (`sumUpTo -> 1/(1-r)` as a summability statement) is dividing the closed
+  form by `(1-r)` and taking limits.
 - **#0 `div`** — `std/field.b4m` (`79e4160`), a definition block with `divByItselfIsOne` and
   `divByOneIsItself`. Additive for the four models over `field`: a model maps what it uses.
 - **#1b `abs`** — `std/real/abs.b4m` (`bb6cf25`), a two-arm definition block, four theorems. It
@@ -170,3 +175,14 @@ these layers, each verified absent first: `beatenByEveryPositiveMeansNonpositive
 `lessOrEqualSubRight`, `lessThanSubRight`, `subtractingAPositiveDecreases`,
 `addingANonnegativeDoesNotDecrease`, `aPositiveIsNonzero`,
 `aPositiveQuotientOfPositivesIsPositive`. Expect to pay this per new analytic layer.
+
+**A SUBSEQUENCE ARGUMENT CAN REPLACE A MONOTONICITY ONE.** `rⁿ -> 0` looked like it needed pow
+monotonicity plus a nonincreasing-convergence theorem, neither of which existed. It does not:
+`succ` is a strictly increasing INDEX MAP, so the shifted sequence is a SUBSEQUENCE and inherits
+the limit, while being the pointwise product with the constant `r` it also converges to `L·r` —
+forcing `L = L·r` and hence `L = 0`. The user suspected a shortcut existed before I did.
+
+Both of the "missing" pieces turned out cheap when built anyway, and are now in the limit layer:
+`aBoundedNonincreasingSequenceConverges` is FREE from the negation rule (negate, apply monotone
+convergence, negate back), and `thePowersOfASubUnitAreNonincreasing` needs no induction at all —
+`r^(k+1) = r^k·r <= r^k·1 = r^k` is one multiplication by a nonnegative.
