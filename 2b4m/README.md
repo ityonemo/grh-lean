@@ -48,8 +48,9 @@ missing is vocabulary. That bounds the problem usefully.
 3. **Dirichlet characters** — **DONE.** `std/theories/dirichlet/character.b4m`: χ is a
    homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, and eight theorems that transfer from
    `std/group/homomorphism.b4m` because both ends were already group-modelled.
-4. **The L-series**, given 1 and 3. χ extended by zero off the units rests on
-   `isUnit(cls(k)) iff gcd(k, N) = 1`, now built as `std/integer/mod-n-units.b4m`.
+4. **The L-series**, given 1 and 3. Both prerequisites are built: the coprimality bridge
+   (`std/integer/mod-n-units.b4m`) for χ extended by zero, and n^s (`std/real/exp.b4m` +
+   `std/complex/exp.b4m`). What remains is the extended χ and the series itself.
 5. **Analytic continuation** — Mathlib's `LFunction` IS the continuation, so the statement is
    about the continued function, not the series. Expected to be the hardest.
 
@@ -91,3 +92,7 @@ design question and still the likely stopping point.
 - `std/integer/mod-n-units.b4m` — `isUnit(cls(k)) iff gcd(k, N) = 1`, the criterion that decides
   unit-hood from an integer. Seven theorems, ZERO new axioms: both directions run through
   Bézout, which `std/integer/divides.b4m` already proves.
+- `std/real/exp.b4m` — the real exponential and natural logarithm, five axioms in the
+  adjoin-and-pin shape of `trig.b4m`/`sqrt.b4m`. `exp` total, `log` guarded on the positives.
+- `std/complex/exp.b4m` — e^z = e^(re z)·cis(im z) as a `define` (no axiom), and x^s = e^(s·log x)
+  guarded on a positive real base. Nine theorems, ONE axiom.

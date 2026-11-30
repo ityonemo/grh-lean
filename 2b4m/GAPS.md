@@ -24,7 +24,7 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`. `series/convergence.b4m` has the comparison test, the sum and negation rules, and absolute convergence; `series/geometric.b4m` the geometric series |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
 | 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **DONE** — `std/theories/dirichlet/character.b4m`: χ a homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, eight theorems transferred from `std/group/homomorphism.b4m` |
-| 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3 and 5; the coprimality bridge for χ-extended-by-zero is built (`std/integer/mod-n-units.b4m`) |
+| 6 | L-series | `LFunction` | LIBRARY | the two prerequisites are BUILT — the coprimality bridge (`std/integer/mod-n-units.b4m`) and n^s (`std/real/exp.b4m` + `std/complex/exp.b4m`); what remains is χ-extended-by-zero and the series itself |
 | 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | the hard one; the statement is about the CONTINUED function |
 | 8 | `riemannZeta` | `riemannZeta` | LIBRARY | needs 6, 7 |
 | 9 | Character primitivity | `IsPrimitive` | LIBRARY | **unblocked** by 5 |
@@ -223,3 +223,23 @@ assumes nothing. The one thing it had to BUILD was the k = 0 edge `gcdIsCombinat
 `a != ZERO` guard excludes — two lemmas, `mod(0, n) = 0` and `gcd(0, n) = n`, the second by a
 single Euclidean step. Searching the existing surface before writing was worth more than any
 proof technique here.
+
+**n^s needed TWO new layers, and `cexp` cost nothing.** A Dirichlet series wants a complex
+power, and ℂ had only `cpow(z, n)` for a NATURAL n. The chain is real `exp`/`log`, then
+complex `exp`, then the power. Real `exp` is five axioms — exp(0) = 1, the addition law, strict
+positivity, and the two round trips with `log` — the same adjoin-and-pin shape `trig.b4m` and
+`sqrt.b4m` use. The complex exponential is then a `define`: e^z = e^(re z)·cis(im z) is Euler's
+formula taken as the DEFINITION, so it adds NO axiom and its addition law follows from the real
+one plus `cisAdd`. Only the power itself is axiomatic: x^s = e^(s·log x), ONE axiom.
+
+**`cpowc` is guarded on a POSITIVE REAL base, and that is the honest domain.** A general z^s
+needs a branch of the complex logarithm, and no branch is canonical — a total `cpowc` on all of
+ℂ would invent a choice, which is exactly what the no-totalization rule forbids. On the
+positive reals `log x` is the real logarithm and the value is unambiguous, and n^s for a
+positive integer n is the case a Dirichlet series needs. `polar.cpow(z, n)` stays the separate
+natural-exponent recursion; proving the two agree needs an induction neither file carries yet.
+
+**Three `std/real/exp.b4m` theorems take a CONCLUSION GUARD as an explicit antecedent** — the
+`sqrtMulNonneg` idiom. `log(xy)` in a conclusion is elaborated in the PARENT block, outside the
+`assume` that would prove `xy > 0`, so the guard has to lead. A caller discharges it from
+`x > 0` and `y > 0` with `positiveProduct`.
