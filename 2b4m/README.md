@@ -35,12 +35,15 @@ missing is vocabulary. That bounds the problem usefully.
 
 ## Order of work, and why
 
-1. **Infinite sums and convergence** — everything analytic rests on it, and `std/sequence.b4m`
-   folds only a finite range. This was the first real design question, not the easiest step.
-   **Convergence, the limit, and its UNIQUENESS are now built** (`std/real/limit.b4m`); the
-   infinite SUM still needs them plus a notion of partial-sum convergence.
-2. **Functions between two sorts** — **DONE.** `std/function.b4m` is a two-sorted theory, so a
-   homomorphism (ℤ/N)ˣ → ℂˣ is an ordinary function.
+1. **Infinite sums and convergence** — **DONE.** Everything analytic rests on it, and it was
+   the first real design question rather than the easiest step. The limit layer
+   (`std/real/sequence/limit.b4m`) has the ε–N condition, uniqueness, the algebra, order, the
+   squeeze theorem, monotone convergence, Cauchy and subsequences; a series
+   (`std/real/sequence/series.b4m`) is the limit of its partial sums, with the comparison test
+   and absolute convergence in `series/convergence.b4m`.
+2. **Functions between two sorts** — **DONE.** `std/function.b4m` is a PRIMITIVE two-sorted
+   theory — `Fn` is a sort, so `apply` is total — and a homomorphism (ℤ/N)ˣ → ℂˣ is an ordinary
+   function.
 3. **Dirichlet characters**, now unblocked by 2.
 4. **The L-series**, given 1 and 3.
 5. **Analytic continuation** — Mathlib's `LFunction` IS the continuation, so the statement is
@@ -50,14 +53,27 @@ The ε-toolkit those all depend on is in place: ℝ has TWO, `div` and halving, 
 triangle inequality in both the additive and the midpoint form, and ℕ has `max` to fuse two
 thresholds. Limit uniqueness needed every one of them, which is why it came first.
 
+With 1 and 2 done, the remaining path is vocabulary rather than analysis: a Dirichlet character
+is a function (ℤ/N)ˣ → ℂˣ, and an L-series is a sum — both now expressible. Analytic
+continuation (5) is still the open design question and still the likely stopping point.
+
 ## Landed so far
 
 - `std/field.b4m` gained `div` (`79e4160`), a definition block, because `s.re = 1/2` needs it
   and every field in the tower had `recip` and no `div`.
 - `std/real/abs.b4m` — absolute value, needed to state any ε–N condition.
-- `std/real/sequence.b4m` — the real-sequence SORT, and `std/real/limit.b4m` — the ε–N
-  `convergesTo`/`converges`, the guarded `lim`, and UNIQUENESS of the limit, proved.
+- `std/real/sequence.b4m` — the real-sequence SORT, modelling the abstract
+  `std/function/sequence.b4m` (a sequence IS a function from ℕ), with its builders DERIVED from
+  the spec construction rather than assumed.
+- `std/real/sequence/limit.b4m` — 24 theorems: the ε–N `convergesTo`/`converges`, the guarded
+  `lim`, uniqueness, the algebra, order, squeeze, boundedness, monotone convergence, Cauchy,
+  subsequences.
+- `std/real/sequence/series.b4m` and `series/convergence.b4m` — `Series` as its own sort with
+  the sequence corpus lifted through a model, `summableTo`/`summable`/guarded `sum`, uniqueness
+  of the total, the comparison test, the series sum and negation rules, and absolute
+  convergence.
 - the ε/2 toolkit on ℝ (TWO, `div`, halving), `absIsPositiveOnNonzero` at the ordered-ring
   layer, and `max`/`min` with 20 facts across ℕ, ℤ, ℚ, ℝ, ordered ring and ordered field —
   all of which limit uniqueness turned out to need.
-- `std/function.b4m` became genuinely two-sorted, which closed the cross-sort-function gap.
+- `std/function.b4m` was re-rooted on a PRIMITIVE `Fn`, which closed the cross-sort-function
+  gap and removed the relational carving predicate every caller used to mention.

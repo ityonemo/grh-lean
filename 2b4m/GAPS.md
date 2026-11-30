@@ -12,7 +12,7 @@ blocks the proposition — every obstacle is vocabulary. That bounds the problem
 **ℝ already has completeness** (`std/real.b4m:111`), a least-upper-bound axiom taking the set as
 a predicate argument. That is the hardest foundation for any limit notion, and it is in place.
 
-**`foldUpTo` is finite** (`std/sequence.b4m:66`): it recurses on the upper bound `k`, so
+**`foldUpTo` is finite** (`std/function/sequence.b4m`): it recurses on the upper bound `k`, so
 `foldUpTo(s, k)` is the first k terms. Nothing in `std` takes a limit.
 
 | # | Needed | Lean uses | Kind | Status |
@@ -20,11 +20,11 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 0 | `div` on a field | `/` | LIBRARY | **DONE** `79e4160` — every field had `recip`, none had `div` |
 | 1 | `s.re` | `Complex.re` | LIBRARY | **present** — `std/complex.b4m:143` |
 | 1b | `abs` on ℝ | `abs` | LIBRARY | **DONE** `bb6cf25` — absent; the ε–N condition needs it |
-| 2 | Limit of a sequence | `Filter.Tendsto` | **DESIGN** | **DONE** — `std/real/limit.b4m`: ε–N `convergesTo`, `converges`, guarded `lim`, and UNIQUENESS proved |
-| 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | needs 2 |
-| 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is now genuinely two-sorted: `Left`/`Right` are independent parameters, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
+| 2 | Limit of a sequence | `Filter.Tendsto` | **DESIGN** | **DONE** — `std/real/sequence/limit.b4m`: ε–N `convergesTo`, `converges`, guarded `lim`, UNIQUENESS, the algebra, order, squeeze, monotone convergence, Cauchy and subsequences |
+| 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`, with the comparison test and absolute convergence in `series/convergence.b4m` |
+| 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
 | 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **unblocked** by 4; ℤ/N exists (`std/integer/mod-n.b4m`) |
-| 6 | L-series | `LFunction` | LIBRARY | needs 3, 5 |
+| 6 | L-series | `LFunction` | LIBRARY | **unblocked** by 3; needs 5 |
 | 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | the hard one; the statement is about the CONTINUED function |
 | 8 | `riemannZeta` | `riemannZeta` | LIBRARY | needs 6, 7 |
 | 9 | Character primitivity | `IsPrimitive` | LIBRARY | needs 5 |
@@ -43,7 +43,7 @@ Two theorems make it usable: `pastSomeIndexEveryEntryIsNearTheLimit` (unfolds th
 at `lim(s)`, which is the form a proof consumes) and `aSequenceWithALimitConverges` (exhibiting
 a candidate discharges the guard, which is the only way in).
 
-**UNIQUENESS IS PROVED** (`std/real/limit.b4m`, `aConvergentSequenceHasOneLimit`), so `lim`
+**UNIQUENESS IS PROVED** (`std/real/sequence/limit.b4m`, `aConvergentSequenceHasOneLimit`), so `lim`
 names a description rather than a choice. The argument is the standard one: if two limits
 differed, the distance between them would be positive, so each could be beaten by half of it
 past some index, and the triangle inequality through a single entry past BOTH indices forces
@@ -59,12 +59,25 @@ doing before anything analytic leaned on `lim`:
   - `max` on ℕ, to fuse the two thresholds into one index. This is what motivated building
     `max`/`min` across the whole tower
 
-**4 — a cross-sort function. CLOSED.** `std/function.b4m` is now a two-sorted theory over
-`std/relation.b4m`'s `Left`/`Right` parameters, so a map between two different sorts is an
-ordinary function and the `injective`/`surjective`/`invertible` corpus applies to it. The
-workarounds once considered here (a predicate on pairs, or a per-modulus `oper` into ℂ) are no
-longer needed. `std/function/homogeneous.b4m` is the parallel single-sorted construction, with
-`Fn` PRIMITIVE — which is what makes `apply` total there.
+**4 — a cross-sort function. CLOSED.** `std/function.b4m` is a PRIMITIVE two-sorted theory:
+`Fn` is a sort, so `apply` is total, and `Left`/`Right` are independent — a map between two
+different sorts is an ordinary function, with `injective`/`surjective`/`invertible` stated over
+`apply`. `functionFromSpec` is the only way to produce one. `std/function/homogeneous.b4m` is
+the single-sorted specialization and holds `compose`/`identityFn`/`inverse`, which need
+`Left = Right` to type — composition is not expressible at two sorts, since `apply(f, a)` yields
+a `Right` where `apply(g, ·)` wants a `Left`.
+
+**3 — what is an infinite sum? DECIDED, and built.** A series is the LIMIT OF ITS PARTIAL SUMS,
+and that composition is the whole definition — `sumUpTo` folds, `limit.b4m` converges, and
+`summableTo(s, total)` says the partial-sum sequence converges there. `sum` is GUARDED by
+`summable`, the same relational/guarded pairing as `convergesTo`/`lim`: a divergent series has
+no total, so a total `sum` would have to invent one.
+
+`Series` IS ITS OWN SORT, modelling `std/real/sequence.b4m`. The separation keeps a term
+sequence and a partial-sum sequence from being interchangeable, which matters because both are
+live in every file above. It costs nothing: the sequence theory's pointwise builders are
+THEOREMS, so `SeriesIsASequence` lifts them onto `Series` one line each and a lifted builder
+yields a `Series` directly.
 
 **7 — analytic continuation.** Mathlib's `LFunction` is not the Dirichlet series; it is its
 continuation to ℂ minus a pole. So `DirichletLZerosOnLine` quantifies over a function that
@@ -75,18 +88,25 @@ where the exercise most likely stops, and saying so precisely is the valuable ou
 ## As built
 
 - **#2 limits — COMPLETE.** `std/real/sequence.b4m` is the ℕ-indexed sequence SORT alone
-  (separate from any fold, for the reason `std/integer/sequence.b4m` is separate — one sequence
-  can carry several folds). `std/real/limit.b4m` is the theory: `convergesTo` as the ε–N
-  condition, `converges`, the guarded `lim`, two consumer theorems, and uniqueness. Three
-  axioms, two of them definitional in all but syntax (a definition block cannot take a
-  quantified body).
+  (separate from any fold, so one sequence can carry several). `std/real/sequence/limit.b4m` is
+  the theory, at 24 theorems: the ε–N `convergesTo`, `converges`, guarded `lim`, uniqueness and
+  `theLimitIsTheValueConvergedTo`; the algebra (sum, product, negation, each in a hypothesis and
+  a builder-unpacking form); order in both directions; the squeeze theorem; boundedness via two
+  running-maximum folds; monotone convergence (the one result needing ℝ's COMPLETENESS);
+  `aConvergentSequenceIsCauchy`; and subsequences along a strictly increasing index map.
+- **#3 infinite sums — COMPLETE for the core.** `std/real/sequence/series.b4m`: `Series` as its
+  own sort with the sequence corpus lifted, the `sumUpTo` fold modelling the abstract
+  `foldUpTo` at `combine = add`, `summableTo`/`summable`/guarded `sum`, and uniqueness of the
+  total. `series/convergence.b4m` adds the comparison test, the series sum and negation rules,
+  and absolute convergence. Ten theorems there, resting on the limit layer rather than on fresh
+  ε reasoning.
 - **#0 `div`** — `std/field.b4m` (`79e4160`), a definition block with `divByItselfIsOne` and
   `divByOneIsItself`. Additive for the four models over `field`: a model maps what it uses.
 - **#1b `abs`** — `std/real/abs.b4m` (`bb6cf25`), a two-arm definition block, four theorems. It
   owes NOTHING: its conditions are literal complements, so `consistency: _` discharges by the
   propositional route and `totality:` autodetects. Total and correctly so.
 
-## What building those two taught
+## What building these layers taught
 
 **The `recip`/`gcd` distinction decided #2.** `std/integer/family-gcd.b4m` went RELATIONAL
 because a total `gcd` must invent `gcd(0, 0)` — the problem was TOTALIZATION, not partiality. A
@@ -101,14 +121,52 @@ it at the instance needed.
 **ℝ had no TWO and no halving** — found while trying to prove limit uniqueness, since the ε/2
 move every such argument makes was unavailable. Built, along with the rest of the toolkit above.
 
-**`polynomial` needs `add`/`mul` AT A ROOT.** `neg(sub(b, a)) = sub(a, b)` is refused with "the
-goal has no add/mul structure", even though it is ring algebra the tactic can do: state it with
-a `ZERO +` on one side and absorb that in the next step. Also: `polynomial` resolves its ring
-lemmas by BARE name in the NAMED THEORY's namespace, and expects `definitionOfSubtraction` —
-which ℤ declares but ℝ spelled `subDefinition`, so no `polynomial(real)` goal could expand a
-`sub` until ℝ grew a theorem under the conventional name.
+**`polynomial`'s admit gate was inconsistent with its own completion, and is FIXED.** A goal
+built purely from `sub` (`sub(sub(m, ep), m) = neg(ep)`) was refused as having "no add/mul
+structure", while padding either side with a vacuous `ZERO +` made the same identity pass —
+a workaround that had spread to three sites. `readPolyOps` recorded `sub` but only a literal
+`add`/`mul` set its admit flags, even though `completePolyOps` ALREADY supplies the missing
+`add` for exactly that case. `sub` now counts toward the gate; `neg` alone still does not,
+since `neg(e) = neg(k)` is congruence rather than ring algebra.
+
+**`polynomial` resolves its ring lemmas by BARE name in the NAMED THEORY's namespace**, and
+expects `definitionOfSubtraction`. ℤ declared that; ℚ and ℝ spelled the same axiom
+`subDefinition`, so no `polynomial(real)` or `polynomial(rational)` goal could expand a `sub` —
+a silent trap, since the 20 existing uses happened not to mention one. The corpus now uses one
+name, and `definitionOfX` is the convention for a definitional axiom throughout.
 
 **`tautology` cannot substitute an equation into another atom.** `abs(a) = neg(a)` beside
 `less_than(abs(a), ZERO)` leaves both independent, and its countermodel says so explicitly. An
 arm-by-arm `common_conclusion` with an explicit `rewrite` per arm is the shape that works. This
 will recur throughout any ε–N reasoning.
+
+**A MODEL RETYPES A TRANSFERRED PROOF, NOT A LOCAL STATEMENT.** This decided three designs. A
+file wanting to write statements in its own vocabulary must DECLARE its sort and model the
+generic theory, not alias the generic sort: `at(s, i)` with `s: function.Fn` is a sort error
+however the model maps `Left`. What DOES cross is a theorem — which is why `Series` costs
+nothing to separate from `Seq`, and why the sequence theory's pointwise builders lift onto it
+one line each. A schema argument does not cross either: instantiate the LOCAL schema, which the
+model discharges into the generic one.
+
+**`--library` TREATS A `model` AS THE FIRST PROOF.** Every axiom and `intheory` must precede it,
+which bit five times across this work. The diagnostic says "theorem/lemma/model" but reads as
+being about theorems.
+
+**A BUILDER CAN USUALLY BE DERIVED, NOT ASSUMED.** Five existence axioms became theorems once
+the generic `functionFromSpec` was reachable: each spec `\i v. v = <expr>` picks exactly one
+value per index, so the spec construction realizes it. `std/real/sequence.b4m` went from 6
+axioms to 2 this way. Worth checking before writing `axiom ...Exists`.
+
+**A WRONG PROOF CAN TYPECHECK ITS WAY A LONG WAY.** Bounding a nonnegative series' partial sums
+by its total via `aLimitRespectsALowerBound` needs `sumUpTo(s, k)` to bound EVERY entry of the
+partial-sum sequence — false for entries before `k`. The statement was well-formed and only an
+inner step failed, so the checker could not flag the error as such. The fact actually needed was
+a SUP property (`theLimitOfANondecreasingSequenceDominatesEveryEntry`), which was simply absent.
+
+**ℝ's ORDER-MEETS-ARITHMETIC SURFACE WAS THIN.** Nine facts turned up missing while building
+these layers, each verified absent first: `beatenByEveryPositiveMeansNonpositive`,
+`aNonpositiveDifferenceMeansAtMost`, `aPositiveDifferenceMeansGreater`,
+`lessOrEqualPlusLessThanAdds`, `negationFlipsAtMost`, `negationFlipsLessThan`,
+`lessOrEqualSubRight`, `lessThanSubRight`, `subtractingAPositiveDecreases`,
+`addingANonnegativeDoesNotDecrease`, `aPositiveIsNonzero`,
+`aPositiveQuotientOfPositivesIsPositive`. Expect to pay this per new analytic layer.
