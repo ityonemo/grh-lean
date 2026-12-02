@@ -24,7 +24,7 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`. `series/convergence.b4m` has the comparison test, the sum and negation rules, and absolute convergence; `series/geometric.b4m` the geometric series |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
 | 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **DONE** — `std/theories/dirichlet/character.b4m`: χ a homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, eight theorems transferred from `std/group/homomorphism.b4m` |
-| 6 | L-series | `LFunction` | LIBRARY | the two prerequisites are BUILT — the coprimality bridge (`std/integer/mod-n-units.b4m`) and n^s (`std/real/exp.b4m` + `std/complex/exp.b4m`); what remains is χ-extended-by-zero and the series itself |
+| 6 | L-series | `LFunction` | LIBRARY | every prerequisite is BUILT — χ extended by zero (`std/theories/dirichlet/extended.b4m`), n^s (`std/{real,complex}/exp.b4m`), and a COMPLEX series layer (`std/complex/sequence/series.b4m`). The L-function is now DEFINABLE; proving it converges for Re(s) > 1 additionally wants absolute convergence |
 | 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | the hard one; the statement is about the CONTINUED function |
 | 8 | `riemannZeta` | `riemannZeta` | LIBRARY | needs 6, 7 |
 | 9 | Character primitivity | `IsPrimitive` | LIBRARY | **unblocked** by 5 |
@@ -243,3 +243,48 @@ natural-exponent recursion; proving the two agree needs an induction neither fil
 `sqrtMulNonneg` idiom. `log(xy)` in a conclusion is elaborated in the PARENT block, outside the
 `assume` that would prove `xy > 0`, so the guard has to lead. A caller discharges it from
 `x > 0` and `y > 0` with `positiveProduct`.
+
+## The analytic layer, restructured (2026-12-01/02)
+
+Everything above #6 is now built on THREE abstract theories, each modelled by both carriers
+rather than transliterated per sort. The split was MEASURED, not guessed — by counting which
+theorems' proofs touch the values' order or arithmetic:
+
+```
+std/real/metric.b4m          dist(a,b) => Real + 3 axioms; Seq, convergesTo, converges, lim, isCauchy
+                             -> 7 theorems: uniqueness, Cauchy, `lim` facts, constant sequences
+    ^ model                                        ^ model
+std/real/sequence/limit.b4m                  std/complex/sequence/limit.b4m
+  + order facts (monotone, squeeze, bounded)   (nothing order-specific exists for C)
+  + arithmetic (sum, product, negation)
+
+std/function/sequence/series.b4m   a series is the limit of its partial sums, any Value with `add`
+                             -> 8 theorems; takes `convergesTo` as a PRIMITIVE and
+                                `limitsAreUnique` as an OBLIGATION, so it carries no metric
+    ^ model                                        ^ model
+std/real/sequence/series.b4m (-281 lines)    std/complex/sequence/series.b4m (7 one-liners)
+
+std/function/sequence/series/normed.b4m   + abs(v) => Real, the triangle inequality
+                             -> the FINITE triangle inequality |sum_k| <= sum|.|_k, by induction
+```
+
+**Why `limit.b4m` could not itself be the source**, which is the structural lesson: it lets ONE
+sort play two roles — the sequence's values AND epsilon (`forall a: Real` beside
+`forall ep: Real`). A model maps a symbol once, so `Real: Complex` moves both and the epsilon
+comparisons land on ℂ, which has no order. The metric layer separates them: `Point` is mapped,
+`Real` is fixed. Measured error before the split:
+
+    'less_than' is not mapped by the model: it still takes 'Real', the model's SOURCE sort,
+    while the proof is in 'Complex'
+
+**R's CAUCHY-COMPLETENESS is proved** (`aCauchySequenceConverges`), and the route is far cheaper
+than this file previously claimed. The old note said it needed Bolzano–Weierstrass — a bounded
+Cauchy sequence has a convergent SUBSEQUENCE — hence a recursively-built index map, which
+`indexMapFromSpec` cannot produce. In fact ONE instantiation of `real.completeness` at the
+predicate "x is eventually strictly below every entry" suffices: its sup IS the limit, and the
+Cauchy condition is what makes it so. Seven supporting lemmas, no new axioms, no holes.
+
+**What absolute convergence still needs:** `|S_j - S_i| <= T_j - T_i`, a tail-sum bound wanting a
+second induction (on the gap `j - i`, not the index). Then it rests on `cauchySequencesConverge`
+as a carrier obligation — a COMPLETENESS property, so it cannot live in the metric layer; ℝ
+discharges it from the above, ℂ will from ℝ's via components.

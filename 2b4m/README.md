@@ -48,9 +48,11 @@ missing is vocabulary. That bounds the problem usefully.
 3. **Dirichlet characters** — **DONE.** `std/theories/dirichlet/character.b4m`: χ is a
    homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, and eight theorems that transfer from
    `std/group/homomorphism.b4m` because both ends were already group-modelled.
-4. **The L-series**, given 1 and 3. Both prerequisites are built: the coprimality bridge
-   (`std/integer/mod-n-units.b4m`) for χ extended by zero, and n^s (`std/real/exp.b4m` +
-   `std/complex/exp.b4m`). What remains is the extended χ and the series itself.
+4. **The L-series**, given 1 and 3. Every prerequisite is now built — χ extended by zero
+   (`std/theories/dirichlet/extended.b4m`), n^s (`std/{real,complex}/exp.b4m`), and a COMPLEX
+   series layer (`std/complex/sequence/series.b4m`), so the L-function is DEFINABLE. Proving it
+   converges for Re(s) > 1 additionally wants absolute convergence, which is one tail-sum
+   induction short.
 5. **Analytic continuation** — Mathlib's `LFunction` IS the continuation, so the statement is
    about the continued function, not the series. Expected to be the hardest.
 
@@ -92,6 +94,19 @@ design question and still the likely stopping point.
 - `std/integer/mod-n-units.b4m` — `isUnit(cls(k)) iff gcd(k, N) = 1`, the criterion that decides
   unit-hood from an integer. Seven theorems, ZERO new axioms: both directions run through
   Bézout, which `std/integer/divides.b4m` already proves.
+- **the analytic layer was RESTRUCTURED onto three abstract theories**, each modelled by ℝ and
+  ℂ rather than transliterated: `std/real/metric.b4m` (a metric space — uniqueness, Cauchy,
+  the `lim` facts), `std/function/sequence/series.b4m` (a series is the limit of its partial
+  sums, over any carrier with `add`), and `std/function/sequence/series/normed.b4m` (`abs` and
+  the finite triangle inequality). The split was measured by which proofs touch the values'
+  order or arithmetic — see GAPS.md.
+- `std/complex/sequence.b4m`, `std/complex/sequence/limit.b4m`, `std/complex/sequence/series.b4m`
+  — ℂ's analytic layer, almost entirely one-line transfers through those models.
+- `std/real/sequence/limit.b4m` gained `aCauchySequenceConverges` — ℝ's completeness in
+  sequential form, from ONE instantiation of the least-upper-bound axiom. Seven supporting
+  lemmas, no new axioms.
+- `std/theories/dirichlet/extended.b4m` — χ extended by zero off the units, which is what an
+  L-series sums over.
 - `std/real/exp.b4m` — the real exponential and natural logarithm, five axioms in the
   adjoin-and-pin shape of `trig.b4m`/`sqrt.b4m`. `exp` total, `log` guarded on the positives.
 - `std/complex/exp.b4m` — e^z = e^(re z)·cis(im z) as a `define` (no axiom), and x^s = e^(s·log x)
