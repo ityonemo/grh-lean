@@ -182,7 +182,7 @@ these layers, each verified absent first: `beatenByEveryPositiveMeansNonpositive
 `addingANonnegativeDoesNotDecrease`, `aPositiveIsNonzero`,
 `aPositiveQuotientOfPositivesIsPositive`. Expect to pay this per new analytic layer.
 
-**A SUBSEQUENCE ARGUMENT CAN REPLACE A MONOTONICITY ONE.** `rⁿ -> 0` looked like it needed pow
+**A SUBSEQUENCE ARGUMENT CAN REPLACE A MONOTONICITY ONE.** `rⁿ -> 0` looked like it needed power
 monotonicity plus a nonincreasing-convergence theorem, neither of which existed. It does not:
 `succ` is a strictly increasing INDEX MAP, so the shifted sequence is a SUBSEQUENCE and inherits
 the limit, while being the pointwise product with the constant `r` it also converges to `L·r` —
@@ -225,18 +225,18 @@ single Euclidean step. Searching the existing surface before writing was worth m
 proof technique here.
 
 **n^s needed TWO new layers, and `cexp` cost nothing.** A Dirichlet series wants a complex
-power, and ℂ had only `cpow(z, n)` for a NATURAL n. The chain is real `exp`/`log`, then
+power, and ℂ had only `power(z, n)` for a NATURAL n. The chain is real `exp`/`log`, then
 complex `exp`, then the power. Real `exp` is five axioms — exp(0) = 1, the addition law, strict
 positivity, and the two round trips with `log` — the same adjoin-and-pin shape `trig.b4m` and
 `sqrt.b4m` use. The complex exponential is then a `define`: e^z = e^(re z)·cis(im z) is Euler's
 formula taken as the DEFINITION, so it adds NO axiom and its addition law follows from the real
 one plus `cisAdd`. Only the power itself is axiomatic: x^s = e^(s·log x), ONE axiom.
 
-**`cpowc` is guarded on a POSITIVE REAL base, and that is the honest domain.** A general z^s
-needs a branch of the complex logarithm, and no branch is canonical — a total `cpowc` on all of
+**`pow` is guarded on a POSITIVE REAL base, and that is the honest domain.** A general z^s
+needs a branch of the complex logarithm, and no branch is canonical — a total `pow` on all of
 ℂ would invent a choice, which is exactly what the no-totalization rule forbids. On the
 positive reals `log x` is the real logarithm and the value is unambiguous, and n^s for a
-positive integer n is the case a Dirichlet series needs. `polar.cpow(z, n)` stays the separate
+positive integer n is the case a Dirichlet series needs. `polar.power(z, n)` stays the separate
 natural-exponent recursion; proving the two agree needs an induction neither file carries yet.
 
 **Three `std/real/exp.b4m` theorems take a CONCLUSION GUARD as an explicit antecedent** — the
@@ -264,7 +264,7 @@ std/function/sequence/series.b4m   a series is the limit of its partial sums, an
     ^ model                                        ^ model
 std/real/sequence/series.b4m (-281 lines)    std/complex/sequence/series.b4m (7 one-liners)
 
-std/function/sequence/series/normed.b4m   + abs(v) => Real, the triangle inequality
+std/real/normed-series.b4m         + abs(v) => Real, the triangle inequality
                              -> the FINITE triangle inequality |sum_k| <= sum|.|_k, by induction
 ```
 
@@ -288,3 +288,74 @@ Cauchy condition is what makes it so. Seven supporting lemmas, no new axioms, no
 second induction (on the gap `j - i`, not the index). Then it rests on `cauchySequencesConverge`
 as a carrier obligation — a COMPLETENESS property, so it cannot live in the metric layer; ℝ
 discharges it from the above, ℂ will from ℝ's via components.
+
+## #10 abstract integral theory, #11 measure-theoretic constructs — THE LAST PREREQUISITE PHASE
+
+User direction 2026-12-05. Both unbuilt; full write-up of #10 in `ABSTRACT-INTEGRAL-PLAN.md`
+at the repo root.
+
+**NOTHING ON THE CURRENT CRITICAL PATH IS BLOCKED ON EITHER.** Measured, not assumed:
+`std/theories/dirichlet/lseries.b4m` imports no integral at all — L-series convergence is pure
+series machinery. These are scheduled LAST among the prerequisites.
+
+**What exists already:** `std/real/normed-integral.b4m` — Riemann–Darboux, a `Value`-valued
+integrand over a REAL parameter (partitions, mesh, 8 theorems, 11 axioms, no holes), with
+`std/complex/integral.b4m` as its ℂ instance. Moved out of `std/normed/` this day, for the same
+reason `std/real/metric.b4m` sits where it does: `abs`/`dist` map into `Real`, so the layer is a
+theory ABOUT ℝ parameterized over a carrier.
+
+### #10 — one abstract integral, modelled by every concrete one
+
+**It is AXIOMATIC, not constructive, and that is the design rather than a compromise.**
+Linearity is DERIVED from partitions in the Riemann integral and would be derived from simple
+functions in a measure one; there is no construction the two share. So the abstract theory
+ASSUMES linearity / interval-additivity / the norm bound / uniqueness and each carrier
+discharges them — exactly how `std/function/sequence/series.b4m` takes `convergesTo` as a
+primitive with `limitsAreUnique` as an obligation.
+
+**It can prove nothing about INTEGRABILITY.** No "continuous functions are integrable", no
+Lebesgue criterion, no Fubini — those are construction facts and stay per-integral. What
+transfers is everything reading the integral as a linear additive functional: integration by
+parts, the mean value inequality, change of variables, interval splitting, dominated bounds.
+
+Against the one integral that exists, 5 of its 8 theorems are construction-independent
+(uniqueness, the guarded/relational pairing, linearity, the bound-times-width estimate) and 3
+are Riemann-specific. **The existing linearity proof is not wasted** — it stays where it is and
+is re-aimed at a `<-` obligation.
+
+**Why not now:** with ONE integral the layer costs its axioms plus the model wiring and returns
+what `normed-integral.b4m` already has. The second integral is what makes it pay, and what
+reveals which axioms are genuinely shared rather than guessed from a single instance.
+
+### #11 — measure-theoretic constructs, enough to carry the GRH
+
+The Lean reference's analytic core rests on `MeasureTheory` throughout — `lintegral`, Bochner
+integrals, `volume`, L² norms (`examples/grh-lean/grh-compact`, per ATTRIBUTION.md). So this is
+what that development assumes, and sizing it is its own exercise, NOT done here. The list this
+needs, to be filled when #11 is scoped:
+
+- a σ-algebra and a measure (countable additivity), over an abstract carrier
+- the Lebesgue integral of a measurable function; monotone and dominated convergence
+- `volume` on ℝⁿ, enough for covolumes
+- L² norms and the inner product the theta-lift estimates read
+- Fubini / product measures, for the `integral_fintype_prod_eq_prod` family
+
+**Also wanted, and a distinct third integral:** Riemann–Stieltjes `∫f dg`. Partial summation
+(Abel summation) IS Riemann–Stieltjes against a step function, so if the explicit formula goes
+that route it is needed; and when `g` is monotone it corresponds to a Lebesgue–Stieltjes
+measure, which is the closest thing to "Riemann via measure".
+
+**Riemann is NOT displaced by measure theory** — which is why these files coexist rather than
+one superseding the other. Riemann is CHARACTERISED measure-theoretically (Lebesgue's criterion:
+bounded `f` on `[a,b]` is Riemann-integrable iff its discontinuity set is null) and SUBSUMED by
+Lebesgue (same value where both apply), but not CONSTRUCTED from a measure: its weakness
+relative to Lebesgue comes from the partition structure, not from a measure. The connections are
+theorems BETWEEN the two layers.
+
+**Which integral each GRH route wants:**
+
+| route | integral |
+|---|---|
+| explicit formula via contour/Mellin `∫ f(σ+it) dt` | ℂ-valued integrand, real parameter — `normed-integral.b4m` ALREADY IS this |
+| partial summation / Abel summation | Riemann–Stieltjes `∫f dg` — absent |
+| the Lean reference's own analytic core | measure-theoretic — absent |
