@@ -195,7 +195,7 @@ convergence, negate back), and `thePowersOfASubUnitAreNonincreasing` needs no in
 
 **A character is cheap because BOTH ENDS were already groups.** `std/integer/mod-n.b4m` proved
 U(n) a group through `UnitsGroup`, and `std/complex/units.b4m` proved ℂˣ one through
-`ComplexUnitsGroup`. A Dirichlet character is then a homomorphism between two things the corpus
+`CStarIsGroup`. A Dirichlet character is then a homomorphism between two things the corpus
 already understands, and the whole of #5 is three axioms plus two model blocks. The work was
 done in the object layer, before the named theory was reached.
 
