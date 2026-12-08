@@ -48,11 +48,12 @@ missing is vocabulary. That bounds the problem usefully.
 3. **Dirichlet characters** — **DONE.** `std/theories/dirichlet/character.b4m`: χ is a
    homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, and eight theorems that transfer from
    `std/group/homomorphism.b4m` because both ends were already group-modelled.
-4. **The L-series**, given 1 and 3. Every prerequisite is now built — χ extended by zero
-   (`std/theories/dirichlet/extended.b4m`), n^s (`std/{real,complex}/exp.b4m`), and a COMPLEX
-   series layer (`std/complex/sequence/series.b4m`), so the L-function is DEFINABLE. Proving it
-   converges for Re(s) > 1 additionally wants absolute convergence, which is one tail-sum
-   induction short.
+4. **The L-series** — **DONE.** `std/theories/dirichlet/lseries.b4m` defines it from χ
+   extended by zero (`std/theories/dirichlet/extended.b4m`) and n^s
+   (`std/{real,complex}/exp.b4m`) over the complex series layer
+   (`std/complex/sequence/series.b4m`), and `theLSeriesConvergesAboveTheCriticalLine` proves
+   it converges for Re(s) > 1. `sum` stays guarded by `summable` because the series diverges
+   below the line.
 5. **Analytic continuation** — Mathlib's `LFunction` IS the continuation, so the statement is
    about the continued function, not the series. Expected to be the hardest.
 
@@ -60,9 +61,8 @@ The ε-toolkit those all depend on is in place: ℝ has TWO, `div` and halving, 
 triangle inequality in both the additive and the midpoint form, and ℕ has `max` to fuse two
 thresholds. Limit uniqueness needed every one of them, which is why it came first.
 
-With 1, 2 and 3 done, the remaining path is vocabulary rather than analysis: an L-series is a
-sum over a character, and both pieces now exist. Analytic continuation (5) is still the open
-design question and still the likely stopping point.
+With 1-4 done, analytic continuation (5) is the open design question and the likely stopping
+point.
 
 ## Landed so far
 
@@ -107,7 +107,29 @@ design question and still the likely stopping point.
   lemmas, no new axioms.
 - `std/theories/dirichlet/extended.b4m` — χ extended by zero off the units, which is what an
   L-series sums over.
-- `std/real/exp.b4m` — the real exponential and natural logarithm, five axioms in the
-  adjoin-and-pin shape of `trig.b4m`/`sqrt.b4m`. `exp` total, `log` guarded on the positives.
+- `std/real/exp.b4m` — the real exponential and natural logarithm. `exp` is CONSTRUCTED as the
+  total of its series (`std/real/exp-series.b4m`), so `expZero`/`expAdd`/`expIsPositive`/
+  `logOfExp`/`expOfLog` are theorems rather than axioms, and `log` is an implicit definition
+  with both determinacy obligations discharged. One axiom remains,
+  `definitionOfTheAnalyticPower`, which genuinely defines `pow`. Continuity everywhere and
+  surjectivity onto the positives are in `std/real/exp-continuity.b4m` — and they are what the
+  growth keystone `1 + x <= exp(x)` is needed for, which the three identities alone cannot
+  reach (every a^x with a > 0, a != 1 satisfies them).
 - `std/complex/exp.b4m` — e^z = e^(re z)·cis(im z) as a `define` (no axiom), and x^s = e^(s·log x)
   guarded on a positive real base. Nine theorems, ONE axiom.
+- **the p-series** — `std/real/sequence/series/p-series.b4m` proves Σ 1/n^k summable for k > 1
+  by Cauchy condensation, built bottom-up over ℕ powers, nonincreasing series and the
+  condensation test in `series/convergence.b4m`. Block starts are defined by RECURSION
+  (`blockStart(n+1) = blockStart(n) + 2^n`) rather than as 2^n - 1, because `sub` on ℕ is
+  guarded and `monus` carries no additive-cancellation fact.
+- **|χ| = 1** — `std/theories/dirichlet/character.b4m`'s
+  `theModulusOfACharacterValueIsOne`, reached without the group's cardinality: every unit of
+  ℤ_n has FINITE multiplicative order (`std/integer/mod-n-units-order.b4m`, by pigeonhole on
+  its powers against the units listing `std/integer/mod-n-listing.b4m` already provides), and
+  `aPositiveRootOfUnityIsOne` takes any positive exponent rather than |G|. This avoids
+  `anElementToTheGroupsLengthIsTheIdentity`, whose coset-and-group listing hypotheses would
+  have been their own build.
+- `std/complex/sequence/series.b4m` gained `aComplexSeriesWithSummableMagnitudesIsSummable` —
+  the comparison bridge, taking a REAL series whose terms are the moduli, since convergence
+  tests need an order on the values and ℂ has none.
+- `std/theories/dirichlet/lseries.b4m` — the L-series and its convergence for Re(s) > 1.
