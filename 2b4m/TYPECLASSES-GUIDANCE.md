@@ -435,8 +435,7 @@ Three rules make this work with instance hypotheses:
    parentheses (`PAINPOINTS.md` 72). It is not specialized to T's objects: a Lean proof may use the lemma at other
    objects (`E'`, a sub-datum), and a step `[using theory(x) L]` must restate `L` exactly.
 3. **Antecedents bind through context sorts where the cited file does.** Then a hypothesis restored in the cited file by
-   editing the sort's `where` clause reaches every antecedent copy without an edit (`PAINPOINTS.md` 75 is the cost of
-   not doing this).
+   editing the sort's `where` clause reaches every antecedent copy without an edit (without this, restoring a hypothesis rewrites every consumer).
 
 Field axioms of a bundle and parent projections are free, like definitions. A constructed instance is a theorem
 (section 3) and is listed.
@@ -464,7 +463,7 @@ Field axioms of a bundle and parent projections are free, like definitions. A co
    `[WeilData E]`, 26 `[CMType E]`, 11 `[NeZero _]`, 10 `[Fact _]`, 8 `[StablyUnram E]`, 8 `[IsCMField E]`, 6 each
    `[PadicIso _]` and `[PadicPlace _]`, and more inherit the instance from a `variable` line the comment does not show
    (`lib/weil/dual-pair.b4m:364`, `:1963`). Each gains parameters and outside hypotheses per section 6; theorem,
-   Internals hole, and every consumer's antecedent and step change together. This is the `PAINPOINTS.md` 75 cost and
+   Internals hole, and every consumer's antecedent and step change together. This is the cost of restoring a hypothesis on a nullary predicate, and
    is the bulk of the repair; steps 2 and 3 first make each such rewrite final.
 6. **Nullary predicates for Mathlib facts** in `mathlib-d*.b4m` and `mathlib-l*.b4m` (the largest group, 374 in
    `mathlib-d7.b4m` alone). They are std needs. Those about a fixed carrier are stated at the carrier (section 4);
