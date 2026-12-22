@@ -56,7 +56,7 @@ audit went: opaque predicates judged from their comments are not the same as sta
 Decisions: definitions are undefined symbols with holes; granularity is one file per `New/` module and one file per `Lib/`
 leaf directory; the descent runs from `New/Main` down, by what the Lean proofs use.
 
-- **Mirrors.** `New/X/Y.lean` is `new/x/y.b4m`. A `Lib/` leaf directory is one file, `lib/<dir>/<leaf>.b4m`. Every `.b4m` starts
+- **Mirrors.** `New/X/Y.lean` is `new/x/y.b4m`. A `Lib/` leaf directory is one file, `lib/<dir>/<leaf>.b4m`, except `Lib/Adelic`, `Lib/Weil`, `Lib/SiegelWeil` and `Lib/Shimura`, whose modules are large and are mirrored one file per Lean module. Every `.b4m` starts
   with a comment naming the Lean module it mirrors.
 - **A cross-file theorem T** is stated in its mirror and proved by citing a bare hole `TInternals`. The hole's antecedents are
   the theorems from other files that the Lean proof of T uses (read the proof), and its conclusion is T. Each prerequisite is a
