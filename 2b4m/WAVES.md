@@ -77,3 +77,10 @@ leaf directory; the descent runs from `New/Main` down, by what the Lean proofs u
 - **Editing.** Never edit a `.b4m` with Python. Use `2b4m edit`, sed, perl or heredocs. Check with `2b4m check --draft`, format
   with `2b4m fmt`.
 - **Shared files** belong to the lead: `mathlib.b4m`, `numerals.b4m`, `statements.b4m`, `BREAKUP.md`, `GAPS.md`.
+
+## Pain points
+
+`PAINPOINTS.md` (repo root) lists the language and library boundaries that cost a round each until known. They matter most in
+phase 3, when the `Internals` holes are filled. Whenever a pain point is hit in any pass, it is logged there: a new entry takes
+the next free number (the header line says which, and is bumped), follows the file's rules, and names where it matters in the
+GRH corpus (the file and theorem). Agents put such findings in their final report, and the lead logs them.
