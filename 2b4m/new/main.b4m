@@ -13,12 +13,24 @@ theory number_theory <<< "../lib/general/number-theory.b4m"
 theory one_sided_criterion <<< "endgame/one-sided-criterion.b4m"
 theory prime_error <<< "endgame/prime-error.b4m"
 theory different <<< "data/different.b4m"
+theory admissible_data <<< "data/admissible-data.b4m"
+theory data_exist <<< "data/data-exist.b4m"
+theory good_idempotent <<< "trace/good-idempotent.b4m"
+theory filling_theorem <<< "filling/filling-theorem.b4m"
+theory short_and_enough <<< "endgame/short-and-enough.b4m"
+theory long_forms <<< "endgame/long-forms.b4m"
+theory landau <<< "../lib/analytic/landau.b4m"
+theory real_function <<< "std/real/function.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
 sort Complex = complex.Complex
 sort DirichletCharacter = mathlib.DirichletCharacter
 sort Parameters = different.Parameters
+sort Data = admissible_data.Data
+sort RowFamily = good_idempotent.RowFamily
+sort Fn = complex.Fn
+sort RealFn = real_function.Fn
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
@@ -32,6 +44,7 @@ const TRIVIAL_CHARACTER = mathlib.TRIVIAL_CHARACTER
 
 oper add = peano.add
 oper mul = peano.mul
+oper mulNat = peano.mul
 oper mod = peano.mod
 oper gcd = peano.gcd
 oper addReal = real.add
@@ -40,9 +53,6 @@ oper mulReal = real.mul
 oper divReal = real.div
 oper toReal = real.toReal
 oper pow = analytic.pow
-oper add2 = complex.add
-oper mulComplex = complex.mul
-oper neg = complex.neg
 oper sub = complex.sub
 oper fromReal = complex.fromReal
 oper re = complex.re
@@ -57,10 +67,43 @@ oper entireL = number_theory.entireL
 oper primeError = prime_error.primeError
 oper levelOf = different.levelOf
 oper primeOf = different.primeOf
+oper towerDeg = different.towerDeg
+oper topPlaceCount = different.topPlaceCount
+oper parametersOf = admissible_data.parametersOf
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
+oper towerExponent = admissible_data.towerExponent
+oper liftCount = admissible_data.liftCount
+oper longOrder = admissible_data.longOrder
+oper infinitePlaceCount = admissible_data.infinitePlaceCount
+oper thickCount = admissible_data.thickCount
+oper sizeConstant = admissible_data.sizeConstant
+oper mainScale = admissible_data.mainScale
+oper secondScale = admissible_data.secondScale
+oper bigScale = admissible_data.bigScale
+oper topsCount = admissible_data.topsCount
+oper budget = admissible_data.budget
+oper familySize = good_idempotent.familySize
+oper rowDim = good_idempotent.rowDim
+oper remainder = short_and_enough.remainder
+oper mainHeight = short_and_enough.mainHeight
+oper primeErrorAtExp = prime_error.primeErrorAtExp
+oper primeErrorResidue = prime_error.primeErrorResidue
+oper negReal = real.neg
+oper abs = real.abs
+oper exp = real.exp
+oper log = real.log
+oper power = analytic.power
+oper applyReal = real_function.apply
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
 pred isPrincipal = mathlib.isPrincipal
+pred isPolar = landau.isPolar
+pred isLinearlyIndependent = good_idempotent.isLinearlyIndependent
+pred indexAtMost = short_and_enough.indexAtMost
+pred covolumeAtMost = long_forms.covolumeAtMost
 pred dirichletLNonvanishingRightOfHalf = statements.dirichletLNonvanishingRightOfHalf
 pred dirichletLZerosOnLine = statements.dirichletLZerosOnLine
 pred riemannZetaZerosOnLine = statements.riemannZetaZerosOnLine
@@ -70,15 +113,213 @@ macro divides(d, n) = peano.divides(d, n)
 
 // What this file proves:
 
+intheory starInequality
 intheory thePrimeErrorIsEventuallySmall
 intheory generalizedRiemannHypothesis
 intheory nonvanishingPutsTheZerosOnTheLine
 intheory nonvanishingPutsTheZetaZerosOnTheLine
 
-// -- the one-sided bound ------------------------------------------------------------------------
+// -- the inequality (⋆) ---------------------------------------------------------------------------
+
+// `star_inequality`.
+hole starInequalityInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+     (exists y: RowFamily;
+        isLinearlyIndependent(y) and
+        lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+          addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+            mulReal(numerals.FOUR, toReal(rowDim(D))))) and
+        (exists delta: Real;
+           lessOrEqualReal(delta,
+             mulReal(
+               mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+                 log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT)))), budget(D))) and
+           indexAtMost(D, y, delta)) and
+        covolumeAtMost(D, y,
+          mulReal(toReal(familySize(y)),
+            addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+              mulReal(logB(D), budget(D))))))) ->
+  (forall D: Data; forall y: RowFamily; forall delta, volume: Real;
+     isLinearlyIndependent(y) ->
+     lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+       addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+         mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+     indexAtMost(D, y, delta) ->
+     covolumeAtMost(D, y, volume) ->
+     lessOrEqualReal(
+       mulReal(toReal(rowDim(D)),
+         subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
+       addReal(volume, mulReal(TWO_REAL, delta)))) ->
+  (forall D: Data;
+     lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
+       mulReal(power(bigScale(D), numerals.TWO_NAT),
+         power(mainScale(D), numerals.NINETY_NINE_NAT)))) ->
+  (forall D: Data; rowDim(D) != ZERO_NAT) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data;
+    lessOrEqualReal(mulReal(toReal(liftCount(D)), remainder(D)),
+      mulReal(power(logB(D), TWO_NAT), budget(D)))
+
+// (⋆): m·remainder ≤ (log b)²·budget. The long forms bound the covolume below by the main
+// height, the short ones above by the main height less m·remainder; the main height cancels and
+// what is left is the error, at most (log b)²·budget on these scales.
+theorem starInequality:
+  forall D: Data;
+    lessOrEqualReal(mulReal(toReal(liftCount(D)), remainder(D)),
+      mulReal(power(logB(D), TWO_NAT), budget(D)))
+proof
+  @a-large-family-of-rows-has-small-index-and-covolume |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+      (exists y: RowFamily;
+         isLinearlyIndependent(y) and
+         lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+           addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+             mulReal(numerals.FOUR, toReal(rowDim(D))))) and
+         (exists delta: Real;
+            lessOrEqualReal(delta,
+              mulReal(
+                mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+                  log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT)))), budget(D))) and
+            indexAtMost(D, y, delta)) and
+         covolumeAtMost(D, y,
+           mulReal(toReal(familySize(y)),
+             addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+               mulReal(logB(D), budget(D))))))
+    [using theory(long_forms) aLargeFamilyOfRowsHasSmallIndexAndCovolume]
+  @the-integral-forms-bound-the-covolume-below |
+    forall D: Data; forall y: RowFamily; forall delta, volume: Real;
+      isLinearlyIndependent(y) ->
+      lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+        addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+          mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+      indexAtMost(D, y, delta) ->
+      covolumeAtMost(D, y, volume) ->
+      lessOrEqualReal(
+        mulReal(toReal(rowDim(D)),
+          subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
+        addReal(volume, mulReal(TWO_REAL, delta)))
+    [using theory(long_forms) theIntegralFormsBoundTheCovolumeBelow]
+  @the-main-height-and-the-remainder-are-crudely-bounded |
+    forall D: Data;
+      lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
+        mulReal(power(bigScale(D), numerals.TWO_NAT),
+          power(mainScale(D), numerals.NINETY_NINE_NAT)))
+    [using theory(short_and_enough) theMainHeightAndTheRemainderAreCrudelyBounded]
+  @the-space-of-rows-is-nonzero |
+    forall D: Data; rowDim(D) != ZERO_NAT
+    [using theory(filling_theorem) theSpaceOfRowsIsNonzero]
+  @the-scales-of-data-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data;
+      lessOrEqualReal(mulReal(toReal(liftCount(D)), remainder(D)),
+        mulReal(power(logB(D), TWO_NAT), budget(D)))
+    [using specialize starInequalityInternals a-large-family-of-rows-has-small-index-and-covolume
+      the-integral-forms-bound-the-covolume-below
+      the-main-height-and-the-remainder-are-crudely-bounded the-space-of-rows-is-nonzero
+      the-scales-of-data-are-separated]
+qed
+
+// -- the one-sided bound ---------------------------------------------------------------------------
 
 // `eventually_primeError_le_rpow`.
 hole thePrimeErrorIsEventuallySmallInternals:
+  (forall P: Parameters; forall eta: Real;
+     lessThanReal(ZERO_REAL, eta) ->
+     lessThanReal(mulReal(mulReal(numerals.SIX, numerals.HUNDRED), eta), ONE_REAL) ->
+     (exists threshold: Real; forall x: Real;
+        lessThanReal(ZERO_REAL, x) ->
+        lessOrEqualReal(threshold, x) ->
+        (exists D: Data;
+           lessThanReal(ZERO_REAL, logB(D)) and
+           parametersOf(D) = P and
+           mainScale(D) = x and
+           logX1(D) = pow(x, eta) and
+           lessOrEqualReal(power(mulReal(numerals.MILLION, log(x)), numerals.TWO_NAT), logX1(D)) and
+           log(logB(D)) = mulReal(mulReal(numerals.SIX, eta), log(x)) and
+           lessOrEqualReal(toReal(towerDeg(towerExponent(D))),
+             mulReal(toReal(thickCount(D)), logB(D)))))) ->
+  (forall D: Data;
+     lessOrEqualReal(mulReal(toReal(liftCount(D)), remainder(D)),
+       mulReal(power(logB(D), TWO_NAT), budget(D)))) ->
+  (forall D: Data;
+     remainder(D) =
+       mulReal(toReal(longOrder(D)),
+         addReal(
+           mulReal(toReal(thickCount(D)),
+             subReal(primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), mainScale(D)),
+               primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), secondScale(D)))),
+           mulReal(toReal(topsCount(D)),
+             primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))) ->
+  (forall d, level: Nat;
+     isPrime(d) ->
+     level != ZERO_NAT ->
+     (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+     gcd(level, d) = ONE_NAT ->
+     isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))) ->
+  (forall d, level: Nat; forall v: Real;
+     applyReal(primeErrorAtExp(d, level), v) = primeError(d, level, exp(v))) ->
+  (forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
+     isPolar(signal1, residue1) ->
+     isPolar(signal2, residue2) ->
+     (exists threshold: Real; forall t: Real;
+        lessOrEqualReal(threshold, t) ->
+        (forall ratio: Real;
+           lessOrEqualReal(ZERO_REAL, ratio) ->
+           lessOrEqualReal(ratio, exp(t)) ->
+           (exists u: Real;
+              lessOrEqualReal(t, u) and
+              lessOrEqualReal(u, mulReal(t, t)) and
+              lessOrEqualReal(subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
+                exp(negReal(t))))))) ->
+  (forall P: Parameters; forall s: Nat; topPlaceCount(P, s) = towerDeg(s)) ->
+  (forall P: Parameters;
+     (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+     gcd(levelOf(P), primeOf(P)) = ONE_NAT) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  (forall D: Data; forall u: Real;
+     lessThanReal(ZERO_REAL, u) ->
+     lessThanReal(ZERO_REAL, logB(D)) ->
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), u) ->
+     lessOrEqualReal(mulReal(numerals.MILLION, u), logB(D)) ->
+     lessOrEqualReal(mulReal(numerals.SIX, log(u)), log(logB(D))) ->
+     (exists D2: Data;
+        logX1(D2) = u and
+        parametersOf(D2) = parametersOf(D) and
+        logX(D2) = logX(D) and
+        logB(D2) = logB(D) and
+        towerExponent(D2) = towerExponent(D) and
+        liftCount(D2) = liftCount(D) and
+        longOrder(D2) = longOrder(D) and
+        infinitePlaceCount(D2) = infinitePlaceCount(D) and
+        thickCount(D2) = thickCount(D))) ->
   forall P: Parameters; forall epsilon: Real;
     lessThanReal(ZERO_REAL, epsilon) ->
     lessThanReal(mulReal(numerals.HUNDRED, epsilon), ONE_REAL) ->
@@ -89,7 +330,8 @@ hole thePrimeErrorIsEventuallySmallInternals:
         pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
 
 // For parameters N₀, d and 0 < ε < 1/100, the prime error R_{N₀}(x) is at most x^(8ε − 1/2) for
-// all large x.
+// all large x: take data at x, move log x₁ into a window where R_{N₀} − (#tops/#thick)·R₁ is tiny,
+// and divide (⋆) by m·a·#thick.
 theorem thePrimeErrorIsEventuallySmall:
   forall P: Parameters; forall epsilon: Real;
     lessThanReal(ZERO_REAL, epsilon) ->
@@ -100,6 +342,105 @@ theorem thePrimeErrorIsEventuallySmall:
       lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
         pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
 proof
+  @data-exist-at-every-large-scale |
+    forall P: Parameters; forall eta: Real;
+      lessThanReal(ZERO_REAL, eta) ->
+      lessThanReal(mulReal(mulReal(numerals.SIX, numerals.HUNDRED), eta), ONE_REAL) ->
+      (exists threshold: Real; forall x: Real;
+         lessThanReal(ZERO_REAL, x) ->
+         lessOrEqualReal(threshold, x) ->
+         (exists D: Data;
+            lessThanReal(ZERO_REAL, logB(D)) and
+            parametersOf(D) = P and
+            mainScale(D) = x and
+            logX1(D) = pow(x, eta) and
+            lessOrEqualReal(power(mulReal(numerals.MILLION, log(x)), numerals.TWO_NAT),
+              logX1(D)) and
+            log(logB(D)) = mulReal(mulReal(numerals.SIX, eta), log(x)) and
+            lessOrEqualReal(toReal(towerDeg(towerExponent(D))),
+              mulReal(toReal(thickCount(D)), logB(D)))))
+    [using theory(data_exist) dataExistAtEveryLargeScale]
+  @star-inequality |
+    forall D: Data;
+      lessOrEqualReal(mulReal(toReal(liftCount(D)), remainder(D)),
+        mulReal(power(logB(D), TWO_NAT), budget(D)))
+    [by cite starInequality]
+  @the-remainder-is-the-weighted-prime-error-difference |
+    forall D: Data;
+      remainder(D) =
+        mulReal(toReal(longOrder(D)),
+          addReal(
+            mulReal(toReal(thickCount(D)),
+              subReal(primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), mainScale(D)),
+                primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), secondScale(D)))),
+            mulReal(toReal(topsCount(D)),
+              primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))
+    [using theory(short_and_enough) theRemainderIsTheWeightedPrimeErrorDifference]
+  @the-laplace-transform-of-the-prime-error-is-polar |
+    forall d, level: Nat;
+      isPrime(d) ->
+      level != ZERO_NAT ->
+      (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+      gcd(level, d) = ONE_NAT ->
+      isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
+    [using theory(prime_error) theLaplaceTransformOfThePrimeErrorIsPolar]
+  @the-prime-error-at-the-exponential |
+    forall d, level: Nat; forall v: Real;
+      applyReal(primeErrorAtExp(d, level), v) = primeError(d, level, exp(v))
+    [using theory(prime_error) primeErrorAtExpIsThePrimeErrorAtTheExponential]
+  @two-polar-functions-have-a-window |
+    forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
+      isPolar(signal1, residue1) ->
+      isPolar(signal2, residue2) ->
+      (exists threshold: Real; forall t: Real;
+         lessOrEqualReal(threshold, t) ->
+         (forall ratio: Real;
+            lessOrEqualReal(ZERO_REAL, ratio) ->
+            lessOrEqualReal(ratio, exp(t)) ->
+            (exists u: Real;
+               lessOrEqualReal(t, u) and
+               lessOrEqualReal(u, mulReal(t, t)) and
+               lessOrEqualReal(
+                 subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
+                 exp(negReal(t))))))
+    [using theory(one_sided_criterion) twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther]
+  @the-top-places-number-the-tower-degree |
+    forall P: Parameters; forall s: Nat; topPlaceCount(P, s) = towerDeg(s)
+    [using theory(different) theTopPlacesNumberTheTowerDegree]
+  @the-parameter-prime-is-seven-mod-eight-and-coprime |
+    forall P: Parameters;
+      (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+      gcd(levelOf(P), primeOf(P)) = ONE_NAT
+    [using theory(different) theParameterPrimeIsSevenModEightAndCoprimeToTheLevel]
+  @the-scales-of-data-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @a-data-with-another-second-scale-exists |
+    forall D: Data; forall u: Real;
+      lessThanReal(ZERO_REAL, u) ->
+      lessThanReal(ZERO_REAL, logB(D)) ->
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), u) ->
+      lessOrEqualReal(mulReal(numerals.MILLION, u), logB(D)) ->
+      lessOrEqualReal(mulReal(numerals.SIX, log(u)), log(logB(D))) ->
+      (exists D2: Data;
+         logX1(D2) = u and
+         parametersOf(D2) = parametersOf(D) and
+         logX(D2) = logX(D) and
+         logB(D2) = logB(D) and
+         towerExponent(D2) = towerExponent(D) and
+         liftCount(D2) = liftCount(D) and
+         longOrder(D2) = longOrder(D) and
+         infinitePlaceCount(D2) = infinitePlaceCount(D) and
+         thickCount(D2) = thickCount(D))
+    [using theory(admissible_data) aDataWithAnotherSecondScaleExists]
   @two-is-nonzero |
     real.nonzero(TWO_REAL)
     [using theory(real) twoIsNonzero]
@@ -112,7 +453,12 @@ proof
         lessOrEqualReal(threshold, x) ->
         lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
           pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
-    [by cite thePrimeErrorIsEventuallySmallInternals]
+    [using specialize thePrimeErrorIsEventuallySmallInternals data-exist-at-every-large-scale
+      star-inequality the-remainder-is-the-weighted-prime-error-difference
+      the-laplace-transform-of-the-prime-error-is-polar the-prime-error-at-the-exponential
+      two-polar-functions-have-a-window the-top-places-number-the-tower-degree
+      the-parameter-prime-is-seven-mod-eight-and-coprime the-scales-of-data-are-separated
+      a-data-with-another-second-scale-exists]
 qed
 
 // -- the generalised Riemann hypothesis -----------------------------------------------------------
@@ -124,12 +470,14 @@ hole generalizedRiemannHypothesisInternals:
      lessThanReal(ZERO_REAL, re(s)) ->
      ((not isPrincipal(chi)) or s != ONE) ->
      lFunction(chi, s) = ZERO ->
-     (modulus(changeLevel(chi, factor)) = mul(factor, modulus(chi)) and
+     (modulus(changeLevel(chi, factor)) = mulNat(factor, modulus(chi)) and
       lFunction(changeLevel(chi, factor), s) = ZERO)) ->
   (forall chi: DirichletCharacter; forall factor: Nat;
      isPrincipal(changeLevel(chi, factor)) iff isPrincipal(chi)) ->
   (forall chi: DirichletCharacter; forall s: Complex;
-     ((not isPrincipal(chi)) or s != ONE) -> lFunction(chi, s) = ZERO -> apply(entireL(chi), s) = ZERO) ->
+     ((not isPrincipal(chi)) or s != ONE) ->
+     lFunction(chi, s) = ZERO ->
+     apply(entireL(chi), s) = ZERO) ->
   (forall level: Nat;
      level != ZERO_NAT ->
      (forall residue: Nat;
@@ -173,16 +521,13 @@ hole generalizedRiemannHypothesisInternals:
 // one-sided bound rules out the zero.
 theorem generalizedRiemannHypothesis: dirichletLNonvanishingRightOfHalf()
 proof
-  @two-is-nonzero |
-    real.nonzero(TWO_REAL)
-    [using theory(real) twoIsNonzero]
   @a-zero-carries-to-the-induced-character |
     forall chi: DirichletCharacter; forall factor: Nat; forall s: Complex;
       factor != ZERO_NAT ->
       lessThanReal(ZERO_REAL, re(s)) ->
       ((not isPrincipal(chi)) or s != ONE) ->
       lFunction(chi, s) = ZERO ->
-      (modulus(changeLevel(chi, factor)) = mul(factor, modulus(chi)) and
+      (modulus(changeLevel(chi, factor)) = mulNat(factor, modulus(chi)) and
        lFunction(changeLevel(chi, factor), s) = ZERO)
     [using theory(mathlib) aZeroCarriesToTheInducedCharacter]
   @an-induced-character-is-principal-exactly-when-the-original-is |
@@ -191,7 +536,9 @@ proof
     [using theory(mathlib) anInducedCharacterIsPrincipalExactlyWhenTheOriginalIs]
   @entire-l-vanishes-where-the-l-function-does |
     forall chi: DirichletCharacter; forall s: Complex;
-      ((not isPrincipal(chi)) or s != ONE) -> lFunction(chi, s) = ZERO -> apply(entireL(chi), s) = ZERO
+      ((not isPrincipal(chi)) or s != ONE) ->
+      lFunction(chi, s) = ZERO ->
+      apply(entireL(chi), s) = ZERO
     [using theory(number_theory) entireLVanishesWhereTheLFunctionDoes]
   @entire-l-has-no-zero-where-the-prime-error-is-small |
     forall level: Nat;
@@ -227,6 +574,9 @@ proof
       (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
       gcd(levelOf(P), primeOf(P)) = ONE_NAT
     [using theory(different) theParameterPrimeIsSevenModEightAndCoprimeToTheLevel]
+  @two-is-nonzero |
+    real.nonzero(TWO_REAL)
+    [using theory(real) twoIsNonzero]
   @the-prime-error-is-eventually-small |
     forall P: Parameters; forall epsilon: Real;
       lessThanReal(ZERO_REAL, epsilon) ->
@@ -293,7 +643,11 @@ hole nonvanishingPutsTheZetaZerosOnTheLineInternals:
    (forall s: Complex; lFunction(TRIVIAL_CHARACTER, s) = riemannZeta(s))) ->
   (forall s: Complex;
      riemannZeta(s) = ZERO ->
-     (not (exists n: Nat; s = neg(mulComplex(add2(ONE, ONE), add2(fromReal(toReal(n)), ONE))))) ->
+     (not (exists n: Nat;
+         s =
+           complex.neg(
+             complex.mul(complex.add(ONE, ONE),
+               complex.add(complex.fromReal(real.toReal(n)), ONE))))) ->
      s != ONE ->
      riemannZeta(sub(ONE, s)) = ZERO) ->
   dirichletLNonvanishingRightOfHalf() ->
@@ -312,7 +666,11 @@ proof
   @the-zeta-zeros-are-symmetric |
     forall s: Complex;
       riemannZeta(s) = ZERO ->
-      (not (exists n: Nat; s = neg(mulComplex(add2(ONE, ONE), add2(fromReal(toReal(n)), ONE))))) ->
+      (not (exists n: Nat;
+          s =
+            complex.neg(
+              complex.mul(complex.add(ONE, ONE),
+                complex.add(complex.fromReal(real.toReal(n)), ONE))))) ->
       s != ONE ->
       riemannZeta(sub(ONE, s)) = ZERO
     [using theory(mathlib) zetaZerosAreSymmetric]
