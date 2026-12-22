@@ -1,0 +1,130 @@
+// examples/grh-lean/2b4m/lib/analytic/landau.b4m — the reference's `Lib/Analytic/Landau`: Landau's
+// lemma for a function whose Laplace transform is meromorphic with prescribed residues, and the
+// zeros and log-derivative of `entireL`.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory real_function <<< "std/real/function.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Fn = complex.Fn
+sort RealFn = real_function.Fn
+sort DirichletCharacter = mathlib.DirichletCharacter
+
+const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const ZERO = complex.ZERO
+
+oper subReal = real.sub
+oper mulReal = real.mul
+oper exp = real.exp
+oper toReal = real.toReal
+oper re = complex.re
+oper fromReal = complex.fromReal
+oper apply = complex.apply
+oper applyReal = real_function.apply
+oper modulus = mathlib.modulus
+oper analyticOrderAt = mathlib.analyticOrderAt
+oper logDerivative = mathlib.logDerivative
+oper entireL = number_theory.entireL
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred hasResidue = mathlib.hasResidue
+
+// `IsPolar E r`: E is measurable and at most C eᵛ for v ≥ 0, and its Laplace transform
+// Φ(s) = ∫₀^∞ E(v) e^((1 − s) v) dv, for Re s > 2, continues meromorphically, with (s − 1) Φ
+// analytic on Re s ≥ 1 and residue r(ρ) at every ρ with Re ρ > 0.
+
+pred isPolar(signal: RealFn, residue: Fn)
+
+// What this file proves:
+
+intheory aPolarFunctionBoundedAboveHasNoResidueBeyondTheBound
+intheory entireLHasNoZeroOnOrRightOfOne
+intheory theOrderOfEntireLIsTheResidueOfItsLogDerivative
+
+// `IsPolar.landau`.
+hole aPolarFunctionBoundedAboveHasNoResidueBeyondTheBoundInternals:
+  forall signal: RealFn; forall residue: Fn; forall beta: Real;
+    isPolar(signal, residue) ->
+    lessThanReal(ZERO_REAL, beta) ->
+    (forall x: Real;
+       lessThanReal(beta, x) -> lessOrEqualReal(ZERO_REAL, re(apply(residue, fromReal(x))))) ->
+    (exists threshold: Real; forall v: Real;
+       lessOrEqualReal(threshold, v) ->
+       lessOrEqualReal(applyReal(signal, v), exp(mulReal(subReal(beta, ONE_REAL), v)))) ->
+    (forall rho: Complex; lessThanReal(beta, re(rho)) -> apply(residue, rho) = ZERO)
+
+// Landau: if E is polar with residues r, r has nonnegative real part on the real axis beyond
+// β > 0, and E(v) ≤ e^((β − 1) v) for large v, then r vanishes on Re s > β.
+theorem aPolarFunctionBoundedAboveHasNoResidueBeyondTheBound:
+  forall signal: RealFn; forall residue: Fn; forall beta: Real;
+    isPolar(signal, residue) ->
+    lessThanReal(ZERO_REAL, beta) ->
+    (forall x: Real;
+       lessThanReal(beta, x) -> lessOrEqualReal(ZERO_REAL, re(apply(residue, fromReal(x))))) ->
+    (exists threshold: Real; forall v: Real;
+       lessOrEqualReal(threshold, v) ->
+       lessOrEqualReal(applyReal(signal, v), exp(mulReal(subReal(beta, ONE_REAL), v)))) ->
+    (forall rho: Complex; lessThanReal(beta, re(rho)) -> apply(residue, rho) = ZERO)
+proof
+  @conclusion |
+    forall signal: RealFn; forall residue: Fn; forall beta: Real;
+      isPolar(signal, residue) ->
+      lessThanReal(ZERO_REAL, beta) ->
+      (forall x: Real;
+         lessThanReal(beta, x) -> lessOrEqualReal(ZERO_REAL, re(apply(residue, fromReal(x))))) ->
+      (exists threshold: Real; forall v: Real;
+         lessOrEqualReal(threshold, v) ->
+         lessOrEqualReal(applyReal(signal, v), exp(mulReal(subReal(beta, ONE_REAL), v)))) ->
+      (forall rho: Complex; lessThanReal(beta, re(rho)) -> apply(residue, rho) = ZERO)
+    [by cite aPolarFunctionBoundedAboveHasNoResidueBeyondTheBoundInternals]
+qed
+
+// `entireL_ne_zero`.
+hole entireLHasNoZeroOnOrRightOfOneInternals:
+  forall chi: DirichletCharacter; forall s: Complex;
+    modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
+
+// `entireL` has no zero on Re s ≥ 1: L(s, χ) has none there, and the factor s − 1 cancels the
+// pole of the principal character.
+theorem entireLHasNoZeroOnOrRightOfOne:
+  forall chi: DirichletCharacter; forall s: Complex;
+    modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
+    [by cite entireLHasNoZeroOnOrRightOfOneInternals]
+qed
+
+// `tendsto_sub_mul_logDeriv_entireL`.
+hole theOrderOfEntireLIsTheResidueOfItsLogDerivativeInternals:
+  forall chi: DirichletCharacter; forall s: Complex;
+    modulus(chi) != ZERO_NAT ->
+    ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+     hasResidue(logDerivative(entireL(chi)), s, fromReal(toReal(analyticOrderAt(entireL(chi), s)))))
+
+// `entireL` is entire and not identically zero, so its order at s is zero exactly off its zeros,
+// and its log-derivative has residue that order at s.
+theorem theOrderOfEntireLIsTheResidueOfItsLogDerivative:
+  forall chi: DirichletCharacter; forall s: Complex;
+    modulus(chi) != ZERO_NAT ->
+    ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+     hasResidue(logDerivative(entireL(chi)), s, fromReal(toReal(analyticOrderAt(entireL(chi), s)))))
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT ->
+      ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+       hasResidue(logDerivative(entireL(chi)), s,
+         fromReal(toReal(analyticOrderAt(entireL(chi), s)))))
+    [by cite theOrderOfEntireLIsTheResidueOfItsLogDerivativeInternals]
+qed
