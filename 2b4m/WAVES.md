@@ -120,7 +120,7 @@ violations, and `LEAVES.md` entries are keyed by the b4m path and hole name.
 A hole stays a hole at the leaves: it is filled in phase 3. What a leaf proof uses is part of the hole. Every Mathlib result its Lean proof uses is
 an antecedent, a hole citing `"std/<path>.b4m:<name>"` (a std need, recorded in `GAPS.md` Part 2). Every Lib lemma it uses is an antecedent, a
 `theory(...)` reference to the Lib mirror's theorem, or a hole citing `"grh-2b4m still needs lib/<dir>/<leaf>.b4m"`. Only definitions, same-file
-lemmas and Lean's own tactic and instance machinery are free. A verified leaf with no such use is the one kind of hole that has no antecedents; its
+lemmas and Lean's own tactic and instance machinery are free. A same-file lemma is free as a name, but the Mathlib results and Lib lemmas its own proof uses are the hole's uses too, since phase 3 proves the lemma as part of the hole. A verified leaf with no such use is the one kind of hole that has no antecedents; its
 entry in `LEAVES.md` records the Lean lines read and that it uses no Mathlib result or Lib lemma.
 
 ### Provisional std paths
