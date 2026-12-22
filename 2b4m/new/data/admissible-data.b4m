@@ -1,0 +1,113 @@
+// examples/grh-lean/2b4m/new/data/admissible-data.b4m — the reference's `New/Data/AdmissibleData`:
+// the record `Data P` of the sizes and choices the proof makes for parameters P.
+
+// A `Data` carries its parameters. Its scales are stored as logarithms: x = e^logX,
+// x₁ = e^logX₁, b = e^logB. The holes here are the record's fields and its update with another
+// second scale, which hold by construction.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory different <<< "different.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Parameters = different.Parameters
+
+const ZERO_REAL = real.ZERO
+
+oper mulReal = real.mul
+oper exp = real.exp
+oper log = real.log
+oper toReal = real.toReal
+oper power = analytic.power
+oper topPlaceCount = different.topPlaceCount
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// `Data P`
+
+sort Data
+
+oper parametersOf(D: Data) => Parameters
+
+// `Data.logX`, `Data.logB`, `Data.logX₁`
+
+oper logX(D: Data) => Real
+oper logB(D: Data) => Real
+oper logX1(D: Data) => Real
+
+// `Data.s`, the exponent of 2 in N₁ = 3^c 2^s N₀
+
+oper towerExponent(D: Data) => Nat
+
+// `Data.m`, the number of lifts
+
+oper liftCount(D: Data) => Nat
+
+// `Data.a`, the long order: the least multiple of N₁ that is at least x·b
+
+oper longOrder(D: Data) => Nat
+
+// `Data.f`, the number of infinite places of E
+
+oper infinitePlaceCount(D: Data) => Nat
+
+// `#Data.thick`, the number of thick places
+
+oper thickCount(D: Data) => Nat
+
+// `Parameters.c`, a bound on what depends on N₀ and d alone
+
+oper sizeConstant(P: Parameters) => Nat
+
+// `Data.x`, `Data.x₁`, `Data.b`
+
+oper mainScale(D: Data) => Real = exp(logX(D))
+oper secondScale(D: Data) => Real = exp(logX1(D))
+oper bigScale(D: Data) => Real = exp(logB(D))
+
+// `#Data.tops`: the places whose class is 1 mod N₀
+
+oper topsCount(D: Data) => Nat = topPlaceCount(parametersOf(D), towerExponent(D))
+
+// `Data.budget`: f·a·(log b)³
+
+oper budget(D: Data) => Real =
+  mulReal(mulReal(toReal(infinitePlaceCount(D)), toReal(longOrder(D))),
+    power(logB(D), numerals.THREE_NAT))
+
+// `Data.scale`, with the positivity its logarithms need stated first: 10¹² c ≤ log log b,
+// 100 log log b ≤ log x, 10⁶ log x ≤ log x₁, 10⁶ log x₁ ≤ log b, 6 log log x₁ ≤ log log b.
+hole theScalesOfDataAreSeparated:
+  forall D: Data;
+    lessThanReal(ZERO_REAL, logX1(D)) and
+    lessThanReal(ZERO_REAL, logB(D)) and
+    lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+      log(logB(D))) and
+    lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+    lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+    lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+    lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+
+// `{D with logX₁ := u, scale := …}`: the second scale moves to any u that keeps the scales
+// separated, and nothing else changes.
+hole aDataWithAnotherSecondScaleExists:
+  forall D: Data; forall u: Real;
+    lessThanReal(ZERO_REAL, u) ->
+    lessThanReal(ZERO_REAL, logB(D)) ->
+    lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), u) ->
+    lessOrEqualReal(mulReal(numerals.MILLION, u), logB(D)) ->
+    lessOrEqualReal(mulReal(numerals.SIX, log(u)), log(logB(D))) ->
+    (exists D2: Data;
+       logX1(D2) = u and
+       parametersOf(D2) = parametersOf(D) and
+       logX(D2) = logX(D) and
+       logB(D2) = logB(D) and
+       towerExponent(D2) = towerExponent(D) and
+       liftCount(D2) = liftCount(D) and
+       longOrder(D2) = longOrder(D) and
+       infinitePlaceCount(D2) = infinitePlaceCount(D) and
+       thickCount(D2) = thickCount(D))
