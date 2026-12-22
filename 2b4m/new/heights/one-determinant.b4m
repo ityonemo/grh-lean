@@ -4,6 +4,11 @@
 
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory setup <<< "../filling/setup.b4m"
+theory column_defs <<< "../columns/column-defs.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory heights <<< "heights.b4m"
@@ -12,6 +17,8 @@ theory row_volume <<< "../rows/row-volume.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
+sort Complex = complex.Complex
+sort GroupSet = column_defs.GroupSet
 sort Data = admissible_data.Data
 sort RowFamily = good_idempotent.RowFamily
 sort TwistFamily = fit_twists.TwistFamily
@@ -25,11 +32,22 @@ oper familySize = good_idempotent.familySize
 oper volumeRatioFamily = row_volume.volumeRatioFamily
 oper mulFamily = heights.mulFamily
 oper powFamily = heights.powFamily
+oper log = analytic.log
+oper power = analytic.power
+oper bigScale = admissible_data.bigScale
+oper columnDim = setup.columnDim
+oper groupSetCard = column_defs.groupSetCard
 
 const TWO_REAL = real.TWO
+const ONE_REAL = real.ONE
+const ZERO_REAL = real.ZERO
+const ZERO_NAT = peano.ZERO
+const ZERO = complex.ZERO
 
 pred isLinearlyIndependent = good_idempotent.isLinearlyIndependent
 pred heightLe = heights.heightLe
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
 
 // A set of rows of a `Data`, as the set `S` of `exists_extend_basis_of_span_eq_top`
 
@@ -68,8 +86,45 @@ pred recombinesIntegrally(
   k: Nat,
   delta: Real)
 
+// `finrank ℂ U - ε - ∑ x, ‖R (P (single x 1))‖ ^ 2 ≤ re ⟪dyadSum b (P ∘ single), dyadSum b (...)⟫`:
+// a subspace U on which P is close to R ∘ P within A, has dimension bounded by the dyad sum
+
+pred dimensionOfASubspaceIsBoundedByTheDyadSum()
+
+// `⟪∑ a, u a, ∑ a, v a⟫ = card G * ∑ f` when `⟪u a, v b⟫ = f (a⁻¹ b)`: the inner product of
+// sums of translates
+
+pred innerProductOfTranslateSumsIsTheCardinalityTimesTheSum()
+
+// The subspaces F of `D.rows`
+
+sort RowSubspace
+
+// `finrank ℂ F`
+
+oper rowSubspaceDim(F: RowSubspace) => Nat
+
+// The index s of `D.goodProjTranslate s`, s ranging over the finite level group 𝖦
+
+sort Translate
+
+// `finrank ℂ (comap (D.goodProjTranslate s ∘ₗ D.poincare ∘ₗ (c • D.ramifyingOp .univ)) F)`
+
+oper columnPreimageDim(D: Data, c: Complex, s: Translate, F: RowSubspace) => Nat
+
+// `finrank ℂ ↥(⨆ s ∈ t, (D.projectedPoincare s).range)`: the dimension spanned by the translates
+
+oper translatesSpanDimension(D: Data, t: GroupSet) => Nat
+
+// the square of the big scale, b²
+
+macro bigSquare(D) = power(bigScale(D), numerals.TWO_NAT)
+
 // What this file proves:
 
+intheory fewTranslatesOfASpreadFamilyNearlySpanTheTarget
+intheory theDimensionOfASubspaceIsBoundedByTheDyadSum
+intheory theInnerProductOfTranslateSumsIsTheCardinalityTimesTheSum
 intheory aFamilyOfRowsExtendsToABasisByMembersOfASpanningSet
 intheory aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatios
 
@@ -150,4 +205,119 @@ proof
         volumeRatioFamily(D, theta))
     [using specialize aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatiosInternals
       product power]
+qed
+
+// `finrank_sub_le_re_inner_dyadSum`.
+hole theDimensionOfASubspaceIsBoundedByTheDyadSumInternals:
+  dimensionOfASubspaceIsBoundedByTheDyadSum()
+
+// The dimension of a subspace, less the defect of the projection, is bounded by the dyad sum.
+theorem theDimensionOfASubspaceIsBoundedByTheDyadSum: dimensionOfASubspaceIsBoundedByTheDyadSum()
+proof
+  @conclusion |
+    dimensionOfASubspaceIsBoundedByTheDyadSum()
+    [by cite theDimensionOfASubspaceIsBoundedByTheDyadSumInternals]
+qed
+
+// `inner_sum_sum_eq_card_mul`.
+hole theInnerProductOfTranslateSumsIsTheCardinalityTimesTheSumInternals:
+  innerProductOfTranslateSumsIsTheCardinalityTimesTheSum()
+
+// The inner product of sums of translates is the order of the group times the sum.
+theorem theInnerProductOfTranslateSumsIsTheCardinalityTimesTheSum:
+  innerProductOfTranslateSumsIsTheCardinalityTimesTheSum()
+proof
+  @conclusion |
+    innerProductOfTranslateSumsIsTheCardinalityTimesTheSum()
+    [by cite theInnerProductOfTranslateSumsIsTheCardinalityTimesTheSumInternals]
+qed
+
+// `exists_few_translates`.
+hole fewTranslatesOfASpreadFamilyNearlySpanTheTargetInternals:
+  forall D: Data;
+    columnDim(D) != ZERO_NAT ->
+    (forall c: Complex;
+       c != ZERO ->
+       (lessThanReal(ZERO_REAL, bigSquare(D)) and
+        (forall F: RowSubspace; exists s: Translate;
+           (rowDim(D) = ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+           (rowDim(D) != ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(
+                addReal(
+                  mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                  mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+    (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+     (exists t: GroupSet;
+        lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+          mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+            log(addReal(ONE_REAL, bigSquare(D))))) and
+        lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+          addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+            mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+
+// A spread family of translates has few translates that nearly span: if the images of the columns
+// under the translates are spread, some set t of translates has #t·dim(columns) ≤
+// 5·rowDim·log(1 + b²) and spans dimension at least (1 − 4/b²)·rowDim.
+theorem fewTranslatesOfASpreadFamilyNearlySpanTheTarget:
+  forall D: Data;
+    columnDim(D) != ZERO_NAT ->
+    (forall c: Complex;
+       c != ZERO ->
+       (lessThanReal(ZERO_REAL, bigSquare(D)) and
+        (forall F: RowSubspace; exists s: Translate;
+           (rowDim(D) = ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+           (rowDim(D) != ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(
+                addReal(
+                  mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                  mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+    (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+     (exists t: GroupSet;
+        lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+          mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+            log(addReal(ONE_REAL, bigSquare(D))))) and
+        lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+          addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+            mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+proof
+  @conclusion |
+    forall D: Data;
+      columnDim(D) != ZERO_NAT ->
+      (forall c: Complex;
+         c != ZERO ->
+         (lessThanReal(ZERO_REAL, bigSquare(D)) and
+          (forall F: RowSubspace; exists s: Translate;
+             (rowDim(D) = ZERO_NAT ->
+              lessOrEqualReal(
+                mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+                mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+             (rowDim(D) != ZERO_NAT ->
+              lessOrEqualReal(
+                mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                  toReal(columnPreimageDim(D, c, s, F))),
+                mulReal(
+                  addReal(
+                    mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                    mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+      (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+       (exists t: GroupSet;
+          lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+            mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+              log(addReal(ONE_REAL, bigSquare(D))))) and
+          lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+            addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+              mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+    [by cite fewTranslatesOfASpreadFamilyNearlySpanTheTargetInternals]
 qed

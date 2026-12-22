@@ -1,23 +1,88 @@
 // examples/grh-lean/2b4m/lib/adelic/cusp-forms.b4m — the reference's `Lib/Adelic/CuspForms`: the
-// Petersson inner product on the representation on forms, and the volume of a level.
+// Petersson inner product on the representation on forms, the volume of a level, the dimension of
+// the level space of smooth forms, and (`LevelForms`) the squared covolume of a family of forms,
+// Hadamard's inequality, and the integrality of pairings.
 
+theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory setup <<< "../../new/filling/setup.b4m"
+theory good_idempotent <<< "../../new/trace/good-idempotent.b4m"
+theory one_determinant <<< "../../new/heights/one-determinant.b4m"
+theory chosen_place_levels <<< "../../new/data/chosen-place-levels.b4m"
 
+sort Nat = peano.Nat
+sort Real = real.Real
 sort Data = setup.Data
+sort RowFamily = good_idempotent.RowFamily
+sort LevelSubgroup = chosen_place_levels.LevelSubgroup
 
 const ZERO_REAL = real.ZERO
 
 oper principalRepOf = setup.principalRepOf
 oper levelVolume = setup.levelVolume
+oper addReal = real.add
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper familySize = good_idempotent.familySize
 
 pred lessThanReal = real.lessThan
 pred isUnitary = setup.isUnitary
+pred gramConjugatesAtMost = one_determinant.gramConjugatesAtMost
+pred stabilisersAreTrivial = chosen_place_levels.stabilisersAreTrivial
+
+// `∀ σ, covolumeSq (D.Θ 1 ∘ y) σ ≤ exp V`: at every infinite place σ, the squared covolume of the
+// forms Θ₁(y) is at most e^V
+
+pred covolumeAtMost(D: Data, y: RowFamily, volume: Real)
+
+// The forms Θ₁(y_i) all have squared norm at most e^β at every infinite place σ
+
+pred formsAreShort(D: Data, y: RowFamily, beta: Real)
+
+// `y ⊕ᵥ z`: the family y followed by the family z
+
+oper appendFamily(y: RowFamily, z: RowFamily) => RowFamily
+
+// A form of a level, and an embedding of ℂ into ℂ_l
+
+sort LevelForm
+sort PadicEmbedding
+
+// `j.ιₚ.comp conj`: the embedding j composed with complex conjugation
+
+oper conjugateEmbedding(j: PadicEmbedding) => PadicEmbedding
+
+// `φ ∈ integralForms j`: every value of the form has gauge at most 1 for Weyl's lattice under j
+
+pred isIntegralAt(phi: LevelForm, j: PadicEmbedding)
+
+// `∀ g, Nat.card (classAut stdRatPoints (levelOf _ H) g) ∣ A`: A is divisible by the orders of all
+// stabilisers at the level of the data
+
+pred stabilisersDivide(D: Data, a: Nat)
+
+// `‖j (A • inner ℂ φ φ')‖ ≤ 1`
+
+pred scaledPairingHasNormAtMostOne(a: Nat, phi: LevelForm, phiOther: LevelForm, j: PadicEmbedding)
+
+// `finrank ℂ (levelSpace (smoothFormRep e ρ) K χ) = card (DoubleCosets e.range K) * finrank ℂ W`
+// at the level of the rows: the dimension of the level space of smooth forms, in classes and the
+// dimension of the weight
+
+pred levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(
+  D: Data,
+  k: LevelSubgroup,
+  cardinality: Nat)
 
 // What this file proves:
 
 intheory thePrincipalRepresentationIsUnitary
 intheory theStandardPrincipalLevelHasPositiveVolume
+intheory theLevelSpaceDimensionIsTheClassCountTimesTheWeightDimension
+intheory theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm
+intheory theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSum
+intheory theGramDeterminantIsBoundedByTheCovolume
+intheory theScaledPairingOfIntegralFormsIsIntegral
 
 // `Data.inner_formRep` (`Lib/Adelic/CuspForms/Petersson`): the principal representation on forms
 // preserves the Petersson inner product.
@@ -42,4 +107,112 @@ proof
   @conclusion |
     forall D: Data; lessThanReal(ZERO_REAL, levelVolume(D))
     [by cite theStandardPrincipalLevelHasPositiveVolumeInternals]
+qed
+
+// `covolumeSq_le`.
+hole theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals:
+  forall D: Data; forall y: RowFamily; forall beta: Real;
+    formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+
+// Hadamard's inequality: n forms of squared norm at most e^β at every place have squared
+// covolume at most e^(nβ).
+theorem theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm:
+  forall D: Data; forall y: RowFamily; forall beta: Real;
+    formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+proof
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall beta: Real;
+      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+    [by cite theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals]
+qed
+
+// `covolumeSq_elim_le`.
+hole theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSumInternals:
+  (forall D: Data; forall y: RowFamily; forall beta: Real;
+     formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))) ->
+  forall D: Data; forall y, z: RowFamily; forall volume, beta: Real;
+    covolumeAtMost(D, y, volume) ->
+    formsAreShort(D, z, beta) ->
+    covolumeAtMost(D, appendFamily(y, z), addReal(volume, mulReal(toReal(familySize(z)), beta)))
+
+// Adjoining k forms of squared norm at most e^β at every place to a family of squared covolume at
+// most e^V gives squared covolume at most e^(V + kβ).
+theorem theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSum:
+  forall D: Data; forall y, z: RowFamily; forall volume, beta: Real;
+    covolumeAtMost(D, y, volume) ->
+    formsAreShort(D, z, beta) ->
+    covolumeAtMost(D, appendFamily(y, z), addReal(volume, mulReal(toReal(familySize(z)), beta)))
+proof
+  @hadamard |
+    forall D: Data; forall y: RowFamily; forall beta: Real;
+      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+    [by cite theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm]
+  @conclusion |
+    forall D: Data; forall y, z: RowFamily; forall volume, beta: Real;
+      covolumeAtMost(D, y, volume) ->
+      formsAreShort(D, z, beta) ->
+      covolumeAtMost(D, appendFamily(y, z), addReal(volume, mulReal(toReal(familySize(z)), beta)))
+    [using specialize theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSumInternals hadamard]
+qed
+
+// `norm_map_det_gram_le`.
+hole theGramDeterminantIsBoundedByTheCovolumeInternals:
+  forall D: Data; forall y: RowFamily; forall volume: Real;
+    covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
+
+// If the squared covolume of y is at most e^V at every automorphism of ℂ, every conjugate of the
+// Gram determinant of y has absolute value at most e^V.
+theorem theGramDeterminantIsBoundedByTheCovolume:
+  forall D: Data; forall y: RowFamily; forall volume: Real;
+    covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
+proof
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall volume: Real;
+      covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
+    [by cite theGramDeterminantIsBoundedByTheCovolumeInternals]
+qed
+
+// `norm_inner_le_one`.
+hole theScaledPairingOfIntegralFormsIsIntegralInternals:
+  forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
+    stabilisersDivide(D, a) ->
+    isIntegralAt(phi, conjugateEmbedding(j)) ->
+    isIntegralAt(phiOther, j) ->
+    scaledPairingHasNormAtMostOne(a, phi, phiOther, j)
+
+// If x is integral at the conjugate of j, y is integral at j, and A is divisible by the orders of
+// all stabilisers at the level, then |j(A·⟨x, y⟩)| ≤ 1.
+theorem theScaledPairingOfIntegralFormsIsIntegral:
+  forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
+    stabilisersDivide(D, a) ->
+    isIntegralAt(phi, conjugateEmbedding(j)) ->
+    isIntegralAt(phiOther, j) ->
+    scaledPairingHasNormAtMostOne(a, phi, phiOther, j)
+proof
+  @conclusion |
+    forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
+      stabilisersDivide(D, a) ->
+      isIntegralAt(phi, conjugateEmbedding(j)) ->
+      isIntegralAt(phiOther, j) ->
+      scaledPairingHasNormAtMostOne(a, phi, phiOther, j)
+    [by cite theScaledPairingOfIntegralFormsIsIntegralInternals]
+qed
+
+// `finrank_levelSpace_smoothFormRep` (`Lib/Adelic/CuspForms/DeltaForms`).
+hole theLevelSpaceDimensionIsTheClassCountTimesTheWeightDimensionInternals:
+  forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+    stabilisersAreTrivial(D, k, cardinality) ->
+    levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D, k, cardinality)
+
+// When the class automorphisms are trivial, the level space of smooth forms has dimension the class count times the dimension of the weight.
+theorem theLevelSpaceDimensionIsTheClassCountTimesTheWeightDimension:
+  forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+    stabilisersAreTrivial(D, k, cardinality) ->
+    levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D, k, cardinality)
+proof
+  @conclusion |
+    forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+      stabilisersAreTrivial(D, k, cardinality) ->
+      levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D, k, cardinality)
+    [by cite theLevelSpaceDimensionIsTheClassCountTimesTheWeightDimensionInternals]
 qed

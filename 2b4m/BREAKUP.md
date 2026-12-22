@@ -80,10 +80,13 @@ Files added by the parallel descent, each mirroring the Lean module of the same 
 
 ## State after wave 2
 
-75 files, 189 theorems, 184 Internals holes, all green under `check --draft`. Wave 2's frontier
-and unreached modules are in the reports of the four agents; statements still stated away from
-their mirror carry a `// to relocate to <path>` comment (grep for it): `new/filling/pending.b4m`
-(10), and one each in `rows/level-forms`, `endgame/short-and-enough`, `endgame/long-forms`,
-`columns/column-defs`, `filling/setup`, `trace/bad-share`, `exchange/algebraic-part-defs`.
+82 files, 185 theorems, all green under `check --draft`. Wave 2's frontier and unreached modules are in
+the reports of the four agents. Every statement sits in the mirror of its Lean module: the
+former `pending.b4m` and `// to relocate` statements moved to their mirrors (new mirrors:
+`lib/adelic/{adele-topology,mass}`, `lib/siegel-weil/mass-ratio`, `new/data/chosen-place-levels`,
+`new/rows/member-kernels`, `new/columns/{size-estimates,local-statement}`,
+`new/seesaw/seesaw-theorem`; `lib/adelic/cusp-forms` absorbed `rows/level-forms`), with shared
+vocabulary moved down (`column-defs`, `one-determinant`, `admissible-data`). Each Lean lemma has one
+theorem; consumers cite it by `[using theory(...)]`.
 Mathlib placeholders are in `mathlib.b4m`, `mathlib-dataexist.b4m`, `mathlib-lib.b4m`,
 `mathlib-seesaw.b4m`; each is in the main repo's `MATHLIB_NEEDS.md`.

@@ -24,17 +24,19 @@ theory bessel_generic <<< "../seesaw/bessel-generic.b4m"
 theory index_types <<< "../seesaw/index-types.b4m"
 theory green <<< "../../lib/local-gl/green.b4m"
 theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
+theory one_determinant <<< "../heights/one-determinant.b4m"
 theory unramified <<< "../../lib/weil/unramified.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
 theory bad_share <<< "../trace/bad-share.b4m"
 theory chain_valuation <<< "../columns/chain-valuation.b4m"
 theory column_defs <<< "../columns/column-defs.b4m"
 
-sort Nat = peano.Nat
 sort Real = real.Real
 sort Complex = complex.Complex
 sort Data = admissible_data.Data
 sort Filling = setup.Filling
+sort RowSubspace = one_determinant.RowSubspace
+sort Translate = one_determinant.Translate
 sort ColumnSubspace = chain_valuation.ColumnSubspace
 
 const ZERO_NAT = peano.ZERO
@@ -49,6 +51,8 @@ oper mulReal = real.mul
 oper toReal = real.toReal
 oper power = analytic.power
 oper rowDim = good_idempotent.rowDim
+oper rowSubspaceDim = one_determinant.rowSubspaceDim
+oper columnPreimageDim = one_determinant.columnPreimageDim
 oper bigScale = admissible_data.bigScale
 oper infinitePlaceCount = admissible_data.infinitePlaceCount
 oper fillingOf = setup.fillingOf
@@ -87,30 +91,12 @@ oper levelGroupOrder = setup.levelGroupOrder
 oper besselDegree = setup.besselDegree
 oper massOfRank = setup.massOfRank
 
+macro bigSquare(D) = one_determinant.bigSquare(D)
+
 pred isAdmissibleFilling = setup.isAdmissibleFilling
 pred realisesAmplitudeSums = setup.realisesAmplitudeSums
 pred rangeIsAtMostTheMass = setup.rangeIsAtMostTheMass
 pred isSpreadAfterCuttingDown = setup.isSpreadAfterCuttingDown
-
-// The subspaces F of `D.rows`
-
-sort RowSubspace
-
-// `finrank ℂ F`
-
-oper rowSubspaceDim(F: RowSubspace) => Nat
-
-// The index s of `D.goodProjTranslate s`, s ranging over the finite level group 𝖦
-
-sort Translate
-
-// `finrank ℂ (comap (D.goodProjTranslate s ∘ₗ D.poincare ∘ₗ (c • D.ramifyingOp .univ)) F)`
-
-oper columnPreimageDim(D: Data, c: Complex, s: Translate, F: RowSubspace) => Nat
-
-// the square of the big scale, b²
-
-macro bigSquare(D) = power(bigScale(D), numerals.TWO_NAT)
 
 // What this file proves:
 
@@ -144,8 +130,7 @@ hole theTranslatesOfTheColumnsFillTheRowsInternals:
   (forall D: Data; tupleIdempotentsMultiplyToTheRowProjection(D)) ->
   (forall D: Data;
      lessOrEqualReal(toReal(rowDim(D)),
-       mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
-         massOfRank(D)))) ->
+       mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))) ->
   (forall D: Data; forall p: ColumnSubspace;
      lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
      lessOrEqualReal(
@@ -244,8 +229,7 @@ proof
   @rowdim |
     forall D: Data;
       lessOrEqualReal(toReal(rowDim(D)),
-        mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
-          massOfRank(D)))
+        mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))
     [using theory(row_dimension) theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMass]
   @ramify |
     forall D: Data; forall p: ColumnSubspace;

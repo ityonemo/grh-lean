@@ -1,32 +1,49 @@
 // examples/grh-lean/2b4m/new/filling/row-dimension.b4m — the reference's `New/Filling/RowDimension`:
 // the dimension of the space of rows is at most the group order times the degree times the mass.
 
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory setup <<< "setup.b4m"
-theory pending <<< "pending.b4m"
+theory good_form_transfer <<< "../trace/good-form-transfer.b4m"
+theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
+theory member_kernels <<< "../rows/member-kernels.b4m"
+theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
+theory mass <<< "../../lib/adelic/mass.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory index_types <<< "../seesaw/index-types.b4m"
 
 sort Data = setup.Data
+sort Nat = peano.Nat
+
+const TWO_NAT = numerals.TWO_NAT
+
+sort LevelSubgroup = chosen_place_levels.LevelSubgroup
 
 oper toReal = real.toReal
 oper mulReal = real.mul
 oper rowDim = good_idempotent.rowDim
+oper chainRank = admissible_data.chainRank
+oper mulNat = peano.mul
 oper fillingOf = setup.fillingOf
 oper besselDegree = setup.besselDegree
 oper levelGroupOrder = setup.levelGroupOrder
 oper massOfRank = setup.massOfRank
-oper goodFormDim = pending.goodFormDim
+oper goodFormDim = good_form_transfer.goodFormDim
 oper rowIndexCount = index_types.rowIndexCount
 oper rankOf = admissible_data.rankOf
 
 pred lessOrEqualReal = analytic.lessOrEqual
-pred classAutomorphismsAreTrivialAtTheChosenLevel = pending.classAutomorphismsAreTrivialAtTheChosenLevel
-pred rowWeightsAreAHarishChandraParameter = pending.rowWeightsAreAHarishChandraParameter
-pred levelSpaceDimensionIsTheClassCountTimesTheWeightDimension = pending.levelSpaceDimensionIsTheClassCountTimesTheWeightDimension
-pred classCountAtTheRowLevelIsTheMass = pending.classCountAtTheRowLevelIsTheMass
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+pred isBelowChosenLevel = chosen_place_levels.isBelowChosenLevel
+pred stabilisersAreTrivial = chosen_place_levels.stabilisersAreTrivial
+pred rowWeightsAreAHarishChandraParameter = member_kernels.rowWeightsAreAHarishChandraParameter
+pred levelSpaceDimensionIsTheClassCountTimesTheWeightDimension = cusp_forms.levelSpaceDimensionIsTheClassCountTimesTheWeightDimension
+pred classCountAtTheRowLevelIsTheMass = mass.classCountAtTheRowLevelIsTheMass
 
 // What this file proves:
 
@@ -35,50 +52,53 @@ intheory theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMass
 // `Data.finrank_rows_le_mass`.
 hole theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMassInternals:
   (forall D: Data; rowDim(D) = goodFormDim(D)) ->
-  (forall D: Data; classAutomorphismsAreTrivialAtTheChosenLevel(D)) ->
+  (forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+     isBelowChosenLevel(D, k, cardinality) ->
+     lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+     stabilisersAreTrivial(D, k, cardinality)) ->
   (forall D: Data; rowWeightsAreAHarishChandraParameter(D)) ->
-  (forall D: Data;
-     classAutomorphismsAreTrivialAtTheChosenLevel(D) ->
-     levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D)) ->
+  (forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+     stabilisersAreTrivial(D, k, cardinality) ->
+     levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D, k, cardinality)) ->
   (forall D: Data; classCountAtTheRowLevelIsTheMass(D)) ->
   (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
   forall D: Data;
     lessOrEqualReal(toReal(rowDim(D)),
-      mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
-        massOfRank(D)))
+      mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))
 
 // The complex dimension of the space of rows is at most |𝖦|·deg·mass_r.
 theorem theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMass:
   forall D: Data;
     lessOrEqualReal(toReal(rowDim(D)),
-      mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
-        massOfRank(D)))
+      mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))
 proof
   @goodforms |
     forall D: Data; rowDim(D) = goodFormDim(D)
-    [using theory(pending) theRowsAreTheGoodFormsOfTheSpaceW]
+    [using theory(good_form_transfer) theRowsAreTheGoodFormsOfTheSpaceW]
   @automorphisms |
-    forall D: Data; classAutomorphismsAreTrivialAtTheChosenLevel(D)
-    [using theory(pending) theClassAutomorphismsAreTrivialAtTheChosenLevel]
+    forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+      isBelowChosenLevel(D, k, cardinality) ->
+      lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+      stabilisersAreTrivial(D, k, cardinality)
+    [using theory(chosen_place_levels) everySubgroupOfTheChosenLevelLeavesTrivialStabilisers]
   @parameter |
     forall D: Data; rowWeightsAreAHarishChandraParameter(D)
-    [using theory(pending) theRowWeightsAreAHarishChandraParameter]
+    [using theory(member_kernels) theRowWeightsAreAHarishChandraParameter]
   @dimension |
-    forall D: Data;
-      classAutomorphismsAreTrivialAtTheChosenLevel(D) ->
-      levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D)
-    [using theory(pending) theLevelSpaceDimensionIsTheClassCountTimesTheWeightDimension]
+    forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+      stabilisersAreTrivial(D, k, cardinality) ->
+      levelSpaceDimensionIsTheClassCountTimesTheWeightDimension(D, k, cardinality)
+    [using theory(cusp_forms) theLevelSpaceDimensionIsTheClassCountTimesTheWeightDimension]
   @mass |
     forall D: Data; classCountAtTheRowLevelIsTheMass(D)
-    [using theory(pending) theClassCountAtTheRowLevelIsTheMass]
+    [using theory(mass) theClassCountAtTheRowLevelIsTheMass]
   @index |
     forall D: Data; rowIndexCount(D) = rankOf(D)
     [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
   @conclusion |
     forall D: Data;
       lessOrEqualReal(toReal(rowDim(D)),
-        mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
-          massOfRank(D)))
+        mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))
     [using specialize theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMassInternals goodforms
       automorphisms parameter dimension mass index]
 qed

@@ -1,0 +1,84 @@
+// examples/grh-lean/2b4m/new/columns/size-estimates.b4m — the reference's `New/Columns/SizeEstimates`:
+// the height per row, and the allowed losses at the primes.
+
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory mathlib_seesaw <<< "../../mathlib-seesaw.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort NatSet = mathlib_seesaw.NatSet
+
+const ZERO_REAL = real.ZERO
+
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper log = analytic.log
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
+oper parametersOf = admissible_data.parametersOf
+oper budget = admissible_data.budget
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// `D.nonsplitPrimes`, `D.allowedLoss p`, `D.gain p`: the allowed loss err(p), and the gain of p
+// when p < x₁ is non-split (zero otherwise)
+
+oper allowedLoss(D: Data, p: Nat) => Real
+oper gainOrZero(D: Data, p: Nat) => Real
+
+// `∑ p ∈ U, D.allowedLoss p * log p`
+
+oper allowedLossLogSum(D: Data, U: NatSet) => Real
+
+// `∑ p ∈ D.nonsplitPrimes, D.gain p * log p`
+
+oper gainLogSum(D: Data) => Real
+
+// `Data.heightPerRow`: the height of the data per row
+
+oper heightPerRow(D: Data) => Real
+
+// What this file proves:
+
+intheory theAllowedLossesAreBoundedByTheBudget
+
+// `sum_allowedLoss_mul_log_le`.
+hole theAllowedLossesAreBoundedByTheBudgetInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+
+// For every finite set U of primes, ∑_{p ∈ U} err(p)·log p ≤ f·a·(log b)³, err the allowed loss.
+theorem theAllowedLossesAreBoundedByTheBudget:
+  forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+    [using specialize theAllowedLossesAreBoundedByTheBudgetInternals the-scales-are-separated]
+qed

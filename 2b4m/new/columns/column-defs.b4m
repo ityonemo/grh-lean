@@ -2,12 +2,60 @@
 // the spaces of columns and the places the idempotents are taken at.
 
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory real <<< "std/real.b4m"
 theory peano <<< "std/peano.b4m"
+theory weil_data_of_e <<< "../data/weil-data-of-e.b4m"
 
 sort Nat = peano.Nat
+sort Real = real.Real
 sort Data = admissible_data.Data
+sort Place = admissible_data.Place
 
 oper infinitePlaceCount = admissible_data.infinitePlaceCount
+
+pred infinitePlacesAreInBijectionWithThePlacesDividingThePi = weil_data_of_e.infinitePlacesAreInBijectionWithThePlacesDividingThePi
+
+// `D.G`: the finite level group, and `Finset D.G`
+
+sort GroupElement
+sort GroupSet
+
+// `#t`
+
+oper groupSetCard(t: GroupSet) => Nat
+
+// `D.ramifiedColumns`: the ramified columns, their elements φ, and sets S of them
+
+sort RamifiedColumn
+sort RamifiedColumnSet
+
+// `φ ∈ S`
+
+pred isInColumnSet(phi: RamifiedColumn, columns: RamifiedColumnSet)
+
+// `S ⊆ D.integralRamified`: every φ in S is integral at every place of every prime
+
+pred isIntegralRamifiedSet(D: Data, columns: RamifiedColumnSet)
+
+// `span ℂ S = ⊤`: S spans the ramified columns
+
+pred spansRamifiedColumns(D: Data, columns: RamifiedColumnSet)
+
+// `weylNormSq (σ ∘ φ.1.1 g)`, the largest over g: the squared norm of the ramified column φ at σ
+
+oper columnNormSqAt(D: Data, phi: RamifiedColumn, sigma: Place) => Real
+
+// `D.rows`: the rows; an element, as opposed to a family `Fin n → D.rows`
+
+sort Row
+
+// `(D.Θ 1 y).normSqAt σ`: the squared norm of the form Θ₁(y) at the infinite place σ
+
+oper thetaNormSqAt(D: Data, y: Row, sigma: Place) => Real
+
+// `D.Bμ .one Ψ φ`: the chain of lifts of the column φ through the definite spaces, as a row
+
+oper bmuForm(D: Data, phi: RamifiedColumn) => Row
 
 // `#D.piPlaces`: the number of places the idempotents are taken at
 
@@ -17,7 +65,6 @@ oper piPlaceCount(D: Data) => Nat
 
 intheory theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces
 intheory thePlacesDividingThePiAreASplitLevelForTheLevelPrime
-intheory theInfinitePlacesAreInBijectionWithThePlacesDividingThePi
 
 // `D.isSplitLevel_piPlaces`: `IsSplitLevel D.piPlaces D.N`, the places dividing π form a split
 // level for the prime N
@@ -37,26 +84,6 @@ proof
     [by cite thePlacesDividingThePiAreASplitLevelForTheLevelPrimeInternals]
 qed
 
-// to relocate to new/data/weil-data-of-e.b4m
-
-// `Parameters.nonempty_infinitePlace_equiv_finPlace`: for a prime p ≡ 1 mod N₁d and a ∈ O_E with
-// aā = pc, c prime to p, the infinite places of E are in bijection with the finite places
-// containing a and p (here a = π and p = N)
-
-pred infinitePlacesAreInBijectionWithThePlacesDividingThePi(D: Data)
-
-hole theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals:
-  forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
-
-// The infinite places of E are in bijection with the finite places dividing π.
-theorem theInfinitePlacesAreInBijectionWithThePlacesDividingThePi:
-  forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
-proof
-  @conclusion |
-    forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
-    [by cite theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals]
-qed
-
 // `Data.card_piPlaces`.
 hole theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlacesInternals:
   (forall D: Data; piPlacesAreASplitLevel(D)) ->
@@ -72,7 +99,7 @@ proof
     [by cite thePlacesDividingThePiAreASplitLevelForTheLevelPrime]
   @bijection |
     forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
-    [by cite theInfinitePlacesAreInBijectionWithThePlacesDividingThePi]
+    [using theory(weil_data_of_e) theInfinitePlacesAreInBijectionWithThePlacesDividingThePi]
   @conclusion |
     forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
     [using specialize theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlacesInternals split

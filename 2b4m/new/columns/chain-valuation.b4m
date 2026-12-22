@@ -8,11 +8,16 @@ theory analytic <<< "std/real/exp/analytic.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory setup <<< "../filling/setup.b4m"
 theory column_defs <<< "column-defs.b4m"
+theory numerals <<< "../../numerals.b4m"
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
+sort Place = column_defs.Place
+sort RamifiedColumn = column_defs.RamifiedColumn
+sort RamifiedColumnSet = column_defs.RamifiedColumnSet
 
 const ONE_REAL = real.ONE
+const ZERO_REAL = real.ZERO
 
 oper addReal = real.add
 oper subReal = real.sub
@@ -20,10 +25,22 @@ oper mulReal = real.mul
 oper toReal = real.toReal
 oper infinitePlaceCount = admissible_data.infinitePlaceCount
 oper columnDim = setup.columnDim
+oper log = analytic.log
+oper exp = real.exp
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
+oper parametersOf = admissible_data.parametersOf
+oper budget = admissible_data.budget
+oper columnNormSqAt = column_defs.columnNormSqAt
 
 pred lessThanReal = real.lessThan
 pred piPlacesAreASplitLevel = column_defs.piPlacesAreASplitLevel
 pred lessOrEqualReal = analytic.lessOrEqual
+pred isInColumnSet = column_defs.isInColumnSet
+pred isIntegralRamifiedSet = column_defs.isIntegralRamifiedSet
+pred spansRamifiedColumns = column_defs.spansRamifiedColumns
 
 // The subspaces p of `D.Column`
 
@@ -45,6 +62,7 @@ oper ramifyingPrime(D: Data) => Nat
 // What this file proves:
 
 intheory theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension
+intheory theRamifiedColumnsAreSpannedByTheShortOnes
 
 // `Data.ramifyingOp_finrank_comap_and_short`.
 hole theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals:
@@ -76,4 +94,53 @@ proof
         addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
           mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
     [using specialize theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals split]
+qed
+
+// `Data.span_short_ramifiedColumns`.
+hole theRamifiedColumnsAreSpannedByTheShortOnesInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; exists columns: RamifiedColumnSet;
+    isIntegralRamifiedSet(D, columns) and
+    spansRamifiedColumns(D, columns) and
+    (forall phi: RamifiedColumn; forall sigma: Place;
+       isInColumnSet(phi, columns) ->
+       lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+
+// The ramified columns are spanned by those that are integral at every p-adic place and have
+// squared norm at most exp(budget) at every infinite place.
+theorem theRamifiedColumnsAreSpannedByTheShortOnes:
+  forall D: Data; exists columns: RamifiedColumnSet;
+    isIntegralRamifiedSet(D, columns) and
+    spansRamifiedColumns(D, columns) and
+    (forall phi: RamifiedColumn; forall sigma: Place;
+       isInColumnSet(phi, columns) ->
+       lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; exists columns: RamifiedColumnSet;
+      isIntegralRamifiedSet(D, columns) and
+      spansRamifiedColumns(D, columns) and
+      (forall phi: RamifiedColumn; forall sigma: Place;
+         isInColumnSet(phi, columns) ->
+         lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+    [using specialize theRamifiedColumnsAreSpannedByTheShortOnesInternals the-scales-are-separated]
 qed

@@ -1,0 +1,116 @@
+// examples/grh-lean/2b4m/new/columns/local-statement.b4m — the reference's
+// `New/Columns/LocalStatement`: the size of the chain of theta lifts of a column, and the
+// divisibility of the chain at each prime.
+
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory peano <<< "std/peano.b4m"
+theory integer <<< "std/integer.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory setup <<< "../filling/setup.b4m"
+theory column_defs <<< "column-defs.b4m"
+theory size_estimates <<< "size-estimates.b4m"
+
+sort Nat = peano.Nat
+sort Int = integer.Int
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort Place = column_defs.Place
+sort RamifiedColumn = column_defs.RamifiedColumn
+
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper exp = real.exp
+oper intToReal = mathlib.intToReal
+oper budget = admissible_data.budget
+oper columnDim = setup.columnDim
+oper columnNormSqAt = column_defs.columnNormSqAt
+oper thetaNormSqAt = column_defs.thetaNormSqAt
+oper bmuForm = column_defs.bmuForm
+oper allowedLoss = size_estimates.allowedLoss
+oper gainOrZero = size_estimates.gainOrZero
+oper gainLogSum = size_estimates.gainLogSum
+oper heightPerRow = size_estimates.heightPerRow
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// The module of columns of index dividing l^e in the integral columns, on which p^(−β)·B_μ φ is
+// integral for ramified φ
+
+pred hasIntegralColumnSubmoduleOfIndex(D: Data, p: Nat, e: Nat, beta: Int)
+
+// What this file proves:
+
+intheory theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGains
+intheory theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrime
+
+// `Data.weylNormSq_Bmu_le`.
+hole theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGainsInternals:
+  forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+    lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+    lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+      exp(
+        addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+          budget(D))))
+
+// Size bound for the chain: if every conjugate of the column φ has squared norm at most e^B, then
+// B_μ φ has squared norm at most exp(B + h₀ + 2∑_p gain(p) log p + budget) at every place.
+theorem theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGains:
+  forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+    lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+    lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+      exp(
+        addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+          budget(D))))
+proof
+  @conclusion |
+    forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+      lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+      lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+        exp(
+          addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+            budget(D))))
+    [by cite
+      theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGainsInternals]
+qed
+
+// `Data.exists_indexDvd_Bmu_divisible`.
+hole theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrimeInternals:
+  forall D: Data; forall p: Nat; forall beta: Int;
+    isPrime(p) ->
+    lessThanReal(intToReal(beta),
+      addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+    exists l: Nat;
+      lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+      hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+
+// For an integer β < gain(p) − err(p) + 1, some module of columns has index dividing p^l in the
+// integral columns, with l ≤ err(p)·dim(columns), and p^(−β)·B_μ φ integral for its ramified φ.
+theorem theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrime:
+  forall D: Data; forall p: Nat; forall beta: Int;
+    isPrime(p) ->
+    lessThanReal(intToReal(beta),
+      addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+    exists l: Nat;
+      lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+      hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+proof
+  @conclusion |
+    forall D: Data; forall p: Nat; forall beta: Int;
+      isPrime(p) ->
+      lessThanReal(intToReal(beta),
+        addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+      exists l: Nat;
+        lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+        hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+    [by cite theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrimeInternals]
+qed
