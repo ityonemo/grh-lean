@@ -4,6 +4,14 @@
 
 theory peano <<< "std/peano.b4m"
 theory complex <<< "std/complex.b4m"
+theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
+theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
+
+pred theStandardLevelIndexIsTheIndexOfTheLevelHolds = hecke_l.theStandardLevelIndexIsTheIndexOfTheLevelHolds
+pred theUnfoldingInStagesHolds = quotient_measure.theUnfoldingInStagesHolds
+pred theProperActionHasACutoffHolds = quotient_measure.theProperActionHasACutoffHolds
+pred theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds = linear_algebra.theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds
 
 sort Nat = peano.Nat
 sort Complex = complex.Complex
@@ -44,13 +52,6 @@ pred isAStableCutUnderTheLevels(t: CosetCut, a: Level, j: Level)
 
 // What this file proves:
 
-// `finite_quotient_image_of_isCompact`: the image of a compact set in the quotient by a level subgroup is finite
-
-pred theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds()
-
-hole theImageOfACompactSetInTheCosetsOfALevelIsFinite cites "grh-2b4m still needs lib/shimura/trace-formula.b4m":
-  theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds()
-
 intheory aCompactSetOfCosetsHasAStableCutWhoseMultiplicitiesDivideAPowerOfTheLevelNorm
 
 // `exists_cut_coverMultiplicity_dvd`.
@@ -77,7 +78,7 @@ theorem aCompactSetOfCosetsHasAStableCutWhoseMultiplicitiesDivideAPowerOfTheLeve
 proof
   @the-image-of-a-compact-set-in-the-cosets-of-a-level-is-finite |
     theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds()
-    [by cite theImageOfACompactSetInTheCosetsOfALevelIsFinite]
+    [using theory(linear_algebra) theImageOfACompactSetInTheCosetsOfALevelIsFinite]
   @conclusion |
     forall a, j, b: Level; forall q: Nat;
       isALevel(a) ->
@@ -90,33 +91,12 @@ proof
       the-image-of-a-compact-set-in-the-cosets-of-a-level-is-finite]
 qed
 
-// `hasCutoff_of_proper`: a proper action has a cutoff function
-
-pred aProperActionHasACutoffFunctionHolds()
-
-hole aProperActionHasACutoffFunction cites "grh-2b4m still needs lib/adelic/quotient-measure.b4m":
-  aProperActionHasACutoffFunctionHolds()
-
-// `integral_quotMeasure_stages`: integration over a quotient measure by stages
-
-pred theIntegralOverAQuotientIsTheIntegralOverTheStagesHolds()
-
-hole theIntegralOverAQuotientIsTheIntegralOverTheStages cites "grh-2b4m still needs lib/adelic/quotient-measure.b4m":
-  theIntegralOverAQuotientIsTheIntegralOverTheStagesHolds()
-
-// `stdLevelIndex`: the standard level index of a level subgroup
-
-pred theStandardLevelIndexIsTheIndexOfTheLevelHolds()
-
-hole theStandardLevelIndexIsTheIndexOfTheLevel cites "grh-2b4m still needs lib/class-field/hecke-l.b4m":
-  theStandardLevelIndexIsTheIndexOfTheLevelHolds()
-
 intheory theIntegralOfAGenericAutomorphicProductIsAConstantTimesAWeightedSumOverAStableCut
 
 // `Grading.exists_integral_eq_sum_over_cut`.
 hole theIntegralOfAGenericAutomorphicProductIsAConstantTimesAWeightedSumOverAStableCutInternals:
-  aProperActionHasACutoffFunctionHolds() ->
-  theIntegralOverAQuotientIsTheIntegralOverTheStagesHolds() ->
+  theProperActionHasACutoffHolds() ->
+  theUnfoldingInStagesHolds() ->
   theStandardLevelIndexIsTheIndexOfTheLevelHolds() ->
   forall a: Level; forall coefficients: CoefficientFunction;
     isALevel(a) ->
@@ -135,14 +115,15 @@ theorem theIntegralOfAGenericAutomorphicProductIsAConstantTimesAWeightedSumOverA
       theIntegralOverTheCutIsKappaTimesTheWeightedSum(kappa, coefficients, a, j, t)
 proof
   @a-proper-action-has-a-cutoff-function |
-    aProperActionHasACutoffFunctionHolds()
-    [by cite aProperActionHasACutoffFunction]
+    theProperActionHasACutoffHolds()
+    [using theory(quotient_measure) aProperActionOfAGroupOnASpaceHasACutoff]
   @the-integral-over-a-quotient-is-the-integral-over-the-stages |
-    theIntegralOverAQuotientIsTheIntegralOverTheStagesHolds()
-    [by cite theIntegralOverAQuotientIsTheIntegralOverTheStages]
+    theUnfoldingInStagesHolds()
+    [using theory(quotient_measure)
+      unfoldingInStagesGivesTheIntegralOverTheQuotientAsAnIteratedIntegral]
   @the-standard-level-index-is-the-index-of-the-level |
     theStandardLevelIndexIsTheIndexOfTheLevelHolds()
-    [by cite theStandardLevelIndexIsTheIndexOfTheLevel]
+    [using theory(hecke_l) theStandardLevelIndexIsTheIndexOfTheLevel]
   @conclusion |
     forall a: Level; forall coefficients: CoefficientFunction;
       isALevel(a) ->

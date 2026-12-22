@@ -141,3 +141,48 @@ is specialised.
 (`cites "std/<path>.b4m:<name>"`, 7) or a GRH need (`cites "grh-2b4m still needs <path>"`, 208; 207 name the file that holds the hole, and one, in
 `new/filling/degree-bounds.b4m`, names `new/seesaw/seesaw-theorem.b4m`, where its antecedents belong). `WAVES.md` states the standard. Verified leaves (`LEAVES.md`) stay bare. Holes that list some antecedents but whose Lean
 proofs also use unstated items are marked expanded-partial in `LEAVES.md`; they are not yet annotated.
+
+## State after the relocation pass
+
+Every GRH-need hole that stood in for a statement a mirror owns now lives in that mirror as a theorem with its own
+`…Internals` hole (cited `proof of <Lean name> unread` until the proof is read); the former holders alias the
+nullary predicate from the mirror and cite the theorem with `[using theory(<mirror>) …]`. About 140 stand-in holes moved,
+none cites a mirror that does not exist, and `holes.pl` reports no violation.
+
+New mirrors, each at the module its Lean statement lives in (several citing paths named the wrong module and were
+repointed: `finite_quotient_image_of_isCompact` is `Lib/General/LinearAlgebra/PartialDerivComm`, so it sits in
+`lib/general/linear-algebra.b4m`, and `omega_vacElem_sum`, `finHeisOp_finHeisOp` are `Lib/Weil/Construction/Projections`,
+so they sit in `lib/weil/construction.b4m`):
+`lib/adelic/{adele-idempotent,finite-place-density,landherr}`, `lib/discrete-series/cusp-kernel`,
+`lib/galois-rep/main`, `lib/siegel-weil/sharp-data`, `lib/weil/{gauss-sum,lift,periods}`, `new/forms/auxiliary-pair`,
+`new/realplace/level-gauge`, `new/seesaw/{names-at-split-level,pair-tensor-data}`. The statements that were in
+`mathlib-l4.b4m`, `mathlib-l5.b4m` and in `new/{filling,seesaw}` and `lib/{adelic,local-gl}` files moved into these and
+into the existing mirrors they named; the seven holes that cited their own file became a theorem and an Internals
+hole in place.
+
+Unified (one statement kept, consumers repointed): `theIdelesThatAreUnitsOffASetAreMonotoneInTheSet` into
+`theIdelesThatAreUnitsOffASetIncreaseWithTheSet` (`idelesUnitOff_mono`); in the mirrors, `reindex_equiv`,
+`isOpen_idelesUnitOff`, `hasCutoff_of_proper`, `integral_quotMeasure_stages`, `relIndex_principalLevel_le`,
+`pairWeil_integrated_all`, `zeroTermFin_spec`, `zeroTermFin_finHeisOp_vacElem`; in the Mathlib files,
+`IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg`, `Finset.sum_eq_single` and `Subring.mul_mem` (kept as the
+stronger `mul_mem`/`natCast_mem` statement). The merged rows left `GAPS.md` Part 2.
+Pairs left apart on purpose, since the statements differ: `leftInverse_arrowTensor` with and without the box
+indicator, `Modulus.stdLevelIndex_levelOfSubgroup` as cardinality against index, `exists_eq_map_mul_rep_mul`,
+`theta_arrowProduct`, `isGeneric_unfoldStep` for a series against a function, `Data.exists_besselSystem` against the
+Bessel system of an infinite place, and the pairs whose survivor takes arguments.
+
+Request files (`out/*.requests.md`): every statement that was held under a `to relocate` marker or as a local
+placeholder has moved or been replaced by a theory step; no marker or `once requested` comment remains. What the
+requests still list is statements whose Lean proof is unread, held under the `…Internals` hole that uses them
+(`HeightLe.nonneg`'s four prerequisites, `rallis_inner_product_euler`, the Curve and Lift modules, and similar).
+
+Lean modules of `New/` still without a mirror (no hole cites them): in `Columns` MarkedPrimeType; `Core` ClassCountBound,
+ModuleIndex; `Curve` (twelve modules); `DiscreteSeries` (five); `Exchange` (twelve, from AlgebraicPartConjugates to
+SteepParameters); `Filling` CrudeBoundDefs, GlobalSieve, GramLiouville; `GaloisRep` LabelUniqueness; `Lift` (eight);
+`Patching` (two); `RealPlace` BandLimits, BesselCut, CellNeighbourhood, ComplexGauge, ComplexShells, FloorKernels,
+GramSection, GramSectionBounds, Size, SobolevCell; `Rows` (eleven, from Carrier to StackedDeterminants); `Seesaw`
+EqualLinesOrbit, FramesForY, LatticeAndTorsionDefs, LiftCharacters, LinesStep, StandardLatticeLevel; `Selmer` AptTupleDefs,
+BlocksAndCocycles, CrystallineBound, OnePlaceDefect, RankOneDenominator, RibetCramer, ThickSpacing; `SiegelWeil` (two);
+`TwistedHecke` (eight); `Weil` FockCoeffDecay. The `Lib/` leaf directories with no mirror are those under `Shimura`
+(except IntegralModel, PeriodLattice), `Cohomology`, `PadicHodge`, `PadicComparison`, `CM` (except genus, local-height),
+and the other directories no hole reaches.
