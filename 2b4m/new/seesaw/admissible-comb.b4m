@@ -13,12 +13,19 @@ sort Complex = complex.Complex
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
+const ONE_REAL = real.ONE
 
 oper mulReal = real.mul
 oper toReal = real.toReal
 oper abs = real.abs
 oper mulNat = peano.mul
+oper powerNat = peano.power
 
+// `d * c`: the natural number d times the complex number c
+
+oper scaleNatComplex(d: Nat, c: Complex) => Complex
+
+pred lessThanNat = peano.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
 
 // A family v of vectors of a complex vector space, indexed by a type, a set A of indices, an index
@@ -124,4 +131,279 @@ proof
       isAdmissibleComb(v, a, n, ONE_NAT, p, mulReal(toReal(d), b),
         scaleVector(normalizingUnit(s, c, d), scaleVector(s, z)))
     [by cite aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombinationInternals]
+qed
+
+// Linear maps of complex vector spaces, bilinear maps, finite sets of indices, and chains of
+// families of the factors of a tensor chain
+
+sort LinearMap
+sort BilinearMap
+sort IndexFinset
+sort CoefficientFamily
+sort ChainOfFamilies
+sort ChainOfIndexSets
+sort ChainOfVectors
+
+// `L ∘ v`, `L z`: a linear map applied to a family and to a vector
+
+oper mapFamily(l: LinearMap, v: Family) => Family
+oper mapVector(l: LinearMap, z: Vector) => Vector
+
+// `fun x ↦ b (v x.1) (w x.2)`, `b z z'`, `A ×ˢ A'`: a bilinear map applied to two families, to two
+// vectors, and the product of two sets of indices
+
+oper bilinearFamily(b: BilinearMap, v: Family, w: Family) => Family
+oper bilinearVector(b: BilinearMap, z: Vector, z2: Vector) => Vector
+oper productIndexSet(a: IndexSet, a2: IndexSet) => IndexSet
+
+// `d * c i ∈ integralAway n`: c is integral away from n up to the denominator d; `c ∈ integralAway
+// n`: c is integral at every prime coprime to n under every embedding into ℂ_l
+
+pred isIntegralAwayFrom(c: Complex, n: Nat)
+
+// `∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ 1`: every conjugate of c has absolute value at most 1
+
+pred hasSmallConjugates(c: Complex)
+
+// `ζ = 0 ∨ IsOfFinOrder ζ`, and `IsOfFinOrder ζ`: ζ is a root of unity
+
+pred isZeroOrARootOfUnity(zeta: Complex)
+pred isARootOfUnity(zeta: Complex)
+
+// `∑ i ∈ s, c i • v i`: the combination of the family v with coefficients c over the finite set s;
+// `↑s`, the set of indices; `c i` the coefficient at i
+
+oper combinationOver(c: CoefficientFamily, s: IndexFinset, v: Family) => Vector
+oper indexSetOfFinset(s: IndexFinset) => IndexSet
+oper coefficientAt(c: CoefficientFamily, i: Index) => Complex
+
+pred isInIndexFinset(i: Index, s: IndexFinset)
+
+// `∀ σ, ∑ i ∈ s, ‖σ (c i)‖ ≤ B`: the conjugates of the coefficients have total size at most B
+
+pred hasSmallConjugatesTotalOver(c: CoefficientFamily, s: IndexFinset, b: Real)
+
+// `fun y ↦ TensorChain.pure (v · (y _, y _)) m` and `{y | ∀ j, y j ∈ A j}`, `TensorChain.pure f m`:
+// the pure tensor of the factors i < m of a chain; the factor families `v i` indexed by pairs, the
+// sets `A i`, the vectors `f i`
+
+oper factorFamilyAt(vs: ChainOfFamilies, i: Nat) => Family
+oper factorIndexSetAt(as: ChainOfIndexSets, i: Nat) => IndexSet
+oper factorVectorAt(fs: ChainOfVectors, i: Nat) => Vector
+oper pureFamily(vs: ChainOfFamilies, m: Nat) => Family
+oper pureIndexSet(as: ChainOfIndexSets, m: Nat) => IndexSet
+oper pureVector(fs: ChainOfVectors, m: Nat) => Vector
+
+intheory aSingleMemberOfAFamilyIsACombination
+intheory aLinearMapOfACombinationIsACombinationOfTheMappedFamily
+intheory aUnitMultipleOfACombinationIsACombination
+intheory aFiniteSumOfMembersIsACombinationWhenItsCoefficientsAreIntegral
+intheory aCombinationWhoseMembersAreRootsOfUnityMultiplesOfAnotherFamilyIsACombinationOfIt
+intheory aBilinearMapOfTwoCombinationsIsACombinationOfTheMappedFamilies
+intheory aPureTensorOfCombinationsIsACombinationOfThePureTensors
+
+// `IsAdmissibleComb.single`.
+hole aSingleMemberOfAFamilyIsACombinationInternals:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall x: Index;
+    isInIndexSet(x, a) -> isAdmissibleComb(v, a, n, d, p, ONE_REAL, valueAt(v, x))
+
+// A member of the family at an index of A is an admissible combination, of size 1.
+theorem aSingleMemberOfAFamilyIsACombination:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall x: Index;
+    isInIndexSet(x, a) -> isAdmissibleComb(v, a, n, d, p, ONE_REAL, valueAt(v, x))
+proof
+  @conclusion |
+    forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall x: Index;
+      isInIndexSet(x, a) -> isAdmissibleComb(v, a, n, d, p, ONE_REAL, valueAt(v, x))
+    [by cite aSingleMemberOfAFamilyIsACombinationInternals]
+qed
+
+// `IsAdmissibleComb.map`.
+hole aLinearMapOfACombinationIsACombinationOfTheMappedFamilyInternals:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall l: LinearMap;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isAdmissibleComb(mapFamily(l, v), a, n, d, p, b, mapVector(l, z))
+
+// A complex linear map takes an admissible combination of a family to an admissible combination of
+// the mapped family, with the same support, denominator and size.
+theorem aLinearMapOfACombinationIsACombinationOfTheMappedFamily:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall l: LinearMap;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isAdmissibleComb(mapFamily(l, v), a, n, d, p, b, mapVector(l, z))
+proof
+  @conclusion |
+    forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+    forall z: Vector; forall l: LinearMap;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      isAdmissibleComb(mapFamily(l, v), a, n, d, p, b, mapVector(l, z))
+    [by cite aLinearMapOfACombinationIsACombinationOfTheMappedFamilyInternals]
+qed
+
+// `IsAdmissibleComb.smul`.
+hole aUnitMultipleOfACombinationIsACombinationInternals:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall c: Complex;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isIntegralAwayFrom(c, n) ->
+    (holds(p) -> hasSmallConjugates(c)) ->
+    isAdmissibleComb(v, a, n, d, p, b, scaleVector(c, z))
+
+// The multiple of an admissible combination by a constant integral away from n, and whose
+// conjugates are at most 1 if p holds, is an admissible combination with the same data.
+theorem aUnitMultipleOfACombinationIsACombination:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall c: Complex;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isIntegralAwayFrom(c, n) ->
+    (holds(p) -> hasSmallConjugates(c)) ->
+    isAdmissibleComb(v, a, n, d, p, b, scaleVector(c, z))
+proof
+  @conclusion |
+    forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+    forall z: Vector; forall c: Complex;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      isIntegralAwayFrom(c, n) ->
+      (holds(p) -> hasSmallConjugates(c)) ->
+      isAdmissibleComb(v, a, n, d, p, b, scaleVector(c, z))
+    [by cite aUnitMultipleOfACombinationIsACombinationInternals]
+qed
+
+// `IsAdmissibleComb.of_sum`.
+hole aFiniteSumOfMembersIsACombinationWhenItsCoefficientsAreIntegralInternals:
+  forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+  forall p: Condition; forall b: Real;
+    (forall i: Index;
+       isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+    (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+    isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))
+
+// A finite sum of members of a family, with coefficients integral away from n up to the
+// denominator d and, if p holds, with conjugates of total size at most B, is an admissible
+// combination.
+theorem aFiniteSumOfMembersIsACombinationWhenItsCoefficientsAreIntegral:
+  forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+  forall p: Condition; forall b: Real;
+    (forall i: Index;
+       isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+    (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+    isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))
+proof
+  @conclusion |
+    forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+    forall p: Condition; forall b: Real;
+      (forall i: Index;
+         isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+      (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+      isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))
+    [by cite aFiniteSumOfMembersIsACombinationWhenItsCoefficientsAreIntegralInternals]
+qed
+
+// `IsAdmissibleComb.of_eq_isOfFinOrder_smul`.
+hole aCombinationWhoseMembersAreRootsOfUnityMultiplesOfAnotherFamilyIsACombinationOfItInternals:
+  forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+  forall b: Real; forall z: Vector;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    (forall x: Index;
+       isInIndexSet(x, a) ->
+       exists zeta: Complex; exists y: Index;
+         isARootOfUnity(zeta) and
+         isInIndexSet(y, a2) and
+         valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+    isAdmissibleComb(w, a2, n, d, p, b, z)
+
+// If every member of the family at an index of A is a root of unity times a member of another
+// family at an index of A', an admissible combination of the first is one of the second.
+theorem aCombinationWhoseMembersAreRootsOfUnityMultiplesOfAnotherFamilyIsACombinationOfIt:
+  forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+  forall b: Real; forall z: Vector;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    (forall x: Index;
+       isInIndexSet(x, a) ->
+       exists zeta: Complex; exists y: Index;
+         isARootOfUnity(zeta) and
+         isInIndexSet(y, a2) and
+         valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+    isAdmissibleComb(w, a2, n, d, p, b, z)
+proof
+  @conclusion |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+    forall b: Real; forall z: Vector;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      (forall x: Index;
+         isInIndexSet(x, a) ->
+         exists zeta: Complex; exists y: Index;
+           isARootOfUnity(zeta) and
+           isInIndexSet(y, a2) and
+           valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+      isAdmissibleComb(w, a2, n, d, p, b, z)
+    [by cite
+      aCombinationWhoseMembersAreRootsOfUnityMultiplesOfAnotherFamilyIsACombinationOfItInternals]
+qed
+
+// `IsAdmissibleComb.map_bilinear`.
+hole aBilinearMapOfTwoCombinationsIsACombinationOfTheMappedFamiliesInternals:
+  forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2: Nat; forall p: Condition;
+  forall b, b2: Real; forall z, z2: Vector; forall m: BilinearMap;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isAdmissibleComb(w, a2, n, d2, p, b2, z2) ->
+    isAdmissibleComb(bilinearFamily(m, v, w), productIndexSet(a, a2), n, mulNat(d, d2), p,
+      mulReal(b, abs(b2)), bilinearVector(m, z, z2))
+
+// A bilinear map takes admissible combinations of two families to an admissible combination of the
+// family of values on pairs, over the product of the supports, with the product denominator and,
+// under p, the product size.
+theorem aBilinearMapOfTwoCombinationsIsACombinationOfTheMappedFamilies:
+  forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2: Nat; forall p: Condition;
+  forall b, b2: Real; forall z, z2: Vector; forall m: BilinearMap;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isAdmissibleComb(w, a2, n, d2, p, b2, z2) ->
+    isAdmissibleComb(bilinearFamily(m, v, w), productIndexSet(a, a2), n, mulNat(d, d2), p,
+      mulReal(b, abs(b2)), bilinearVector(m, z, z2))
+proof
+  @conclusion |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2: Nat; forall p: Condition;
+    forall b, b2: Real; forall z, z2: Vector; forall m: BilinearMap;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      isAdmissibleComb(w, a2, n, d2, p, b2, z2) ->
+      isAdmissibleComb(bilinearFamily(m, v, w), productIndexSet(a, a2), n, mulNat(d, d2), p,
+        mulReal(b, abs(b2)), bilinearVector(m, z, z2))
+    [by cite aBilinearMapOfTwoCombinationsIsACombinationOfTheMappedFamiliesInternals]
+qed
+
+// `IsAdmissibleComb.pure`.
+hole aPureTensorOfCombinationsIsACombinationOfThePureTensorsInternals:
+  forall vs: ChainOfFamilies; forall as: ChainOfIndexSets; forall fs: ChainOfVectors;
+  forall n, d, m: Nat; forall p: Condition; forall b: Real;
+    (forall i: Nat;
+       lessThanNat(i, m) ->
+       isAdmissibleComb(factorFamilyAt(vs, i), factorIndexSetAt(as, i), n, d, p, b,
+         factorVectorAt(fs, i))) ->
+    isAdmissibleComb(pureFamily(vs, m), pureIndexSet(as, m), n, powerNat(d, m), p,
+      real.power(abs(b), m), pureVector(fs, m))
+
+// If each factor i < m is an admissible combination (denominator d, size B), the pure tensor of the
+// factors is an admissible combination of the pure tensors of the members, of denominator d^m and,
+// under p, size |B|^m.
+theorem aPureTensorOfCombinationsIsACombinationOfThePureTensors:
+  forall vs: ChainOfFamilies; forall as: ChainOfIndexSets; forall fs: ChainOfVectors;
+  forall n, d, m: Nat; forall p: Condition; forall b: Real;
+    (forall i: Nat;
+       lessThanNat(i, m) ->
+       isAdmissibleComb(factorFamilyAt(vs, i), factorIndexSetAt(as, i), n, d, p, b,
+         factorVectorAt(fs, i))) ->
+    isAdmissibleComb(pureFamily(vs, m), pureIndexSet(as, m), n, powerNat(d, m), p,
+      real.power(abs(b), m), pureVector(fs, m))
+proof
+  @conclusion |
+    forall vs: ChainOfFamilies; forall as: ChainOfIndexSets; forall fs: ChainOfVectors;
+    forall n, d, m: Nat; forall p: Condition; forall b: Real;
+      (forall i: Nat;
+         lessThanNat(i, m) ->
+         isAdmissibleComb(factorFamilyAt(vs, i), factorIndexSetAt(as, i), n, d, p, b,
+           factorVectorAt(fs, i))) ->
+      isAdmissibleComb(pureFamily(vs, m), pureIndexSet(as, m), n, powerNat(d, m), p,
+        real.power(abs(b), m), pureVector(fs, m))
+    [by cite aPureTensorOfCombinationsIsACombinationOfThePureTensorsInternals]
 qed

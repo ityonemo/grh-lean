@@ -1,31 +1,90 @@
 // examples/grh-lean/2b4m/lib/adelic/poincare.b4m — the reference's `Lib/Adelic/Poincare`: the Bessel
 // subgroup of a unitary group, its unipotent part, and the embedding of the middle group.
 
+theory frame_action <<< "frame-action.b4m"
+
+pred aUnipotentElementHasTheIdentityRowsOutsideTheFirstBlockAwayFromTheDualColumns = frame_action.aUnipotentElementHasTheIdentityRowsOutsideTheFirstBlockAwayFromTheDualColumns
+
 // What this file proves:
 
 intheory everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroup
 intheory aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInIt
 intheory theBesselSubgroupNormalizesTheUnipotentGroup
 
-// `∃ u ∈ besselU, ∃ g, s = u * toBesselH 𝔰 N g` for `s ∈ besselS`, if A has trace one,
-// the split Gram matrix of the middle space is hermitian and N is a unit: every element of the
-// Bessel subgroup is an element of the unipotent group times the image of an element of the
-// middle group
+// `mem_unitriGroup_of_mem_floorGroup`: a floor group element lies in the unitriangular group of
+// the same level (`Lib/DiscreteSeries/Bruhat/FloorGroups`)
 
-pred besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
+pred aFloorGroupElementIsUnitriangularAtTheSameLevel()
 
-// `exists_besselU_mul_toBesselH`.
-hole everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroupInternals:
-  besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
+// stated in lib/discrete-series/bruhat.b4m once requested
+hole everyFloorGroupElementIsUnitriangularAtTheSameLevel:
+  aFloorGroupElementIsUnitriangularAtTheSameLevel()
 
-// Every element of the Bessel subgroup is an element of the unipotent group times the image of an
-// element of the middle group.
-theorem everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroup:
-  besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
+// `unitriGroup_dual_row`: the row at a dual frame index of a unitriangular element is that of the
+// identity away from the earlier dual columns (`Lib/DiscreteSeries/Bruhat/FloorGroups`)
+
+pred aUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns()
+
+// stated in lib/discrete-series/bruhat.b4m once requested
+hole everyUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns:
+  aUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns()
+
+// `conj_mem_unitriangular`: conjugating a unitriangular matrix by a block triangular invertible
+// matrix gives a unitriangular matrix (`Lib/General/LinearAlgebra/ExtendColumns`)
+
+pred conjugationByABlockTriangularMatrixPreservesTheUnitriangularMatrices()
+
+// stated in lib/general/linear-algebra.b4m once requested
+hole conjugatingAUnitriangularMatrixByABlockTriangularMatrixGivesAUnitriangularMatrix:
+  conjugationByABlockTriangularMatrixPreservesTheUnitriangularMatrices()
+
+// `mem_besselS`: the Bessel subgroup is the product of the unipotent group and the floor group
+// (`Lib/DiscreteSeries/Bruhat/BigCell`)
+
+pred theBesselSubgroupIsTheProductOfTheUnipotentGroupAndTheFloorGroup()
+
+// stated in lib/discrete-series/bruhat.b4m once requested
+hole theBesselSubgroupFactorsAsTheUnipotentGroupTimesTheFloorGroup:
+  theBesselSubgroupIsTheProductOfTheUnipotentGroupAndTheFloorGroup()
+
+// `floorGroup_apply`: an element of a floor group agrees with the identity at the early indices
+// (`Lib/DiscreteSeries/Bruhat/FloorGroups`)
+
+pred aFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices()
+
+// stated in lib/discrete-series/bruhat.b4m once requested
+hole everyFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices:
+  aFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices()
+
+// `T.besselS ≤ .normalizer T.besselU`: the Bessel subgroup lies in the normalizer of the
+// unipotent group
+
+pred theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+
+// `besselS_le_normalizer_besselU`.
+hole theBesselSubgroupNormalizesTheUnipotentGroupInternals:
+  aFloorGroupElementIsUnitriangularAtTheSameLevel() ->
+  aUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns() ->
+  conjugationByABlockTriangularMatrixPreservesTheUnitriangularMatrices() ->
+  theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+
+// The Bessel subgroup normalizes the unipotent group.
+theorem theBesselSubgroupNormalizesTheUnipotentGroup:
+  theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
 proof
+  @unitriangular |
+    aFloorGroupElementIsUnitriangularAtTheSameLevel()
+    [by cite everyFloorGroupElementIsUnitriangularAtTheSameLevel]
+  @dual-row |
+    aUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns()
+    [by cite everyUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns]
+  @conjugate |
+    conjugationByABlockTriangularMatrixPreservesTheUnitriangularMatrices()
+    [by cite conjugatingAUnitriangularMatrixByABlockTriangularMatrixGivesAUnitriangularMatrix]
   @conclusion |
-    besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
-    [by cite everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroupInternals]
+    theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+    [using specialize theBesselSubgroupNormalizesTheUnipotentGroupInternals unitriangular dual-row
+      conjugate]
 qed
 
 // `u * h ∈ unitaryLevel Q g _ → h ∈ unitaryLevel Q g _` for `u ∈ besselU` and `h ∈
@@ -36,6 +95,10 @@ pred aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel()
 
 // `mem_unitaryLevel_of_besselU_mul`.
 hole aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInItInternals:
+  theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup() ->
+  aFloorGroupElementIsUnitriangularAtTheSameLevel() ->
+  aFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices() ->
+  aUnipotentElementHasTheIdentityRowsOutsideTheFirstBlockAwayFromTheDualColumns() ->
   aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel()
 
 // If the product of an element of the unipotent group and an element of the floor group lies in
@@ -43,25 +106,47 @@ hole aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInItInterna
 theorem aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInIt:
   aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel()
 proof
+  @normalizer |
+    theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+    [by cite theBesselSubgroupNormalizesTheUnipotentGroup]
+  @unitriangular |
+    aFloorGroupElementIsUnitriangularAtTheSameLevel()
+    [by cite everyFloorGroupElementIsUnitriangularAtTheSameLevel]
+  @early |
+    aFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices()
+    [by cite everyFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices]
+  @rows |
+    aUnipotentElementHasTheIdentityRowsOutsideTheFirstBlockAwayFromTheDualColumns()
+    [using theory(frame_action)
+      aUnipotentElementKeepsTheRowsOutsideTheFirstBlockAwayFromTheDualColumns]
   @conclusion |
     aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel()
-    [by cite aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInItInternals]
+    [using specialize aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInItInternals
+      normalizer unitriangular early rows]
 qed
 
-// `T.besselS ≤ .normalizer T.besselU`: the Bessel subgroup lies in the normalizer of the
-// unipotent group
+// `∃ u ∈ besselU, ∃ g, s = u * toBesselH 𝔰 N g` for `s ∈ besselS`, if A has trace one,
+// the split Gram matrix of the middle space is hermitian and N is a unit: every element of the
+// Bessel subgroup is an element of the unipotent group times the image of an element of the
+// middle group
 
-pred theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+pred besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
 
-// `besselS_le_normalizer_besselU`.
-hole theBesselSubgroupNormalizesTheUnipotentGroupInternals:
-  theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+// `exists_besselU_mul_toBesselH`.
+hole everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroupInternals:
+  theBesselSubgroupIsTheProductOfTheUnipotentGroupAndTheFloorGroup() ->
+  besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
 
-// The Bessel subgroup normalizes the unipotent group.
-theorem theBesselSubgroupNormalizesTheUnipotentGroup:
-  theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+// Every element of the Bessel subgroup is an element of the unipotent group times the image of an
+// element of the middle group.
+theorem everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroup:
+  besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
 proof
+  @factors |
+    theBesselSubgroupIsTheProductOfTheUnipotentGroupAndTheFloorGroup()
+    [by cite theBesselSubgroupFactorsAsTheUnipotentGroupTimesTheFloorGroup]
   @conclusion |
-    theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
-    [by cite theBesselSubgroupNormalizesTheUnipotentGroupInternals]
+    besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
+    [using specialize everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroupInternals
+      factors]
 qed

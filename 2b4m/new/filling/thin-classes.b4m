@@ -1,0 +1,210 @@
+// examples/grh-lean/2b4m/new/filling/thin-classes.b4m — the reference's `New/Filling/ThinClasses`:
+// the Schur-test bound for the total amplitude of a thin double-coset class of terms.
+
+theory setup <<< "setup.b4m"
+theory near_terms <<< "near-terms.b4m"
+theory level_bridge <<< "level-bridge.b4m"
+theory box_partition <<< "box-partition.b4m"
+theory stable_cells <<< "stable-cells.b4m"
+theory link_pairing <<< "link-pairing.b4m"
+theory schur_test <<< "schur-test.b4m"
+theory volume_kernel <<< "../realplace/volume-kernel.b4m"
+theory frame_norm <<< "../realplace/frame-norm.b4m"
+
+sort Filling = setup.Filling
+
+pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred hasTheSizeBounds = near_terms.hasTheSizeBounds
+pred principalLevelIsTheUnitaryLevel = level_bridge.principalLevelIsTheUnitaryLevel
+pred frameProductsAreIntegral = near_terms.frameProductsAreIntegral
+pred powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale = near_terms.powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale
+pred unipotentTermsStayUnipotent = level_bridge.unipotentTermsStayUnipotent
+pred fourthPowerOfTheTailScaleIsAPowerOfTheBase = near_terms.fourthPowerOfTheTailScaleIsAPowerOfTheBase
+pred termPositionIsTheConjugateByTheClassBases = level_bridge.termPositionIsTheConjugateByTheClassBases
+pred termsOfAGivenLevelFormAStableSet = stable_cells.termsOfAGivenLevelFormAStableSet
+pred theMinorNormOfATermOfAGivenLevelIsPositive = box_partition.theMinorNormOfATermOfAGivenLevelIsPositive
+pred indicesOfATermOfAGivenLevelAreAtLeastOne = link_pairing.indicesOfATermOfAGivenLevelAreAtLeastOne
+pred squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals = schur_test.squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals
+pred cutoffSumsOverABoxAreBounded = box_partition.cutoffSumsOverABoxAreBounded
+pred averagedBoxCutoffIntegralIsBoundedByTheAverage = schur_test.averagedBoxCutoffIntegralIsBoundedByTheAverage
+pred frameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombination = box_partition.frameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombination
+pred volumeRatioOfAFrameIsBoundedByAKernelOfSmallIntegral = volume_kernel.volumeRatioOfAFrameIsBoundedByAKernelOfSmallIntegral
+pred frameImagesOfTermsOfTheSameClassDifferByARowCombination = volume_kernel.frameImagesOfTermsOfTheSameClassDifferByARowCombination
+pred aColumnOfSmallNormInAnIntegralChartVanishes = volume_kernel.aColumnOfSmallNormInAnIntegralChartVanishes
+pred frameVolumeIsInvariantUnderTheFrameFixingUnipotents = volume_kernel.frameVolumeIsInvariantUnderTheFrameFixingUnipotents
+pred realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides = frame_norm.realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides
+
+// for γ of level j with termPosition in K, every δ in the double coset of γ has level j, the same
+// frame products, lies over (c, s, c'), and the middle parts of the frame images differ by rows
+// in g·(Ô-span of the first ϱ rows)
+
+pred termsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts(S: Filling)
+
+intheory theTermsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts
+
+// `Filling.terms_of_class_spec`.
+hole theTermsOfADoubleCosetClassHaveTheSameLevelAndFrameProductsInternals:
+  (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
+  (forall S: Filling; unipotentTermsStayUnipotent(S)) ->
+  (forall S: Filling; termPositionIsTheConjugateByTheClassBases(S)) ->
+  (forall S: Filling; termsOfAGivenLevelFormAStableSet(S)) ->
+  forall S: Filling; termsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts(S)
+
+// Every term in the double coset of a term of level j has the same level and frame products, and its frame image differs from that of the term by an integral row combination.
+theorem theTermsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts:
+  forall S: Filling; termsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts(S)
+proof
+  @principalLevelIs |
+    forall S: Filling; principalLevelIsTheUnitaryLevel(S)
+    [using theory(level_bridge) thePrincipalLevelIsTheUnitaryLevel]
+  @unipotentTermsStay |
+    forall S: Filling; unipotentTermsStayUnipotent(S)
+    [using theory(level_bridge) theUnipotentTermsStayUnipotent]
+  @termPositionIs |
+    forall S: Filling; termPositionIsTheConjugateByTheClassBases(S)
+    [using theory(level_bridge) theTermPositionIsTheConjugateByTheClassBases]
+  @termsOfA |
+    forall S: Filling; termsOfAGivenLevelFormAStableSet(S)
+    [using theory(stable_cells) theTermsOfAGivenLevelFormAStableSet]
+  @conclusion |
+    forall S: Filling; termsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts(S)
+    [using specialize theTermsOfADoubleCosetClassHaveTheSameLevelAndFrameProductsInternals
+      principalLevelIs unipotentTermsStay termPositionIs termsOfA]
+qed
+
+// if γ has level j and termPosition in K, the sum of the Schur integrals over the double coset
+// 𝖴⁰_c(g)γ𝖴⁰_c'(g) is at most ν·#BesselCoord·τ²·(b⁴g)^(−min(ϱ,j)kf)·(i/√D)^(k+1), with i the row
+// index and D the minor norm
+
+pred schurIntegralsOverAThinClassAreBounded(S: Filling)
+
+intheory theSchurIntegralsOverAThinClassAreBounded
+
+// `Filling.tsum_schurIntegral_le`.
+hole theSchurIntegralsOverAThinClassAreBoundedInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  (forall S: Filling; frameProductsAreIntegral(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)) ->
+  (forall S: Filling; termsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> indicesOfATermOfAGivenLevelAreAtLeastOne(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> averagedBoxCutoffIntegralIsBoundedByTheAverage(S)) ->
+  (forall S: Filling; frameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombination(S)) ->
+  volumeRatioOfAFrameIsBoundedByAKernelOfSmallIntegral() ->
+  (forall S: Filling; frameImagesOfTermsOfTheSameClassDifferByARowCombination(S)) ->
+  (forall S: Filling; aColumnOfSmallNormInAnIntegralChartVanishes(S)) ->
+  frameVolumeIsInvariantUnderTheFrameFixingUnipotents() ->
+  realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides() ->
+  forall S: Filling; isAdmissibleFilling(S) -> schurIntegralsOverAThinClassAreBounded(S)
+
+// For an admissible filling, the Schur integrals over the double coset of a term of level j sum to at most the stated power of the base times the covolume.
+theorem theSchurIntegralsOverAThinClassAreBounded:
+  forall S: Filling; isAdmissibleFilling(S) -> schurIntegralsOverAThinClassAreBounded(S)
+proof
+  @sizeBoundsHold |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @frameProductsAre |
+    forall S: Filling; frameProductsAreIntegral(S)
+    [using theory(near_terms) theFrameProductsAreIntegral]
+  @powersOfThe |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)
+    [using theory(near_terms) thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScale]
+  @fourthPowerOf |
+    forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)
+    [using theory(near_terms) theFourthPowerOfTheTailScaleIsAPowerOfTheBase]
+  @termsOfA |
+    forall S: Filling; termsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts(S)
+    [by cite theTermsOfADoubleCosetClassHaveTheSameLevelAndFrameProducts]
+  @indicesOfA |
+    forall S: Filling; isAdmissibleFilling(S) -> indicesOfATermOfAGivenLevelAreAtLeastOne(S)
+    [using theory(link_pairing) theIndicesOfATermOfAGivenLevelAreAtLeastOne]
+  @cutoffSumsOver |
+    forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)
+    [using theory(box_partition) theCutoffSumsOverABoxAreBounded]
+  @averagedBoxCutoff |
+    forall S: Filling; isAdmissibleFilling(S) -> averagedBoxCutoffIntegralIsBoundedByTheAverage(S)
+    [using theory(schur_test) theAveragedBoxCutoffIntegralIsBoundedByTheAverage]
+  @frameVectorsOf |
+    forall S: Filling; frameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombination(S)
+    [using theory(box_partition)
+      theFrameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombination]
+  @volumeRatioOf |
+    volumeRatioOfAFrameIsBoundedByAKernelOfSmallIntegral()
+    [using theory(volume_kernel) theVolumeRatioOfAFrameIsBoundedByAKernelOfSmallIntegral]
+  @frameImagesOf |
+    forall S: Filling; frameImagesOfTermsOfTheSameClassDifferByARowCombination(S)
+    [using theory(volume_kernel) theFrameImagesOfTermsOfTheSameClassDifferByARowCombination]
+  @smallColumnOf |
+    forall S: Filling; aColumnOfSmallNormInAnIntegralChartVanishes(S)
+    [using theory(volume_kernel) aSmallColumnOfAnIntegralMatrixVanishes]
+  @frameVolumeIs |
+    frameVolumeIsInvariantUnderTheFrameFixingUnipotents()
+    [using theory(volume_kernel) theFrameVolumeIsInvariantUnderTheFrameFixingUnipotents]
+  @realFrameGram |
+    realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides()
+    [using theory(frame_norm) theRealFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> schurIntegralsOverAThinClassAreBounded(S)
+    [using specialize theSchurIntegralsOverAThinClassAreBoundedInternals sizeBoundsHold
+      frameProductsAre powersOfThe fourthPowerOf termsOfA indicesOfA cutoffSumsOver
+      averagedBoxCutoff frameVectorsOf volumeRatioOf frameImagesOf smallColumnOf frameVolumeIs
+      realFrameGram]
+qed
+
+// for γ of level j over (c, s, c') with ∏_v|𝗀(γ)|_v ≤ N^f·minorNorm j γ, the absolute amplitudes
+// over the double coset sum to at most ν·classSize j (classGauge j c c' γ)
+
+pred absoluteAmplitudesOverAThinClassAreBoundedByTheClassSize(S: Filling)
+
+intheory theAbsoluteAmplitudesOverAThinClassAreBoundedByTheClassSize
+
+// `Filling.tsum_amplitudeAbs_class_le`.
+hole theAbsoluteAmplitudesOverAThinClassAreBoundedByTheClassSizeInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)) ->
+  (forall S: Filling; theMinorNormOfATermOfAGivenLevelIsPositive(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> schurIntegralsOverAThinClassAreBounded(S)) ->
+  forall S: Filling;
+    isAdmissibleFilling(S) -> absoluteAmplitudesOverAThinClassAreBoundedByTheClassSize(S)
+
+// For an admissible filling, the absolute amplitudes over the double coset of a term of level j sum to at most the covolume times the class size at its gauge.
+theorem theAbsoluteAmplitudesOverAThinClassAreBoundedByTheClassSize:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> absoluteAmplitudesOverAThinClassAreBoundedByTheClassSize(S)
+proof
+  @sizeBoundsHold |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @powersOfThe |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)
+    [using theory(near_terms) thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScale]
+  @fourthPowerOf |
+    forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)
+    [using theory(near_terms) theFourthPowerOfTheTailScaleIsAPowerOfTheBase]
+  @leadingMinorOf |
+    forall S: Filling; theMinorNormOfATermOfAGivenLevelIsPositive(S)
+    [using theory(box_partition) theLeadingMinorOfALevelTermIsPositive]
+  @squaredAbsoluteAmplitude |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals(S)
+    [using theory(schur_test) theSquaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals]
+  @schurIntegralsOver |
+    forall S: Filling; isAdmissibleFilling(S) -> schurIntegralsOverAThinClassAreBounded(S)
+    [by cite theSchurIntegralsOverAThinClassAreBounded]
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> absoluteAmplitudesOverAThinClassAreBoundedByTheClassSize(S)
+    [using specialize theAbsoluteAmplitudesOverAThinClassAreBoundedByTheClassSizeInternals
+      sizeBoundsHold powersOfThe fourthPowerOf leadingMinorOf squaredAbsoluteAmplitude
+      schurIntegralsOver]
+qed

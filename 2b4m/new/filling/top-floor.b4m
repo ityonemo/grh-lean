@@ -2,10 +2,20 @@
 // standard levels at finite places, their group measures, and the bottom value of the floor form.
 
 theory setup <<< "setup.b4m"
+theory local_theorem <<< "../realplace/local-theorem.b4m"
+theory standard_level <<< "standard-level.b4m"
+theory flat_charts <<< "../realplace/flat-charts.b4m"
+theory weight_plancherel <<< "../realplace/weight-plancherel.b4m"
 
 sort Filling = setup.Filling
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred aGaugedLevelHasThePairingKernelOfACutBesselFunctionHolds = local_theorem.aGaugedLevelHasThePairingKernelOfACutBesselFunctionHolds
+pred theStackMeasureOfTheBoxOfAStandardLevelIsAtLeastAPowerOfTheUnitVolume = standard_level.theStackMeasureOfTheBoxOfAStandardLevelIsAtLeastAPowerOfTheUnitVolume
+pred theIntegralOverThePositionsOfAFunctionBelowTheSelfNormProductIsBounded = local_theorem.theIntegralOverThePositionsOfAFunctionBelowTheSelfNormProductIsBounded
+pred middleFloorValuesOfAPairingKernelAreBoundedWhereTheValuesAreSmall = local_theorem.middleFloorValuesOfAPairingKernelAreBoundedWhereTheValuesAreSmall
+pred aTermWithUnitFloorValuesAndCloseTranslatesIsCloseToTheIdentity = flat_charts.aTermWithUnitFloorValuesAndCloseTranslatesIsCloseToTheIdentity
+pred aFibreBoundForAFloorBoundsTheMassOfTheFloorHolds = weight_plancherel.aFibreBoundForAFloorBoundsTheMassOfTheFloorHolds
 
 // `inv_two_pow_le_groupMeasure`: for a standard level at a finite place whose non-units have
 // volume at most 1/B with B ≥ 2, the group of integral unitary elements has measure at least
@@ -26,6 +36,7 @@ intheory theBottomValueOfTheFloorFormIsBoundedByTheMainTerm
 
 // `Level.inv_two_pow_le_groupMeasure`.
 hole theIntegralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalfInternals:
+  theStackMeasureOfTheBoxOfAStandardLevelIsAtLeastAPowerOfTheUnitVolume() ->
   forall S: Filling;
     isAdmissibleFilling(S) -> integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf(S)
 
@@ -34,21 +45,135 @@ theorem theIntegralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf:
   forall S: Filling;
     isAdmissibleFilling(S) -> integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf(S)
 proof
+  @groupOfIntegral |
+    theStackMeasureOfTheBoxOfAStandardLevelIsAtLeastAPowerOfTheUnitVolume()
+    [using theory(standard_level)
+      theGroupOfIntegralIsometriesOfAStandardLevelHasMassAtLeastAPowerOfTheUnitVolume]
   @conclusion |
     forall S: Filling;
       isAdmissibleFilling(S) -> integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf(S)
-    [by cite theIntegralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalfInternals]
+    [using specialize theIntegralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalfInternals
+      groupOfIntegral]
 qed
 
 // `Level.floorZeroForm_le_main_term`.
 hole theBottomValueOfTheFloorFormIsBoundedByTheMainTermInternals:
+  aGaugedLevelHasThePairingKernelOfACutBesselFunctionHolds() ->
+  theIntegralOverThePositionsOfAFunctionBelowTheSelfNormProductIsBounded() ->
+  middleFloorValuesOfAPairingKernelAreBoundedWhereTheValuesAreSmall() ->
+  aTermWithUnitFloorValuesAndCloseTranslatesIsCloseToTheIdentity() ->
+  aFibreBoundForAFloorBoundsTheMassOfTheFloorHolds() ->
   forall S: Filling; isAdmissibleFilling(S) -> bottomValueOfTheFloorFormIsBoundedByTheMainTerm(S)
 
 // The bottom value of the floor form of a standard level is bounded by the main term.
 theorem theBottomValueOfTheFloorFormIsBoundedByTheMainTerm:
   forall S: Filling; isAdmissibleFilling(S) -> bottomValueOfTheFloorFormIsBoundedByTheMainTerm(S)
 proof
+  @gaugedLevelHas |
+    aGaugedLevelHasThePairingKernelOfACutBesselFunctionHolds()
+    [using theory(local_theorem) aGaugedLevelHasThePairingKernelOfACutBesselFunction]
+  @integralOfA |
+    theIntegralOverThePositionsOfAFunctionBelowTheSelfNormProductIsBounded()
+    [using theory(local_theorem) theIntegralOfAPairingKernelOverThePositionsIsBoundedByTheGauge]
+  @middleFloorValues |
+    middleFloorValuesOfAPairingKernelAreBoundedWhereTheValuesAreSmall()
+    [using theory(local_theorem)
+      theMiddleFloorValuesOfAPairingKernelAreBoundedWhereTheValuesAreSmall]
+  @closeTermOf |
+    aTermWithUnitFloorValuesAndCloseTranslatesIsCloseToTheIdentity()
+    [using theory(flat_charts) aCloseTermOfASingularFloorValueHasASmallMatrixSize]
+  @fibreBoundFor |
+    aFibreBoundForAFloorBoundsTheMassOfTheFloorHolds()
+    [using theory(weight_plancherel) aFibreBoundForAFloorBoundsTheMassOfTheFloor]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> bottomValueOfTheFloorFormIsBoundedByTheMainTerm(S)
-    [by cite theBottomValueOfTheFloorFormIsBoundedByTheMainTermInternals]
+    [using specialize theBottomValueOfTheFloorFormIsBoundedByTheMainTermInternals gaugedLevelHas
+      integralOfA middleFloorValues closeTermOf fibreBoundFor]
+qed
+
+// for an intermediate group Z and y ∈ Z there is a unique coset d with `y * c.out⁻¹ ∈ F.congGroup
+// ↔ c = d`: an element of Z lies over the congruence group in exactly one coset
+
+pred cosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWay(S: Filling)
+
+intheory theCosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWay
+
+// `Level.IntermediateGroup.exists_coset`.
+hole theCosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWayInternals:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> cosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWay(S)
+
+// For an intermediate group Z between K(g) and K, each element of Z lies over the congruence group in exactly one coset of Z.
+theorem theCosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWay:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> cosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWay(S)
+proof
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) ->
+      cosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWay(S)
+    [by cite theCosetsOfAnIntermediateGroupLieOverTheCongruenceGroupInExactlyOneWayInternals]
+qed
+
+// `Z.massRatio ≠ 0 ∧ Z.massRatio ≠ ∞` for an intermediate group Z of a standard level
+
+pred massRatioOfAnIntermediateGroupIsPositiveAndFinite(S: Filling)
+
+intheory theMassRatioOfAnIntermediateGroupIsPositiveAndFinite
+
+// `Level.IntermediateGroup.massRatio_ne_zero_and_ne_top`.
+hole theMassRatioOfAnIntermediateGroupIsPositiveAndFiniteInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> massRatioOfAnIntermediateGroupIsPositiveAndFinite(S)
+
+// The mass ratio of an intermediate group of a standard level is positive and finite.
+theorem theMassRatioOfAnIntermediateGroupIsPositiveAndFinite:
+  forall S: Filling; isAdmissibleFilling(S) -> massRatioOfAnIntermediateGroupIsPositiveAndFinite(S)
+proof
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> massRatioOfAnIntermediateGroupIsPositiveAndFinite(S)
+    [by cite theMassRatioOfAnIntermediateGroupIsPositiveAndFiniteInternals]
+qed
+
+// for a standard level, L open, R positive semidefinite and ω_p(ϱ) = t for all p: Q = ∑
+// R_pq·topKernel(ω_p, ω_q) is real, nonnegative, and at least the integral of the energy over
+// h(z, e) − t ∈ L for the floor quadric at z
+
+pred energyOfAStandardLevelIsBoundedBelowByTheTopKernel(S: Filling)
+
+intheory theEnergyOfAStandardLevelIsBoundedBelowByTheTopKernel
+
+// `Level.lintegral_energy_le_topKernel`.
+hole theEnergyOfAStandardLevelIsBoundedBelowByTheTopKernelInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> energyOfAStandardLevelIsBoundedBelowByTheTopKernel(S)
+
+// For a standard level, the Gram-weighted top kernel is nonnegative and bounds the integral of the energy over the floor quadric.
+theorem theEnergyOfAStandardLevelIsBoundedBelowByTheTopKernel:
+  forall S: Filling; isAdmissibleFilling(S) -> energyOfAStandardLevelIsBoundedBelowByTheTopKernel(S)
+proof
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> energyOfAStandardLevelIsBoundedBelowByTheTopKernel(S)
+    [by cite theEnergyOfAStandardLevelIsBoundedBelowByTheTopKernelInternals]
+qed
+
+// for a standard level, l_θ ∈ U(V_ϱ) with l_θ⁻¹z = e and distinct pairs (K(g)l_θ, n_θ): on H ∩
+// K(g)-orbits of points near e the energy is at least μ_H(K(g))·∑_θ (Re v_θ*Rv_θ)⁺ with v_θ(p) =
+// correlation(ω_p, l_θ)_{n_θ}
+
+pred packetSumsOfAStandardLevelAreBoundedByTheEnergy(S: Filling)
+
+intheory thePacketSumsOfAStandardLevelAreBoundedByTheEnergy
+
+// `Level.eventually_sum_packets_le_energy`.
+hole thePacketSumsOfAStandardLevelAreBoundedByTheEnergyInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> packetSumsOfAStandardLevelAreBoundedByTheEnergy(S)
+
+// For a standard level, the packet sums of the correlations are bounded by the energy on the orbits near a point.
+theorem thePacketSumsOfAStandardLevelAreBoundedByTheEnergy:
+  forall S: Filling; isAdmissibleFilling(S) -> packetSumsOfAStandardLevelAreBoundedByTheEnergy(S)
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> packetSumsOfAStandardLevelAreBoundedByTheEnergy(S)
+    [by cite thePacketSumsOfAStandardLevelAreBoundedByTheEnergyInternals]
 qed

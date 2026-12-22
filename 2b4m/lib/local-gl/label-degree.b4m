@@ -1,22 +1,84 @@
 // examples/grh-lean/2b4m/lib/local-gl/label-degree.b4m — the reference's
 // `Lib/LocalGL/Green/LabelDegree`: the degrees of the characters of the labels.
 
-// for a label c of degree r over a field with q elements, Re Ξ_c(1) ≥ 0 and the coefficient at 1 of
-// the group algebra element attached to Ξ_c by `labelIdem` has real part at least (1 − r/q)·q^(−r)
+theory green_functions <<< "green-functions.b4m"
 
-pred labelCharactersHaveTheGreenDegreeBounds()
+pred theCuspidalFunctionAtAGeneratorMultiplicationIsTheSumOverTheRootsStatement = green_functions.theCuspidalFunctionAtAGeneratorMultiplicationIsTheSumOverTheRootsStatement
+pred theRankInnerProductIsTheClassInnerProductOfTheSimilarityClassesStatement = green_functions.theRankInnerProductIsTheClassInnerProductOfTheSimilarityClassesStatement
+pred theCharacterOfAnIrreducibleMonicPolynomialIsTheFunctionTauStatement = green_functions.theCharacterOfAnIrreducibleMonicPolynomialIsTheFunctionTauStatement
+pred theFunctionTauVanishesOutsideTheDegreeOfThePolynomial = green_functions.theFunctionTauVanishesOutsideTheDegreeOfThePolynomial
 
 // What this file proves:
 
+intheory theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplication
 intheory theLabelCharactersHaveTheGreenDegreeBounds
 
+// for a label c of degree r over an algebraically closed field K, a property p of pairs (r, c)
+// holds at every label if it holds at (0, 1) and passes from (r, c) to (deg P + r, P·c) for
+// every monic irreducible P with nonzero constant term and a root in K
+// (`IsLabel.induction_irreducible_mul`)
+
+pred labelsAreBuiltFromTheIrreduciblesByMultiplication()
+
+// `IsLabel.induction_irreducible_mul`.
+hole theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplicationInternals:
+  labelsAreBuiltFromTheIrreduciblesByMultiplication()
+
+// Induction over the labels: a property holding at the empty label and preserved by multiplying
+// in a monic irreducible factor holds at every label.
+theorem theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplication:
+  labelsAreBuiltFromTheIrreduciblesByMultiplication()
+proof
+  @conclusion |
+    labelsAreBuiltFromTheIrreduciblesByMultiplication()
+    [by cite
+      theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplicationInternals]
+qed
+
+// for a label c of degree r over a field with q elements, Re Ξ_c(1) ≥ 0 and the coefficient at
+// 1 of the group algebra element attached to Ξ_c by `labelIdem` has real part at least (1 −
+// r/q)·q^(−r)
+
+pred labelCharactersHaveTheGreenDegreeBounds()
+
 // `labelChar_degree_bounds`.
-hole theLabelCharactersHaveTheGreenDegreeBoundsInternals: labelCharactersHaveTheGreenDegreeBounds()
+hole theLabelCharactersHaveTheGreenDegreeBoundsInternals:
+  labelsAreBuiltFromTheIrreduciblesByMultiplication() ->
+  theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement() ->
+  theFunctionTauVanishesOutsideTheDegreeOfThePolynomial() ->
+  theCharacterOfAnIrreducibleMonicPolynomialIsTheFunctionTauStatement() ->
+  theRankInnerProductIsTheClassInnerProductOfTheSimilarityClassesStatement() ->
+  theCuspidalFunctionAtAGeneratorMultiplicationIsTheSumOverTheRootsStatement() ->
+  labelCharactersHaveTheGreenDegreeBounds()
 
 // The characters of the labels have the degree bounds of Green's degree formula.
 theorem theLabelCharactersHaveTheGreenDegreeBounds: labelCharactersHaveTheGreenDegreeBounds()
 proof
+  @induction |
+    labelsAreBuiltFromTheIrreduciblesByMultiplication()
+    [by cite theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplication]
+  @skew |
+    theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement()
+    [using theory(green_functions)
+      theRankInnerProductOfAProductWithAFunctionOfDimensionDIsTheRankInnerProductWithTheSkew]
+  @vanish |
+    theFunctionTauVanishesOutsideTheDegreeOfThePolynomial()
+    [using theory(green_functions) theFunctionTauOfAPolynomialVanishesOutsideItsDegree]
+  @tau |
+    theCharacterOfAnIrreducibleMonicPolynomialIsTheFunctionTauStatement()
+    [using theory(green_functions) theCharacterOfAnIrreducibleMonicLabelIsTheFunctionTau]
+  @classinner |
+    theRankInnerProductIsTheClassInnerProductOfTheSimilarityClassesStatement()
+    [using theory(green_functions)
+      theRankInnerProductIsTheMeanOfTheFunctionsOnTheSimilarityClassesOfTheLinearGroup]
+  @lsmul |
+    theCuspidalFunctionAtAGeneratorMultiplicationIsTheSumOverTheRootsStatement()
+    [using theory(green_functions)
+      theCuspidalFunctionAtMultiplicationByAGeneratorIsTheSumOfItsValuesOverTheRoots]
   @conclusion |
     labelCharactersHaveTheGreenDegreeBounds()
-    [by cite theLabelCharactersHaveTheGreenDegreeBoundsInternals]
+    [using specialize theLabelCharactersHaveTheGreenDegreeBoundsInternals induction skew vanish tau
+      classinner lsmul]
 qed
+
+pred theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement = green_functions.theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement

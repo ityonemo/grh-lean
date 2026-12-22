@@ -3,6 +3,7 @@
 
 theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory grid_moduli <<< "grid-moduli.b4m"
 theory real <<< "std/real.b4m"
 theory heights <<< "../heights/heights.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
@@ -22,6 +23,11 @@ oper mulFamily = heights.mulFamily
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
+
+pred theCharacterOfWeightTwistedByATwistIsTameForTheModulusWhenItsRamifiedPlacesAreTheChosenOnes = grid_moduli.theCharacterOfWeightTwistedByATwistIsTameForTheModulusWhenItsRamifiedPlacesAreTheChosenOnes
+pred theModulusOfATwistHasAsPlacesTheUnionOfTheChosenPlacesAndThoseOfTheTwist = grid_moduli.theModulusOfATwistHasAsPlacesTheUnionOfTheChosenPlacesAndThoseOfTheTwist
+pred theLValueProductOfAPairAtAnAuxiliaryTwistFactorsThroughTheLevelNormAndTheLowerRatios = triangle_level_exponent.theLValueProductOfAPairAtAnAuxiliaryTwistFactorsThroughTheLevelNormAndTheLowerRatios
+
 sort ComplexFamily = heights.ComplexFamily
 sort Real = real.Real
 sort TwistFamily = fit_twists.TwistFamily
@@ -143,6 +149,19 @@ qed
 
 // `exists_isTameFor_costsSquares_one`.
 hole aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquareInternals:
+  (forall D: Data;
+     theCharacterOfWeightTwistedByATwistIsTameForTheModulusWhenItsRamifiedPlacesAreTheChosenOnes(
+       D)) ->
+  (forall D: Data; theModulusOfATwistHasAsPlacesTheUnionOfTheChosenPlacesAndThoseOfTheTwist(D)) ->
+  (forall D: Data;
+     theLValueProductOfAPairAtAnAuxiliaryTwistFactorsThroughTheLevelNormAndTheLowerRatios(D)) ->
+  (forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+     isFitFamily(D, theta) ->
+     heightLe(c, f) ->
+     lessOrEqualReal(c, cBig) ->
+     differsByPowersOfTheLevelNorm(theta, f, g) ->
+     heightLe(cBig, g)) ->
+  (forall D: Data; theTrivialTwistIsTrivial(D)) ->
   forall D: Data;
     theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
       D)
@@ -154,11 +173,36 @@ theorem aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquare:
     theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
       D)
 proof
+  @p1 |
+    forall D: Data;
+      theCharacterOfWeightTwistedByATwistIsTameForTheModulusWhenItsRamifiedPlacesAreTheChosenOnes(D)
+    [using theory(grid_moduli) aCharacterOfWeightTwistedByAnAuxiliaryTwistIsTameForTheGridModulus]
+  @p2 |
+    forall D: Data; theModulusOfATwistHasAsPlacesTheUnionOfTheChosenPlacesAndThoseOfTheTwist(D)
+    [using theory(grid_moduli) theModulusOfATwistHasThePlacesTheChosenPlacesAndTheTwistPlaces]
+  @p3 |
+    forall D: Data;
+      theLValueProductOfAPairAtAnAuxiliaryTwistFactorsThroughTheLevelNormAndTheLowerRatios(D)
+    [using theory(triangle_level_exponent)
+      theLValueProductOfARamifiedPairAtATwistIsTheLevelNormPowerTimesTheTrivialTwistProduct]
+  @p4 |
+    forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+      isFitFamily(D, theta) ->
+      heightLe(c, f) ->
+      lessOrEqualReal(c, cBig) ->
+      differsByPowersOfTheLevelNorm(theta, f, g) ->
+      heightLe(cBig, g)
+    [using theory(triangle_level_exponent)
+      aFamilyDifferingByPowersOfTheLevelNormHasTheSameHeightBound]
+  @p5 |
+    forall D: Data; theTrivialTwistIsTrivial(D)
+    [using theory(l_value_ratio) theTrivialTwistHasNoPlacesAndTheTrivialCharacter]
   @conclusion |
     forall D: Data;
       theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
         D)
-    [by cite aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquareInternals]
+    [using specialize aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquareInternals
+      p1 p2 p3 p4 p5]
 qed
 
 // `isPrimitiveMulChar_of_isTameFor`.

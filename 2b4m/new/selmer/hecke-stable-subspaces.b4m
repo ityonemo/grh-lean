@@ -1,8 +1,13 @@
 // examples/grh-lean/2b4m/new/selmer/hecke-stable-subspaces.b4m — the reference's `New/Selmer/HeckeStableSubspaces`: the auxiliary pairs have apt labels.
 
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory fit_twists <<< "fit-twists.b4m"
+theory level_places_chosen <<< "level-places-chosen.b4m"
 
 sort Data = admissible_data.Data
+
+pred theInnerProductOfAHeckePolynomialOnFormsMovesToTheHeckePolynomialAtTheStarPlace = fit_twists.theInnerProductOfAHeckePolynomialOnFormsMovesToTheHeckePolynomialAtTheStarPlace
+pred theChosenPlaceOfALevelPlacesIsChosenKilledByTheTwistCharacterAndAboveTheGroupOrder = level_places_chosen.theChosenPlaceOfALevelPlacesIsChosenKilledByTheTwistCharacterAndAboveTheGroupOrder
 
 // for 1 ≤ j ≤ m every good family of labels is apt (`IsApt`) for the jth auxiliary pair of a
 // twist
@@ -34,15 +39,22 @@ intheory theOrthogonalComplementOfAHeckeStableSubspaceIsHeckeStable
 
 // `isApt_auxPair`.
 hole everyGoodFamilyOfLabelsIsAptForTheAuxiliaryPairsOfATwistInternals:
+  (forall D: Data;
+     theChosenPlaceOfALevelPlacesIsChosenKilledByTheTwistCharacterAndAboveTheGroupOrder(D)) ->
   forall D: Data; everyGoodFamilyOfLabelsIsAptForAnAuxiliaryPairOfATwist(D)
 
 // For 1 ≤ j ≤ m every good family of labels is apt for the jth auxiliary pair of a twist.
 theorem everyGoodFamilyOfLabelsIsAptForTheAuxiliaryPairsOfATwist:
   forall D: Data; everyGoodFamilyOfLabelsIsAptForAnAuxiliaryPairOfATwist(D)
 proof
+  @p1 |
+    forall D: Data;
+      theChosenPlaceOfALevelPlacesIsChosenKilledByTheTwistCharacterAndAboveTheGroupOrder(D)
+    [using theory(level_places_chosen)
+      theChosenPlacesOfALevelPlacesAreChosenAboveTheGroupOrderAndKilledByTheTwist]
   @conclusion |
     forall D: Data; everyGoodFamilyOfLabelsIsAptForAnAuxiliaryPairOfATwist(D)
-    [by cite everyGoodFamilyOfLabelsIsAptForTheAuxiliaryPairsOfATwistInternals]
+    [using specialize everyGoodFamilyOfLabelsIsAptForTheAuxiliaryPairsOfATwistInternals p1]
 qed
 
 // `isApt_rank_one`.
@@ -74,6 +86,8 @@ qed
 
 // `orthogonal_mem_invtSubmodule_hecke`.
 hole theOrthogonalComplementOfAHeckeStableSubspaceIsHeckeStableInternals:
+  (forall D: Data;
+     theInnerProductOfAHeckePolynomialOnFormsMovesToTheHeckePolynomialAtTheStarPlace(D)) ->
   forall D: Data;
     theOrthogonalComplementOfAHeckeStableSubspaceOfTheFormsIsStableUnderTheHeckePolynomials(D)
 
@@ -82,8 +96,54 @@ theorem theOrthogonalComplementOfAHeckeStableSubspaceIsHeckeStable:
   forall D: Data;
     theOrthogonalComplementOfAHeckeStableSubspaceOfTheFormsIsStableUnderTheHeckePolynomials(D)
 proof
+  @p1 |
+    forall D: Data;
+      theInnerProductOfAHeckePolynomialOnFormsMovesToTheHeckePolynomialAtTheStarPlace(D)
+    [using theory(fit_twists) theHeckePolynomialPairingMovesToTheConjugatePlace]
   @conclusion |
     forall D: Data;
       theOrthogonalComplementOfAHeckeStableSubspaceOfTheFormsIsStableUnderTheHeckePolynomials(D)
-    [by cite theOrthogonalComplementOfAHeckeStableSubspaceIsHeckeStableInternals]
+    [using specialize theOrthogonalComplementOfAHeckeStableSubspaceIsHeckeStableInternals p1]
+qed
+
+// an eigenform f with eigensystem Q and attached representation r gives that r is conjugate self dual of rank card n
+
+pred theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D: Data)
+
+intheory anAttachedEigenformIsConjugateSelfDual
+
+// `isConjSelfDual_of_attached`.
+hole anAttachedEigenformIsConjugateSelfDualInternals:
+  forall D: Data; theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D)
+
+// The representation attached to an eigenform is conjugate self-dual.
+theorem anAttachedEigenformIsConjugateSelfDual:
+  forall D: Data; theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D)
+proof
+  @conclusion |
+    forall D: Data; theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D)
+    [by cite anAttachedEigenformIsConjugateSelfDualInternals]
+qed
+
+// for a conjugate self-dual representation R of finite type at the conjugate place of A, R is of finite type at A, the Hodge-Tate jumps transfer, and every inertia element killing a polynomial at the conjugate place gives the conjugate-inverse killing it at A
+
+pred theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(
+  D: Data)
+
+intheory theLocalClausesAtAPlaceFollowFromThoseAtItsConjugate
+
+// `local_clauses_of_conjPlace`.
+hole theLocalClausesAtAPlaceFollowFromThoseAtItsConjugateInternals:
+  forall D: Data;
+    theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(D)
+
+// The local clauses at a place follow from those at its conjugate for a conjugate self-dual representation.
+theorem theLocalClausesAtAPlaceFollowFromThoseAtItsConjugate:
+  forall D: Data;
+    theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(D)
+proof
+  @conclusion |
+    forall D: Data;
+      theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(D)
+    [by cite theLocalClausesAtAPlaceFollowFromThoseAtItsConjugateInternals]
 qed

@@ -1,7 +1,9 @@
+# Leaf verdicts
 
-## Leaf verdicts (Lean proof read; no cross-file theorem used)
+Each hole an agent read the Lean proof for: leaf (no cross-file theorem used), expanded, or blocked, with the Lean lines read.
 
-### fill3
+## fill3
+
 # fill3 leaf verdicts (file :: hole :: verdict)
 
 new/filling/setup.b4m :: theClassesOfAFillingAreNonemptyInternals :: leaf (Setup.lean:99 `Classes := DoubleCosets ... deriving Nonempty`)
@@ -33,7 +35,51 @@ new/filling/crude-energy.b4m :: theEnergyOfAStableSetIsBoundedByItsLinkEnergyInt
 new/filling/schur-test.b4m :: energy_add_le leaf (SchurTest.lean:34-39); energy_sub_cut_le expanded
 Not reached: New/Patching OnePrime/OnePrimeTie, TwistedHecke, Weil, GaloisRep, Forms, SiegelWeil, Core, DiscreteSeries (no hole of fill3's files uses them).
 
-### lib3
+## fill4
+
+# fill4 verdicts (file :: hole :: verdict)
+
+## Original bare holes of the files fill4 owns (not in LEAVES.md)
+new/filling/block-bound.b4m :: theBlockOfAStableLevelSetIsBoundedByTheClassSizes :: expanded (BlockBound.lean 304-394: 14 antecedents, listed in the file)
+new/filling/fixed-lines.b4m :: theNonunitsAtTheChosenPlacesHaveSmallVolume :: expanded (FixedLines.lean 19-38; New use is Setup.chosenPlaces_q; the rest is Lib: FinitePlaceDensity, AdelicModulus, LocalProduct, SphericalHecke, not stated)
+new/filling/top-floor.b4m :: theIntegralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf :: expanded (TopFloor.lean 210-213; StandardLevel.le_stackMeasure_boxSet)
+new/filling/top-floor.b4m :: theBottomValueOfTheFloorFormIsBoundedByTheMainTerm :: expanded (TopFloor.lean 387-418 and lintegral_shells_le 270-300; five RealPlace antecedents; not stated: Lib exists_content/exists_ideal_cardQuot_eq/lintegral_le_idealZeta_mul, RealPlace LevelGauge two_le_and_pairs_le/md_le and WeightPlancherel hasFibreBound_floorQuadric, StandardLevel fields box_eq/gauge/integral_data)
+new/filling/finite-system.b4m :: thePhaseSumsAreDominatedByTheLocalBesselKernels :: expanded (FiniteSystem.lean 156-235 read, siegel_sum_le_lintegral_quadric 47-150 skimmed; 11 antecedents; not stated: Lib OneVector uses, GlobalToLocal md_evalPlaces_rpow_half, eq_one_of_mem_floorGroup_inf)
+new/filling/near-terms.b4m :: theTermPositionsAreIntegral :: leaf (NearTerms.lean termsOver.isIntMatrix_termPosition, a one-line unfolding of termsOver)
+new/filling/near-terms.b4m :: aVectorOnWhichTheMiddleFormVanishesIsZeroHolds :: leaf (eq_zero_of_ratMiddle_form_eq_zero, one simp over middleGram, Lib Φ lemmas)
+new/filling/near-terms.b4m :: theTermsOfNonzeroDiscriminantHaveTheLastLevel :: leaf (hasLevel_last uses same-file map_termDisc_eq_norm)
+new/filling/near-terms.b4m :: theClassCoordinatesCarryTheLatticeFormToTheRationalForm :: expanded (classCoord_conj_splitGram uses EichlerFlag.gram_besselLatticeBasis; Lib gram_inv_of_gram_eq, gram_mul_of_gram_eq, toBesselH not stated)
+new/filling/near-terms.b4m :: theElementCongruentToOneAtTheChosenPlacesIsOne :: expanded (eq_one_of_reduceAt_eq_one uses Lib/Shimura classAut_eq_bot and Setup.chosenPlaces_q)
+
+## New mirror holes created by fill4 (Lean lines read)
+new/filling/near-terms.b4m :: thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScale, theFourthPowerOfTheTailScaleIsAPowerOfTheBase :: expanded (NearTerms.lean, 3-line proofs by Setup size bounds)
+new/filling/near-terms.b4m :: aTranslateOfANearTermByTheFrameFixingUnipotentsIsNear :: leaf (IsNear.mul_of_mem_besselU0: same-file mul_mem_boxedPoints_iff, ratToInf_mem_besselU0)
+new/filling/box-partition.b4m :: theLeadingMinorOfALevelTermIsPositive :: leaf (HasLevel.minorNorm_pos, `simp [minorNorm, h.2]`)
+new/filling/box-partition.b4m :: theFrameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombination :: frontier (statement read, proof not read)
+new/filling/stable-cells.b4m :: theTermsOfAGivenLevelFormAStableSet :: expanded (isStable_hasLevel: frameDisc_frameGram_besselU_mul; Lib leadingMinor_frameGram_besselU_mul)
+new/realplace/frame-norm.b4m :: theRealFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides :: leaf (FrameNorm.lean realFrameGram_mul_invariant: same-file realFrameGram_eq_inner, frameVector_mul)
+new/realplace/volume-kernel.b4m :: theFrameVolumeIsInvariantUnderTheFrameFixingUnipotents :: leaf (frameVolume_mul_left, 2 lines over Lib unipotentOf)
+new/realplace/volume-kernel.b4m :: aSmallColumnOfAnIntegralMatrixVanishes :: expanded (col_eq_zero_of_norm_lt_one; still to state: BoxPartition gram_classCoordX₀)
+new/realplace/volume-kernel.b4m :: theFrameImagesOfTermsOfTheSameClassDifferByARowCombination, theVolumeRatioOfAFrameIsBoundedByAKernelOfSmallIntegral :: frontier (statements read, proofs not read)
+new/realplace/open-cell-bound.b4m :: theBesselSystemHasAnOpenCellBound :: frontier (statement read, proof not read)
+new/filling/amplitude-sums.b4m :: theAmplitudeSumVanishesWhereTheCharacterDoesNotAgree, theAmplitudeSumIsTheIntegralOfTheKernelAgainstAChangeOfWeight :: expanded (AmplitudeSums.lean full proofs read; Lib identDistrib_orbitMeasure, IsCutoff, orbit lemmas not stated)
+new/filling/schur-test.b4m :: aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCut, theSquaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals :: expanded (SchurTest.lean proofs read)
+new/filling/schur-test.b4m :: aNearTermHasALargeClassSizeAndASmallCellMass :: expanded, partly (proof read; not stated: IsNear.norm_map_leadingMinor_le, Lib mass_pos, rootDiscr_pos)
+new/filling/schur-test.b4m :: theAveragedBoxCutoffIntegralIsBoundedByTheAverage :: frontier (statement read, proof not read)
+new/filling/link-pairing.b4m :: theIndicesOfATermOfAGivenLevelAreAtLeastOne :: expanded (same-file exists_lifts_linkDiscSq_le; Lib exists_basis_matrix; BoxPartition minorNorm_pos)
+new/filling/thin-classes.b4m :: three holes :: expanded (ThinClasses.lean 1-149 read; antecedents listed in the file; Lib uses not stated)
+new/filling/eichler-flag.b4m :: theGramMatrixOfTheBesselLatticeBasisIsTheLatticeMiddleGram :: leaf (EichlerFlag.lean:45-48, simp and algebra over same-file defs)
+new/filling/standard-level.b4m :: theGroupOfIntegralIsometriesOfAStandardLevelHasMassAtLeastAPowerOfTheUnitVolume :: frontier (statement read, proof not read)
+new/filling/global-to-local.b4m :: theTermPositionOfAFloorGroupElementIsInTheFloorGroupWithTheSameFrameProducts :: leaf (GlobalToLocal.lean 157-169, same-file defs and Lib floorGroup)
+new/filling/global-to-local.b4m :: theTailVectorOfAnEvaluationIsTheEvaluationOfTheTailVector :: leaf (GlobalToLocal.lean 214-217, one simp over defs)
+new/filling/global-to-local.b4m :: theCorrelationOfALevelIsTheCosetAmplitudeOfTheFilling, theLevelOfAFillingIsTheCongruenceGroupAtTheChosenPlaces, theReductionOfTwoElementsAgreesExactlyWhenTheirQuotientIsInTheCongruenceGroup, theBesselSubgroupHasTheOrderOfItsLeviImageTimesTheUnipotentOrderInTheFiniteLevelGroup, theMeasureOfALevelIsTheImageOrderTimesTheMeasureOfTheCongruenceGroup :: frontier (statements read, proofs not read)
+new/filling/top-floor.b4m :: four new level holes (exists_coset, massRatio_ne_zero_and_ne_top, lintegral_energy_le_topKernel, eventually_sum_packets_le_energy) :: frontier (statements read, proofs not read)
+new/realplace/{local-theorem,flat-charts,weight-plancherel}.b4m :: five holes :: frontier (statements read, proofs not read)
+
+Not reached: New/Patching, TwistedHecke, Core, Weil, GaloisRep, Forms, SiegelWeil, DiscreteSeries: no hole in fill4's files uses them.
+
+## lib3
+
 lib/analytic/dirichlet-theta.b4m :: norm_gaussianMonomial_le, summable_and_norm_gaussianTheta_le, mellin_differentiableOn_and_bounded, mellin_gaussianTheta, gaussianMellin_differentiableOn_and_bdd, exists_pos_le_norm_gaussianMellin, norm_gaussianTheta_char_le, mellin_gaussianTheta_char :: leaf (read all of Lib/Analytic/DirichletTheta/MellinTheta.lean lines 1-178: bodies cite only same-file lemmas and Mathlib; the only cross-file lemma, norm_gaussSum_of_isPrimitive, is already an antecedent of the two functional-equation holes)
 lib/adelic/cusp-forms.b4m :: inner_formRep :: expanded (identDistrib_orbitMeasure_mul_right, IsForm.comp_mul_right)
 lib/adelic/cusp-forms.b4m :: measureReal_pos_of_isLevel :: leaf (RealConvolution.lean:53, one line from IsLevel fields + Mathlib measure lemmas)
@@ -50,11 +96,121 @@ lib/general/groups.b4m :: IsCentralProj.one_sub :: leaf (CentralProjections.lean
 lib/general/groups.b4m :: IsCentralProj.self_adjoint :: leaf w.r.t. other mirrors (CentralConvolution.lean:14-17 uses asAlgebraHom_eq_sum, IsCentralProj.map/isChar: same mirror)
 lib/general/groups.b4m :: tupleIdem multiply to e0 :: leaf (FillingTheorem.lean:32-40: a step of a New proof, simp over defs e₀, tupleIdem, asAlgebraHom_eq_sum, reindex_equiv; only same-mirror lemmas)
 lib/weil/unramified.b4m :: reduceFamily_liftResidue :: leaf (SphericalHecke.lean:196, `by grind`)
-lib/local-gl/green.b4m :: isCentralProj_sum_tupleIdem :: expanded (Green/LabelIdempotents.lean:84-125; the mirrors lib/local-gl/{label-degree,shintani,green}.b4m follow the Lean import order; Shintani and Groups statements are bare holes)
+lib/local-gl/green.b4m :: isCentralProj_sum_tupleIdem :: blocked(cycle): proof chain tupleIdem_orthogonal -> labelIdem_orthogonal -> Shintani isIrrChar_labelChar/rankInner_labelChar/evalGL_conj, but Shintani/LabelCharacters imports Green/LabelDegree, so mirrors lib/local-gl/{green,shintani}.b4m would import each other; also Groups piTensorElem lemmas
 lib/local-gl/green.b4m :: labelChar_degree_bounds :: open, not expanded (Green-internal chain uses Combinatorics/Average finMean_{equiv,prod,sum,eq,const_mul,comp_surjective,conj}, Groups irreducible_criteria_of_isClassFunction/IsChar.*, LinearAlgebra charpoly_dvd_charpoly_aeval_comp, charpoly_fromBlocks_zero₂₁')
 lib/siegel-weil/mass-ratio.b4m :: abs_log_mass_ratio_sub_le :: expanded, partly (remaining: Weil/Construction isOpen_stdLattice, isCompact_stdLattice, dot_mem, traceOneAdele_mem, smul_mem_stdLattice; LinearAlgebra mulVec_mem_intVectors_iff, single_mem_intVectors; General/Measure setIntegral_add_mem, IsCompact.integrableOn; HeckeL abs_log_norm_eulerProd_le, hasSum_eulerProd)
 
-### rows3
+## libA
+
+# libA verdicts (Lib/{Adelic,Weil,SiegelWeil,Shimura})
+
+Lean lines read: Adelic/Adeles/{AdeleSelfDual 1-28, AdditiveCharBasic 1-60, AdditiveCharDefs 55-65, AdeleTopology 85-140, CoprimeValuation 215-235}; Adelic/QuotientMeasure/{Unimodular 100-200, Packing 1-135}; Adelic/Reduction/{Defs 180-225, FirstMinimum 1-100, MinkowskiSecond 15-35}; Adelic/Poincare/{BesselSubgroup 35-90, MiddleGroupEmbedding 1-60}; Adelic/Unitary/CongruenceLevel 100-165, 365-400; Adelic/CuspForms/{ClassReps 1-110, RealConvolution 25-45}; Adelic/Hecke/ClassMean 140-175; Adelic/Transference/MassBasic 1-125; Adelic/Witt/FrameAction 150-190; Weil/Construction/FiniteVacuum 1-50; Weil/DualPair/{Lift 40-50, PairSplitting 276-290}; Weil/MixedModel/{AdelicSum 148-158, ZeroTerm 268-276}; SiegelWeil/Formula/{SiegelWeilFormula 1-35, ZeroTermHeight 78-86}; SiegelWeil/OneVector/OneVector 1-161; SiegelWeil/Mass/TorusMajorant 1-150; Shimura/IntegralModel/NeatLevel 280-338; General/{Analysis/FundamentalDomain 115-125, Measure/SubgroupIntegral 50-56, LinearAlgebra/ColumnLattices 180-190}; ClassField/HeckeL/EulerProduct 222-245.
+
+lib/adelic/adele-self-dual.b4m :: theAdditiveCharacterOfAnAdeleIsThatOfItsHalfTrace (ψf_half) :: expanded (ψf_star, AdditiveCharBasic.lean:43)
+lib/adelic/adele-topology.b4m :: theResidueFieldOfAFinitePlaceHasThePlaceNormAsItsSize :: leaf (LEAVES.md)
+lib/adelic/adele-topology.b4m :: aNonzeroIntegerScalesAFiniteFamily... (exists_forall_mul_mem_Ô, new) :: leaf (AdeleTopology.lean:99-101, same-file exists_natCast_smul_mem_of_isCompact + Mathlib)
+lib/adelic/adele-topology.b4m :: theFieldIsDenseInItsFiniteAdeles (denseRange_algebraMap_finAdele, new) :: leaf (AdeleTopology.lean:134-136, same file: exists_forall_mul_mem_Ô, dense_Ô)
+lib/adelic/adele-topology.b4m :: everyFiniteAdeleIsAFieldElementPlusAnIntegralAdele (exists_sub_mem_Ô, new) :: leaf (AdeleTopology.lean:138-139, same file)
+lib/adelic/adele-topology.b4m :: everyIntegralFiniteAdeleIsCongruentToAnIntegerModuloANonzeroInteger (exists_dvd_sub_algebraMap, new) :: frontier (AdeleTopology.lean:118-: not read to the end)
+lib/adelic/additive-char-defs.b4m :: both holes (ψf_eq, ψf_of_mem, new) :: frontier (AdditiveCharDefs.lean:60-63, `simp [ψf]` over the definition; not read further)
+lib/adelic/additive-char-basic.b4m :: ψf_star :: expanded (denseRange_algebraMap_finAdele)
+lib/adelic/additive-char-basic.b4m :: forall_ψf_mul_eq_one :: expanded (exists_sub_mem_Ô, ψf_eq, ψf_of_mem)
+lib/adelic/additive-char-basic.b4m :: abs_norm_eq_prod_norm_sq :: leaf (AdditiveCharBasic.lean:46-47: Mathlib prod_eq_abs_norm)
+lib/adelic/minkowski-second.b4m :: eq_zero_of_norm_Φ :: leaf (MinkowskiSecond.lean:18-20: Mathlib one_le_house_of_isIntegral)
+lib/adelic/first-minimum.b4m :: exists_smul_mem_baseLattice :: expanded (exists_forall_mul_mem_Ô)
+lib/adelic/first-minimum.b4m :: firstMinimum_le :: leaf (FirstMinimum.lean:33-34, same file)
+lib/adelic/first-minimum.b4m :: one_le_firstMinimum :: expanded (eq_zero_of_norm_Φ via form_eq_zero_of_norm_mul_lt_one)
+lib/adelic/first-minimum.b4m :: firstMinimum_pos :: expanded (exists_forall_mul_mem_Ô; one_le_firstMinimum is same-file)
+lib/adelic/coprime-valuation.b4m :: mem_star_place :: leaf (CoprimeValuation.lean:226, `.rfl`)
+lib/adelic/coprime-valuation.b4m :: star_natCast :: leaf (Mathlib)
+lib/adelic/cusp-forms.b4m :: weylGauge_smul, weylGauge_mul, weylGauge_sum_le :: leaf (ClassReps.lean:35-50, defs and Mathlib only)
+lib/adelic/cusp-forms.b4m :: Kf_le_localLevel :: expanded (mem_Kf_iff, LocalComponents.lean:57)
+lib/adelic/cusp-forms.b4m :: sqrt_weylNormSq_sum_le :: expanded (coe_weylNormSq, GLn/Branching/BranchingVector.lean:54; local placeholder)
+lib/adelic/cusp-forms.b4m :: theStandardPrincipalLevelHasPositiveVolume :: leaf (LEAVES.md)
+lib/adelic/cusp-forms.b4m :: integral_quotMeasure_eq_classSum (new) :: frontier (RealConvolution.lean:29-: uses measurePreserving_orbitMeasure, classSum, exists_transporter)
+lib/adelic/mass.b4m :: mass_pos (field) :: leaf (MassBasic.lean:188 = classSum_one_pos, ClassMean.lean:146, same mirror)
+lib/adelic/mass.b4m :: classIntegral_eq_classSum_mul / classIntegral_eq_of_le :: leaf (ClassMean.lean:149-163: same-file lemmas HasFiniteType.of_le, classSum_one_of_le, classSum_eq_relIndex_smul)
+lib/adelic/mass.b4m :: exists_rat_near_of_mem_differentIdeal :: expanded (exists_norm_sub_archCoords_le, one_le_firstMinimum, exists_sub_mem_Ô)
+lib/adelic/mass.b4m :: exists_norm_sub_archCoords_le (new) :: expanded (weak_transference_covering_radius, firstMinimum_le, exists_smul_mem_baseLattice, forall_ψf_mul_eq_one)
+lib/adelic/poincare.b4m :: besselS_le_normalizer_besselU, mem_unitaryLevel_of_besselU_mul, exists_besselU_mul_toBesselH :: expanded (floor-group lemmas of Lib/DiscreteSeries/Bruhat, conj_mem_unitriangular, apply_inr_of_mem_besselU); five antecedents are local placeholder holes, see requests
+lib/adelic/frame-action.b4m :: level_besselFrame, besselFrame_injective, apply_inr_of_mem_besselU (new) :: leaf (FrameAction.lean:155-170, `simp`/`grind` over definitions)
+lib/adelic/quotient-measure.b4m :: identDistrib_orbitMeasure_mul_right :: leaf (Unimodular.lean:168-171, same-file identDistrib_orbitMeasure_comp + Mathlib)
+lib/adelic/quotient-measure.b4m :: encard_le_of_separated :: leaf (Packing.lean:118-124, Mathlib addHaar balls)
+lib/adelic/quotient-measure.b4m :: weak_transference_covering_radius (new) :: leaf (Unimodular.lean:135-148, same-file weak_transference, minkowski_pow_le_abs_det)
+lib/adelic/reduction.b4m :: IsForm.comp_mul_right :: leaf (Defs.lean:209-210, same-file IsAutomorphic.comp_mul_right)
+lib/adelic/unitary.b4m :: levelOf_le_Kf :: leaf (CongruenceLevel.lean:121 `map_subtype_le`)
+lib/adelic/unitary.b4m :: relIndex_levelOf :: leaf (CongruenceLevel.lean:159-160, same-file exists_reduceFamily_eq, reduceGL_surjective)
+lib/adelic/unitary.b4m :: mem_prod_finPlace_iff (new) :: leaf (CongruenceLevel.lean:371-372, Mathlib prod_eq_iInf_of_pairwise_isCoprime; isCoprime_of_ne is a FinPlace lemma not read)
+lib/adelic/unitary.b4m :: bijective_quot_Ô, map_under_Ô (new) :: expanded (exists_dvd_sub_algebraMap)
+lib/adelic/local-components.b4m :: mem_Kf_iff (new) :: frontier (LocalComponents.lean:57 `mem_intGL_Ô`, not read)
+lib/weil/unramified.b4m :: reduceFamily_liftResidue :: leaf (LEAVES.md)
+lib/weil/construction.b4m, dual-pair.b4m, mixed-model.b4m :: all new holes :: frontier (statements only; proofs unread)
+lib/siegel-weil/formula.b4m :: both new holes :: frontier
+lib/siegel-weil/one-vector.b4m :: classSum_norm_eq :: expanded (siegel_weil, zeroTerm_lagrangian_eq_theta, theta_rat_mul, hasSum_theta_sourceTerm, mem_of_cosets, exists_isAdapted_and_frame_eq, integral_quotMeasure_eq_classSum, isOpen/isCompact_codifferent, laplace_pow, exists_fundDomain_prod [placeholder]). Also used but not stated: isDualFamily_ratAdeles, integral_fintype..., Weil/DualPair symm_homSource_zeroTerm_eq_integral, sourceTerm_eq_mixedTerm, PairSumNegation vacElem lemmas, ZeroTerm kCoord/lCoord lemmas.
+lib/siegel-weil/torus-majorant.b4m :: lintegral_gauss_sum_le_idealZeta :: expanded (isOpen/isCompact/smul_mem_stdLattice, ψf_half, ψf_of_mem, single_mem_intVectors [placeholder], setIntegral_add_mem [placeholder]); not stated: volume_Ô, relIndex_add_measure_inf, IsCompact.relIndex_ne_zero_add
+lib/siegel-weil/torus-majorant.b4m :: idealZeta_intAdeles_pow_le :: expanded (bijective_quot_Ô, map_under_Ô, hasSum_eulerProd and abs_log_norm_eulerProd_le [placeholders])
+lib/siegel-weil/torus-majorant.b4m :: isOpen_codifferent, isCompact_codifferent (new) :: expanded (ψf_of_mem; forall_ψf_mul_eq_one)
+lib/siegel-weil/mass-ratio.b4m :: abs_log_mass_ratio_sub_le :: expanded (unchanged; its former "remaining" items are now reached through the torus-majorant holes)
+lib/shimura/integral-model.b4m :: classAut_eq_bot :: expanded (eq_one_of_congr_large_norm same mirror, mem_prod_finPlace_iff); isSignedFrameFor_one is same-file, mem_levelOf (CongruenceLevel) not stated
+lib/shimura/integral-model.b4m :: eq_one_of_congr_large_norm (new) :: expanded (abs_norm_eq_prod_norm_sq, finrank_eq_two_mul_card_infinitePlace); similitude_and_root_norm same-file
+
+## libB
+
+# libB verdicts (file :: hole/Lean name :: verdict (Lean lines read))
+
+lib/general/analysis.b4m :: ostrowski_taussky :: leaf (Lib/General/Analysis/OstrowskiTaussky.lean:95-106, Mathlib matrix lemmas only)
+lib/general/groups.b4m :: IsCentralProj.sum_norm_conv_le :: leaf wrt other mirrors (Lib/General/Groups/CentralConvolution.lean:22-30: self_adjoint, asAlgebraHom_eq_sum, IsCentralProj.map, all this mirror)
+lib/general/groups.b4m :: piTensorElem_mul_eq_zero :: leaf (CentralProjections.lean:41-42)
+lib/general/groups.b4m :: IsCentralProj.piTensorElem :: leaf wrt other mirrors (CentralProjections.lean:53-54: IsCentralProj.map, IsClassFunction, same mirror)
+lib/general/groups.b4m :: IsChar.isIntegral (new) :: leaf wrt other mirrors (VirtualCharacters.lean:55-58: exists_sum_addChar_zpowers, same file)
+lib/general/groups.b4m :: irreducible_criteria_of_isClassFunction (new), IsChar.exists_classInner_eq (new) :: frontier, bare (IrreducibleCharacters.lean:20-40 read; exists_classInner_eq uses finMean_sum/finMean_const_mul of General/Combinatorics/Average, not yet stated)
+lib/general/number-theory.b4m :: Filling.existsUnique_mul_mem_box :: leaf (FundamentalDomains.lean:42-55, Mathlib + structural recursion on degrees)
+lib/general/number-theory.b4m :: exists_fundamental_domain_classLattice :: expanded (FundamentalDomains.lean:18-40: frameTorsionClass_surjective, toRealVectors_injective, mem_classLattice, genIndex_eq_inv_finIdeleAbs, ideleAbs_det_mkAdelicGL, lintegral_encard_rat_points; three stand-in holes, see requests)
+lib/general/number-theory.b4m :: LFunction_one_sub_eq_zero :: leaf (ZeroSymmetry.lean:26-33: exists_isPrimitive_changeLevel_eq, same file)
+lib/general/number-theory.b4m :: exists_isPrimitive_changeLevel_eq (new) :: leaf (ZeroSymmetry.lean:22-24)
+lib/general/number-theory.b4m :: chiK_eq_legendreSym :: leaf (QuadField.lean:25, `simp [chiK, legendreSym]`)
+lib/general/number-theory.b4m :: classNumber_le (new) :: leaf (ClassNumberBound.lean:9-24, Mathlib)
+lib/general/quad-field.b4m :: absNorm_span_eq_mul_star :: leaf (QuadField.lean:98-99, abs_norm_eq_norm_sq same file)
+lib/general/quad-field.b4m :: c₀_mul_one_sub :: leaf (QuadField.lean:117, `simp; grind [sqrtNegD_sq]`)
+lib/general/quad-field.b4m :: different_eq_span_and_adjoin_c₀ :: expanded (QuadField.lean:121-129: differentIdeal_eq_span_of_dvd, dvd_differentIdeal_of_mem_sq cited; c₀_mul_one_sub same mirror)
+lib/general/quad-field.b4m :: two_pow_dvd_or_of_pow_eq_one, two_pow_le_of_pow_eq_one :: leaf (QuadFieldSplitting.lean:79-92)
+lib/general/quad-field.b4m :: QuadField.prime_inert_or_eq_mul, QuadField.q_eq_iff_legendreSym_ne_neg_one :: leaf wrt other mirrors (QuadFieldSplitting.lean:94-141: absNorm_span_eq_mul_star, chiK_two, chiK_cases, exists_q_eq_pow, eq_map_c₀_pow_iff, different_eq_span_and_adjoin_c₀, all this mirror)
+lib/analytic/polya-vinogradov.b4m :: polya_vinogradov :: expanded (PolyaVinogradov.lean:30-63: exists_isPrimitive_changeLevel_eq, norm_gaussSum_of_isPrimitive)
+lib/analytic/primes.b4m :: exists_norm_LFunction_le, eventually_mul_norm_deriv_entireL_lt, exists_prime_modEq_one_log_mem :: expanded already (antecedents present; AuxiliaryPrimes.lean:17-119 read: remaining uses are Mathlib: norm_LFunction_product_ge_one, isBigO_psi_sub_theta_sqrt)
+lib/analytic/dirichlet-theta.b4m :: thetaTailIntegral_zero_le_two_mul :: expanded already (MellinTheta.lean:157-178: norm_gaussianTheta_functional_equation)
+lib/gln/dual.b4m :: smul_classSum_mem :: leaf (Dual/ClassSum.lean:101-105, Mathlib)
+lib/gln/dual.b4m :: classSum_le_card_mul_sq :: leaf (ClassSum.lean:111-113, `simp_all [Real.sqrt_le_iff]; grw ...`)
+lib/gln/schur-module.b4m :: gramForm_map_weightRep :: leaf wrt other mirrors (SchurModule/WeightRepBasic.lean:121-124: gramForm_conjWeylRep, map_weightRep, conjWeylRep, same directory)
+lib/galois-rep/base-change.b4m :: classSum_card_orbit :: expanded (OrbitClassSum.lean:123-140: exists_transporter, card_classAut_out from Adelic/Hecke/ClassMean; stand-in hole, see requests)
+lib/discrete-series/bessel.b4m :: injective_freeEntries_besselU, measurePreserving_freeEntries_besselHaar :: leaf wrt other mirrors (Bessel/RealMeasures.lean:148-157 and 192-205: exists_measurePreserving_freeEntries, besselHaar₀_spec, mem_besselU0_iff_apply, same directory)
+lib/cyclotomic/voronoi.b4m :: exists_isStickelbergerBound :: expanded (StickelbergerInteger.lean:43-50: LFunction_neg_nat_eq_zero_iff uses LFunction_one_sub_eq_zero; lines 70-117 read, rest same file or Mathlib)
+lib/cyclotomic/odd-sha.b4m :: exists_length_shaOdd_le :: expanded (OddShaBound.lean:64-134 read; ten cross-file prerequisites stated, see report)
+lib/local-gl/green-functions.b4m :: simClassOf_eq_of_equiv :: leaf (Green/MackeyFormula.lean:76-84, same file)
+lib/local-gl/green-functions.b4m :: rankInner_mul_eq_rankInner_skew :: leaf wrt other mirrors (Green/CuspidalFunction.lean:19-22: rankInner_mul_eq_sum_skew, InductionMean, this mirror)
+lib/local-gl/green-functions.b4m :: greenTau_eq_zero_of_dim_ne, labelChar_eq_greenTau :: leaf (Green/GreenTau.lean:16-17 and 29, `by aesop`, `by simp [...]`)
+lib/local-gl/green-functions.b4m :: rankInner_eq_classInner_simClassOf, classInner_evalGL :: expanded (Green/InductionMean.lean:18-30: finMean_equiv of General/Combinatorics/Average)
+lib/local-gl/green-functions.b4m :: mulMu_greenCuspidal_lsmul :: frontier, bare (CuspidalAtScalars.lean:14-63 read; uses moebius_and_greenCuspidal_lsmul, card_GL_eq_prod of this mirror and Mathlib)
+lib/local-gl/label-degree.b4m :: IsLabel.induction_irreducible_mul :: leaf (Green/LabelDegree.lean:18-26)
+lib/local-gl/label-degree.b4m :: labelChar_degree_bounds :: expanded (LabelDegree.lean:30-57: rankInner_mul_eq_rankInner_skew, greenTau_eq_zero_of_dim_ne, labelChar_eq_greenTau, rankInner_eq_classInner_simClassOf, mulMu_greenCuspidal_lsmul, induction_irreducible_mul)
+lib/local-gl/shintani.b4m :: evalGL_conj :: expanded (Shintani/LabelCharacters.lean:251-252: simClassOf_eq_of_equiv)
+lib/local-gl/shintani.b4m :: rankInner_labelChar :: expanded (LabelCharacters.lean:445-460: induction_irreducible_mul, rankInner_mul_eq_rankInner_skew, greenTau_eq_zero_of_dim_ne; skew_greenTau_labelChar_eq_zero same file)
+lib/local-gl/shintani.b4m :: IsLabel.isIrrChar_labelChar :: expanded (LabelCharacters.lean:466-478: irreducible_criteria_of_isClassFunction, IsChar.exists_classInner_eq, classInner_evalGL, induction_irreducible_mul; exists_lift_brauerLift same file)
+lib/general/combinatorics.b4m :: finMean_equiv :: leaf (Average.lean:110-111)
+lib/general/algebra.b4m :: length_le_of_detecting_points :: leaf wrt other mirrors (FittingDuality.lean:150-157: length_ker_le_addVal_det, same file)
+lib/class-field/places.b4m :: cycCharMod_surjective :: leaf (CyclotomicCharacter.lean:158-159, Mathlib Rat.finrank)
+lib/class-field/places.b4m :: norm_le_one_of_isIntegral :: leaf (UnramifiedCharacters.lean:20-21, Mathlib valuation integers)
+lib/class-field/places.b4m :: isClosedEmbedding_galois_restrict :: frontier, bare (ProfiniteGalois.lean:94-100 read in part)
+lib/class-field/global.b4m :: index_pow_at_places_le, exists_detecting_points_hom, artinMap_surjective :: frontier, bare (Avatars.lean:42-52, 211-230 and NormTheorems.lean:17-30 read; uses of density of primes, idele index lemmas still to state)
+lib/class-field/local.b4m :: exists_localArtin_eq :: frontier, bare (ArtinMapAtPlace.lean:140-160 read)
+lib/cyclotomic/kolyvagin.b4m :: nsmul_component_eq_zero, exists_detecting_points_component, cycPowDirichlet_smul_eq_self :: nsmul: expanded to cycCharMod_surjective (ComponentBound.lean:360-395); the other two frontier, bare
+lib/local-gl/trace-formula.b4m :: Space.exists_trace_eq :: frontier, bare (TraceComparison.lean:195-283 read; cross-file uses listed in its comment)
+lib/padic-hodge/period-rings.b4m :: mk_complex_eq_mk_padicAlgCl :: leaf (Ainf.lean:16-17)
+lib/general/linear-algebra.b4m :: exists_ringEquiv_extend :: leaf (CommonEigenvectors.lean:35-45)
+lib/cm/genus.b4m :: isAlgebraic_of_padic :: expanded (QuadraticZeta.lean:17-24: exists_ringEquiv_extend, mk_complex_eq_mk_padicAlgCl)
+lib/analytic/landau.b4m :: IsPolar.landau, entireL_ne_zero, tendsto_sub_mul_logDeriv_entireL, LSeriesHasSum_mul_vonMangoldt, laplace_pow, integrableOn_laplace_of_abs_le, quadTwist_apply, quadTwist_ne_one :: leaf (BREAKUP.md verdicts from an earlier wave; not re-read)
+
+## rows3
+
 # rows3 verdicts (original holes of the files rows3 owns)
 
 Lean lines read: `New/Heights/Heights.lean` 33-77; `New/Heights/OneDeterminant.lean` 1-149; `New/Exchange/TriangleNorms.lean` 1-66; `New/Exchange/CostOfSquares.lean` 1-63; `New/Exchange/LValueRatio.lean` 1-48; `New/Exchange/TriangleLevelExponent.lean` 145-175; `New/Selmer/{FitTwistsExist,TwistForRows,RowsExist,DenominatorBound,ValueFamilies,HeckeStableSubspaces}.lean`; `New/Trace/GoodFormTransfer.lean` 1-118; `New/Columns/ColumnDefs.lean` 30-100; `New/Rows/MemberKernels.lean` 105-115.
@@ -103,7 +259,48 @@ Lean lines read: `New/Heights/Heights.lean` 33-77; `New/Heights/OneDeterminant.l
 ## new holes opened by this wave (all bare, not yet read to the bottom)
 Each is the next wave's frontier; see out/rows3.report.md for the list.
 
-### seesaw3
+## rows4
+
+# rows4 verdicts (file :: hole :: verdict)
+
+new/selmer/base-level-of-label.b4m :: theImageOfAnAptTupleProjection...Internals :: expanded (BaseLevelOfLabel exists_baseLevel: AptTuples card_le, tupleProj_eq_self_of_mem_range; JetExponentBound IsMarked.card_le; FitTwists isOfFinOrder_prod_psi_det; LabelledColumns twist_avatar, isLabelledColumn_of_hasProductLabel, normalisedRep_quadratic_on_inertia; LabelRigidity hasParahoricType_chosenGLRep). Unstated: Data card_GL_dvd_chosenGroupOrder, card_classAut_dvd_chosenGroupOrder, nat_le_of_hasLogBound; Seesaw BlockIndex.card
+new/selmer/ribet-element.b4m :: theColumnsOfAPrimeTriangleGiveARibetElement...Internals :: expanded (RibetElement.lean ribet_columns: ribet_first_order, hasTriangleCost_tateTwist, exists_inertia_eigenvalues, IsColumn.eq_one_of_mem_inertiaAbove, three Corepresentable lemmas, IsLatticeIn x3, card_le_of_subset_placesAboveG, g_pow_sub_one_dvd_chosenGroupOrder, placesDividing_union_subset_badPlaces, algebraMap_mem_cycloField). Unstated: Data HasLogBound.pos, nat_le_of_hasLogBound; Seesaw AdmissibleComb.single
+new/selmer/row-balanced.b4m :: aRowIsBalanced...Internals :: expanded (RowBalanced.lean IsRow.eventually_isBalanced: IsLatticeIn x3, card_le_of_subset_placesAboveG, finrank_crysCocycles_eq_add_neg_jumps, obeying_crysRels, sum_complexEmbOf_le, placesDividing_union_subset_badPlaces). Unstated antecedent: ellVal_le_crudeUnit (AptTuples; a theorem of apt-tuples.b4m, not wired into this hole)
+new/selmer/triangle-primes.b4m :: primeTrianglesOfEveryLevelPower...Internals :: expanded (TrianglePrimes.lean exists_isPrimeTriangle: Corepresentable mem_selmerModule_of_tame_eq_zero, four_dvd_cycChar_sub_one; ReciprocityLaw eq_zero_of_mem_evenClasses, exists_isLaw, primeBelowPlus_star)
+new/selmer/twist-theorem.b4m :: anAnticyclotomicTwist...Internals :: expanded (TwistTheorem.lean exists_anticyclotomic_twist: LinePointPowers x2, RootsOfUnityPoints, TiltingLemma x2)
+new/selmer/labelled-columns.b4m :: all 3 :: expanded (twist_avatar: LevelPlacesChosen avatar_conjGal_mul, isChosen_chosenPlace, isLabelledAt_avatar, BadShare IsPrimitiveLabel.scaleRoots; isRow: apt ellVal_le_crudeUnit, FitTwists dvd_card_resField_sub_one, isChosen_chosenPlace, norm_natCast_le_norm_sub_of_pow_eq_one, scaleRoots; hasProductLabel: HeckeStableSubspaces isConjSelfDual_of_attached, local_clauses_of_conjPlace, isChosen_chosenPlace). Unstated: Data IsChosen.not_star, Seesaw q_eq_g, omega_zpow_mul_pow_eq_one, BlockIndex.card, Data.Magnitudes nat_lt_of_hasLogBound
+new/selmer/hecke-stable-subspaces.b4m :: isApt_auxPair :: expanded (isChosen_chosenPlace; unstated Data r_odd, t_odd, Seesaw card_rowIndex, omega_zpow_mul_pow_eq_one)
+new/selmer/hecke-stable-subspaces.b4m :: orthogonal_mem_invtSubmodule_hecke :: expanded (FitTwists innerAt_heckePolyOnForms)
+new/selmer/hecke-stable-subspaces.b4m :: le_of_isotypic_mem :: leaf w.r.t. mirrors (HeckeStableSubspaces.lean:119-126 uses Lib BaseLevel/LevelForms/LocalTranslates/SphericalHecke lemmas only)
+new/selmer/value-families.b4m :: exists_isFamily :: expanded (TriangleLevelExponent norm_apply_one_le, twist_one_spec already a theorem, LevelPlacesChosen norm_natCast_le_norm_sub_of_pow_eq_one). Unstated: Data IsChosen.not_star, Seesaw isChosen_iff, BlockIndex.card
+new/selmer/value-families.b4m :: exists_tameChar_invAvatar_eq :: leaf (ValueFamilies.lean:97-106: Lib artinMap_surjective, exists_mem_tameChars, same-file invAvatar_eq_of_artinMap_eq)
+new/selmer/value-families.b4m :: invAvatar_eq_of_artinMap_eq :: leaf (ValueFamilies.lean:92-95)
+new/selmer/apt-tuples.b4m :: exists_chosen_notMem_placesDividing :: blocked(uses Seesaw IndexTypes q_eq_g, Data.ChosenPlaceLevels chosenEquiv: requests)
+new/selmer/apt-tuples.b4m :: ellVal_le_crudeUnit :: blocked(Data.Magnitudes HasLogBound.pos: request)
+new/selmer/determinant-bound.b4m :: norm_gram_det_le_of_operators :: leaf (DeterminantBound.lean:111-127; Lib exists_val_coeff_le_val_eval, IsIntMatrix.det_mem, exists_fun_fin_finrank_span_eq only)
+new/selmer/fit-twists.b4m :: denominator_le, iSup_eigenPart, exists_hecke_proj_eigenPart :: previously judged (rows3: expanded/leaf); not re-read
+new/selmer/hecke-string.b4m :: all 3 :: not read (budget); frontier
+new/exchange/algebraic-part-defs.b4m :: isHCParam_Y :: expanded (hasGap_gridParam). Unstated: trace good-idempotent m_eq_two_mul_varrho_add_two (theorem exists; oper vocabulary varrho not importable here), Data k_pos
+new/exchange/algebraic-part-defs.b4m :: card_V, varsigma_strictAnti, paramW_lt_iff :: not expanded (card_V uses Seesaw card_rowIndex, BlockIndex.card: request; the other two use no cross-file theorem)
+new/exchange/grid-moduli.b4m :: piGBar_dvd_gridLevelGen :: leaf (GridModuli.lean:142 `by simp [NeZero.ne]`)
+new/exchange/grid-moduli.b4m :: fitsParams_auxPair :: leaf w.r.t. mirrors (GridModuli.lean:14-19; uses AuxPair.isHCParam_paramV of New/Forms, not mirrored)
+new/exchange/grid-move.b4m :: boxes_endWeightData_le, endLevel_le_principalLevel :: expanded (abs_gridParam_le, card_gridIndex_le, boxes_le_of_isHCParam; gridModulus_one_ideal). Unstated: Data nat_le_of_hasLogBound, Seesaw BlockIndex.card
+new/exchange/grid-first-columns.b4m :: gridPeriod_eq_endPeriod :: blocked(Seesaw PairTensorData isEdgeFamily_grid, levelIndex_eq_untwisted: requests)
+new/exchange/grid-parameters.b4m :: paramsCorrespond_grid, paramsCorrespond_first_arrow, card_gridIndex :: blocked(Data le_of_hasLogBound; Seesaw BlockIndex.card: requests)
+new/exchange/cost-of-squares.b4m :: exists_isTameFor_costsSquares_one :: expanded (isTameFor_of_hasWeight, places_modulus_eq_union, twist_one_spec, heightLe_of_eq_zpow_mul, Pair.lValueProd_eq)
+new/exchange/cost-of-squares.b4m :: isPrimitiveMulChar_of_isTameFor :: leaf (CostOfSquares.lean:42-50; Lib modulus lemmas only)
+new/exchange/one-square.b4m :: one_square :: expanded (exchange_theorem; ExchangeTheorem.lean:21-46 also exists_equalRankThetaRatio_value, exchange_of_partners from EqualRankValue: stated in new/exchange/exchange-theorem.b4m and equal-rank-value.b4m)
+new/exchange/square-law-fourier.b4m :: sum_fourier_eq_nextDatum :: leaf (SquareLawFourier.lean:202-216; Lib matrix_gauss_sum and same-file sum_eq_nextDatum)
+new/exchange/square-law-fourier.b4m :: sum_eq_nextDatum :: expanded (partner_block, new/exchange/block-partners.b4m)
+new/exchange/l-value-ratio.b4m :: twist_one_spec :: leaf (judged rows3, `tauto`)
+new/rows/separation.b4m :: all 3 :: frontier (cosetKernelSum_eq_fNatural uses Rows Carrier, LineCoordinates, RealMatching, StackedDeterminants, GridModuli two; eq_zero_of_integral_fNatural_tableTheta uses NaturalFormNear, SparseThetaSum isolation, Forms AuxiliaryPair, GridModuli five, CharacterLiftNorm auxLift_injective; isRowType_auxPair uses only Data magnitudes)
+new/rows/member-kernels.b4m :: norm_jet_le_of_isAdmissibleComb :: not expanded (Curve ConjugatesOfJets exists_semilinear_isJetConjugate, Seesaw AdmissibleComb smul_mem)
+new/rows/row-volume.b4m :: volume_iota_eq_prod_liftVolume :: not expanded (ChainNorms inner_iotaAtLevel, CharacterLiftNorm, CostOfSquares, TriangleArrows, TriangleNorms, GoodFormTransfer x3, LabelRigidity x2: all mirrored or newly mirrored except inner_iotaAtLevel check)
+new/rows/row-volume.b4m :: range_goodLift_le :: leaf-ish: uses FitTwists iSup_eigenPart, principalRep_mem_eigenPart (iSup_eigenPart already an antecedent)
+new/columns, new/trace (good-form-transfer, good-idempotent) :: not re-read this wave (judged in LEAVES.md rows3 section)
+
+## seesaw3
+
 # seesaw3 verdicts (hole whose antecedents were empty at the start of wave 3)
 
 Lean lines read are under `grh-compact/src/New/...`. "same-file" = the proof cites only lemmas of its own Lean module (a mirror-file theorem or instance), which stay inside the hole.
@@ -153,4 +350,37 @@ new/seesaw/edge-pair.b4m :: theFiniteEvaluationOfAPairCommutesWithTheFinitePoint
 new/seesaw/seesaw-theorem.b4m :: theUnfoldingOfAStageIsAnAdmissibleCombinationInternals (new) :: blocked (SeesawTheorem.lean 79-132 uses exists_stage_cut [same file], integral_mul_formLift_swap, integral_besselGroup_unfold [Lib/Weil], exists_integral_eq_sum_over_cut, coverMultiplicity_smul [IntegralAsCosetSum], isArrow_datumY [GradingsOfY], isGeneric_unfoldStage, unfoldStage_update [UnfoldingStages], card_Y_le, absNorm_piGBar, chosenLevel_inf_trivialOn_le [PairTensorData], integral_poincare [PoincareSeries], and via exists_stage_cut: exists_cut_coverMultiplicity_dvd, hasNearLines_*, exists_isAdaptedAt, besselFin lemmas)
 new/seesaw/seesaw-theorem.b4m :: theLastStageMapGivesTheSeesawIdentityInternals (new, belongs to filling/degree-bounds.b4m) :: blocked (Filling/DegreeBounds.lean 18-30 uses toAlgForm, integral_algFormCoeff_blockEmb, branching, restrictToY)
 lib/shimura/integral-model.b4m :: aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisersInternals (new) :: blocked (Lib/Shimura/IntegralModel/NeatLevel.lean 316-330 uses eq_one_of_congr_large_norm, isSignedFrameFor_one, mem_prod_finPlace_iff of Lib/Adelic; not stated)
+
+## seesaw4
+
+# seesaw4 leaf verdicts (file :: hole :: verdict)
+
+new/seesaw/gradings-of-y.b4m :: theResidueRingOfALevelModulusHasTheNormsOfItsPlacesAsItsCardinalityInternals :: leaf (GradingsOfY.lean 174-176 `card_levelModulus_resRing`: Fintype.card_eq_nat_card, Ideal.absNorm, Mathlib; same-file def levelModulus)
+new/seesaw/gradings-of-y.b4m :: theGeneralLinearGroupOfTheLevelModulusHasTheStandardLevelIndexAsItsCardinalityInternals :: leaf modulo Lib (GradingsOfY.lean 171-181: same-file ker_reductionK₀_eq, plus Lib/Adelic `Modulus.stdLevelIndex_levelOfSubgroup`, requested; no New module)
+new/seesaw/gradings-of-y.b4m :: aParabolicOfTheBlockNumberHasACardinalityThatIsAFixedPowerOfTheRingSizeInternals :: leaf (GradingsOfY.lean 158-170 `card_parabolic_blockNumber`: Matrix.fromBlocks, Nat.card_pi, Mathlib only)
+new/seesaw/gradings-of-y.b4m :: theKernelOfTheLevelPairActsOnTheVacuumDatumByTheRatioOfTheTameCharactersInternals :: leaf (GradingsOfY.lean 70-79: pairWeil_modDatum_single, apply_det_eq_prod, Lib/Weil only)
+new/seesaw/gradings-of-y.b4m :: theDatumOfEachLiftBelowTheLastIsAnArrowBothWaysInternals :: leaf (GradingsOfY.lean 103-107: paramsCorrespond_grid, isEdge_jointHarmonic, Lib only)
+new/seesaw/bessel-generic.b4m :: theFillingOfTheDataFitsTheSpaceYZeroInternals :: blocked(BesselGeneric.lean 18-26 uses Data.exists_besselSystem [FillingData.lean:56], isCuspKernel_paramW [GoodIdempotent.lean:154], exists_spaceY [GoodIdempotent.lean:80], nat_le_of_hasLogBound [Magnitudes.lean:125]; none is stated in new/filling/filling-data.b4m or new/trace/good-idempotent.b4m, files of other agents; see seesaw4.requests.md)
+new/seesaw/bessel-generic.b4m :: aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPointsInternals :: leaf (BesselGeneric.lean 41-43: tsum reindexing, Mathlib)
+new/seesaw/bessel-generic.b4m :: aNonzeroPoincareSeriesValueIsMovedIntoThePrincipalLevelByTheBesselSubgroupInternals :: leaf (BesselGeneric.lean 47-52: same-file poincare, mem_stdPrincipalLevel_iff of Filling setup; no theorem of another module)
+new/seesaw/bessel-generic.b4m :: thePoincareSeriesOfAColumnHasTheBesselNormalForm :: expanded (BesselGeneric.lean 58-95 uses poincare_rat_mul [stated], theFillingOfAnyDataIsAdmissible [filling-admissible]; Lib exists_eq_map_mul_rep_mul, levelSpace_smoothFormRep_apply, unipotentChar_eq_of_mem_principalLevel requested)
+new/seesaw/bessel-generic.b4m :: thePoincareSeriesOfAColumnIsGeneric :: expanded (BesselGeneric.lean 100-123 uses poincare_bessel_normal_form, exists_besselFin_mul_mem_of_ne_zero, poincare_rat_mul; all stated)
+new/seesaw/index-types.b4m :: theLevelPrimeIsOneModuloTheCyclotomicConductorInternals :: expanded (IndexTypes.lean 151-152 `grind [N, ModEq.of_dvd, N₁_mul_d_dvd_M_omega, sq]`: N window [stated] and theTowerLevelTimesThePrimeDividesTheOmegaLevel [different])
+new/data/weights.b4m :: theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals :: expanded (Weights.lean 29-30 uses Magnitudes roundUp_mem_Icc, stated in new/data/magnitudes.b4m)
+new/data/magnitudes.b4m :: aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStepInternals :: leaf (Magnitudes.lean 169-172: ceil_lt_add_one, le_ceil; Mathlib)
+new/seesaw/admissible-comb.b4m :: aSingleMemberOfAFamilyIsACombinationInternals, aLinearMapOfACombination...Internals, aUnitMultipleOf...Internals, aFiniteSumOfMembers...Internals, aCombinationWhoseMembersAreRootsOfUnity...Internals, aBilinearMapOfTwoCombinations...Internals, aPureTensorOfCombinations...Internals :: leaf (AdmissibleComb.lean 18-25 (single, of_sum), 47-49 (map), 51-54 (smul), 58-60 (of_eq...), 62-65 (map_bilinear), 80-86 (pure); same-file lemmas, Mathlib, TensorChain.pure congruence of Lib.Weil.GaussSum only)
+new/seesaw/integral-away.b4m :: all four Internals :: leaf (IntegralAway.lean 22-36: same-file, Mathlib norm_natCast_eq_one, Lib finMultiplier/Gf lemmas only; no New module)
+new/seesaw/moved-vacuum-comb.b4m :: aMovedTranslateOfTheVacuumIsAnAdmissibleCombinationOfVacuumTranslatesInternals :: expanded (MovedVacuumComb.lean 14-22 uses IsAdmissibleComb.of_sum and of_eq_isOfFinOrder_smul, stated in admissible-comb; Lib norm_finMultiplier_sq, omega_vacElem_sum, finHeisOp_finHeisOp requested)
+new/seesaw/admissible-evaluation.b4m :: theTranslationsOfAConjugatedReindexing...Internals, theConjugateTransposeOfAnIntegralMatrix...Internals, aVectorOfTheShapeOfAGradedLattice...Internals :: leaf (AdmissibleEvaluation.lean 28-31, 23-26, 33-45; simp/Mathlib/Lib Ô lemmas only)
+new/seesaw/admissible-evaluation.b4m :: aStandardSettingHasAnAdmissibleStandardEvaluationInternals :: expanded (AdmissibleEvaluation.lean 77-155 uses isAdmissibleComb_weil_vacElem, star_mem_weightedTranslations, div_mem_integralAway, IsAdmissibleComb.map/of_eq; Lib leftInverse_arrowTensor, name_boxIndicator, ω_name_on requested)
+new/seesaw/admissible-evaluation.b4m :: theFiniteEvaluationOfAnArrowPairIsAnAdmissibleEvaluationInternals :: expanded (AdmissibleEvaluation.lean 162-215 uses exists_isAdmissibleEval_std, mulVec_mem_weightedTranslations, smul_of_eq_zero_or_isOfFinOrder; Lib zeroTermFin_finHeisOp_vacElem requested)
+new/seesaw/good-datum-exists.b4m :: theEvaluationOfEachPairOfStepsIsAdmissibleInternals :: expanded (GoodDatumExists.lean 17-34 uses isAdmissibleEval_finEval, inv_xFin_mulVec_mem_of_spansLattice, m_eq_two_mul_varrho_add_two; PairTensorData spansLattice_gradingY, v_chosenIdele unmirrored, see requests)
+new/seesaw/good-datum-exists.b4m :: theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacuaInternals :: expanded (GoodDatumExists.lean 36-68; was blocked; now antecedents in admissible-comb, moved-vacuum-comb, integral-away, admissible-evaluation; still unmirrored: PairTensorData absNorm_piGBar, reducedVacuum; New/Curve isAdmissibleComb_name; Lib finMultiplier_*, projOn_vacElem, arrowProduct_vacElem)
+new/seesaw/double-lift-value.b4m :: both Internals :: leaf (DoubleLiftValue.lean 24-48, 53-105: Lib.Weil theta/Heisenberg lemmas, same-file; no New module besides EdgePair's zeroTerm_splitting_tripleWeil, same Lean file as ArrowPair)
+new/seesaw/integral-as-coset-sum.b4m :: both Internals :: leaf (IntegralAsCosetSum.lean 24-50, 63-106: same-file coverMultiplicity_smul, measure_union_cosets, Mathlib/Lib haar measure lemmas)
+new/seesaw/unfolding-stages.b4m :: theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLiftsInternals :: expanded, partial (UnfoldingStages.lean 38-60 uses integral_theta_eq_lift₂, ArrowPair.integral_constTermAtT_mul [stated in double-lift-value], poincare_bessel_normal_form, isGeneric_poincare [bessel-generic], isArrow_datumY [gradings-of-y]; Lib zeroTermFin_spec, pairWeil_integrated_all, isGeneric_unfoldStep requested)
+new/seesaw/unfolding-stages.b4m :: theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatumInternals :: expanded (UnfoldingStages.lean 62-67 uses thetaKernelY_omega_upsilonY [gradings-of-y]; Lib mem_levelOf)
+new/seesaw/edge-pair.b4m :: theFiniteEvaluationOfAPairCommutesWithTheFinitePointsOfTheUnitaryGroupsInternals :: leaf modulo Lib (EdgePair.lean 211-219: same-file arrowTensor_finEval, zeroTerm_splitting_tripleWeil, inclX_mul_stringMap_mul_inclX_inv; Lib leftInverse_arrowTensor, arrowTensor_map_liftWeilFin, homHeisOp_arrowProduct, arrowProduct_twistedPairWeil, pairWeil_homHeisOp requested)
+new/seesaw/seesaw-theorem.b4m :: theUnfoldingOfAStageIsAnAdmissibleCombinationInternals :: expanded (SeesawTheorem.lean 79-132; was blocked; now antecedents in integral-as-coset-sum, integral-away, admissible-comb; hasNearLines_of_unfoldStage_ne_zero and exists_stage_cut are same-Lean-file/UnfoldingStages and unstated; Lib integral_besselGroup_unfold, integral_mul_formLift_swap, relIndex_principalLevel_le requested)
+new/data/chosen-place-levels.b4m :: everySubgroupOfTheChosenLevelLeavesTrivialStabilisersInternals :: expanded (already has antecedents citing lib/shimura classAut_eq_bot; unchanged)
 

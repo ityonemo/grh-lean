@@ -14,6 +14,7 @@ sort DirichletCharacter = mathlib.DirichletCharacter
 const ZERO_REAL = real.ZERO
 const ZERO = complex.ZERO
 const ONE = complex.ONE
+const ZERO_NAT = peano.ZERO
 
 oper sub = complex.sub
 oper re = complex.re
@@ -21,8 +22,12 @@ oper apply = complex.apply
 oper lFunction = mathlib.lFunction
 oper gammaFactor = mathlib.gammaFactor
 oper inverseCharacter = mathlib.inverseCharacter
+oper changeLevel = mathlib.changeLevel
+oper modulus = mathlib.modulus
+oper mulNat = peano.mul
 
 pred isPrincipal = mathlib.isPrincipal
+pred isPrimitive = mathlib.isPrimitive
 
 macro isPrime(n) = mathlib.isPrime(n)
 
@@ -46,6 +51,8 @@ intheory lFunctionZerosAreSymmetric
 intheory chiKIsTheLegendreSymbol
 intheory theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume
 intheory theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBox
+intheory everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulus
+intheory theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegree
 
 // The definition of `entireL`, away from the pole: it vanishes where the L-function does.
 hole entireLVanishesWhereTheLFunctionDoes:
@@ -101,8 +108,39 @@ qed
 
 pred theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
 
+// `frameTorsionClass_surjective`, `toRealVectors_injective` and `mem_classLattice`
+// (`Lib/Shimura/Uniformisation/PeriodLattice`): the class lattice of an invertible finite adelic
+// matrix consists of the vectors whose frame torsion class lies in the given set
+
+pred theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+
+// `genIndex_eq_inv_finIdeleAbs` (`Lib/Adelic/Adeles/AdelicModulus`): the general index of a finite
+// idele is the inverse of its absolute value
+
+pred theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue()
+
+// `ideleAbs_det_mkAdelicGL` and `lintegral_encard_rat_points` (`Lib/Adelic/Reduction/
+// MinkowskiSecond`): the rational points of an adelic lattice are counted by the idele absolute
+// value of its determinant
+
+pred theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
+
+// stated in `lib/shimura/period-lattice.b4m`, `lib/adelic/adelic-modulus.b4m` and
+// `lib/adelic/minkowski-second.b4m` once requested
+hole theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrixInternals:
+  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+
+hole theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValueInternals:
+  theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue()
+
+hole theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminantInternals:
+  theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
+
 // `exists_fundamental_domain_classLattice`.
 hole theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals:
+  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue() ->
+  theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant() ->
   theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
 
 // The group of vectors (t_{j,v}Φ_v(x_j)), x in Eⁿ with mx integral, has a measurable strict
@@ -110,9 +148,20 @@ hole theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInte
 theorem theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume:
   theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
 proof
+  @described |
+    theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    [by cite theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrixInternals]
+  @index |
+    theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue()
+    [by cite theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValueInternals]
+  @counted |
+    theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
+    [by cite
+      theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminantInternals]
   @conclusion |
     theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
-    [by cite theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals]
+    [using specialize theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals
+      described index counted]
 qed
 
 // `∃! γ : Γ, c (x * γ) ∈ Set.univ.pi F`: with injective graded coordinates c on G, each γ
@@ -136,4 +185,54 @@ proof
   @conclusion |
     aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
     [by cite theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBoxInternals]
+qed
+
+// `exists_isPrimitive_changeLevel_eq`.
+hole everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulusInternals:
+  forall chi: DirichletCharacter;
+    modulus(chi) != ZERO_NAT ->
+    (exists psi: DirichletCharacter; exists factor: Nat;
+       modulus(psi) != ZERO_NAT and
+       isPrimitive(psi) and
+       mulNat(factor, modulus(psi)) = modulus(chi) and
+       changeLevel(psi, factor) = chi)
+
+// Every complex Dirichlet character χ mod N, with N ≥ 1, is induced by a primitive character
+// ψ mod M for some divisor M ≥ 1 of N.
+theorem everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulus:
+  forall chi: DirichletCharacter;
+    modulus(chi) != ZERO_NAT ->
+    (exists psi: DirichletCharacter; exists factor: Nat;
+       modulus(psi) != ZERO_NAT and
+       isPrimitive(psi) and
+       mulNat(factor, modulus(psi)) = modulus(chi) and
+       changeLevel(psi, factor) = chi)
+proof
+  @conclusion |
+    forall chi: DirichletCharacter;
+      modulus(chi) != ZERO_NAT ->
+      (exists psi: DirichletCharacter; exists factor: Nat;
+         modulus(psi) != ZERO_NAT and
+         isPrimitive(psi) and
+         mulNat(factor, modulus(psi)) = modulus(chi) and
+         changeLevel(psi, factor) = chi)
+    [by cite everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulusInternals]
+qed
+
+// the class number of a number field F of degree n over ℚ is at most (2ⁿ |disc F|)^{n+1}
+// (`classNumber_le`)
+
+pred theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+
+// `classNumber_le`.
+hole theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInternals:
+  theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+
+// The class number of a number field is at most (2ⁿ |disc F|)^(n+1) for the degree n.
+theorem theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegree:
+  theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+proof
+  @conclusion |
+    theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+    [by cite theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInternals]
 qed

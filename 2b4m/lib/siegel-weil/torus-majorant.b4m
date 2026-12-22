@@ -2,8 +2,34 @@
 // `Lib/SiegelWeil/Mass/TorusMajorant`: bounds on Gauss sums and the ideal zeta sum.
 
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory construction <<< "../weil/construction.b4m"
+theory adele_self_dual <<< "../adelic/adele-self-dual.b4m"
+theory additive_char_defs <<< "../adelic/additive-char-defs.b4m"
+theory additive_char_basic <<< "../adelic/additive-char-basic.b4m"
+theory unitary <<< "../adelic/unitary.b4m"
 
 sort CMField = mathlib_lib.CMField
+sort NumberField = mathlib_dataexist.NumberField
+
+pred theStandardLatticeIsOpenInTheFiniteAdelicVectors = construction.theStandardLatticeIsOpenInTheFiniteAdelicVectors
+pred theStandardLatticeIsCompactInTheFiniteAdelicVectors = construction.theStandardLatticeIsCompactInTheFiniteAdelicVectors
+pred theStandardLatticeIsStableUnderTheIntegralAdeles = construction.theStandardLatticeIsStableUnderTheIntegralAdeles
+pred theAdditiveCharacterIsInvariantUnderTheHalfTrace = adele_self_dual.theAdditiveCharacterIsInvariantUnderTheHalfTrace
+pred theFiniteAdditiveCharacterIsTrivialOnTheIntegralAdeles = additive_char_defs.theFiniteAdditiveCharacterIsTrivialOnTheIntegralAdeles
+pred theConductorOfTheFiniteAdditiveCharacterIsTheDifferent = additive_char_basic.theConductorOfTheFiniteAdditiveCharacterIsTheDifferent
+pred theQuotientOfTheIntegersByAContractedIdealIsTheQuotientOfTheIntegralAdeles = unitary.theQuotientOfTheIntegersByAContractedIdealIsTheQuotientOfTheIntegralAdeles
+pred anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContraction = unitary.anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContraction
+
+// `(codifferent E M).IsOpen`: the group of conjugation-invariant finite adeles z with ψ_f(Mzx) = 1
+// for all x in Ô is open in the conjugation-invariant finite adeles of E
+
+pred theCodifferentIsAnOpenSubgroup(E: CMField)
+
+// `IsCompact (codifferent E M)` for an invertible finite adele M: the group of conjugation-invariant
+// finite adeles z with ψ_f(Mzx) = 1 for all x in Ô is compact
+
+pred theCodifferentIsACompactSubgroup(E: CMField)
 
 // `lintegral_gauss_sum_le_idealZeta`: if ζ_Ô(μ) ≤ 2 and |n| ≥ 2μ + 2, the integral of
 // |∫_{Ô^n} ψ_f(½b(w*w − Γ)) dw| over self-conjugate finite adeles b is at most ζ_Ô(μ)·volÔ^|n|
@@ -14,30 +40,159 @@ pred gaussSumIntegralIsBounded(E: CMField)
 
 pred idealZetaPowerIsBounded(E: CMField)
 
+// `Pi.single j 1 ∈ intVectors R n`: the standard basis vectors are integer vectors
+// (`Lib/General/LinearAlgebra/ColumnLattices`)
+
+pred theStandardBasisVectorsAreIntegerVectors()
+
+// `∫ x in M, F (m + x) ∂ν = ∫ x in M, F x ∂ν` for m in a subgroup M
+// (`Lib/General/Measure/SubgroupIntegral`)
+
+pred theIntegralOverASubgroupIsInvariantUnderTranslationByItsElements()
+
+// `hasSum_eulerProd`: for a multiplicative function χ on the ideals of 𝓞_K with |χ| ≤ 1 and real
+// s > 1, ∑ χ(I) N(I)^{−s} converges to the Euler product (`Lib/ClassField/HeckeL/EulerProduct`)
+
+pred theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+
+// `abs_log_norm_eulerProd_le`: for s ≥ σ ≥ 2, the Euler product with coefficients of modulus at
+// most one is nonzero and the logarithm of its modulus is at most 2[K:ℚ]·2^{2−σ}
+// (`Lib/ClassField/HeckeL/EulerProduct`)
+
+pred theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+
 // What this file proves:
 
+intheory theCodifferentIsOpenInTheSelfAdjointFiniteAdeles
+intheory theCodifferentIsCompactInTheSelfAdjointFiniteAdeles
 intheory theGaussSumIntegralIsBoundedByTheIdealZeta
 intheory thePowerOfTheIdealZetaSumIsBounded
 
+// `isOpen_codifferent`.
+hole theCodifferentIsOpenInTheSelfAdjointFiniteAdelesInternals:
+  (forall F: NumberField; theFiniteAdditiveCharacterIsTrivialOnTheIntegralAdeles(F)) ->
+  forall E: CMField; theCodifferentIsAnOpenSubgroup(E)
+
+// The group of conjugation-invariant finite adeles whose product with the integral adeles has
+// trivial character is open.
+theorem theCodifferentIsOpenInTheSelfAdjointFiniteAdeles:
+  forall E: CMField; theCodifferentIsAnOpenSubgroup(E)
+proof
+  @trivial |
+    forall F: NumberField; theFiniteAdditiveCharacterIsTrivialOnTheIntegralAdeles(F)
+    [using theory(additive_char_defs) theFiniteAdditiveCharacterIsOneOnTheIntegralAdeles]
+  @conclusion |
+    forall E: CMField; theCodifferentIsAnOpenSubgroup(E)
+    [using specialize theCodifferentIsOpenInTheSelfAdjointFiniteAdelesInternals trivial]
+qed
+
+// `isCompact_codifferent`.
+hole theCodifferentIsCompactInTheSelfAdjointFiniteAdelesInternals:
+  (forall F: NumberField; theConductorOfTheFiniteAdditiveCharacterIsTheDifferent(F)) ->
+  forall E: CMField; theCodifferentIsACompactSubgroup(E)
+
+// The group of conjugation-invariant finite adeles whose product with the integral adeles has
+// trivial character is compact.
+theorem theCodifferentIsCompactInTheSelfAdjointFiniteAdeles:
+  forall E: CMField; theCodifferentIsACompactSubgroup(E)
+proof
+  @conductor |
+    forall F: NumberField; theConductorOfTheFiniteAdditiveCharacterIsTheDifferent(F)
+    [using theory(additive_char_basic)
+      anAdeleHasTrivialCharacterOnTheIntegralAdelesExactlyWhenItsMultiplesByTheDifferentAreIntegral]
+  @conclusion |
+    forall E: CMField; theCodifferentIsACompactSubgroup(E)
+    [using specialize theCodifferentIsCompactInTheSelfAdjointFiniteAdelesInternals conductor]
+qed
+
+// stated in lib/general/linear-algebra.b4m once requested
+hole theStandardBasisVectorsOfTheIntegerVectorsAreIntegerVectors:
+  theStandardBasisVectorsAreIntegerVectors()
+
+// stated in lib/general/measure.b4m once requested
+hole theIntegralOverASubgroupDoesNotChangeUnderTranslationByItsElements:
+  theIntegralOverASubgroupIsInvariantUnderTranslationByItsElements()
+
+// stated in lib/class-field/hecke-l.b4m once requested
+hole theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProduct:
+  theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+
+// stated in lib/class-field/hecke-l.b4m once requested
+hole theLogarithmOfTheModulusOfAnEulerProductIsBoundedByTheDegree:
+  theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+
 // `lintegral_gauss_sum_le_idealZeta`.
 hole theGaussSumIntegralIsBoundedByTheIdealZetaInternals:
+  (forall E: CMField; theStandardLatticeIsOpenInTheFiniteAdelicVectors(E)) ->
+  (forall E: CMField; theStandardLatticeIsCompactInTheFiniteAdelicVectors(E)) ->
+  (forall E: CMField; theStandardLatticeIsStableUnderTheIntegralAdeles(E)) ->
+  (forall E: CMField; theAdditiveCharacterIsInvariantUnderTheHalfTrace(E)) ->
+  (forall F: NumberField; theFiniteAdditiveCharacterIsTrivialOnTheIntegralAdeles(F)) ->
+  theStandardBasisVectorsAreIntegerVectors() ->
+  theIntegralOverASubgroupIsInvariantUnderTranslationByItsElements() ->
   forall E: CMField; gaussSumIntegralIsBounded(E)
 
 // The integral of the absolute value of a Gauss sum over the self-conjugate finite adeles is at most the ideal zeta sum times the volume.
 theorem theGaussSumIntegralIsBoundedByTheIdealZeta: forall E: CMField; gaussSumIntegralIsBounded(E)
 proof
+  @open |
+    forall E: CMField; theStandardLatticeIsOpenInTheFiniteAdelicVectors(E)
+    [using theory(construction) theStandardLatticeIsOpen]
+  @compact |
+    forall E: CMField; theStandardLatticeIsCompactInTheFiniteAdelicVectors(E)
+    [using theory(construction) theStandardLatticeIsCompact]
+  @stable |
+    forall E: CMField; theStandardLatticeIsStableUnderTheIntegralAdeles(E)
+    [using theory(construction)
+      theStandardLatticeIsStableUnderScalarMultiplicationByTheIntegralAdeles]
+  @half-trace |
+    forall E: CMField; theAdditiveCharacterIsInvariantUnderTheHalfTrace(E)
+    [using theory(adele_self_dual) theAdditiveCharacterOfAnAdeleIsThatOfItsHalfTrace]
+  @trivial |
+    forall F: NumberField; theFiniteAdditiveCharacterIsTrivialOnTheIntegralAdeles(F)
+    [using theory(additive_char_defs) theFiniteAdditiveCharacterIsOneOnTheIntegralAdeles]
+  @basis |
+    theStandardBasisVectorsAreIntegerVectors()
+    [by cite theStandardBasisVectorsOfTheIntegerVectorsAreIntegerVectors]
+  @translation |
+    theIntegralOverASubgroupIsInvariantUnderTranslationByItsElements()
+    [by cite theIntegralOverASubgroupDoesNotChangeUnderTranslationByItsElements]
   @conclusion |
     forall E: CMField; gaussSumIntegralIsBounded(E)
-    [by cite theGaussSumIntegralIsBoundedByTheIdealZetaInternals]
+    [using specialize theGaussSumIntegralIsBoundedByTheIdealZetaInternals open compact stable
+      half-trace trivial basis translation]
 qed
 
 // `idealZeta_intAdeles_pow_le`.
-hole thePowerOfTheIdealZetaSumIsBoundedInternals: forall E: CMField; idealZetaPowerIsBounded(E)
+hole thePowerOfTheIdealZetaSumIsBoundedInternals:
+  (forall F: NumberField;
+     theQuotientOfTheIntegersByAContractedIdealIsTheQuotientOfTheIntegralAdeles(F)) ->
+  (forall F: NumberField;
+     anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContraction(F)) ->
+  theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct() ->
+  theLogarithmOfTheModulusOfAnEulerProductIsBounded() ->
+  forall E: CMField; idealZetaPowerIsBounded(E)
 
 // If n times the degree is at most 2^v, the n-th power of the ideal zeta sum at u + v + 4 is at most 1 + 2^(-u).
 theorem thePowerOfTheIdealZetaSumIsBounded: forall E: CMField; idealZetaPowerIsBounded(E)
 proof
+  @quotient |
+    forall F: NumberField;
+      theQuotientOfTheIntegersByAContractedIdealIsTheQuotientOfTheIntegralAdeles(F)
+    [using theory(unitary)
+      theQuotientOfTheIntegersByAnIdealIsTheQuotientOfTheIntegralAdelesByItsExtension]
+  @generated |
+    forall F: NumberField;
+      anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContraction(F)
+    [using theory(unitary) anIdealOfTheIntegralAdelesIsGeneratedByItsContractionToTheIntegers]
+  @euler |
+    theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+    [by cite theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProduct]
+  @logarithm |
+    theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+    [by cite theLogarithmOfTheModulusOfAnEulerProductIsBoundedByTheDegree]
   @conclusion |
     forall E: CMField; idealZetaPowerIsBounded(E)
-    [by cite thePowerOfTheIdealZetaSumIsBoundedInternals]
+    [using specialize thePowerOfTheIdealZetaSumIsBoundedInternals quotient generated euler
+      logarithm]
 qed

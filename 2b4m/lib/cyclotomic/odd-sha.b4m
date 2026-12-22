@@ -3,10 +3,24 @@
 
 theory peano <<< "std/peano.b4m"
 theory voronoi <<< "voronoi.b4m"
+theory kolyvagin <<< "kolyvagin.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory algebra <<< "../general/algebra.b4m"
+theory global <<< "../class-field/global.b4m"
+theory places <<< "../class-field/places.b4m"
 
 sort Nat = peano.Nat
 
 pred hasAStickelbergerBound = voronoi.hasAStickelbergerBound
+pred theStickelbergerAnnihilatorKillsTheComponentStatement = kolyvagin.theStickelbergerAnnihilatorKillsTheComponentStatement
+pred theKolyvaginRubinBoundForTheComponentStatement = kolyvagin.theKolyvaginRubinBoundForTheComponentStatement
+pred theCyclotomicPowerCharacterFixesTheKilledVectorsStatement = kolyvagin.theCyclotomicPowerCharacterFixesTheKilledVectorsStatement
+pred theClassNumberBoundByTheDegreeAndTheDiscriminantStatement = number_theory.theClassNumberBoundByTheDegreeAndTheDiscriminantStatement
+pred theLengthOfASubmoduleOfCocyclesDetectedAtFinitelyManyPointsIsBoundedStatement = algebra.theLengthOfASubmoduleOfCocyclesDetectedAtFinitelyManyPointsIsBoundedStatement
+pred theDetectingPointsOfLocallyConstantHomomorphismsStatement = global.theDetectingPointsOfLocallyConstantHomomorphismsStatement
+pred theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement = global.theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement
+pred theCyclotomicCharacterModuloNIsSurjectiveStatement = places.theCyclotomicCharacterModuloNIsSurjectiveStatement
+pred aCompatibleMapOfGaloisGroupsIsAClosedEmbeddingStatement = places.aCompatibleMapOfGaloisGroupsIsAClosedEmbeddingStatement
 
 // for a modulus N and a bound t, every CM field E inside ℚ(ζ_N) has some X ≠ 0 of size at most
 // 2^(4(N + t + 3)^27) times the class number of E, with the length of the odd part `shaOdd` of the
@@ -19,9 +33,20 @@ pred shaOddLengthIsBounded(N: Nat, t: Nat)
 
 intheory theLengthOfTheOddShaOfACmFieldInACyclotomicFieldIsBounded
 
-// `exists_length_shaOdd_le`.
+// `exists_length_shaOdd_le`, through `exists_detecting_points_cocycles` (same file): the
+// Stickelberger bounds, the detecting points of cocycles, the Kolyvagin–Rubin bound and the
+// class number bound.
 hole theLengthOfTheOddShaOfACmFieldInACyclotomicFieldIsBoundedInternals:
-  (forall N, e: Nat; e != peano.ZERO -> hasAStickelbergerBound(N, e)) ->
+  (forall N, e: Nat; N != peano.ZERO -> e != peano.ZERO -> hasAStickelbergerBound(N, e)) ->
+  theStickelbergerAnnihilatorKillsTheComponentStatement() ->
+  theKolyvaginRubinBoundForTheComponentStatement() ->
+  theCyclotomicPowerCharacterFixesTheKilledVectorsStatement() ->
+  theClassNumberBoundByTheDegreeAndTheDiscriminantStatement() ->
+  theLengthOfASubmoduleOfCocyclesDetectedAtFinitelyManyPointsIsBoundedStatement() ->
+  theDetectingPointsOfLocallyConstantHomomorphismsStatement() ->
+  theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement() ->
+  theCyclotomicCharacterModuloNIsSurjectiveStatement() ->
+  aCompatibleMapOfGaloisGroupsIsAClosedEmbeddingStatement() ->
   forall N, t: Nat; N != peano.ZERO -> shaOddLengthIsBounded(N, t)
 
 // For a CM field inside ℚ(ζ_N) the length of the odd part of the twisted Tate-Shafarevich group is
@@ -30,10 +55,43 @@ theorem theLengthOfTheOddShaOfACmFieldInACyclotomicFieldIsBounded:
   forall N, t: Nat; N != peano.ZERO -> shaOddLengthIsBounded(N, t)
 proof
   @stickelberger |
-    forall N, e: Nat; e != peano.ZERO -> hasAStickelbergerBound(N, e)
+    forall N, e: Nat; N != peano.ZERO -> e != peano.ZERO -> hasAStickelbergerBound(N, e)
     [using theory(voronoi) everyNonzeroExponentHasAStickelbergerBound]
+  @annihilator |
+    theStickelbergerAnnihilatorKillsTheComponentStatement()
+    [using theory(kolyvagin) aStickelbergerBoundKillsEveryCocycleOfAComponentTwiceOver]
+  @kolyvagin |
+    theKolyvaginRubinBoundForTheComponentStatement()
+    [using theory(kolyvagin) aCocycleOfAComponentVanishingAtFinitelyManyGaloisElementsIsZero]
+  @fixes |
+    theCyclotomicPowerCharacterFixesTheKilledVectorsStatement()
+    [using theory(kolyvagin)
+      theCyclotomicPowerCharacterFixesEveryVectorKilledByTheMultiplierOfTheLevel]
+  @classnumber |
+    theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+    [using theory(number_theory)
+      theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegree]
+  @length |
+    theLengthOfASubmoduleOfCocyclesDetectedAtFinitelyManyPointsIsBoundedStatement()
+    [using theory(algebra)
+      aSubmoduleOfFunctionsDetectedAtFinitelyManyPointsHasLengthAtMostTheValuationOfTheProductOfTheOrders]
+  @detecting |
+    theDetectingPointsOfLocallyConstantHomomorphismsStatement()
+    [using theory(global) aGlobalCocycleIsDetectedAtFinitelyManyPointsOfTheGaloisGroup]
+  @index |
+    theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement()
+    [using theory(global) theFiniteIdelesThatArePowersAtFinitelyManyPlacesHaveFiniteIndex]
+  @surjective |
+    theCyclotomicCharacterModuloNIsSurjectiveStatement()
+    [using theory(places)
+      theCyclotomicCharacterModuloNIsSurjectiveOnTheAbsoluteGaloisGroupOfTheRationals]
+  @embedding |
+    aCompatibleMapOfGaloisGroupsIsAClosedEmbeddingStatement()
+    [using theory(places)
+      aMapOfGaloisGroupsCompatibleWithTheActionsIsAClosedEmbeddingOntoTheSubgroupFixingTheField]
   @conclusion |
     forall N, t: Nat; N != peano.ZERO -> shaOddLengthIsBounded(N, t)
     [using specialize theLengthOfTheOddShaOfACmFieldInACyclotomicFieldIsBoundedInternals
-      stickelberger]
+      stickelberger annihilator kolyvagin fixes classnumber length detecting index surjective
+      embedding]
 qed

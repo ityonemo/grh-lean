@@ -7,25 +7,47 @@ theory admissible_data <<< "../data/admissible-data.b4m"
 theory index_types <<< "index-types.b4m"
 theory good_datum_exists <<< "good-datum-exists.b4m"
 theory edge_pair <<< "edge-pair.b4m"
+theory double_lift_value <<< "double-lift-value.b4m"
+theory gradings_of_y <<< "gradings-of-y.b4m"
+theory complex <<< "std/complex.b4m"
+theory bessel_generic <<< "bessel-generic.b4m"
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
 sort DataTwist = index_types.DataTwist
 sort LevelPoint = good_datum_exists.LevelPoint
 sort ArrowPair = edge_pair.ArrowPair
+sort LinearForm = double_lift_value.LinearForm
+sort PairDatum = double_lift_value.PairDatum
+sort ThetaLiftFamily = double_lift_value.ThetaLiftFamily
+sort Complex = complex.Complex
+sort AdelicPoint = bessel_generic.AdelicPoint
+sort ColumnOnX = bessel_generic.ColumnOnX
+sort UnipotentPoint = bessel_generic.UnipotentPoint
 
 const TWO_NAT = numerals.TWO_NAT
 
 oper addNat = peano.add
 oper mulNat = peano.mul
 oper varrho = good_datum_exists.varrho
+oper liftCount = admissible_data.liftCount
 
 pred lessThanNat = peano.lessThan
+pred isAThetaLiftFamily = double_lift_value.isAThetaLiftFamily
+pred theIntegralAgainstTheThetaKernelIsTheCoefficientOfTheDoubleLift = double_lift_value.theIntegralAgainstTheThetaKernelIsTheCoefficientOfTheDoubleLift
+pred theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants = gradings_of_y.theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants
+pred theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion = gradings_of_y.theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion
+pred theIntegralOfTheConstantTermsIsTheConstantTimesTheIntegralOfTheTheta = double_lift_value.theIntegralOfTheConstantTermsIsTheConstantTimesTheIntegralOfTheTheta
+pred hasFinitePartInThePrincipalLevel = bessel_generic.hasFinitePartInThePrincipalLevel
+pred hasTheBesselNormalFormAt = bessel_generic.hasTheBesselNormalFormAt
+pred isInTheUnipotentGroup = bessel_generic.isInTheUnipotentGroup
+pred isAGenericSeed = bessel_generic.isAGenericSeed
+pred theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent = bessel_generic.theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent
+pred theDatumOfTheLiftIsAnArrowBothWays = gradings_of_y.theDatumOfTheLiftIsAnArrowBothWays
 
 // A real point ξ or x of the unipotent part, and a linear form t on the coefficients
 
 sort RealPoint
-sort LinearForm
 
 // `D.pairEvalY i = R.finEval`: the evaluation of the ith pair of steps is that of the arrow pair R
 
@@ -57,10 +79,25 @@ oper representativesOf(D: Data, theta: DataTwist, y: LevelPoint) => LevelPoint
 // What this file proves:
 
 intheory theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLifts
-intheory theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatum
 
 // `Data.unfoldStage_even`.
 hole theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLiftsInternals:
+  (forall k, k2: ThetaLiftFamily; forall u: PairDatum; forall t: LinearForm;
+     isAThetaLiftFamily(k) ->
+     isAThetaLiftFamily(k2) ->
+     exists t2: LinearForm;
+       theIntegralAgainstTheThetaKernelIsTheCoefficientOfTheDoubleLift(k, k2, u, t, t2)) ->
+  (forall r: ArrowPair; exists z: Complex;
+     theIntegralOfTheConstantTermsIsTheConstantTimesTheIntegralOfTheTheta(r, z)) ->
+  (forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+     isInTheUnipotentGroup(n) ->
+     hasFinitePartInThePrincipalLevel(x) ->
+     hasTheBesselNormalFormAt(d, psi, n, a, x)) ->
+  (forall d: Data; forall psi: ColumnOnX;
+     theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent(d) ->
+     isAGenericSeed(d, psi)) ->
+  (forall D: Data; forall theta: DataTwist; forall j: Nat;
+     lessThanNat(j, liftCount(D)) -> theDatumOfTheLiftIsAnArrowBothWays(D, theta, j)) ->
   forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
     lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
     pairEvaluationAgrees(D, i, r) ->
@@ -76,16 +113,50 @@ theorem theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLifts:
     pairEvaluationAgrees(D, i, r) ->
     exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)
 proof
+  @the-double-lift |
+    forall k, k2: ThetaLiftFamily; forall u: PairDatum; forall t: LinearForm;
+      isAThetaLiftFamily(k) ->
+      isAThetaLiftFamily(k2) ->
+      exists t2: LinearForm;
+        theIntegralAgainstTheThetaKernelIsTheCoefficientOfTheDoubleLift(k, k2, u, t, t2)
+    [using theory(double_lift_value)
+      theIntegralOfACoefficientAgainstTheThetaKernelOfAnArrowDatumIsTheCoefficientOfTheDoubleLift]
+  @the-constant-terms |
+    forall r: ArrowPair; exists z: Complex;
+      theIntegralOfTheConstantTermsIsTheConstantTimesTheIntegralOfTheTheta(r, z)
+    [using theory(double_lift_value)
+      theIntegralOfTheConstantTermsOfAnArrowPairIsAConstantTimesTheIntegralOfTheTheta]
+  @the-normal-form |
+    forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+      isInTheUnipotentGroup(n) ->
+      hasFinitePartInThePrincipalLevel(x) ->
+      hasTheBesselNormalFormAt(d, psi, n, a, x)
+    [using theory(bessel_generic) thePoincareSeriesOfAColumnHasTheBesselNormalForm]
+  @the-generic |
+    forall d: Data; forall psi: ColumnOnX;
+      theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent(d) ->
+      isAGenericSeed(d, psi)
+    [using theory(bessel_generic) thePoincareSeriesOfAColumnIsGeneric]
+  @the-arrow |
+    forall D: Data; forall theta: DataTwist; forall j: Nat;
+      lessThanNat(j, liftCount(D)) -> theDatumOfTheLiftIsAnArrowBothWays(D, theta, j)
+    [using theory(gradings_of_y) theDatumOfEachLiftBelowTheLastIsAnArrowBothWays]
   @conclusion |
     forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
       lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
       pairEvaluationAgrees(D, i, r) ->
       exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)
-    [by cite theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLiftsInternals]
+    [using specialize theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLiftsInternals
+      the-double-lift the-constant-terms the-normal-form the-generic the-arrow]
 qed
+
+intheory theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatum
 
 // `Data.evaluatedDatum_out`.
 hole theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatumInternals:
+  (forall D: Data; forall theta: DataTwist; forall j: Nat;
+     theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion(D, theta, j) ->
+     theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants(D, theta, j)) ->
   forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
     evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
 
@@ -94,8 +165,14 @@ theorem theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatum:
   forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
     evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
 proof
+  @the-kernel |
+    forall D: Data; forall theta: DataTwist; forall j: Nat;
+      theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion(D, theta, j) ->
+      theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants(D, theta, j)
+    [using theory(gradings_of_y)
+      theKernelOfTheLevelPairActsOnTheVacuumDatumByTheRatioOfTheTameCharacters]
   @conclusion |
     forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
       evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
-    [by cite theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatumInternals]
+    [using specialize theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatumInternals the-kernel]
 qed

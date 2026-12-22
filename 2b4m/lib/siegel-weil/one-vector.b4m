@@ -2,8 +2,54 @@
 // `Lib/SiegelWeil/OneVector`: Siegel's formula for vectors of a given norm.
 
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory formula <<< "formula.b4m"
+theory dual_pair <<< "../weil/dual-pair.b4m"
+theory mixed_model <<< "../weil/mixed-model.b4m"
+theory cusp_forms <<< "../adelic/cusp-forms.b4m"
+theory torus_majorant <<< "torus-majorant.b4m"
+theory landau <<< "../analytic/landau.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+
+const ZERO_REAL = real.ZERO
+
+oper applyRealToComplex = mathlib.applyRealToComplex
+oper expComplex = complex.exp
+oper factorial = peano.factorial
+oper fromReal = complex.fromReal
+oper integralOverPositiveReals = mathlib.integralOverPositiveReals
+oper mul = complex.mul
+oper neg = complex.neg
+oper powerAtNatural = complex.powerAtNatural
+oper re = complex.re
+oper succ = peano.succ
+oper toReal = real.toReal
 
 sort CMField = mathlib_lib.CMField
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+sort Real = real.Real
+sort RealToComplexFn = mathlib.RealToComplexFn
+
+pred theSiegelWeilFormulaHoldsInTheConvergentRange = formula.theSiegelWeilFormulaHoldsInTheConvergentRange
+pred theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting = formula.theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting
+pred theThetaFunctionalIsInvariantUnderRationalLeftTranslation = dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation
+pred theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms = dual_pair.theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms
+pred aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions = mixed_model.aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions
+pred aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering = mixed_model.aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering
+pred theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity = cusp_forms.theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity
+pred theCodifferentIsAnOpenSubgroup = torus_majorant.theCodifferentIsAnOpenSubgroup
+pred theCodifferentIsACompactSubgroup = torus_majorant.theCodifferentIsACompactSubgroup
+pred lessThanReal = real.lessThan
+
+// `exists_fundDomain_prod`: for an additive map j = (j₁, j₂) from a number field into a product,
+// with j₁ the Minkowski embedding up to a measure-preserving isomorphism and j₂⁻¹(O) = J, there
+// is a bounded measurable F, of volume N(J)2^(−r₂)√|disc|, such that F × O is a strict
+// fundamental domain (`Lib/General/Analysis/FundamentalDomain`)
+
+pred aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
 
 // `classSum_norm_eq`: for n = |κ| ≥ 3, K ⊂ K₀ open, Φ₀ ≥ 0 K-invariant Schwartz–Bruhat and α = ᾱ
 // totally positive, the K-class sum of ∑_{x∈E^n, x*x=α} Φ₀(h⁻¹x) is (class sum of 1)·|D_E|^{1/4}·
@@ -15,15 +61,77 @@ pred siegelsFormulaHolds(E: CMField)
 
 intheory siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNorm
 
+// stated in lib/general/analysis.b4m once requested
+hole aFundamentalDomainOfProductFormExistsForAnAdditiveMapOfANumberField:
+  aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
+
 // `classSum_norm_eq`.
 hole siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNormInternals:
+  (forall E: CMField; theSiegelWeilFormulaHoldsInTheConvergentRange(E)) ->
+  (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E)) ->
+  (forall E: CMField; theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
+  (forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms(E)) ->
+  (forall E: CMField; aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions(E)) ->
+  (forall E: CMField; aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering(E)) ->
+  theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity() ->
+  (forall E: CMField; theCodifferentIsAnOpenSubgroup(E)) ->
+  (forall E: CMField; theCodifferentIsACompactSubgroup(E)) ->
+  (forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+     lessThanReal(ZERO_REAL, re(s)) ->
+     (forall t: Real;
+        applyRealToComplex(f, t) =
+          mul(powerAtNatural(fromReal(t), k), expComplex(mul(neg(s), fromReal(t))))) ->
+     mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) =
+       fromReal(toReal(factorial(k)))) ->
+  aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField() ->
   forall E: CMField; siegelsFormulaHolds(E)
 
 // Siegel's formula: the class sum of the number of vectors of a given norm is the class count times the product of local densities and a Fourier integral.
 theorem siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNorm:
   forall E: CMField; siegelsFormulaHolds(E)
 proof
+  @siegel-weil |
+    forall E: CMField; theSiegelWeilFormulaHoldsInTheConvergentRange(E)
+    [using theory(formula) theSiegelWeilFormulaHoldsInTheConvergentRangeOfTheRanks]
+  @zero-term |
+    forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E)
+    [using theory(formula) theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfItsSplitting]
+  @rational-translation |
+    forall E: CMField; theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)
+    [using theory(dual_pair) theThetaFunctionalIsInvariantUnderRationalLeftTranslationOfTheGroup]
+  @source-terms |
+    forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms(E)
+    [using theory(dual_pair)
+      theThetaOfADatumIsTheSumOfTheThetasOfItsSourceTermsOverTheRationalMatrices]
+  @cosets |
+    forall E: CMField; aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions(E)
+    [using theory(mixed_model) aSchwartzBruhatFunctionIsInASubspaceContainingItsLocalCosetFunctions]
+  @adapted |
+    forall E: CMField; aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering(E)
+    [using theory(mixed_model) aSplittingHasAnAdaptedElementWithTheGivenFrame]
+  @quotient |
+    theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+    [using theory(cusp_forms) theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegral]
+  @open |
+    forall E: CMField; theCodifferentIsAnOpenSubgroup(E)
+    [using theory(torus_majorant) theCodifferentIsOpenInTheSelfAdjointFiniteAdeles]
+  @compact |
+    forall E: CMField; theCodifferentIsACompactSubgroup(E)
+    [using theory(torus_majorant) theCodifferentIsCompactInTheSelfAdjointFiniteAdeles]
+  @laplace |
+    forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+      lessThanReal(ZERO_REAL, re(s)) ->
+      (forall t: Real;
+         applyRealToComplex(f, t) =
+           mul(powerAtNatural(fromReal(t), k), expComplex(mul(neg(s), fromReal(t))))) ->
+      mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) = fromReal(toReal(factorial(k)))
+    [using theory(landau) theLaplaceTransformOfAPowerIsAFactorialOverAPower]
+  @domain |
+    aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
+    [by cite aFundamentalDomainOfProductFormExistsForAnAdditiveMapOfANumberField]
   @conclusion |
     forall E: CMField; siegelsFormulaHolds(E)
-    [by cite siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNormInternals]
+    [using specialize siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNormInternals siegel-weil
+      zero-term rational-translation source-terms cosets adapted quotient open compact laplace
+      domain]
 qed

@@ -7,6 +7,12 @@ theory mass <<< "../../lib/adelic/mass.b4m"
 theory level_bridge <<< "level-bridge.b4m"
 theory poincare <<< "../../lib/adelic/poincare.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory eichler_flag <<< "eichler-flag.b4m"
+theory integral_model <<< "../../lib/shimura/integral-model.b4m"
+theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 
 pred theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial = linear_algebra.theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial
 pred besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup = poincare.besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup
@@ -14,6 +20,10 @@ pred aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel = poincare.aFloorFact
 pred theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup = poincare.theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup
 
 sort Filling = setup.Filling
+sort CMField = mathlib_lib.CMField
+sort LevelSubgroup = chosen_place_levels.LevelSubgroup
+sort Nat = peano.Nat
+sort PlaceFamily = mathlib_dataexist.PlaceFamily
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
 
@@ -27,6 +37,13 @@ pred principalLevelIsTheUnitaryLevel = level_bridge.principalLevelIsTheUnitaryLe
 pred finiteImageIsInTheBesselLeviSubgroup = level_bridge.finiteImageIsInTheBesselLeviSubgroup
 pred unipotentTermsStayUnipotent = level_bridge.unipotentTermsStayUnipotent
 pred middleLatticeFormIsUnimodular = level_bridge.middleLatticeFormIsUnimodular
+pred gramMatrixOfTheBesselLatticeBasisIsTheLatticeMiddleGram = eichler_flag.gramMatrixOfTheBesselLatticeBasisIsTheLatticeMiddleGram
+pred hasAtLeastTwoInfinitePlaces = integral_model.hasAtLeastTwoInfinitePlaces
+pred isBelowTheLevelOfTheFamily = integral_model.isBelowTheLevelOfTheFamily
+pred isInjectiveFamily = integral_model.isInjectiveFamily
+pred normProductExceedsTheDegreePower = integral_model.normProductExceedsTheDegreePower
+pred stabilisersAreTrivialAtTheStandardSpace = integral_model.stabilisersAreTrivialAtTheStandardSpace
+pred chosenPlacesHaveTheLevelPrimeAsNorm = setup.chosenPlacesHaveTheLevelPrimeAsNorm
 
 const ZERO_REAL = setup.ZERO_REAL
 
@@ -234,15 +251,19 @@ intheory theClassCoordinatesCarryTheLatticeFormToTheRationalForm
 
 // `Filling.classCoord_conj_splitGram`.
 hole theClassCoordinatesCarryTheLatticeFormToTheRationalFormInternals:
+  gramMatrixOfTheBesselLatticeBasisIsTheLatticeMiddleGram() ->
   forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
 
 // The class coordinates carry the Gram matrix of the lattice to the Gram matrix of the rational form.
 theorem theClassCoordinatesCarryTheLatticeFormToTheRationalForm:
   forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
 proof
+  @gramMatrixOf |
+    gramMatrixOfTheBesselLatticeBasisIsTheLatticeMiddleGram()
+    [using theory(eichler_flag) theGramMatrixOfTheBesselLatticeBasisIsTheLatticeMiddleGram]
   @conclusion |
     forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
-    [by cite theClassCoordinatesCarryTheLatticeFormToTheRationalFormInternals]
+    [using specialize theClassCoordinatesCarryTheLatticeFormToTheRationalFormInternals gramMatrixOf]
 qed
 
 // `hasLevel_last`: a term of nonzero discriminant has the last level
@@ -274,13 +295,107 @@ intheory theElementCongruentToOneAtTheChosenPlacesIsOne
 
 // `Filling.eq_one_of_reduceAt_eq_one`.
 hole theElementCongruentToOneAtTheChosenPlacesIsOneInternals:
+  (forall E: CMField; forall n: Nat; forall w: PlaceFamily; forall k: LevelSubgroup;
+     hasAtLeastTwoInfinitePlaces(E) ->
+     isInjectiveFamily(w) ->
+     normProductExceedsTheDegreePower(E, n, w) ->
+     isBelowTheLevelOfTheFamily(E, n, w, k) ->
+     stabilisersAreTrivialAtTheStandardSpace(E, n, k)) ->
+  (forall S: Filling; chosenPlacesHaveTheLevelPrimeAsNorm(S)) ->
   forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
 
 // A rational unitary element that is integral and congruent to one at every chosen place above a level prime is the identity.
 theorem theElementCongruentToOneAtTheChosenPlacesIsOne:
   forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
 proof
+  @subgroupBelowThe |
+    forall E: CMField; forall n: Nat; forall w: PlaceFamily; forall k: LevelSubgroup;
+      hasAtLeastTwoInfinitePlaces(E) ->
+      isInjectiveFamily(w) ->
+      normProductExceedsTheDegreePower(E, n, w) ->
+      isBelowTheLevelOfTheFamily(E, n, w, k) ->
+      stabilisersAreTrivialAtTheStandardSpace(E, n, k)
+    [using theory(integral_model) aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisers]
+  @chosenPlacesOf |
+    forall S: Filling; chosenPlacesHaveTheLevelPrimeAsNorm(S)
+    [using theory(setup) theChosenPlacesOfAFillingHaveTheLevelPrimeAsNorm]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
-    [by cite theElementCongruentToOneAtTheChosenPlacesIsOneInternals]
+    [using specialize theElementCongruentToOneAtTheChosenPlacesIsOneInternals subgroupBelowThe
+      chosenPlacesOf]
+qed
+
+// `S.b ^ e ≤ S.tailScale` for `e ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E`: a power of the base below
+// the tail bound is at most the tail scale
+
+pred powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S: Filling)
+
+intheory thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScale
+
+// `Filling.pow_le_tailScale`.
+hole thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScaleInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  forall S: Filling;
+    isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)
+
+// For an admissible filling, a power of the base b with exponent at most 10^5 n^9 f is at most the tail scale.
+theorem thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScale:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)
+proof
+  @sizeBoundsHold |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [by cite theSizeBoundsHoldForAnAdmissibleFilling]
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> powersOfTheBaseBelowTheTailBoundAreBoundedByTheTailScale(S)
+    [using specialize thePowersOfTheLevelPrimeUpToTheTailBoundAreBoundedByTheTailScaleInternals
+      sizeBoundsHold]
+qed
+
+// `S.tailScale ^ 4 = S.b ^ (𝔰.k * numInfPlaces E)`: the fourth power of the tail scale is a power
+// of the base
+
+pred fourthPowerOfTheTailScaleIsAPowerOfTheBase(S: Filling)
+
+intheory theFourthPowerOfTheTailScaleIsAPowerOfTheBase
+
+// `Filling.tailScale_pow_four`.
+hole theFourthPowerOfTheTailScaleIsAPowerOfTheBaseInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)
+
+// For an admissible filling, the fourth power of the tail scale is b to the power k f.
+theorem theFourthPowerOfTheTailScaleIsAPowerOfTheBase:
+  forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)
+proof
+  @sizeBoundsHold |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [by cite theSizeBoundsHoldForAnAdmissibleFilling]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> fourthPowerOfTheTailScaleIsAPowerOfTheBase(S)
+    [using specialize theFourthPowerOfTheTailScaleIsAPowerOfTheBaseInternals sizeBoundsHold]
+qed
+
+// `S.IsNear (u * γ * u')` for `S.IsNear γ` and `u, u' ∈ besselU0`: nearness of a term is
+// unchanged by the unipotents that fix the frame
+
+pred aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearHolds(S: Filling)
+
+intheory aTranslateOfANearTermByTheFrameFixingUnipotentsIsNear
+
+// `Filling.IsNear.mul_of_mem_besselU0`.
+hole aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearInternals:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearHolds(S)
+
+// For an admissible filling, a term near the identity stays near after multiplying on both sides by unipotents that fix the frame.
+theorem aTranslateOfANearTermByTheFrameFixingUnipotentsIsNear:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearHolds(S)
+proof
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearHolds(S)
+    [by cite aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearInternals]
 qed

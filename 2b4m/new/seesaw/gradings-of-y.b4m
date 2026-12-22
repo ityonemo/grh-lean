@@ -3,6 +3,12 @@
 // and of the parabolic subgroups of the block numbers.
 
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory index_types <<< "index-types.b4m"
+theory peano <<< "std/peano.b4m"
+
+oper liftCount = admissible_data.liftCount
+
+pred lessThanNat = peano.lessThan
 
 sort Data = admissible_data.Data
 
@@ -72,4 +78,76 @@ proof
     forall D: Data;
       aParabolicOfTheBlockNumberIsCountedByTheSizesOfTwoGeneralLinearGroupsAndAPowerOfTheRing(D)
     [by cite aParabolicOfTheBlockNumberHasACardinalityThatIsAFixedPowerOfTheRingSizeInternals]
+qed
+
+// A twist ϑ and the index j of the pair (Y_j, Y_{j+1}); the level elements k, k' of K₀ for Y_j,
+// Y_{j+1}, with reductions g, g' at the chosen places and the places of Q
+
+sort DataTwist = index_types.DataTwist
+sort Nat = peano.Nat
+
+// `reduceFamily _ k = g`, `reduceFamily _ k' = g'` and `g'(1;0) = (1;0)g` at all chosen places and
+// places of Q: the reductions of k and k' are compatible with the block inclusion
+
+pred theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion(
+  D: Data,
+  theta: DataTwist,
+  j: Nat)
+
+// `(thetaKernelY ϑ j).ω ((1, k), 1, k') (upsilonY ϑ j) = (∏ x, liftTame ϑ j _ (g' x).1.det / liftTame
+// ϑ j _ (g x).1.det) • upsilonY ϑ j`: the pair (k, k') multiplies the datum Υ by the ratio of the
+// products of the tame characters of the determinants
+
+pred theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants(
+  D: Data,
+  theta: DataTwist,
+  j: Nat)
+
+// `IsArrow (thetaKernelY ϑ j) … (datumY ϑ j) ∧ IsArrow (thetaKernelY ϑ j).swap … (datumY ϑ j)`:
+// the kernel has moderate growth, forms are rapid, the lift sends forms on Y_j to forms on Y_{j+1}
+// and the descent sends conjugate forms on Y_{j+1} to conjugate forms on Y_j
+
+pred theDatumOfTheLiftIsAnArrowBothWays(D: Data, theta: DataTwist, j: Nat)
+
+intheory theKernelOfTheLevelPairActsOnTheVacuumDatumByTheRatioOfTheTameCharacters
+
+// `Data.thetaKernelY_omega_upsilonY`.
+hole theKernelOfTheLevelPairActsOnTheVacuumDatumByTheRatioOfTheTameCharactersInternals:
+  forall D: Data; forall theta: DataTwist; forall j: Nat;
+    theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion(D, theta, j) ->
+    theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants(D, theta, j)
+
+// If the reductions of the level elements k, k' of Y_j, Y_{j+1} satisfy g'(1;0) = (1;0)g at the chosen
+// places and the places of Q, the pair (k, k') multiplies the datum Υ of the lift by the product, over
+// these places, of the tame character of det g' over that of det g.
+theorem theKernelOfTheLevelPairActsOnTheVacuumDatumByTheRatioOfTheTameCharacters:
+  forall D: Data; forall theta: DataTwist; forall j: Nat;
+    theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion(D, theta, j) ->
+    theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants(D, theta, j)
+proof
+  @conclusion |
+    forall D: Data; forall theta: DataTwist; forall j: Nat;
+      theReductionsOfTheLevelElementsAreCompatibleWithTheBlockInclusion(D, theta, j) ->
+      theKernelMultipliesTheDatumByTheRatioOfTheTameCharactersOfTheDeterminants(D, theta, j)
+    [by cite theKernelOfTheLevelPairActsOnTheVacuumDatumByTheRatioOfTheTameCharactersInternals]
+qed
+
+intheory theDatumOfEachLiftBelowTheLastIsAnArrowBothWays
+
+// `Data.isArrow_datumY`.
+hole theDatumOfEachLiftBelowTheLastIsAnArrowBothWaysInternals:
+  forall D: Data; forall theta: DataTwist; forall j: Nat;
+    lessThanNat(j, liftCount(D)) -> theDatumOfTheLiftIsAnArrowBothWays(D, theta, j)
+
+// For j below the chain length, the datum of lift j + 1 is an arrow of the theta kernel from forms on
+// Y_j to forms on Y_{j+1}, and of its swap from conjugate forms on Y_{j+1} to conjugate forms on
+// Y_j.
+theorem theDatumOfEachLiftBelowTheLastIsAnArrowBothWays:
+  forall D: Data; forall theta: DataTwist; forall j: Nat;
+    lessThanNat(j, liftCount(D)) -> theDatumOfTheLiftIsAnArrowBothWays(D, theta, j)
+proof
+  @conclusion |
+    forall D: Data; forall theta: DataTwist; forall j: Nat;
+      lessThanNat(j, liftCount(D)) -> theDatumOfTheLiftIsAnArrowBothWays(D, theta, j)
+    [by cite theDatumOfEachLiftBelowTheLastIsAnArrowBothWaysInternals]
 qed

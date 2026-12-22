@@ -5,6 +5,9 @@
 theory setup <<< "setup.b4m"
 theory amplitude_sums <<< "amplitude-sums.b4m"
 theory lattice_chart <<< "lattice-chart.b4m"
+theory near_terms <<< "near-terms.b4m"
+theory bessel_system <<< "bessel-system.b4m"
+theory box_partition <<< "box-partition.b4m"
 
 sort Filling = setup.Filling
 
@@ -12,6 +15,10 @@ pred isAdmissibleFilling = setup.isAdmissibleFilling
 pred amplitudesOverTheTermsAreSummable = amplitude_sums.amplitudesOverTheTermsAreSummable
 pred amplitudesConvergeAbsolutelyAndTheCutIsSmall = amplitude_sums.amplitudesConvergeAbsolutelyAndTheCutIsSmall
 pred chosenResidueFieldsHaveTheLevelPrimeSize = lattice_chart.chosenResidueFieldsHaveTheLevelPrimeSize
+pred besselKernelHasTheProductNorm = lattice_chart.besselKernelHasTheProductNorm
+pred hasTheSizeBounds = near_terms.hasTheSizeBounds
+pred classCutoffsSumToOne = box_partition.classCutoffsSumToOne
+pred openCellConstantIsPositive = bessel_system.openCellConstantIsPositive
 
 // `S.amplitudeSum T = S.amplitudeSum (T ∩ Uᶜ) + S.amplitudeSum (T ∩ U)`: the amplitude sum over
 // a set is the sum over its parts
@@ -87,4 +94,115 @@ proof
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> energyOfTheDifferenceFromTheCutIsSmall(S)
     [using specialize theEnergyOfTheDifferenceFromTheCutIsSmallInternals absolute summable residue]
+qed
+
+// `InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b` when `S.besselKernel γ y ≠ 0`: a point
+// at which the kernel does not vanish is in the cut at every infinite place
+
+pred aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S: Filling)
+
+intheory aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCut
+
+// `Filling.inCut_of_besselKernel_ne_zero`.
+hole aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutInternals:
+  (forall S: Filling; besselKernelHasTheProductNorm(S)) ->
+  forall S: Filling; aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S)
+
+// If the Bessel kernel is nonzero at y, then y and its translate lie in the cut at every infinite place.
+theorem aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCut:
+  forall S: Filling; aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S)
+proof
+  @besselKernelHas |
+    forall S: Filling; besselKernelHasTheProductNorm(S)
+    [using theory(lattice_chart) theBesselKernelHasTheProductNorm]
+  @conclusion |
+    forall S: Filling; aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S)
+    [using specialize aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutInternals
+      besselKernelHas]
+qed
+
+// `S.amplitudeAbs c c' γ ^ 2 ≤ S.schurIntegral c c' γ * S.schurIntegral c' c γ⁻¹`: the square of
+// the absolute amplitude is at most the product of the two Schur integrals
+
+pred squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals(S: Filling)
+
+intheory theSquaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals
+
+// `Filling.amplitudeAbs_sq_le`.
+hole theSquaredAbsoluteAmplitudeIsBoundedByTheSchurIntegralsInternals:
+  (forall S: Filling; aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)) ->
+  (forall S: Filling; besselKernelHasTheProductNorm(S)) ->
+  forall S: Filling;
+    isAdmissibleFilling(S) -> squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals(S)
+
+// For an admissible filling, the square of the absolute amplitude of a term is at most the product of the Schur integrals of the term and of its inverse.
+theorem theSquaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals(S)
+proof
+  @besselKernelThat |
+    forall S: Filling; aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S)
+    [by cite aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCut]
+  @classCutoffsSum |
+    forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
+    [using theory(box_partition) theClassCutoffsSumToOne]
+  @besselKernelHas |
+    forall S: Filling; besselKernelHasTheProductNorm(S)
+    [using theory(lattice_chart) theBesselKernelHasTheProductNorm]
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> squaredAbsoluteAmplitudeIsBoundedByTheSchurIntegrals(S)
+    [using specialize theSquaredAbsoluteAmplitudeIsBoundedByTheSchurIntegralsInternals
+      besselKernelThat classCutoffsSum besselKernelHas]
+qed
+
+// for a near γ with x = ∏_v|𝗀_v(γ)| ≥ 1 and a the top-level class size at x: b^(−k³f) ≤ a, and
+// the product over infinite places of the open-cell masses at γ is at most (νa/2)²
+
+pred aNearTermHasALargeClassSizeAndASmallCellMassHolds(S: Filling)
+
+intheory aNearTermHasALargeClassSizeAndASmallCellMass
+
+// `Filling.IsNear.le_classSize_and_cellMass_le`.
+hole aNearTermHasALargeClassSizeAndASmallCellMassInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  openCellConstantIsPositive() ->
+  forall S: Filling; isAdmissibleFilling(S) -> aNearTermHasALargeClassSizeAndASmallCellMassHolds(S)
+
+// For an admissible filling, a near term of discriminant norm at least one has a class size bounded below and an open-cell mass bounded above by the class size.
+theorem aNearTermHasALargeClassSizeAndASmallCellMass:
+  forall S: Filling; isAdmissibleFilling(S) -> aNearTermHasALargeClassSizeAndASmallCellMassHolds(S)
+proof
+  @sizeBoundsHold |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @openCellConstant |
+    openCellConstantIsPositive()
+    [using theory(bessel_system) theOpenCellConstantIsPositiveHolds]
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> aNearTermHasALargeClassSizeAndASmallCellMassHolds(S)
+    [using specialize aNearTermHasALargeClassSizeAndASmallCellMassInternals sizeBoundsHold
+      openCellConstant]
+qed
+
+// for s measurable into 𝖴⁰_∞, B with m(B) ≥ 1, F ≥ 0 measurable and left 𝖴⁰_c(g)-invariant with
+// ∫_B F(u·s(x)·y)dm ≤ C on the boxed points: ∫β⁰_c∏_v‖W_v‖²F ≤ C·ν·#BesselCoord
+
+pred averagedBoxCutoffIntegralIsBoundedByTheAverage(S: Filling)
+
+intheory theAveragedBoxCutoffIntegralIsBoundedByTheAverage
+
+// `Filling.lintegral_boxCutoff_le_of_average`.
+hole theAveragedBoxCutoffIntegralIsBoundedByTheAverageInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> averagedBoxCutoffIntegralIsBoundedByTheAverage(S)
+
+// For an admissible filling, the integral of the box cutoff against a left-invariant weight is bounded by the average of the weight over the unipotents, times the covolume and the number of Bessel coordinates.
+theorem theAveragedBoxCutoffIntegralIsBoundedByTheAverage:
+  forall S: Filling; isAdmissibleFilling(S) -> averagedBoxCutoffIntegralIsBoundedByTheAverage(S)
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> averagedBoxCutoffIntegralIsBoundedByTheAverage(S)
+    [by cite theAveragedBoxCutoffIntegralIsBoundedByTheAverageInternals]
 qed

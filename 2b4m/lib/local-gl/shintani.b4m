@@ -2,9 +2,18 @@
 // `Lib/LocalGL/Shintani/LabelCharacters`: the characters of the labels are orthonormal irreducible
 // characters of the general linear groups.
 
+theory green_functions <<< "green-functions.b4m"
 theory label_degree <<< "label-degree.b4m"
+theory groups <<< "../general/groups.b4m"
 
+pred similarEndomorphismsHaveTheSameSimilarityClass = green_functions.similarEndomorphismsHaveTheSameSimilarityClass
+pred theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement = green_functions.theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement
+pred theFunctionTauVanishesOutsideTheDegreeOfThePolynomial = green_functions.theFunctionTauVanishesOutsideTheDegreeOfThePolynomial
+pred theClassInnerProductOfTheEvaluationsIsTheRankInnerProductStatement = green_functions.theClassInnerProductOfTheEvaluationsIsTheRankInnerProductStatement
 pred labelCharactersHaveTheGreenDegreeBounds = label_degree.labelCharactersHaveTheGreenDegreeBounds
+pred labelsAreBuiltFromTheIrreduciblesByMultiplication = label_degree.labelsAreBuiltFromTheIrreduciblesByMultiplication
+pred theCriteriaForAClassFunctionToBeAnIrreducibleOrVirtualCharacterStatement = groups.theCriteriaForAClassFunctionToBeAnIrreducibleOrVirtualCharacterStatement
+pred theInnerProductOfACharacterWithAVirtualCharacterIsIntegralStatement = groups.theInnerProductOfACharacterWithAVirtualCharacterIsIntegralStatement
 
 // `IsClassFunction (F.evalGL (n := n))`: the evaluation on GL_n(k) of a function of the similarity
 // classes of linear maps is a class function
@@ -29,20 +38,29 @@ intheory theLabelCharacterOfALabelOfTheRankOfTheSpaceIsAnIrreducibleCharacter
 
 // `evalGL_conj`.
 hole theEvaluationOfAFunctionOfSimilarityClassesOnTheGeneralLinearGroupIsAClassFunctionInternals:
+  similarEndomorphismsHaveTheSameSimilarityClass() ->
   evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses()
 
 // The evaluation on the general linear group of a function of the similarity classes is a class function.
 theorem theEvaluationOfAFunctionOfSimilarityClassesOnTheGeneralLinearGroupIsAClassFunction:
   evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses()
 proof
+  @similar |
+    similarEndomorphismsHaveTheSameSimilarityClass()
+    [using theory(green_functions)
+      aSimilarityClassIsUnchangedByAnEquivalenceThatConjugatesTheEndomorphisms]
   @conclusion |
     evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses()
-    [by cite
-      theEvaluationOfAFunctionOfSimilarityClassesOnTheGeneralLinearGroupIsAClassFunctionInternals]
+    [using specialize theEvaluationOfAFunctionOfSimilarityClassesOnTheGeneralLinearGroupIsAClassFunctionInternals
+      similar]
 qed
 
-// `rankInner_labelChar`.
+// `rankInner_labelChar`, by induction over the labels, through `rankInner_mul_eq_rankInner_skew`
+// and the vanishing of τ_P outside its degree.
 hole theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProductInternals:
+  labelsAreBuiltFromTheIrreduciblesByMultiplication() ->
+  theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement() ->
+  theFunctionTauVanishesOutsideTheDegreeOfThePolynomial() ->
   labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct()
 
 // For T injective and labels c and c' of degree r, the inner product in dimension r of the
@@ -50,9 +68,21 @@ hole theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProductIntern
 theorem theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct:
   labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct()
 proof
+  @induction |
+    labelsAreBuiltFromTheIrreduciblesByMultiplication()
+    [using theory(label_degree)
+      theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplication]
+  @skew |
+    theRankInnerProductOfAProductIsTheRankInnerProductWithTheSkewStatement()
+    [using theory(green_functions)
+      theRankInnerProductOfAProductWithAFunctionOfDimensionDIsTheRankInnerProductWithTheSkew]
+  @vanish |
+    theFunctionTauVanishesOutsideTheDegreeOfThePolynomial()
+    [using theory(green_functions) theFunctionTauOfAPolynomialVanishesOutsideItsDegree]
   @conclusion |
     labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct()
-    [by cite theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProductInternals]
+    [using specialize theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProductInternals
+      induction skew vanish]
 qed
 
 // `IsLabel.isIrrChar_labelChar`.
@@ -60,6 +90,10 @@ hole theLabelCharacterOfALabelOfTheRankOfTheSpaceIsAnIrreducibleCharacterInterna
   labelCharactersHaveTheGreenDegreeBounds() ->
   evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses() ->
   labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct() ->
+  theCriteriaForAClassFunctionToBeAnIrreducibleOrVirtualCharacterStatement() ->
+  theInnerProductOfACharacterWithAVirtualCharacterIsIntegralStatement() ->
+  theClassInnerProductOfTheEvaluationsIsTheRankInnerProductStatement() ->
+  labelsAreBuiltFromTheIrreduciblesByMultiplication() ->
   labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup()
 
 // Green's theorem: for T an injective multiplicative character and c a label of degree |n|, the
@@ -76,8 +110,23 @@ proof
   @orthonormal |
     labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct()
     [by cite theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct]
+  @criteria |
+    theCriteriaForAClassFunctionToBeAnIrreducibleOrVirtualCharacterStatement()
+    [using theory(groups) aClassFunctionIsAnIrreducibleCharacterWhenItsInnerProductsAreIntegral]
+  @integral |
+    theInnerProductOfACharacterWithAVirtualCharacterIsIntegralStatement()
+    [using theory(groups)
+      theInnerProductOfACharacterWithAFunctionOfTheCharactersIsInTheCoefficientRing]
+  @classinner |
+    theClassInnerProductOfTheEvaluationsIsTheRankInnerProductStatement()
+    [using theory(green_functions)
+      theClassInnerProductOfTheEvaluationsOnTheGeneralLinearGroupIsTheRankInnerProduct]
+  @induction |
+    labelsAreBuiltFromTheIrreduciblesByMultiplication()
+    [using theory(label_degree)
+      theLabelsOverAnAlgebraicallyClosedFieldAreBuiltFromTheIrreduciblesByMultiplication]
   @conclusion |
     labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup()
     [using specialize theLabelCharacterOfALabelOfTheRankOfTheSpaceIsAnIrreducibleCharacterInternals
-      degrees classfunction orthonormal]
+      degrees classfunction orthonormal criteria integral classinner induction]
 qed

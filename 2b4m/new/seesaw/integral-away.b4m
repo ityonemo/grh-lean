@@ -1,0 +1,171 @@
+// examples/grh-lean/2b4m/new/seesaw/integral-away.b4m — the reference's `New/Seesaw/IntegralAway`:
+// integrality away from q of quotients; at elements integral above l, the Weil factor and the
+// characters of the determinant are l-adic units.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory admissible_comb <<< "admissible-comb.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+
+const ONE_NAT = numerals.ONE_NAT
+const ONE_REAL = real.ONE
+const ZERO_NAT = peano.ZERO
+
+oper mulNat = peano.mul
+oper powerNat = peano.power
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+// A finite point of the unitary group: an element g of `Gf E n`
+
+sort FinitePoint
+
+// `ι : ℂ →+* ℂ_[l]`: an embedding of the complex numbers into the l-adic completion, for a prime l
+
+sort ComplexToPadic
+
+// `‖ι z‖`: the l-adic absolute value of the image of a complex number
+
+oper padicAbsOfComplex(iota: ComplexToPadic, z: Complex) => Real
+
+// `ι` is an embedding into ℂ_[l]
+
+pred isAnEmbeddingAtThePrime(iota: ComplexToPadic, l: Nat)
+
+// `g ∈ localLevel n {w | ↑q ∉ w.1}`: g is integral at every place not dividing q, and
+// `g ∈ integralAbove n l`: g is integral at every place above l
+
+pred isIntegralAwayFromTheLevel(g: FinitePoint, q: Nat)
+pred isIntegralAboveThePrime(g: FinitePoint, l: Nat)
+
+// `finMultiplier g`: the Weil factor of the finite point
+
+oper finMultiplier(g: FinitePoint) => Complex
+
+// An automorphic character a of weight (e, ψ), and `a.1 (detFin s g)`: its value at the
+// determinant of g
+
+sort AutomorphicCharacter
+
+pred hasTheWeightOfTheData(a: AutomorphicCharacter)
+
+oper characterAtTheDeterminant(a: AutomorphicCharacter, g: FinitePoint) => Complex
+
+// `(d / c : ℂ)`: the quotient of two natural numbers as a complex number
+
+oper quotientOfNaturals(d: Nat, c: Nat) => Complex
+
+// What this file proves:
+
+intheory aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromIt
+intheory aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToIt
+intheory theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnit
+intheory theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnit
+
+// `div_mem_integralAway`.
+hole aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromItInternals:
+  forall c, d, q, k: Nat;
+    c != ZERO_NAT ->
+    peano.divides(c, mulNat(d, powerNat(q, k))) ->
+    admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
+
+// If c divides d q^k, the complex number d / c is integral away from q.
+theorem aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromIt:
+  forall c, d, q, k: Nat;
+    c != ZERO_NAT ->
+    peano.divides(c, mulNat(d, powerNat(q, k))) ->
+    admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
+proof
+  @conclusion |
+    forall c, d, q, k: Nat;
+      c != ZERO_NAT ->
+      peano.divides(c, mulNat(d, powerNat(q, k))) ->
+      admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
+    [by cite aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromItInternals]
+qed
+
+// `localLevel_le_integralAbove_of_coprime`.
+hole aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToItInternals:
+  forall g: FinitePoint; forall l, q: Nat;
+    isPrime(l) ->
+    peano.gcd(l, q) = ONE_NAT ->
+    isIntegralAwayFromTheLevel(g, q) ->
+    isIntegralAboveThePrime(g, l)
+
+// A point integral away from q is integral above every prime l coprime to q.
+theorem aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToIt:
+  forall g: FinitePoint; forall l, q: Nat;
+    isPrime(l) ->
+    peano.gcd(l, q) = ONE_NAT ->
+    isIntegralAwayFromTheLevel(g, q) ->
+    isIntegralAboveThePrime(g, l)
+proof
+  @conclusion |
+    forall g: FinitePoint; forall l, q: Nat;
+      isPrime(l) ->
+      peano.gcd(l, q) = ONE_NAT ->
+      isIntegralAwayFromTheLevel(g, q) ->
+      isIntegralAboveThePrime(g, l)
+    [by cite aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToItInternals]
+qed
+
+// `Parameters.norm_finMultiplier_eq_one`.
+hole theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnitInternals:
+  forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
+    isPrime(l) ->
+    isAnEmbeddingAtThePrime(iota, l) ->
+    isIntegralAboveThePrime(g, l) ->
+    padicAbsOfComplex(iota, finMultiplier(g)) = ONE_REAL
+
+// For a point g integral above l, the l-adic image of its Weil factor has absolute value 1.
+theorem theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnit:
+  forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
+    isPrime(l) ->
+    isAnEmbeddingAtThePrime(iota, l) ->
+    isIntegralAboveThePrime(g, l) ->
+    padicAbsOfComplex(iota, finMultiplier(g)) = ONE_REAL
+proof
+  @conclusion |
+    forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
+      isPrime(l) ->
+      isAnEmbeddingAtThePrime(iota, l) ->
+      isIntegralAboveThePrime(g, l) ->
+      padicAbsOfComplex(iota, finMultiplier(g)) = ONE_REAL
+    [by cite theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnitInternals]
+qed
+
+// `AutChar.HasWeight.norm_padic_det`.
+hole theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnitInternals:
+  forall a: AutomorphicCharacter; forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
+    isPrime(l) ->
+    isAnEmbeddingAtThePrime(iota, l) ->
+    hasTheWeightOfTheData(a) ->
+    isIntegralAboveThePrime(g, l) ->
+    padicAbsOfComplex(iota, characterAtTheDeterminant(a, g)) = ONE_REAL
+
+// A character of a given weight takes, at the determinant of a point integral above l, a value
+// whose l-adic image has absolute value 1.
+theorem theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnit:
+  forall a: AutomorphicCharacter; forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
+    isPrime(l) ->
+    isAnEmbeddingAtThePrime(iota, l) ->
+    hasTheWeightOfTheData(a) ->
+    isIntegralAboveThePrime(g, l) ->
+    padicAbsOfComplex(iota, characterAtTheDeterminant(a, g)) = ONE_REAL
+proof
+  @conclusion |
+    forall a: AutomorphicCharacter; forall g: FinitePoint; forall l: Nat;
+    forall iota: ComplexToPadic;
+      isPrime(l) ->
+      isAnEmbeddingAtThePrime(iota, l) ->
+      hasTheWeightOfTheData(a) ->
+      isIntegralAboveThePrime(g, l) ->
+      padicAbsOfComplex(iota, characterAtTheDeterminant(a, g)) = ONE_REAL
+    [by cite theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnitInternals]
+qed

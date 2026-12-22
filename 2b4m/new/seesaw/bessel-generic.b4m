@@ -2,11 +2,13 @@
 // the coordinates of the columns, and the projection of the forms on Y₀ to the rows.
 
 theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
 theory setup <<< "../filling/setup.b4m"
 theory column_coords <<< "../filling/column-coords.b4m"
 theory filling_admissible <<< "../filling/filling-admissible.b4m"
 
 sort Data = setup.Data
+sort Complex = complex.Complex
 sort Filling = setup.Filling
 
 const ZERO_NAT = setup.ZERO_NAT
@@ -69,4 +71,186 @@ proof
   @conclusion |
     forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)
     [by cite theFillingOfTheDataFitsTheSpaceYZeroInternals]
+qed
+
+// A column ψ on X₀, a point g of the adelic unitary group of Y₀ (with finite part `g.2`), and a
+// point n of its unipotent group
+
+sort ColumnOnX
+sort AdelicPoint
+sort UnipotentPoint
+
+// `h.poincare (h.columnCoords ψ) Y.ratBessel g`: the value at g of the Poincaré series of ψ over
+// the rational points of the Bessel subgroup, and `γ * g`, the product of points
+
+oper poincareValue(d: Data, psi: ColumnOnX, g: AdelicPoint) => Complex
+oper translateBy(gamma: AdelicPoint, g: AdelicPoint) => AdelicPoint
+
+// `γ ∈ Δ`, the rational points of the Bessel subgroup
+
+pred isARationalPointOfTheBesselSubgroup(gamma: AdelicPoint)
+
+// `∃ r ∈ Y.besselFin, r * g.2 ∈ S.stdPrincipalLevel`: a finite point of the Bessel subgroup moves
+// the finite part of g into the principal level
+
+pred someFinitePointOfTheBesselSubgroupMovesGIntoThePrincipalLevel(g: AdelicPoint)
+
+// `n ∈ Y.unipotent` and `x.2 ∈ S.stdPrincipalLevel`
+
+pred isInTheUnipotentGroup(n: UnipotentPoint)
+pred hasFinitePartInThePrincipalLevel(x: AdelicPoint)
+
+// `h.poincare (h.columnCoords ψ) Y.ratBessel (n * (Y.inclX a * x)) = stdAddChar E (toAdele (-(S.g *
+// S.ϖ : E)⁻¹) * simpleRootSum (h.adelicEquiv n)) * (h.weylBesselEquiv.1 (conjWeylRep _ 0 a.1⁻¹ (ψ.1.1
+// (a.2 * η))) ⬝ᵥ S.besselFn (h.realHomeo x.1))`: the transformation law and normal form of the
+// Poincaré series of ψ at nax
+
+pred hasTheBesselNormalFormAt(
+  d: Data,
+  psi: ColumnOnX,
+  n: UnipotentPoint,
+  a: AdelicPoint,
+  x: AdelicPoint)
+
+// `jc = -(gϖ)⁻¹`: the scale of the grading and `WeilData.j` give the additive character
+
+pred theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent(d: Data)
+
+// `Y.IsGeneric (h.poincare (h.columnCoords ψ) Y.ratBessel)`: the Poincaré series over the rational
+// Bessel subgroup satisfies the hypotheses of the unfolding step
+
+pred isAGenericSeed(d: Data, psi: ColumnOnX)
+
+intheory aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPoints
+
+// `Filling.Fits.poincare_rat_mul`.
+hole aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPointsInternals:
+  forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+    isARationalPointOfTheBesselSubgroup(gamma) ->
+    poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)
+
+// The Poincaré series of a column over the rational points of the Bessel subgroup is left invariant
+// under them: it takes the same value at γg and at g for every rational Bessel point γ.
+theorem aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPoints:
+  forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+    isARationalPointOfTheBesselSubgroup(gamma) ->
+    poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)
+proof
+  @conclusion |
+    forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+      isARationalPointOfTheBesselSubgroup(gamma) ->
+      poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)
+    [by cite aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPointsInternals]
+qed
+
+intheory aNonzeroPoincareSeriesValueIsMovedIntoThePrincipalLevelByTheBesselSubgroup
+
+// `Filling.Fits.exists_besselFin_mul_mem_of_ne_zero`.
+hole aNonzeroPoincareSeriesValueIsMovedIntoThePrincipalLevelByTheBesselSubgroupInternals:
+  forall d: Data; forall psi: ColumnOnX; forall g: AdelicPoint;
+    poincareValue(d, psi, g) != complex.ZERO ->
+    someFinitePointOfTheBesselSubgroupMovesGIntoThePrincipalLevel(g)
+
+// If the Poincaré series of a column over the rational points of the Bessel subgroup is nonzero at g,
+// some finite point of that subgroup moves the finite part of g into the principal level.
+theorem aNonzeroPoincareSeriesValueIsMovedIntoThePrincipalLevelByTheBesselSubgroup:
+  forall d: Data; forall psi: ColumnOnX; forall g: AdelicPoint;
+    poincareValue(d, psi, g) != complex.ZERO ->
+    someFinitePointOfTheBesselSubgroupMovesGIntoThePrincipalLevel(g)
+proof
+  @conclusion |
+    forall d: Data; forall psi: ColumnOnX; forall g: AdelicPoint;
+      poincareValue(d, psi, g) != complex.ZERO ->
+      someFinitePointOfTheBesselSubgroupMovesGIntoThePrincipalLevel(g)
+    [by cite aNonzeroPoincareSeriesValueIsMovedIntoThePrincipalLevelByTheBesselSubgroupInternals]
+qed
+
+intheory thePoincareSeriesOfAColumnHasTheBesselNormalForm
+
+// `Filling.Fits.poincare_bessel_normal_form`.
+hole thePoincareSeriesOfAColumnHasTheBesselNormalFormInternals:
+  (forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+     isARationalPointOfTheBesselSubgroup(gamma) ->
+     poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)) ->
+  (forall D: Data; isAdmissibleFilling(fillingOf(D))) ->
+  forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+    isInTheUnipotentGroup(n) ->
+    hasFinitePartInThePrincipalLevel(x) ->
+    hasTheBesselNormalFormAt(d, psi, n, a, x)
+
+// For an admissible filling, a column ψ, a unipotent n, a point a of U(X₀)(𝔸) and x with finite
+// part in the principal level, the Poincaré series of ψ at nax is the additive character of the
+// simple root sum of n times the dot product of the Weyl–Bessel image of the translated column
+// with the Bessel function at the infinite part of x.
+theorem thePoincareSeriesOfAColumnHasTheBesselNormalForm:
+  forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+    isInTheUnipotentGroup(n) ->
+    hasFinitePartInThePrincipalLevel(x) ->
+    hasTheBesselNormalFormAt(d, psi, n, a, x)
+proof
+  @the-invariance |
+    forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+      isARationalPointOfTheBesselSubgroup(gamma) ->
+      poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)
+    [by cite aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPoints]
+  @the-admissible |
+    forall D: Data; isAdmissibleFilling(fillingOf(D))
+    [using theory(filling_admissible) theFillingOfAnyDataIsAdmissible]
+  @conclusion |
+    forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+      isInTheUnipotentGroup(n) ->
+      hasFinitePartInThePrincipalLevel(x) ->
+      hasTheBesselNormalFormAt(d, psi, n, a, x)
+    [using specialize thePoincareSeriesOfAColumnHasTheBesselNormalFormInternals the-invariance
+      the-admissible]
+qed
+
+intheory thePoincareSeriesOfAColumnIsGeneric
+
+// `Filling.Fits.isGeneric_poincare`.
+hole thePoincareSeriesOfAColumnIsGenericInternals:
+  (forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+     isInTheUnipotentGroup(n) ->
+     hasFinitePartInThePrincipalLevel(x) ->
+     hasTheBesselNormalFormAt(d, psi, n, a, x)) ->
+  (forall d: Data; forall psi: ColumnOnX; forall g: AdelicPoint;
+     poincareValue(d, psi, g) != complex.ZERO ->
+     someFinitePointOfTheBesselSubgroupMovesGIntoThePrincipalLevel(g)) ->
+  (forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+     isARationalPointOfTheBesselSubgroup(gamma) ->
+     poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)) ->
+  forall d: Data; forall psi: ColumnOnX;
+    theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent(d) ->
+    isAGenericSeed(d, psi)
+
+// For an admissible filling, if the scale of the grading times j is minus the inverse of the generator
+// of the different, the Poincaré series of a column over the rational Bessel subgroup satisfies the
+// hypotheses of the unfolding step.
+theorem thePoincareSeriesOfAColumnIsGeneric:
+  forall d: Data; forall psi: ColumnOnX;
+    theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent(d) ->
+    isAGenericSeed(d, psi)
+proof
+  @the-normal-form |
+    forall d: Data; forall psi: ColumnOnX; forall n: UnipotentPoint; forall a, x: AdelicPoint;
+      isInTheUnipotentGroup(n) ->
+      hasFinitePartInThePrincipalLevel(x) ->
+      hasTheBesselNormalFormAt(d, psi, n, a, x)
+    [by cite thePoincareSeriesOfAColumnHasTheBesselNormalForm]
+  @the-moved |
+    forall d: Data; forall psi: ColumnOnX; forall g: AdelicPoint;
+      poincareValue(d, psi, g) != complex.ZERO ->
+      someFinitePointOfTheBesselSubgroupMovesGIntoThePrincipalLevel(g)
+    [by cite aNonzeroPoincareSeriesValueIsMovedIntoThePrincipalLevelByTheBesselSubgroup]
+  @the-invariance |
+    forall d: Data; forall psi: ColumnOnX; forall gamma, g: AdelicPoint;
+      isARationalPointOfTheBesselSubgroup(gamma) ->
+      poincareValue(d, psi, translateBy(gamma, g)) = poincareValue(d, psi, g)
+    [by cite aPoincareSeriesTakesTheSameValueAtTranslatesByRationalBesselPoints]
+  @conclusion |
+    forall d: Data; forall psi: ColumnOnX;
+      theScaleOfTheGradingTimesJIsMinusTheInverseOfTheGeneratorOfTheDifferent(d) ->
+      isAGenericSeed(d, psi)
+    [using specialize thePoincareSeriesOfAColumnIsGenericInternals the-normal-form the-moved
+      the-invariance]
 qed

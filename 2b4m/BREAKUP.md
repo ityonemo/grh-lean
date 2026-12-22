@@ -108,3 +108,13 @@ moved down to break import cycles: `Data.liftWeight`, `halfGap` in `admissible-d
 `lib/adelic/{poincare,coprime-valuation}`, `lib/discrete-series/bessel`,
 `lib/local-gl/{label-degree,shintani}`. Same-name symbols with different meanings were renamed
 (`rootDiscriminantOfTheTower`, `stabilisersAreTrivialAtTheStandardSpace`).
+
+## State after wave 4
+
+182 files, 546 theorems, 544 Internals holes, all green under `check --draft`; `LEAVES.md`
+holds every verdict. Lean modules still without a mirror include, in `New/Seesaw`: EqualLinesOrbit,
+LinesStep, StandardLatticeLevel, NamesAtSplitLevel, LiftCharacters, FramesForY, PairTensorData,
+LatticeAndTorsionDefs; in `New/Rows`: Carrier, LineCoordinates, RealMatching, StackedDeterminants,
+NaturalFormNear, SparseThetaSum; New/Curve ConjugatesOfJets; New/Lift; New/Selmer RibetCramer;
+New/Patching, TwistedHecke, Core, Weil, GaloisRep, Forms, SiegelWeil, DiscreteSeries (no hole
+reaches them yet). The three endgame files have only verified-leaf holes.

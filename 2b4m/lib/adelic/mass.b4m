@@ -6,11 +6,17 @@ theory setup <<< "../../new/filling/setup.b4m"
 theory galois_base_change <<< "../galois-rep/base-change.b4m"
 theory unitary <<< "unitary.b4m"
 theory groups <<< "../general/groups.b4m"
+theory quotient_measure <<< "quotient-measure.b4m"
+theory first_minimum <<< "first-minimum.b4m"
+theory additive_char_basic <<< "additive-char-basic.b4m"
+theory adele_topology <<< "adele-topology.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 
 sort Filling = setup.Filling
 sort Data = setup.Data
 sort CMField = setup.CMField
 sort Nat = setup.Nat
+sort NumberField = mathlib_dataexist.NumberField
 
 const ZERO_REAL = real.ZERO
 
@@ -21,6 +27,12 @@ pred lessThanReal = real.lessThan
 pred aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser = galois_base_change.aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser
 pred theRelativeIndexOfALevelIsTheIndexOfItsSubgroup = unitary.theRelativeIndexOfALevelIsTheIndexOfItsSubgroup
 pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
+pred everyVectorIsWithinTheTransferenceBoundOfASubgroupWhoseDualHasNoShortVectors = quotient_measure.everyVectorIsWithinTheTransferenceBoundOfASubgroupWhoseDualHasNoShortVectors
+pred theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector = first_minimum.theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector
+pred everyVectorHasANonzeroIntegerMultipleInTheBaseLattice = first_minimum.everyVectorHasANonzeroIntegerMultipleInTheBaseLattice
+pred theFirstMinimumOfADefiniteLatticeIsAtLeastOne = first_minimum.theFirstMinimumOfADefiniteLatticeIsAtLeastOne
+pred theConductorOfTheFiniteAdditiveCharacterIsTheDifferent = additive_char_basic.theConductorOfTheFiniteAdditiveCharacterIsTheDifferent
+pred everyFiniteAdeleDiffersFromAFieldElementByAnIntegralAdele = adele_topology.everyFiniteAdeleDiffersFromAFieldElementByAnIntegralAdele
 
 // `(Nat.card (DoubleCosets Γ K) : ℝ) = classSum Γ K 1` and `classSum stdRatPoints (Kf E₁ κ) 1 =
 // mass E₁ (card κ)`: the class count at the level of the rows is the mass
@@ -50,6 +62,7 @@ intheory theClassCountAtTheRowLevelIsTheMass
 intheory theClassSumAtTheStandardLevelOfAFieldIsTheMass
 intheory theNormOneVectorClassSumOfAFieldIsTheMass
 intheory theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevel
+intheory everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLatticeUpToTheFirstMinimum
 intheory aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegers
 
 // `mass_pos` (`Lib/Adelic/Transference/MassBasic`), at the field and the rank of a filling.
@@ -156,6 +169,47 @@ proof
     [using specialize theClassCountAtTheRowLevelIsTheMassInternals index standard]
 qed
 
+// `‖u - V.archCoords ((2 / d.val) • a)‖ ≤ (2 * (numInfPlaces E * card n)) ^ 2 / V.firstMinimum`
+// for some a in the lattice: for d ≠ 0 in the different of E, every u in ℂ^{fn} is within
+// (2fn)²/λ of a point of 2d⁻¹L, L the lattice of V, f the number of infinite places, λ the first
+// minimum
+
+pred everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLattice()
+
+// `exists_norm_sub_archCoords_le`.
+hole everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLatticeUpToTheFirstMinimumInternals:
+  everyVectorIsWithinTheTransferenceBoundOfASubgroupWhoseDualHasNoShortVectors() ->
+  (forall E: CMField; theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector(E)) ->
+  (forall E: CMField; everyVectorHasANonzeroIntegerMultipleInTheBaseLattice(E)) ->
+  (forall F: NumberField; theConductorOfTheFiniteAdditiveCharacterIsTheDifferent(F)) ->
+  everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLattice()
+
+// For d not zero in the different of the CM field E, every vector of the archimedean space of a
+// definite space V is within (2fn)² over the first minimum of a point of the lattice scaled by
+// 2/d.
+theorem everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLatticeUpToTheFirstMinimum:
+  everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLattice()
+proof
+  @transference |
+    everyVectorIsWithinTheTransferenceBoundOfASubgroupWhoseDualHasNoShortVectors()
+    [using theory(quotient_measure)
+      everyLatticeWhoseDualHasNoShortVectorsIsWithinTheTransferenceBoundOfEveryVector]
+  @minimum |
+    forall E: CMField; theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector(E)
+    [using theory(first_minimum) theFirstMinimumIsBoundedByTheNormOfEveryNonzeroLatticeVector]
+  @multiple |
+    forall E: CMField; everyVectorHasANonzeroIntegerMultipleInTheBaseLattice(E)
+    [using theory(first_minimum) everyVectorHasAnIntegerMultipleInTheBaseLattice]
+  @conductor |
+    forall F: NumberField; theConductorOfTheFiniteAdditiveCharacterIsTheDifferent(F)
+    [using theory(additive_char_basic)
+      anAdeleHasTrivialCharacterOnTheIntegralAdelesExactlyWhenItsMultiplesByTheDifferentAreIntegral]
+  @conclusion |
+    everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLattice()
+    [using specialize everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLatticeUpToTheFirstMinimumInternals
+      transference minimum multiple conductor]
+qed
+
 // `∃ a, y - algebraMap E _ a ∈ Ô E ∧ ∀ w, ‖z w - Φ w a‖ ≤ (2 * numInfPlaces E) ^
 // 2 * ‖Φ w d‖`: let d ≠ 0 lie in the different of the CM field E with f infinite places;
 // for z ∈ ℂ^f and a finite adele y there is a ∈ E with y − a integral and |z_w − a_w|
@@ -165,6 +219,9 @@ pred aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElement
 
 // `exists_rat_near_of_mem_differentIdeal`.
 hole aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegersInternals:
+  everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLattice() ->
+  (forall E: CMField; theFirstMinimumOfADefiniteLatticeIsAtLeastOne(E)) ->
+  (forall F: NumberField; everyFiniteAdeleDiffersFromAFieldElementByAnIntegralAdele(F)) ->
   aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
 
 // Let d, not zero, lie in the different of the CM field E with f infinite places. For z in ℂ^f
@@ -173,7 +230,17 @@ hole aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegersInternals:
 theorem aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegers:
   aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
 proof
+  @covering |
+    everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLattice()
+    [by cite everyVectorOfTheArchimedeanSpaceIsNearAPointOfTheScaledLatticeUpToTheFirstMinimum]
+  @one |
+    forall E: CMField; theFirstMinimumOfADefiniteLatticeIsAtLeastOne(E)
+    [using theory(first_minimum) theFirstMinimumOfADefiniteLatticeIsAtLeastOneBound]
+  @near |
+    forall F: NumberField; everyFiniteAdeleDiffersFromAFieldElementByAnIntegralAdele(F)
+    [using theory(adele_topology) everyFiniteAdeleIsAFieldElementPlusAnIntegralAdele]
   @conclusion |
     aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
-    [by cite aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegersInternals]
+    [using specialize aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegersInternals
+      covering one near]
 qed

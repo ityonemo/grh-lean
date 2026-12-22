@@ -18,6 +18,7 @@ theory unitary <<< "unitary.b4m"
 theory mass <<< "mass.b4m"
 theory dual <<< "../gln/dual.b4m"
 theory schur_module <<< "../gln/schur-module.b4m"
+theory local_components <<< "local-components.b4m"
 
 sort Nat = peano.Nat
 sort ComplexMatrix = mathlib_lib.ComplexMatrix
@@ -110,6 +111,7 @@ intheory theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove
 intheory theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms
 intheory theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySet
 intheory theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTerms
+intheory theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegral
 
 // `Data.inner_formRep` (`Lib/Adelic/CuspForms/Petersson`): the principal representation on forms
 // preserves the Petersson inner product.
@@ -350,19 +352,25 @@ qed
 
 // Kf E n ≤ localLevel n S for every set S of places
 
+pred anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes = local_components.anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes
 pred theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
 
 // `Kf_le_localLevel`.
 hole theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals:
+  anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes() ->
   theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
 
 // The standard compact subgroup lies in the local level of every set of places.
 theorem theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySet:
   theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
 proof
+  @local |
+    anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes()
+    [using theory(local_components)
+      anElementIsInTheStandardCompactSubgroupExactlyWhenEachLocalComponentIsInTheLocalOne]
   @conclusion |
     theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
-    [by cite theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals]
+    [using specialize theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals local]
 qed
 
 // for a finite family f of functions, √(weylNormSq (σ ∘ ∑ f a)) ≤ ∑ √(weylNormSq (σ
@@ -370,16 +378,49 @@ qed
 
 pred theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
 
+// `coe_weylNormSq`: the squared Weyl norm of a vector is the hermitian form of the Weyl Gram matrix
+// over the base ring (`Lib/GLn/Branching/BranchingVector`)
+
+pred theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix()
+
+// stated in lib/gln/branching.b4m once requested
+hole theSquaredWeylNormOfAVectorIsTheHermitianFormOfTheWeylGramMatrix:
+  theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix()
+
 // `sqrt_weylNormSq_sum_le`.
 hole theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals:
+  theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix() ->
   theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
 
 // The Weyl norm of a finite sum is at most the sum of the norms of its terms.
 theorem theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTerms:
   theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
 proof
+  @gram |
+    theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix()
+    [by cite theSquaredWeylNormOfAVectorIsTheHermitianFormOfTheWeylGramMatrix]
   @conclusion |
     theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
-    [by cite
-      theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals]
+    [using specialize theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals
+      gram]
+qed
+
+// `V.quotMeasure[F] = (stdLevelIndex K : W)⁻¹ * classSum V.Γf K f`: let V be definite, F continuous
+// and left Γ-invariant on G, f(g) = ∫_{G_∞} F(x, g) dx, and K an open subgroup of K₀ fixing f on
+// the right; then ∫_{Γ\G} F is [K₀ : K]⁻¹ times the class sum of f over Γ\G_f/K
+
+pred theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+
+// `Space.integral_quotMeasure_eq_classSum`.
+hole theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegralInternals:
+  theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+
+// For a definite space, the integral of a continuous left-invariant function over the quotient is
+// the inverse index of a level times the class sum of its integral at infinity.
+theorem theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegral:
+  theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+proof
+  @conclusion |
+    theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+    [by cite theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegralInternals]
 qed

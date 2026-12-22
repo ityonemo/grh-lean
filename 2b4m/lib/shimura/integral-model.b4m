@@ -4,10 +4,19 @@
 theory peano <<< "std/peano.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory unitary <<< "../adelic/unitary.b4m"
+theory additive_char_basic <<< "../adelic/additive-char-basic.b4m"
+theory analysis <<< "../general/analysis.b4m"
 
 sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
 sort CMField = mathlib_lib.CMField
 sort PlaceFamily = mathlib_dataexist.PlaceFamily
+
+pred isCMField = mathlib_lib.isCMField
+pred degreeIsTwiceTheInfinitePlaceCount = analysis.degreeIsTwiceTheInfinitePlaceCount
+pred theAbsoluteNormIsTheProductOfTheSquaredEmbeddingNorms = additive_char_basic.theAbsoluteNormIsTheProductOfTheSquaredEmbeddingNorms
+pred theProductOfAnInjectiveFamilyOfPlacesContainsExactlyTheIntegersOfEveryPlace = unitary.theProductOfAnInjectiveFamilyOfPlacesContainsExactlyTheIntegersOfEveryPlace
 
 // A compact open subgroup of the finite adelic general linear group
 
@@ -37,10 +46,15 @@ pred stabilisersAreTrivialAtTheStandardSpace(E: CMField, n: Nat, k: LevelSubgrou
 
 // What this file proves:
 
+intheory aFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity
 intheory aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisers
 
 // `classAut_eq_bot`.
 hole aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisersInternals:
+  (forall E: CMField; forall n: Nat;
+     aSignedFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity(E, n)) ->
+  (forall w: PlaceFamily;
+     theProductOfAnInjectiveFamilyOfPlacesContainsExactlyTheIntegersOfEveryPlace(w)) ->
   forall E: CMField; forall n: Nat; forall w: PlaceFamily; forall k: LevelSubgroup;
     hasAtLeastTwoInfinitePlaces(E) ->
     isInjectiveFamily(w) ->
@@ -59,6 +73,15 @@ theorem aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisers:
     isBelowTheLevelOfTheFamily(E, n, w, k) ->
     stabilisersAreTrivialAtTheStandardSpace(E, n, k)
 proof
+  @frame |
+    forall E: CMField; forall n: Nat;
+      aSignedFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity(E, n)
+    [by cite aFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity]
+  @product |
+    forall w: PlaceFamily;
+      theProductOfAnInjectiveFamilyOfPlacesContainsExactlyTheIntegersOfEveryPlace(w)
+    [using theory(unitary)
+      anIntegerLiesInTheProductOfAnInjectiveFamilyOfPlacesExactlyWhenItLiesInEachPlace]
   @conclusion |
     forall E: CMField; forall n: Nat; forall w: PlaceFamily; forall k: LevelSubgroup;
       hasAtLeastTwoInfinitePlaces(E) ->
@@ -66,5 +89,39 @@ proof
       normProductExceedsTheDegreePower(E, n, w) ->
       isBelowTheLevelOfTheFamily(E, n, w, k) ->
       stabilisersAreTrivialAtTheStandardSpace(E, n, k)
-    [by cite aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisersInternals]
+    [using specialize aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisersInternals frame
+      product]
+qed
+
+// `x⁻¹ * toFinGL y * x ∈ congruenceGL (J ⊂ Ô) id → y = 1`: neatness. Let E⁺ ≠ ℚ, (x, ℓ) a signed
+// frame, y ∈ GL_n(E) preserving ℓ, with x⁻¹yx an integral similitude of unit multiplier congruent
+// to 1 modulo J ⊂ Ô. If J ∩ O_E lies in an ideal I of norm exceeding (2n)^[E:ℚ], then y = 1
+
+pred aSignedFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity(E: CMField, n: Nat)
+
+// `IsSignedFrameFor.eq_one_of_congr_large_norm`.
+hole aFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentityInternals:
+  (forall F: NumberField; theAbsoluteNormIsTheProductOfTheSquaredEmbeddingNorms(F)) ->
+  (forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)) ->
+  forall E: CMField; forall n: Nat;
+    aSignedFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity(E, n)
+
+// A rational isometry that preserves a signed frame and whose conjugate by the frame is a unit
+// similitude congruent to one modulo an ideal of norm above (2n)^[E:ℚ] is the identity.
+theorem aFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity:
+  forall E: CMField; forall n: Nat;
+    aSignedFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity(E, n)
+proof
+  @norm |
+    forall F: NumberField; theAbsoluteNormIsTheProductOfTheSquaredEmbeddingNorms(F)
+    [using theory(additive_char_basic)
+      theAbsoluteNormOfAnElementIsTheProductOfItsSquaredEmbeddingNorms]
+  @degree |
+    forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
+    [using theory(analysis) theDegreeOfACMFieldIsTwiceItsInfinitePlaceCount]
+  @conclusion |
+    forall E: CMField; forall n: Nat;
+      aSignedFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentity(E, n)
+    [using specialize aFrameElementCongruentToOneModuloAnIdealOfLargeNormIsTheIdentityInternals norm
+      degree]
 qed

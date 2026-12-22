@@ -13,7 +13,10 @@ theory admissible_comb <<< "admissible-comb.b4m"
 theory real <<< "std/real.b4m"
 theory edge_pair <<< "edge-pair.b4m"
 theory unfolding_stages <<< "unfolding-stages.b4m"
+theory integral_as_coset_sum <<< "integral-as-coset-sum.b4m"
 theory degree_bounds <<< "../filling/degree-bounds.b4m"
+theory integral_away <<< "integral-away.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 
 pred matrixCoefficientsArePairingsThroughTheMap = degree_bounds.matrixCoefficientsArePairingsThroughTheMap
 pred equalityThroughTheMapGivesTheSeesawIdentity = degree_bounds.equalityThroughTheMapGivesTheSeesawIdentity
@@ -36,6 +39,12 @@ sort ArrowPair = edge_pair.ArrowPair
 sort LinearForm = unfolding_stages.LinearForm
 sort RealPoint = unfolding_stages.RealPoint
 sort FinitePoint = edge_pair.FinitePoint
+sort CosetCut = integral_as_coset_sum.CosetCut
+sort Level = integral_as_coset_sum.Level
+sort CoefficientFunction = integral_as_coset_sum.CoefficientFunction
+sort Index = admissible_comb.Index
+sort CoefficientFamily = admissible_comb.CoefficientFamily
+sort IndexFinset = admissible_comb.IndexFinset
 
 const ZERO = complex.ZERO
 const TWO_NAT = numerals.TWO_NAT
@@ -62,6 +71,13 @@ oper normalizingUnit = admissible_comb.normalizingUnit
 oper scaleVector = admissible_comb.scaleVector
 oper evaluatedDatumOf = unfolding_stages.evaluatedDatumOf
 oper representativesOf = unfolding_stages.representativesOf
+oper quotientOfNaturals = integral_away.quotientOfNaturals
+oper abs = real.abs
+oper valueAt = admissible_comb.valueAt
+oper coefficientAt = admissible_comb.coefficientAt
+oper combinationOver = admissible_comb.combinationOver
+oper indexSetOfFinset = admissible_comb.indexSetOfFinset
+oper scaleNatComplex = admissible_comb.scaleNatComplex
 
 pred isGoodDatum = good_datum_exists.isGoodDatum
 pred isAdmissibleComb = admissible_comb.isAdmissibleComb
@@ -74,6 +90,19 @@ pred stageValueIsAMatrixCoefficient = unfolding_stages.stageValueIsAMatrixCoeffi
 pred finiteEvaluationCommutesWithTheFinitePoints = edge_pair.finiteEvaluationCommutesWithTheFinitePoints
 pred isTheEmbeddingOfTheLastPoint = edge_pair.isTheEmbeddingOfTheLastPoint
 pred isTheInclusionOfTheLastPoint = edge_pair.isTheInclusionOfTheLastPoint
+pred hasTheCoveringDataForTheCut = integral_as_coset_sum.hasTheCoveringDataForTheCut
+pred isALevel = integral_as_coset_sum.isALevel
+pred isAStableCutWhoseMultiplicitiesDivideAPowerOf = integral_as_coset_sum.isAStableCutWhoseMultiplicitiesDivideAPowerOf
+pred isContainedIn = integral_as_coset_sum.isContainedIn
+pred isAStableCutUnderTheLevels = integral_as_coset_sum.isAStableCutUnderTheLevels
+pred theIntegralOverTheCutIsKappaTimesTheWeightedSum = integral_as_coset_sum.theIntegralOverTheCutIsKappaTimesTheWeightedSum
+pred holds = admissible_comb.holds
+pred isInIndexSet = admissible_comb.isInIndexSet
+pred lessOrEqualReal = analytic.lessOrEqual
+pred hasSmallConjugatesTotalOver = admissible_comb.hasSmallConjugatesTotalOver
+pred isInIndexFinset = admissible_comb.isInIndexFinset
+pred isIntegralAwayFrom = admissible_comb.isIntegralAwayFrom
+pred isARootOfUnity = admissible_comb.isARootOfUnity
 
 // `ι .one (D.poincare (c • φ))`: the chain of theta lifts of the Poincaré series of c·φ, as a row
 
@@ -102,29 +131,6 @@ pred unfoldingOfTheStageIsAnAdmissibleCombination(D: Data, k: Nat, a: StageCoeff
 
 intheory theSeesawIdentityHoldsForEveryTwist
 intheory theSeesawIdentityHolds
-intheory theUnfoldingOfAStageIsAnAdmissibleCombination
-
-// `Data.exists_isAdmissibleComb_unfolding`; the prerequisites of its proof (the cut of a stage, the
-// unfolding of a Bessel integral over the cosets of a cut, the near lines of a stage) are not yet
-// stated.
-hole theUnfoldingOfAStageIsAnAdmissibleCombinationInternals:
-  forall D: Data; forall k: Nat; forall a: StageCoefficients;
-    unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
-
-// Given the coefficients a, some κ works for all twists and all values S: an admissible combination
-// of the values of S, fixed by the linear maps inducing the level action on S, has integral of z
-// against the k-fold lift of the Poincaré series of a ramified column equal to κ times a linear
-// form of the combination, if the integrable periods of the unfolded stages equal a(ξ) times that
-// linear form at y.
-theorem theUnfoldingOfAStageIsAnAdmissibleCombination:
-  forall D: Data; forall k: Nat; forall a: StageCoefficients;
-    unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
-proof
-  @conclusion |
-    forall D: Data; forall k: Nat; forall a: StageCoefficients;
-      unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
-    [by cite theUnfoldingOfAStageIsAnAdmissibleCombinationInternals]
-qed
 
 // `Data.seesaw`.
 hole theSeesawIdentityHoldsForEveryTwistInternals:
@@ -286,4 +292,128 @@ proof
     forall D: Data; exists c: Complex;
       c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
     [using specialize theSeesawIdentityHoldsInternals the-seesaw-for-every-twist]
+qed
+
+intheory theUnfoldingOfAStageIsAnAdmissibleCombination
+
+// `Data.exists_isAdmissibleComb_unfolding`.
+hole theUnfoldingOfAStageIsAnAdmissibleCombinationInternals:
+  (forall a, j, b: Level; forall q: Nat;
+     isALevel(a) ->
+     isALevel(j) ->
+     isContainedIn(j, a) ->
+     isContainedIn(a, b) ->
+     hasTheCoveringDataForTheCut(a, j, b, q) ->
+     exists t: CosetCut; isAStableCutWhoseMultiplicitiesDivideAPowerOf(t, a, b, q)) ->
+  (forall a: Level; forall coefficients: CoefficientFunction;
+     isALevel(a) ->
+     exists kappa: Complex; forall j: Level; forall t: CosetCut;
+       isAStableCutUnderTheLevels(t, a, j) ->
+       theIntegralOverTheCutIsKappaTimesTheWeightedSum(kappa, coefficients, a, j, t)) ->
+  (forall c, d, q, k: Nat;
+     c != ZERO_NAT ->
+     peano.divides(c, mulNat(d, powerNat(q, k))) ->
+     admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)) ->
+  (forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+   forall b, b2, c: Real; forall z: Vector;
+     isAdmissibleComb(v, a, n, d, p, b, z) ->
+     (forall x: Index;
+        isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+     peano.divides(mulNat(d, d2), e) ->
+     (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+     isAdmissibleComb(w, a2, n, e, p, c, z)) ->
+  (forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+   forall p: Condition; forall b: Real;
+     (forall i: Index;
+        isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+     (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+     isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))) ->
+  (forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+   forall b: Real; forall z: Vector;
+     isAdmissibleComb(v, a, n, d, p, b, z) ->
+     (forall x: Index;
+        isInIndexSet(x, a) ->
+        exists zeta: Complex; exists y: Index;
+          isARootOfUnity(zeta) and
+          isInIndexSet(y, a2) and
+          valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+     isAdmissibleComb(w, a2, n, d, p, b, z)) ->
+  (forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall x: Index;
+     isInIndexSet(x, a) -> isAdmissibleComb(v, a, n, d, p, ONE_REAL, valueAt(v, x))) ->
+  forall D: Data; forall k: Nat; forall a: StageCoefficients;
+    unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+
+// Given the coefficients a, some κ works for all twists and all values S: an admissible combination
+// of the values of S, fixed by the linear maps inducing the level action on S, has integral of z
+// against the k-fold lift of the Poincaré series of a ramified column equal to κ times a linear
+// form of the combination, if the integrable periods of the unfolded stages equal a(ξ) times that
+// linear form at y.
+theorem theUnfoldingOfAStageIsAnAdmissibleCombination:
+  forall D: Data; forall k: Nat; forall a: StageCoefficients;
+    unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+proof
+  @the-cut |
+    forall a, j, b: Level; forall q: Nat;
+      isALevel(a) ->
+      isALevel(j) ->
+      isContainedIn(j, a) ->
+      isContainedIn(a, b) ->
+      hasTheCoveringDataForTheCut(a, j, b, q) ->
+      exists t: CosetCut; isAStableCutWhoseMultiplicitiesDivideAPowerOf(t, a, b, q)
+    [using theory(integral_as_coset_sum)
+      aCompactSetOfCosetsHasAStableCutWhoseMultiplicitiesDivideAPowerOfTheLevelNorm]
+  @the-sum |
+    forall a: Level; forall coefficients: CoefficientFunction;
+      isALevel(a) ->
+      exists kappa: Complex; forall j: Level; forall t: CosetCut;
+        isAStableCutUnderTheLevels(t, a, j) ->
+        theIntegralOverTheCutIsKappaTimesTheWeightedSum(kappa, coefficients, a, j, t)
+    [using theory(integral_as_coset_sum)
+      theIntegralOfAGenericAutomorphicProductIsAConstantTimesAWeightedSumOverAStableCut]
+  @the-quotient |
+    forall c, d, q, k: Nat;
+      c != ZERO_NAT ->
+      peano.divides(c, mulNat(d, powerNat(q, k))) ->
+      admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
+    [using theory(integral_away) aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromIt]
+  @the-bind |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+    forall b, b2, c: Real; forall z: Vector;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      (forall x: Index;
+         isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+      peano.divides(mulNat(d, d2), e) ->
+      (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+      isAdmissibleComb(w, a2, n, e, p, c, z)
+    [using theory(admissible_comb) aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombination]
+  @the-finite-sum |
+    forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+    forall p: Condition; forall b: Real;
+      (forall i: Index;
+         isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+      (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+      isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))
+    [using theory(admissible_comb) aFiniteSumOfMembersIsACombinationWhenItsCoefficientsAreIntegral]
+  @the-roots |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+    forall b: Real; forall z: Vector;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      (forall x: Index;
+         isInIndexSet(x, a) ->
+         exists zeta: Complex; exists y: Index;
+           isARootOfUnity(zeta) and
+           isInIndexSet(y, a2) and
+           valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+      isAdmissibleComb(w, a2, n, d, p, b, z)
+    [using theory(admissible_comb)
+      aCombinationWhoseMembersAreRootsOfUnityMultiplesOfAnotherFamilyIsACombinationOfIt]
+  @the-single |
+    forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall x: Index;
+      isInIndexSet(x, a) -> isAdmissibleComb(v, a, n, d, p, ONE_REAL, valueAt(v, x))
+    [using theory(admissible_comb) aSingleMemberOfAFamilyIsACombination]
+  @conclusion |
+    forall D: Data; forall k: Nat; forall a: StageCoefficients;
+      unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+    [using specialize theUnfoldingOfAStageIsAnAdmissibleCombinationInternals the-cut the-sum
+      the-quotient the-bind the-finite-sum the-roots the-single]
 qed

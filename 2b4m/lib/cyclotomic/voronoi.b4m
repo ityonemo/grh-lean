@@ -2,11 +2,28 @@
 // the Stickelberger integers of cyclotomic fields.
 
 theory peano <<< "std/peano.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory setup <<< "../../new/filling/setup.b4m"
+
+const ONE = complex.ONE
+const ZERO = complex.ZERO
+const ZERO_REAL = setup.ZERO_REAL
+
+oper gammaFactor = mathlib.gammaFactor
+oper inverseCharacter = mathlib.inverseCharacter
+oper lFunction = mathlib.lFunction
+oper re = complex.re
+oper sub = complex.sub
 
 sort Nat = peano.Nat
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
 
-// for a modulus N and an exponent e ≠ 0, some X ≠ 0 with X ≤ 2^((N + e + 3)^6) is a Stickelberger
-// bound (`IsStickelbergerBound`): it annihilates the e-twisted Stickelberger module of ℚ(ζ_N)
+// for a modulus N ≠ 0 and an exponent e ≠ 0, some X ≠ 0 with X ≤ 2^((N + e + 3)^6) is a
+// Stickelberger bound (`IsStickelbergerBound`): it annihilates the e-twisted Stickelberger module
+// of ℚ(ζ_N)
 
 pred hasAStickelbergerBound(N: Nat, e: Nat)
 
@@ -14,15 +31,29 @@ pred hasAStickelbergerBound(N: Nat, e: Nat)
 
 intheory everyNonzeroExponentHasAStickelbergerBound
 
-// `exists_isStickelbergerBound`.
+// `exists_isStickelbergerBound`; its proof reads the trivial zeros of L(s, χ) off the symmetry of
+// the zeros, `LFunction_one_sub_eq_zero`.
 hole everyNonzeroExponentHasAStickelbergerBoundInternals:
-  forall N, e: Nat; e != peano.ZERO -> hasAStickelbergerBound(N, e)
+  (forall chi: DirichletCharacter; forall s: Complex;
+     re(s) != ZERO_REAL ->
+     s != ONE ->
+     lFunction(chi, s) = ZERO ->
+     (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)) ->
+  forall N, e: Nat; N != peano.ZERO -> e != peano.ZERO -> hasAStickelbergerBound(N, e)
 
-// For every exponent e ≠ 0 some X ≠ 0 of size at most 2^((N + e + 3)^6) is a Stickelberger bound.
+// For every modulus N ≠ 0 and exponent e ≠ 0 some X ≠ 0 of size at most 2^((N + e + 3)^6) is a
+// Stickelberger bound.
 theorem everyNonzeroExponentHasAStickelbergerBound:
-  forall N, e: Nat; e != peano.ZERO -> hasAStickelbergerBound(N, e)
+  forall N, e: Nat; N != peano.ZERO -> e != peano.ZERO -> hasAStickelbergerBound(N, e)
 proof
+  @symmetry |
+    forall chi: DirichletCharacter; forall s: Complex;
+      re(s) != ZERO_REAL ->
+      s != ONE ->
+      lFunction(chi, s) = ZERO ->
+      (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)
+    [using theory(number_theory) lFunctionZerosAreSymmetric]
   @conclusion |
-    forall N, e: Nat; e != peano.ZERO -> hasAStickelbergerBound(N, e)
-    [by cite everyNonzeroExponentHasAStickelbergerBoundInternals]
+    forall N, e: Nat; N != peano.ZERO -> e != peano.ZERO -> hasAStickelbergerBound(N, e)
+    [using specialize everyNonzeroExponentHasAStickelbergerBoundInternals symmetry]
 qed

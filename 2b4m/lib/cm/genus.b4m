@@ -1,0 +1,106 @@
+// examples/grh-lean/2b4m/lib/cm/genus.b4m — the reference's `Lib/CM/Genus`: a complex number
+// bounded under all 2-adic identifications is algebraic.
+
+theory linear_algebra <<< "../general/linear-algebra.b4m"
+theory period_rings <<< "../padic-hodge/period-rings.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+theory primes <<< "std/primes.b4m"
+theory peano <<< "std/peano.b4m"
+
+macro isPrime(n) = primes.isPrime(embedding.toInt(n))
+
+const TWO_NAT = numerals.TWO_NAT
+const COMPLEX_RING = mathlib_lib.COMPLEX_RING
+
+pred isAlgebraicOverTheRationals = mathlib_lib.isAlgebraicOverTheRationals
+pred lessOrEqualReal = analytic.lessOrEqual
+pred hasTheCardinalityOfTheComplexNumbers = mathlib_lib.hasTheCardinalityOfTheComplexNumbers
+pred isAlgebraicallyClosedField = mathlib_lib.isAlgebraicallyClosedField
+pred isCountableRing = mathlib_lib.isCountableRing
+pred isInjectiveHomomorphism = mathlib_lib.isInjectiveHomomorphism
+pred isIsomorphism = mathlib_lib.isIsomorphism
+
+oper embeddedNorm = mathlib_lib.embeddedNorm
+oper primeOfEmbedding = mathlib_lib.primeOfEmbedding
+oper composeHomomorphisms = mathlib_lib.composeHomomorphisms
+oper sourceOfHomomorphism = mathlib_lib.sourceOfHomomorphism
+oper targetOfHomomorphism = mathlib_lib.targetOfHomomorphism
+oper padicAlgebraicClosure = mathlib_lib.padicAlgebraicClosure
+
+sort Complex = complex.Complex
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+sort Real = real.Real
+sort RingHomomorphism = mathlib_lib.RingHomomorphism
+sort RingStructure = mathlib_lib.RingStructure
+sort Nat = peano.Nat
+
+// What this file proves:
+
+intheory aComplexNumberBoundedUnderAllTwoAdicIdentificationsIsAlgebraic
+
+// `isAlgebraic_of_padic`.
+hole aComplexNumberBoundedUnderAllTwoAdicIdentificationsIsAlgebraicInternals:
+  (forall K, L: RingStructure; forall f, g: RingHomomorphism;
+     isCountableRing(K) ->
+     isAlgebraicallyClosedField(L) ->
+     hasTheCardinalityOfTheComplexNumbers(L) ->
+     sourceOfHomomorphism(f) = K ->
+     targetOfHomomorphism(f) = COMPLEX_RING ->
+     sourceOfHomomorphism(g) = K ->
+     targetOfHomomorphism(g) = L ->
+     isInjectiveHomomorphism(f) ->
+     isInjectiveHomomorphism(g) ->
+     (exists sigma: RingHomomorphism;
+        isIsomorphism(sigma) and
+        sourceOfHomomorphism(sigma) = COMPLEX_RING and
+        targetOfHomomorphism(sigma) = L and
+        composeHomomorphisms(sigma, f) = g)) ->
+  (forall p: Nat; isPrime(p) -> hasTheCardinalityOfTheComplexNumbers(padicAlgebraicClosure(p))) ->
+  forall x: Complex; forall c: Real;
+    (forall iota: PadicEmbedding;
+       primeOfEmbedding(iota) = TWO_NAT -> lessOrEqualReal(embeddedNorm(iota, x), c)) ->
+    isAlgebraicOverTheRationals(x)
+
+// If a complex number x satisfies |ι(x)|₂ ≤ c, with one bound c, for every field isomorphism
+// ι from ℂ onto the algebraic closure of ℚ₂, then x is algebraic over ℚ.
+theorem aComplexNumberBoundedUnderAllTwoAdicIdentificationsIsAlgebraic:
+  forall x: Complex; forall c: Real;
+    (forall iota: PadicEmbedding;
+       primeOfEmbedding(iota) = TWO_NAT -> lessOrEqualReal(embeddedNorm(iota, x), c)) ->
+    isAlgebraicOverTheRationals(x)
+proof
+  @extend |
+    forall K, L: RingStructure; forall f, g: RingHomomorphism;
+      isCountableRing(K) ->
+      isAlgebraicallyClosedField(L) ->
+      hasTheCardinalityOfTheComplexNumbers(L) ->
+      sourceOfHomomorphism(f) = K ->
+      targetOfHomomorphism(f) = COMPLEX_RING ->
+      sourceOfHomomorphism(g) = K ->
+      targetOfHomomorphism(g) = L ->
+      isInjectiveHomomorphism(f) ->
+      isInjectiveHomomorphism(g) ->
+      (exists sigma: RingHomomorphism;
+         isIsomorphism(sigma) and
+         sourceOfHomomorphism(sigma) = COMPLEX_RING and
+         targetOfHomomorphism(sigma) = L and
+         composeHomomorphisms(sigma, f) = g)
+    [using theory(linear_algebra)
+      aCountableRingExtendsToAnIsomorphismOfTheComplexNumbersWithAnyAlgebraicallyClosedFieldOfTheSameCardinality]
+  @cardinality |
+    forall p: Nat; isPrime(p) -> hasTheCardinalityOfTheComplexNumbers(padicAlgebraicClosure(p))
+    [using theory(period_rings)
+      theAlgebraicClosureOfThePadicNumbersHasTheCardinalityOfTheComplexNumbers]
+  @conclusion |
+    forall x: Complex; forall c: Real;
+      (forall iota: PadicEmbedding;
+         primeOfEmbedding(iota) = TWO_NAT -> lessOrEqualReal(embeddedNorm(iota, x), c)) ->
+      isAlgebraicOverTheRationals(x)
+    [using specialize aComplexNumberBoundedUnderAllTwoAdicIdentificationsIsAlgebraicInternals extend
+      cardinality]
+qed

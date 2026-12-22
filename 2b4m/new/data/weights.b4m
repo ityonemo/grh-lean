@@ -6,10 +6,12 @@ theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "admissible-data.b4m"
+theory magnitudes <<< "magnitudes.b4m"
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
 sort Place = admissible_data.Place
+sort Real = real.Real
 
 const ZERO_REAL = real.ZERO
 const TWO_NAT = numerals.TWO_NAT
@@ -38,11 +40,12 @@ pred lessOrEqualNat = peano.lessOrEqual
 // `Data.nominalWeight D σ` is declared in `admissible-data.b4m`.
 
 oper nominalWeight = admissible_data.nominalWeight
+oper levelStep = magnitudes.levelStep
+oper roundUp = magnitudes.roundUp
 
 // What this file proves:
 
 intheory theNominalWeightIsNonnegative
-intheory theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap
 intheory theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScale
 
 // `nominalWeight_nonneg`.
@@ -78,25 +81,6 @@ proof
     [using specialize theNominalWeightIsNonnegativeInternals the-scales-are-separated]
 qed
 
-// `nominalWeight_le_w_sub`.
-hole theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals:
-  forall D: Data; forall j: Nat; forall sigma: Place;
-    lessOrEqualReal(nominalWeight(D, sigma),
-      subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
-
-// At every infinite place σ and for every j, the nominal weight w(σ) is at most w_j(σ) − h₂.
-theorem theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap:
-  forall D: Data; forall j: Nat; forall sigma: Place;
-    lessOrEqualReal(nominalWeight(D, sigma),
-      subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
-proof
-  @conclusion |
-    forall D: Data; forall j: Nat; forall sigma: Place;
-      lessOrEqualReal(nominalWeight(D, sigma),
-        subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
-    [by cite theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals]
-qed
-
 // `log_w_le`.
 hole theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScaleInternals:
   forall D: Data; forall j: Nat; forall sigma: Place;
@@ -128,4 +112,35 @@ proof
         addReal(log(nominalWeight(D, sigma)), recip(mainScale(D))))
     [by cite
       theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScaleInternals]
+qed
+
+intheory theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap
+
+// `Data.nominalWeight_le_w_sub`.
+hole theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals:
+  (forall D: Data; forall f: Real;
+     (exists l: Real; lessOrEqualReal(analytic.exp(l), f)) ->
+     (lessOrEqualReal(f, toReal(roundUp(D, f))) and
+      lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))) ->
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualReal(nominalWeight(D, sigma),
+      subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+
+// At every infinite place σ and for every j, the nominal weight w(σ) is at most w_j(σ) − h₂.
+theorem theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap:
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualReal(nominalWeight(D, sigma),
+      subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+proof
+  @the-round-up |
+    forall D: Data; forall f: Real;
+      (exists l: Real; lessOrEqualReal(analytic.exp(l), f)) ->
+      (lessOrEqualReal(f, toReal(roundUp(D, f))) and
+       lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))
+    [using theory(magnitudes) aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStep]
+  @conclusion |
+    forall D: Data; forall j: Nat; forall sigma: Place;
+      lessOrEqualReal(nominalWeight(D, sigma),
+        subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+    [using specialize theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals the-round-up]
 qed
