@@ -1,8 +1,8 @@
 // examples/grh-lean/2b4m/new/exchange/character-lift-norm.b4m — the reference's `New/Exchange/CharacterLiftNorm`.
 
+theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory algebraic_part_defs <<< "algebraic-part-defs.b4m"
-theory grid_moduli <<< "grid-moduli.b4m"
 theory index_types <<< "../seesaw/index-types.b4m"
 
 oper rankOf = admissible_data.rankOf
@@ -10,7 +10,17 @@ oper rowIndexCount = index_types.rowIndexCount
 
 pred theIndexTypeOfTheRowsPlusTheTorusHasAsManyElementsAsTheRankPlusTheTorusDimension = algebraic_part_defs.theIndexTypeOfTheRowsPlusTheTorusHasAsManyElementsAsTheRankPlusTheTorusDimension
 pred theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct = algebraic_part_defs.theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct
-pred theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack = grid_moduli.theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack
+pred theAuxiliaryPairOfALiftFitsTheDoubledParameter = algebraic_part_defs.theAuxiliaryPairOfALiftFitsTheDoubledParameter
+
+sort TameCharacter = algebraic_part_defs.TameCharacter
+sort Nat = algebraic_part_defs.Nat
+
+const ONE_NAT = admissible_data.ONE_NAT
+
+oper liftCount = admissible_data.liftCount
+oper dataOfTameCharacter = algebraic_part_defs.dataOfTameCharacter
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
 sort Data = admissible_data.Data
 
@@ -25,6 +35,7 @@ pred auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D: Data)
 // What this file proves:
 
 intheory theAuxiliaryLiftsAreInjectiveWithSummableInnerProducts
+intheory theAuxiliaryLiftOfEachLiftSpaceIsInjective
 
 // `auxLift_injective_and_hasSum_inner`.
 hole theAuxiliaryLiftsAreInjectiveWithSummableInnerProductsInternals:
@@ -33,7 +44,11 @@ hole theAuxiliaryLiftsAreInjectiveWithSummableInnerProductsInternals:
   (forall D: Data;
      theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct(
        D)) ->
-  (forall D: Data; theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack(D)) ->
+  (forall D: Data; forall theta: TameCharacter; forall j: Nat;
+     dataOfTameCharacter(theta) = D ->
+     lessOrEqualNat(ONE_NAT, j) ->
+     lessOrEqualNat(j, liftCount(D)) ->
+     theAuxiliaryPairOfALiftFitsTheDoubledParameter(D, theta, j)) ->
   (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
   forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
 
@@ -53,8 +68,12 @@ proof
     [using theory(algebraic_part_defs)
       theInnerProductOfLevelFormsIsTheIndexTimesTheDimensionTimesThePeterssonProduct]
   @fits |
-    forall D: Data; theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack(D)
-    [using theory(grid_moduli) theAuxiliaryPairOfAnLValueDatumFitsTheParametersOfTheGrid]
+    forall D: Data; forall theta: TameCharacter; forall j: Nat;
+      dataOfTameCharacter(theta) = D ->
+      lessOrEqualNat(ONE_NAT, j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      theAuxiliaryPairOfALiftFitsTheDoubledParameter(D, theta, j)
+    [using theory(algebraic_part_defs) theAuxiliaryPairOfEachLiftFitsTheDoubledParameter]
   @rowcount |
     forall D: Data; rowIndexCount(D) = rankOf(D)
     [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
@@ -62,4 +81,41 @@ proof
     forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
     [using specialize theAuxiliaryLiftsAreInjectiveWithSummableInnerProductsInternals cardv inner
       fits rowcount]
+qed
+
+// `Injective (D.auxLift ϑ j)`: the lift θ_j^* from the forms of principal level g on W_j to V_j is
+// injective, for `j ∈ D.LiftIndex` and a tame character ϑ of D
+// opaque: D.auxLift, Function.Injective
+
+pred theAuxiliaryLiftOfALiftSpaceIsInjective(D: Data, theta: TameCharacter, j: Nat)
+
+// `Data.auxLift_injective`: the injectivity part of `auxLift_injective_and_hasSum_inner`.
+hole theAuxiliaryLiftOfEachLiftSpaceIsInjectiveInternals:
+  (forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)) ->
+  forall D: Data; forall theta: TameCharacter; forall j: Nat;
+    dataOfTameCharacter(theta) = D ->
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    theAuxiliaryLiftOfALiftSpaceIsInjective(D, theta, j)
+
+// For 1 ≤ j ≤ m the lift θ_j^* from W_j to V_j is injective on forms of parameter ς and principal
+// level g.
+theorem theAuxiliaryLiftOfEachLiftSpaceIsInjective:
+  forall D: Data; forall theta: TameCharacter; forall j: Nat;
+    dataOfTameCharacter(theta) = D ->
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    theAuxiliaryLiftOfALiftSpaceIsInjective(D, theta, j)
+proof
+  @the-auxiliary-lifts-are-injective-with-summable-inner-products |
+    forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
+    [using specialize theAuxiliaryLiftsAreInjectiveWithSummableInnerProducts]
+  @conclusion |
+    forall D: Data; forall theta: TameCharacter; forall j: Nat;
+      dataOfTameCharacter(theta) = D ->
+      lessOrEqualNat(ONE_NAT, j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      theAuxiliaryLiftOfALiftSpaceIsInjective(D, theta, j)
+    [using specialize theAuxiliaryLiftOfEachLiftSpaceIsInjectiveInternals
+      the-auxiliary-lifts-are-injective-with-summable-inner-products]
 qed

@@ -18,11 +18,16 @@ pred aPowerOfAnIdealIsContainedInTheIdealHolds = mathlib_d5.aPowerOfAnIdealIsCon
 pred aProductOfIdealsIsContainedInItsLeftFactorHolds = mathlib_d5.aProductOfIdealsIsContainedInItsLeftFactorHolds
 pred theCardNegGridSignsResultHolds = grid_parameters.theCardNegGridSignsResultHolds
 pred theGridSignsEqOneResultHolds = grid_parameters.theGridSignsEqOneResultHolds
+pred theGridParametersHaveTheGapBetweenConsecutiveIndices = grid_parameters.theGridParametersHaveTheGapBetweenConsecutiveIndices
+pred theLogBoundsCompareTheNaturalNumbersTheyBoundHolds = magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
 
 const TWO_NAT = numerals.TWO_NAT
+const ONE_NAT = admissible_data.ONE_NAT
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
 oper addNat = peano.add
 oper mulNat = peano.mul
@@ -565,4 +570,56 @@ proof
       the-grid-signs-eq-one-result the-is-std-signed-space-result
       the-is-unimodular-graded-lattice-basis-gram-result the-reduce-family-lift-residue-result
       the-sign-matrix-mul-self-result]
+qed
+
+// `D.signsW j`: the signs of the basis indices of W_j, −1 on the numbers at least `posRank` and 1 below
+
+oper signsOfALiftSpace(D: Data, j: Nat) => Signs
+
+// `w_add_gap_le` (`new/exchange/grid-parameters.b4m`): `lemma w_add_gap_le a b (h : a < b) : D.w a τ + ite (a + 1 < b) 2 1 * D.h ≤ D.w b τ`
+// opaque: D.w, D.h, the place τ
+
+pred theWAddGapLeResultHolds(D: Data)
+
+hole theWAddGapLeResult cites "grh-2b4m still needs new/exchange/grid-parameters.b4m: proof of w_add_gap_le unread":
+  forall D: Data; theWAddGapLeResultHolds(D)
+
+// `hasGap_paramW`: `instance hasGap_paramW : (toHCParam (D.signsW j) (D.paramW v)).HasGap D.h`, for `j : D.LiftIndex`
+// opaque: toHCParam, D.paramW, HCParam.HasGap
+
+intheory theHasGapParamWResult
+
+// `hasGap_paramW`, with `hasGap_signsY_paramW` and `varsigma_add_w_gap`.
+hole theHasGapParamWResultInternals:
+  (forall D: Data; theGridParametersHaveTheGapBetweenConsecutiveIndices(D)) ->
+  (forall D: Data; theWAddGapLeResultHolds(D)) ->
+  theLogBoundsCompareTheNaturalNumbersTheyBoundHolds() ->
+  forall D: Data; forall j: Nat; forall v: InfinitePlace;
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    hasTheGapOfTheDataAtTheInfinitePlace(D, signsOfALiftSpace(D, j), v)
+
+// The doubled parameter paramW has gap h at every infinite place for the signs of each lift space.
+theorem theHasGapParamWResult:
+  forall D: Data; forall j: Nat; forall v: InfinitePlace;
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    hasTheGapOfTheDataAtTheInfinitePlace(D, signsOfALiftSpace(D, j), v)
+proof
+  @the-grid-parameters-have-the-gap |
+    forall D: Data; theGridParametersHaveTheGapBetweenConsecutiveIndices(D)
+    [using theory(grid_parameters) theGridParametersHaveTheGapBetweenConsecutiveIndicesAtEveryStep]
+  @the-w-add-gap-le-result |
+    forall D: Data; theWAddGapLeResultHolds(D)
+    [by cite theWAddGapLeResult]
+  @the-log-bounds-compare-the-natural-numbers |
+    theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+    [using theory(magnitudes) theLogBoundsCompareTheNaturalNumbersTheyBound]
+  @conclusion |
+    forall D: Data; forall j: Nat; forall v: InfinitePlace;
+      lessOrEqualNat(ONE_NAT, j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      hasTheGapOfTheDataAtTheInfinitePlace(D, signsOfALiftSpace(D, j), v)
+    [using specialize theHasGapParamWResultInternals the-grid-parameters-have-the-gap
+      the-w-add-gap-le-result the-log-bounds-compare-the-natural-numbers]
 qed

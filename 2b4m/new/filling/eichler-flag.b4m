@@ -3,9 +3,14 @@
 
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
+theory mathlib_d2 <<< "../../mathlib-d2.b4m"
+theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 
 pred theStarOfAProductIsTheReversedProductOfTheStarsStatement = mathlib_l4.theStarOfAProductIsTheReversedProductOfTheStarsStatement
 pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds = groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds
+pred aMatrixVectorProductIsTheSumOfItsColumnsStatement = mathlib_l4.aMatrixVectorProductIsTheSumOfItsColumnsStatement
+pred aSumOverASuccessorRangeSplitsOffTheLastTermHolds = mathlib_d2.aSumOverASuccessorRangeSplitsOffTheLastTermHolds
+pred theLemmaMulInclMatrixHolds = mathlib_d7.theLemmaMulInclMatrixHolds
 
 // for `p * star p = N`: `(besselLatticeBasis 𝔰 p)ᴴ * (𝔰.middleGram N).splitGram *
 // besselLatticeBasis 𝔰 p = (latMiddleGram 𝔰 N).splitGram`: the Bessel lattice basis carries the
@@ -58,4 +63,55 @@ proof
     theUnimodularityOfTheLatticeMiddleGramHoldsWhenTheEntryIsASelfAdjointIntegralElementStatement()
     [using specialize theUnimodularityOfTheLatticeMiddleGramHoldsWhenTheEntryIsASelfAdjointIntegralElementInternals
       a-matrix-is-in-the-integral-linear-group-exactly-when-it-and-its-inverse-have-integral-entries]
+qed
+
+// `frameImage_one_mulVec`: `lemma frameImage_one_mulVec : @frameImage A 𝔰 1 *ᵥ i' = init i' ⊕ᵥ ((0 ⊕ᵥ fun _ ↦ i' 𝔰.top) ⊕ᵥ 0)`
+// opaque: frameImage, init, the sum of vectors ⊕ᵥ, Shape
+
+pred theFrameImageOneMulVecResultHolds()
+
+intheory theFrameImageOneMulVecResult
+
+// `frameImage_one_mulVec`.
+hole theFrameImageOneMulVecResultInternals:
+  aMatrixVectorProductIsTheSumOfItsColumnsStatement() ->
+  aSumOverASuccessorRangeSplitsOffTheLastTermHolds() ->
+  theFrameImageOneMulVecResultHolds()
+
+// The frame image of the identity sends a vector to its initial part, its last entry in the middle, and zero.
+theorem theFrameImageOneMulVecResult: theFrameImageOneMulVecResultHolds()
+proof
+  @a-matrix-vector-product-is-the-sum-of-its-columns |
+    aMatrixVectorProductIsTheSumOfItsColumnsStatement()
+    [using theory(mathlib_l4) aMatrixVectorProductIsTheSumOfItsColumns]
+  @a-sum-over-a-successor-range-splits-off-the-last-term |
+    aSumOverASuccessorRangeSplitsOffTheLastTermHolds()
+    [using theory(mathlib_d2) aSumOverASuccessorRangeSplitsOffTheLastTerm]
+  @conclusion |
+    theFrameImageOneMulVecResultHolds()
+    [using specialize theFrameImageOneMulVecResultInternals
+      a-matrix-vector-product-is-the-sum-of-its-columns
+      a-sum-over-a-successor-range-splits-off-the-last-term]
+qed
+
+// `frameImage_mulVec`: `lemma frameImage_mulVec γ x : @frameImage A 𝔰 γ *ᵥ x = γ *ᵥ frameImage 1 *ᵥ x`
+// opaque: frameImage, Shape
+
+pred theFrameImageMulVecResultHolds()
+
+intheory theFrameImageMulVecResult
+
+// `frameImage_mulVec`.
+hole theFrameImageMulVecResultInternals:
+  theLemmaMulInclMatrixHolds() -> theFrameImageMulVecResultHolds()
+
+// The frame image of γ applied to x is γ applied to the frame image of the identity applied to x.
+theorem theFrameImageMulVecResult: theFrameImageMulVecResultHolds()
+proof
+  @the-lemma-mul-incl-matrix |
+    theLemmaMulInclMatrixHolds()
+    [using theory(mathlib_d7) theLemmaMulInclMatrix]
+  @conclusion |
+    theFrameImageMulVecResultHolds()
+    [using specialize theFrameImageMulVecResultInternals the-lemma-mul-incl-matrix]
 qed

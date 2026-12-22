@@ -10,6 +10,8 @@ theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory frame_action <<< "../../lib/adelic/frame-action.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+theory stable_cells <<< "stable-cells.b4m"
+theory mathlib_e4 <<< "../../mathlib-e4.b4m"
 
 pred aCanonicallyOrderedElementIsPositiveExactlyWhenItIsNonzeroStatement = mathlib_l4.aCanonicallyOrderedElementIsPositiveExactlyWhenItIsNonzeroStatement
 pred thePointsOfABoundedSeparatedFamilyInAFiniteDimensionalNormedSpaceAreBoundedInNumber = quotient_measure.thePointsOfABoundedSeparatedFamilyInAFiniteDimensionalNormedSpaceAreBoundedInNumber
@@ -46,6 +48,10 @@ pred theBasisScaleNeZeroResultHolds = setup.theBasisScaleNeZeroResultHolds
 pred theClassCoordConjSplitGramResultHolds = near_terms.theClassCoordConjSplitGramResultHolds
 pred theCoeTermPositionResultHolds = level_bridge.theCoeTermPositionResultHolds
 pred theFiniteClassUnipInterCompactResultHolds = setup.theFiniteClassUnipInterCompactResultHolds
+pred theFrameProductsMulVecOfFrameImageEqResultHolds = near_terms.theFrameProductsMulVecOfFrameImageEqResultHolds
+pred theFrameImageOfAnElementInNormalFormMeetsTheFrameImageOfTheIdentityAboveTheLevelStatement = stable_cells.theFrameImageOfAnElementInNormalFormMeetsTheFrameImageOfTheIdentityAboveTheLevelStatement
+pred aMatrixTimesAStandardBasisVectorIsTheCorrespondingColumnStatement = mathlib_e4.aMatrixTimesAStandardBasisVectorIsTheCorrespondingColumnStatement
+pred aMatrixVectorProductIsTheSumOfItsColumnsStatement = mathlib_l4.aMatrixVectorProductIsTheSumOfItsColumnsStatement
 pred theGIdeleMemResultHolds = level_bridge.theGIdeleMemResultHolds
 pred theVarpiNeZeroResultHolds = setup.theVarpiNeZeroResultHolds
 pred theBesselUnipotentGroupIsTheSetOfMatricesThatAgreeWithTheIdentityOnTheEarlierLevelsStatement = linear_algebra.theBesselUnipotentGroupIsTheSetOfMatricesThatAgreeWithTheIdentityOnTheEarlierLevelsStatement
@@ -963,4 +969,103 @@ proof
       the-g-idele-mem-result the-is-int-conj-transpose-result
       the-bessel-unipotent-group-is-the-set-of-matrices-that-agree-with-the-identity-on-the-earlier-levels
       the-mem-unitary-level-result]
+qed
+
+// `classCoord_eq_fromBlocks`: `lemma classCoord_eq_fromBlocks {S : Filling E 𝔰} c : S.classCoord c = fromBlocks 1 0 0 (((S.classCoordX₀ c).fromCols (fromRows 0 1)).fromBlocks 0 0 1)`
+// opaque: S.classCoord, S.classCoordX, fromBlocks, fromCols, fromRows
+
+pred theClassCoordEqFromBlocksResultHolds(S: Filling)
+
+intheory theClassCoordEqFromBlocksResult
+
+// `classCoord_eq_fromBlocks`.
+hole theClassCoordEqFromBlocksResultInternals:
+  forall S: Filling; theClassCoordEqFromBlocksResultHolds(S)
+
+// The class coordinate matrix of a class is the block matrix built from the identity and the class coordinates of the first part.
+theorem theClassCoordEqFromBlocksResult: forall S: Filling; theClassCoordEqFromBlocksResultHolds(S)
+proof
+  @conclusion |
+    forall S: Filling; theClassCoordEqFromBlocksResultHolds(S)
+    [by cite theClassCoordEqFromBlocksResultInternals]
+qed
+
+// `gram_classCoordX₀`: `lemma gram_classCoordX₀ : (S.classCoordX₀ c)ᴴ * S.latMiddle (𝔸f E) * S.classCoordX₀ c = 1`
+// opaque: S.classCoordX, S.latMiddle, finite adeles 𝔸f E, conjugate transpose
+
+pred theGramClassCoordXResultHolds(S: Filling)
+
+intheory theGramClassCoordXResult
+
+// `gram_classCoordX₀`.
+hole theGramClassCoordXResultInternals:
+  theClassCoordConjSplitGramResultHolds() -> forall S: Filling; theGramClassCoordXResultHolds(S)
+
+// The class coordinates of the first part of a class carry the lattice middle form to the identity matrix.
+theorem theGramClassCoordXResult: forall S: Filling; theGramClassCoordXResultHolds(S)
+proof
+  @the-class-coord-conj-split-gram-result |
+    theClassCoordConjSplitGramResultHolds()
+    [using theory(near_terms) theClassCoordConjSplitGramResult]
+  @conclusion |
+    forall S: Filling; theGramClassCoordXResultHolds(S)
+    [using specialize theGramClassCoordXResultInternals the-class-coord-conj-split-gram-result]
+qed
+
+// `HasLevel.paddedLeading_mul_inv`: `lemma HasLevel.paddedLeading_mul_inv (h : S₁.HasLevel j' γ₂) : paddedLeading j' (S₁.frameProducts γ₂) * (paddedLeading j' (S₁.frameProducts γ₂))⁻¹ = 1`
+// opaque: Filling.HasLevel, paddedLeading, S.frameProducts
+
+pred thePaddedLeadingMulInvResultHolds(S: Filling)
+
+intheory thePaddedLeadingMulInvResult
+
+// `HasLevel.paddedLeading_mul_inv`.
+hole thePaddedLeadingMulInvResultInternals: forall S: Filling; thePaddedLeadingMulInvResultHolds(S)
+
+// For a term of level j, the padded leading block of its frame products times its inverse is the identity.
+theorem thePaddedLeadingMulInvResult: forall S: Filling; thePaddedLeadingMulInvResultHolds(S)
+proof
+  @conclusion |
+    forall S: Filling; thePaddedLeadingMulInvResultHolds(S)
+    [by cite thePaddedLeadingMulInvResultInternals]
+qed
+
+// `HasLevel.exists_shared_frame_vector`: `lemma HasLevel.exists_shared_frame_vector (h : S₁.HasLevel j' γ₂) {b} (h₀ : ↑j' ≤ b.1) : ∃ w, frameImage 1 *ᵥ w = frameImage γ₂.1.1 *ᵥ col (paddedLeading j' (S₁.frameProducts γ₂))⁻¹ b`
+// opaque: Filling.HasLevel, paddedLeading, S.frameProducts, frameImage, col
+
+pred theExistsSharedFrameVectorResultHolds(S: Filling)
+
+intheory theExistsSharedFrameVectorResult
+
+// `HasLevel.exists_shared_frame_vector`.
+hole theExistsSharedFrameVectorResultInternals:
+  theFrameImageOfAnElementInNormalFormMeetsTheFrameImageOfTheIdentityAboveTheLevelStatement() ->
+  (forall S: Filling; theFrameProductsMulVecOfFrameImageEqResultHolds(S)) ->
+  aMatrixTimesAStandardBasisVectorIsTheCorrespondingColumnStatement() ->
+  aMatrixVectorProductIsTheSumOfItsColumnsStatement() ->
+  forall S: Filling; theExistsSharedFrameVectorResultHolds(S)
+
+// If γ has level j and b is at least j, the combination of the frame of γ given by column b of the inverse of the padded leading block lies in the span of the frame.
+theorem theExistsSharedFrameVectorResult:
+  forall S: Filling; theExistsSharedFrameVectorResultHolds(S)
+proof
+  @the-frame-image-of-an-element-in-normal-form |
+    theFrameImageOfAnElementInNormalFormMeetsTheFrameImageOfTheIdentityAboveTheLevelStatement()
+    [using theory(stable_cells)
+      theFrameImageOfAnElementInNormalFormMeetsTheFrameImageOfTheIdentityAboveTheLevel]
+  @the-frame-products-mul-vec-of-frame-image-eq-result |
+    forall S: Filling; theFrameProductsMulVecOfFrameImageEqResultHolds(S)
+    [using theory(near_terms) theFrameProductsMulVecOfFrameImageEqResult]
+  @a-matrix-times-a-standard-basis-vector |
+    aMatrixTimesAStandardBasisVectorIsTheCorrespondingColumnStatement()
+    [using theory(mathlib_e4) aMatrixTimesAStandardBasisVectorIsTheCorrespondingColumn]
+  @a-matrix-vector-product-is-the-sum-of-its-columns |
+    aMatrixVectorProductIsTheSumOfItsColumnsStatement()
+    [using theory(mathlib_l4) aMatrixVectorProductIsTheSumOfItsColumns]
+  @conclusion |
+    forall S: Filling; theExistsSharedFrameVectorResultHolds(S)
+    [using specialize theExistsSharedFrameVectorResultInternals
+      the-frame-image-of-an-element-in-normal-form
+      the-frame-products-mul-vec-of-frame-image-eq-result a-matrix-times-a-standard-basis-vector
+      a-matrix-vector-product-is-the-sum-of-its-columns]
 qed

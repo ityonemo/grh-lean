@@ -1,5 +1,15 @@
 // examples/grh-lean/2b4m/lib/shimura/period-lattice.b4m — the reference's `Lib/Shimura/Uniformisation/PeriodLattice`.
 
+theory mathlib_l1 <<< "../../mathlib-l1.b4m"
+
+pred aSurjectiveFunctionHasASectionThatIsARightInverseHolds = mathlib_l1.aSurjectiveFunctionHasASectionThatIsARightInverseHolds
+
+theory mathlib_e2 <<< "../../mathlib-e2.b4m"
+
+pred aNonzeroUnitActsSurjectivelyOnTheGroupOfAFrameHolds = mathlib_e2.aNonzeroUnitActsSurjectivelyOnTheGroupOfAFrameHolds
+pred theRationalFieldIsDenseInTheFiniteAdelesHolds = mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds
+pred theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDenseHolds = mathlib_e2.theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDenseHolds
+
 theory moduli_point <<< "moduli-point.b4m"
 
 pred theIsOpenPreimageTorsionClassFactHolds = moduli_point.theIsOpenPreimageTorsionClassFactHolds
@@ -37,16 +47,41 @@ pred theRealVecActionMemFrameLatticeFactHolds()
 
 intheory theRealVecActionMemFrameLatticeFact
 
+// lemma torsionClass_mulVec_eq_zero {h : Matrix n n _} : (∀ i j, h i j ∈ Ô E) → torsionClass x = 0 → torsionClass (h *ᵥ x) = 0
+// opaque: the vocabulary of the quoted Lean statement
+
+pred aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds()
+
+intheory aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVector
+
+// `torsionClass_mulVec_eq_zero`.
+hole aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorInternals cites "grh-2b4m still needs lib/shimura/period-lattice.b4m: proof of torsionClass_mulVec_eq_zero unread":
+  aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds()
+
+// The statement of `torsionClass_mulVec_eq_zero`, as quoted above.
+theorem aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVector:
+  aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds()
+proof
+  @conclusion |
+    aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds()
+    [by cite aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorInternals]
+qed
+
 // `realVecAction_mem_frameLattice`.
-hole theRealVecActionMemFrameLatticeFactInternals cites "grh-2b4m still needs lib/shimura/period-lattice.b4m: proof of realVecAction_mem_frameLattice unread":
+hole theRealVecActionMemFrameLatticeFactInternals:
+  aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds() ->
   theRealVecActionMemFrameLatticeFactHolds()
 
 // The statement of `realVecAction_mem_frameLattice`, as quoted above.
 theorem theRealVecActionMemFrameLatticeFact: theRealVecActionMemFrameLatticeFactHolds()
 proof
+  @a-matrix-integral-at-every-place-kills-the-torsion-class-of-avector |
+    aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds()
+    [by cite aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVector]
   @conclusion |
     theRealVecActionMemFrameLatticeFactHolds()
-    [by cite theRealVecActionMemFrameLatticeFactInternals]
+    [using specialize theRealVecActionMemFrameLatticeFactInternals
+      a-matrix-integral-at-every-place-kills-the-torsion-class-of-avector]
 qed
 
 // lemma denseRange_frameCoords : DenseRange (frameCoords g)
@@ -57,13 +92,74 @@ pred theDenseRangeFrameCoordsFactHolds()
 intheory theDenseRangeFrameCoordsFact
 
 // `denseRange_frameCoords`.
-hole theDenseRangeFrameCoordsFactInternals cites "grh-2b4m still needs lib/shimura/period-lattice.b4m: proof of denseRange_frameCoords unread":
+hole theDenseRangeFrameCoordsFactInternals:
+  aNonzeroUnitActsSurjectivelyOnTheGroupOfAFrameHolds() ->
+  theRationalFieldIsDenseInTheFiniteAdelesHolds() ->
+  theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDenseHolds() ->
   theDenseRangeFrameCoordsFactHolds()
 
 // The statement of `denseRange_frameCoords`, as quoted above.
 theorem theDenseRangeFrameCoordsFact: theDenseRangeFrameCoordsFactHolds()
 proof
+  @a-nonzero-unit-acts-surjectively-on-the-group-of-aframe |
+    aNonzeroUnitActsSurjectivelyOnTheGroupOfAFrameHolds()
+    [using theory(mathlib_e2) aNonzeroUnitActsSurjectivelyOnTheGroupOfAFrame]
+  @the-rational-field-is-dense-in-the-finite-adeles |
+    theRationalFieldIsDenseInTheFiniteAdelesHolds()
+    [using theory(mathlib_e2) theRationalFieldIsDenseInTheFiniteAdeles]
+  @the-composition-of-adense-range-map-and-acontinuous-map-of-asurjection-is-dense |
+    theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDenseHolds()
+    [using theory(mathlib_e2) theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDense]
   @conclusion |
     theDenseRangeFrameCoordsFactHolds()
-    [by cite theDenseRangeFrameCoordsFactInternals]
+    [using specialize theDenseRangeFrameCoordsFactInternals
+      a-nonzero-unit-acts-surjectively-on-the-group-of-aframe
+      the-rational-field-is-dense-in-the-finite-adeles
+      the-composition-of-adense-range-map-and-acontinuous-map-of-asurjection-is-dense]
+qed
+
+// lemma sub_mem_periodLattice_iff : x.periodPoint y - x.periodPoint z ∈ x.periodLattice ↔ frameTorsionClass g y = frameTorsionClass g z
+// opaque: the vocabulary of the quoted Lean statement
+
+pred aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds()
+
+intheory aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrame
+
+// `PeriodMap.sub_mem_periodLattice_iff`.
+hole aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameInternals:
+  aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds()
+
+// The statement of `PeriodMap.sub_mem_periodLattice_iff`, as quoted above.
+theorem aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrame:
+  aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds()
+proof
+  @conclusion |
+    aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds()
+    [by cite
+      aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameInternals]
+qed
+
+// @[simp] lemma frameTorsionClass_ratLift s : frameTorsionClass g (ratLift g s) = s
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theFrameTorsionClassOfARationalLiftIsTheClassHolds()
+
+intheory theFrameTorsionClassOfARationalLiftIsTheClass
+
+// `frameTorsionClass_ratLift`.
+hole theFrameTorsionClassOfARationalLiftIsTheClassInternals:
+  aSurjectiveFunctionHasASectionThatIsARightInverseHolds() ->
+  theFrameTorsionClassOfARationalLiftIsTheClassHolds()
+
+// The statement of `frameTorsionClass_ratLift`, as quoted above.
+theorem theFrameTorsionClassOfARationalLiftIsTheClass:
+  theFrameTorsionClassOfARationalLiftIsTheClassHolds()
+proof
+  @a-surjective-function-has-asection-that-is-aright-inverse |
+    aSurjectiveFunctionHasASectionThatIsARightInverseHolds()
+    [using theory(mathlib_l1) aSurjectiveFunctionHasASectionThatIsARightInverse]
+  @conclusion |
+    theFrameTorsionClassOfARationalLiftIsTheClassHolds()
+    [using specialize theFrameTorsionClassOfARationalLiftIsTheClassInternals
+      a-surjective-function-has-asection-that-is-aright-inverse]
 qed

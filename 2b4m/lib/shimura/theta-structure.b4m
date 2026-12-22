@@ -1,5 +1,10 @@
 // examples/grh-lean/2b4m/lib/shimura/theta-structure.b4m — the reference's `Lib/Shimura/ThetaGroup/ThetaStructure`'s directory: mirrored lemmas.
 
+theory section_lifts <<< "section-lifts.b4m"
+
+pred theExistsIsSectionLiftFactHolds = section_lifts.theExistsIsSectionLiftFactHolds
+pred theExistsEqSmulFactHolds = section_lifts.theExistsEqSmulFactHolds
+
 // lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) [Finite H] (h_const : HasConstFunctions A.hom) (h_span : span R (range (coordSection hN)) = ⊤) {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')} {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R} (h' : IsThetaStructure Lg η' hN' c') (h_odd : Odd (card H)) (f : A ⟶ A') [IsAdditive f] (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) : N'.pull f.left = N
 // opaque: CommRingCat.of, f.left, A'.left, A.hom, IsThetaStructure.pull_eq_of_picClass_eq, instance [Finite H], instance [AddObj A'], instance [IsAdditive f]
 
@@ -7,14 +12,82 @@ pred thePullEqOfPicClassEqFactHolds()
 
 intheory thePullEqOfPicClassEqFact
 
+// lemma IsThetaStructure.pull_eq_of_intertwines {f T} {U : H → Module.End R _} (e : ∀ s t, U s (coordSection hN t) = c s t • coordSection hN (s + t)) (hT : IsSectionLift N _ f T) (hy : ∀ s, T (coordSection hN' s) = U s (T (coordSection hN' 0))) : N'.pull f = N
+// opaque: the vocabulary of the quoted Lean statement
+
+pred aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds()
+
+intheory aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundle
+
+// lemma pull_eq_of_coordSection : an additive section lift sending coordinate sections to coordinate sections forces equality of pulled-back line bundles
+// opaque: the vocabulary of the quoted Lean statement
+
+pred aLiftOfTheCoordinateSectionsDeterminesThePullBackOfTheLineBundleHolds()
+
+// `IsSectionLift.pull_eq_of_coordSection`.
+hole aLiftOfTheCoordinateSectionsDeterminesThePullBackOfTheLineBundleNeed cites "grh-2b4m still needs lib/general/geometry.b4m: proof of IsSectionLift.pull_eq_of_coordSection unread":
+  aLiftOfTheCoordinateSectionsDeterminesThePullBackOfTheLineBundleHolds()
+
+// `IsThetaStructure.pull_eq_of_intertwines`.
+hole aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleInternals:
+  aLiftOfTheCoordinateSectionsDeterminesThePullBackOfTheLineBundleHolds() ->
+  aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds()
+
+// The statement of `IsThetaStructure.pull_eq_of_intertwines`, as quoted above.
+theorem aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundle:
+  aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds()
+proof
+  @a-lift-of-the-coordinate-sections-determines-the-pull-back-of-the-line-bundle |
+    aLiftOfTheCoordinateSectionsDeterminesThePullBackOfTheLineBundleHolds()
+    [by cite aLiftOfTheCoordinateSectionsDeterminesThePullBackOfTheLineBundleNeed]
+  @conclusion |
+    aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds()
+    [using specialize aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleInternals
+      a-lift-of-the-coordinate-sections-determines-the-pull-back-of-the-line-bundle]
+qed
+
 // `pull_eq_of_picClass_eq`.
-hole thePullEqOfPicClassEqFactInternals cites "grh-2b4m still needs lib/shimura/theta-structure.b4m: proof of pull_eq_of_picClass_eq unread":
+hole thePullEqOfPicClassEqFactInternals:
+  theExistsIsSectionLiftFactHolds() ->
+  theExistsEqSmulFactHolds() ->
+  aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds() ->
   thePullEqOfPicClassEqFactHolds()
 
 // The statement of `pull_eq_of_picClass_eq`, as quoted above.
 theorem thePullEqOfPicClassEqFact: thePullEqOfPicClassEqFactHolds()
 proof
+  @the-exists-is-section-lift-fact |
+    theExistsIsSectionLiftFactHolds()
+    [using theory(section_lifts) theExistsIsSectionLiftFact]
+  @the-exists-eq-smul-fact |
+    theExistsEqSmulFactHolds()
+    [using theory(section_lifts) theExistsEqSmulFact]
+  @a-theta-structure-is-determined-by-an-intertwining-lift-of-the-line-bundle |
+    aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds()
+    [by cite aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundle]
   @conclusion |
     thePullEqOfPicClassEqFactHolds()
-    [by cite thePullEqOfPicClassEqFactInternals]
+    [using specialize thePullEqOfPicClassEqFactInternals the-exists-is-section-lift-fact
+      the-exists-eq-smul-fact
+      a-theta-structure-is-determined-by-an-intertwining-lift-of-the-line-bundle]
+qed
+
+// lemma exists_isTranslationLift_iff [IsLocalRing R] : (∃ Φ, IsTranslationLift L z Φ) ↔ L.picClass.pairing (SemiCartesianMonoidalCategory.toUnit A ≫ z) (𝟙 A) = 0
+// opaque: the vocabulary of the quoted Lean statement
+
+pred aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds()
+
+intheory aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreserved
+
+// `exists_isTranslationLift_iff`.
+hole aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedInternals cites "grh-2b4m still needs lib/shimura/theta-structure.b4m: proof of exists_isTranslationLift_iff unread":
+  aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds()
+
+// The statement of `exists_isTranslationLift_iff`, as quoted above.
+theorem aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreserved:
+  aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds()
+proof
+  @conclusion |
+    aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds()
+    [by cite aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedInternals]
 qed

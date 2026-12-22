@@ -2,6 +2,11 @@
 // the averaged kernels of a pairing kernel, their pivot moduli and weighted squares.
 // mirrors New.RealPlace.FloorKernels
 
+theory level_gauge <<< "level-gauge.b4m"
+theory mathlib_d5 <<< "../../mathlib-d5.b4m"
+theory mathlib_d2 <<< "../../mathlib-d2.b4m"
+theory mathlib_e5 <<< "../../mathlib-e5.b4m"
+
 // `exists_ne_zero_of_pivotModulus` (`New/RealPlace/FloorKernels`): Lean signature: lemma exists_ne_zero_of_pivotModulus (h : F.pivotModulus l k g y ≠ 0) : ∃ x ∈ GT l, k (x * g) (x * y) ≠ 0 := (exists_ne_zero_of_ae ae_floorMeasure_mem h).elim fun σ h ↦ by grind [exists_ne_zero_of_ae (ae_descConv_mem ae_floorMeasure_mem) (ne_bot_of_le_ne_bot h.2 (enorm_integral_le_lintegral_enorm _)), mul_mem, =_ mul_assoc, enorm_zero] lemma lintegral_upperPairing_sq_le (hl : l ≤ 𝔰.ϱ) : ∫⁻ σ, …
 // opaque: Measure, the Bochner integral, F.pivotModulus
 
@@ -9,17 +14,58 @@ pred aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroHolds()
 
 intheory aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzero
 
+// `exists_ne_zero_of_ae` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma exists_ne_zero_of_ae {p : _ → _} (h : ∀ᵐ x ∂μ, p x) (k : lintegral μ f ≠ 0) : ∃ x, p x ∧ f x ≠ 0
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanExistsNeZeroOfAeHolds()
+
+// `exists_ne_zero_of_ae`.
+hole leanExistsNeZeroOfAe cites "grh-2b4m still needs lib/discrete-series/bruhat.b4m: proof of exists_ne_zero_of_ae unread":
+  leanExistsNeZeroOfAeHolds()
+
+// `ae_descConv_mem` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ae_descConv_mem (h : ∀ {l}, ∀ᵐ x ∂σ l, x ∈ GT l) : ∀ᵐ x ∂descConv σ l i, x ∈ GT l
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanAeDescConvMemHolds()
+
+// `ae_descConv_mem`.
+hole leanAeDescConvMem cites "grh-2b4m still needs lib/discrete-series/bruhat.b4m: proof of ae_descConv_mem unread":
+  leanAeDescConvMemHolds()
+
+pred floorMeasureIsSupportedOnTheFloorGroup = level_gauge.floorMeasureIsSupportedOnTheFloorGroup
+pred aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSumHolds = mathlib_e5.aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSumHolds
+
 // `exists_ne_zero_of_pivotModulus`.
-hole aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroInternals cites "grh-2b4m still needs new/realplace/floor-kernels.b4m: proof of exists_ne_zero_of_pivotModulus unread":
+hole aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroInternals:
+  floorMeasureIsSupportedOnTheFloorGroup() ->
+  leanExistsNeZeroOfAeHolds() ->
+  leanAeDescConvMemHolds() ->
+  aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSumHolds() ->
   aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroHolds()
 
 // The statement of `exists_ne_zero_of_pivotModulus`, as quoted above.
 theorem aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzero:
   aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroHolds()
 proof
+  @the-floor-measure-is-supported-on-the-floor-group |
+    floorMeasureIsSupportedOnTheFloorGroup()
+    [using theory(level_gauge) theFloorMeasureIsSupportedOnTheFloorGroup]
+  @lean-exists-ne-zero-of-ae |
+    leanExistsNeZeroOfAeHolds()
+    [by cite leanExistsNeZeroOfAe]
+  @lean-ae-desc-conv-mem |
+    leanAeDescConvMemHolds()
+    [by cite leanAeDescConvMem]
+  @a-norm-of-an-integral-is-at-most-the-lower-integral-of-the-norm-and-the-lower-integral-of-a-sum-with-a-measurable-summand-is-the-sum |
+    aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSumHolds()
+    [using theory(mathlib_e5)
+      aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSum]
   @conclusion |
     aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroHolds()
-    [by cite aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroInternals]
+    [using specialize aNonzeroPivotModulusHasAPointWhereTheAveragedKernelIsNonzeroInternals
+      the-floor-measure-is-supported-on-the-floor-group lean-exists-ne-zero-of-ae
+      lean-ae-desc-conv-mem
+      a-norm-of-an-integral-is-at-most-the-lower-integral-of-the-norm-and-the-lower-integral-of-a-sum-with-a-measurable-summand-is-the-sum]
 qed
 
 // `IsPairingKernel.enorm_upperPairing_le` (`New/RealPlace/FloorKernels`): Lean signature: lemma enorm_upperPairing_le : ‖F.upperPairing l k g y‖ₑ ≤ F.pivotModulus l k g y
@@ -29,17 +75,37 @@ pred theAveragedKernelIsBoundedByThePivotModulusHolds()
 
 intheory theAveragedKernelIsBoundedByThePivotModulus
 
+pred theConvolutionOfMeasuresOnAGroupIsAssociativeAndHasTheUnitMassAtOneAsUnitHolds = mathlib_e5.theConvolutionOfMeasuresOnAGroupIsAssociativeAndHasTheUnitMassAtOneAsUnitHolds
+pred theIntegralOfAnIntegrableFunctionOnAProductIsTheIteratedIntegralHolds = mathlib_d2.theIntegralOfAnIntegrableFunctionOnAProductIsTheIteratedIntegralHolds
+
 // `IsPairingKernel.enorm_upperPairing_le`.
-hole theAveragedKernelIsBoundedByThePivotModulusInternals cites "grh-2b4m still needs new/realplace/floor-kernels.b4m: proof of IsPairingKernel.enorm_upperPairing_le unread":
+hole theAveragedKernelIsBoundedByThePivotModulusInternals:
+  theConvolutionOfMeasuresOnAGroupIsAssociativeAndHasTheUnitMassAtOneAsUnitHolds() ->
+  theIntegralOfAnIntegrableFunctionOnAProductIsTheIteratedIntegralHolds() ->
+  aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSumHolds() ->
   theAveragedKernelIsBoundedByThePivotModulusHolds()
 
 // The statement of `IsPairingKernel.enorm_upperPairing_le`, as quoted above.
 theorem theAveragedKernelIsBoundedByThePivotModulus:
   theAveragedKernelIsBoundedByThePivotModulusHolds()
 proof
+  @the-convolution-of-measures-on-a-group-is-associative-and-has-the-unit-mass-at-one-as-unit |
+    theConvolutionOfMeasuresOnAGroupIsAssociativeAndHasTheUnitMassAtOneAsUnitHolds()
+    [using theory(mathlib_e5)
+      theConvolutionOfMeasuresOnAGroupIsAssociativeAndHasTheUnitMassAtOneAsUnit]
+  @the-integral-of-an-integrable-function-on-a-product-is-the-iterated-integral |
+    theIntegralOfAnIntegrableFunctionOnAProductIsTheIteratedIntegralHolds()
+    [using theory(mathlib_d2) theIntegralOfAnIntegrableFunctionOnAProductIsTheIteratedIntegral]
+  @a-norm-of-an-integral-is-at-most-the-lower-integral-of-the-norm-and-the-lower-integral-of-a-sum-with-a-measurable-summand-is-the-sum |
+    aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSumHolds()
+    [using theory(mathlib_e5)
+      aNormOfAnIntegralIsAtMostTheLowerIntegralOfTheNormAndTheLowerIntegralOfASumWithAMeasurableSummandIsTheSum]
   @conclusion |
     theAveragedKernelIsBoundedByThePivotModulusHolds()
-    [by cite theAveragedKernelIsBoundedByThePivotModulusInternals]
+    [using specialize theAveragedKernelIsBoundedByThePivotModulusInternals
+      the-convolution-of-measures-on-a-group-is-associative-and-has-the-unit-mass-at-one-as-unit
+      the-integral-of-an-integrable-function-on-a-product-is-the-iterated-integral
+      a-norm-of-an-integral-is-at-most-the-lower-integral-of-the-norm-and-the-lower-integral-of-a-sum-with-a-measurable-summand-is-the-sum]
 qed
 
 // `pivotModulus_sq_le` (`New/RealPlace/FloorKernels`): Cauchy–Schwarz on floor l, for a kernel k (`Level.IsPairingKernel`). If |k_{l+1}(σg, σy)|² ≤ u(σg)v(σ) on H_l, with u, v measurable and u of mass ≤ K on near points (`Level.FloorMassLe`), then (∫|k_{l+1}(σg, σy)| dθ_l)² ≤ K ∫ v dθ_l.
@@ -49,17 +115,45 @@ pred theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralHolds()
 
 intheory theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegral
 
+// `sq_lintegral_le` (`Lib/DiscreteSeries/CuspKernel/CircleMean`): Lean signature: lemma sq_lintegral_le {f g h} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (e : ∀ x, h x ^ 2 ≤ f x * g x) : lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanSqLintegralLeHolds()
+
+// `sq_lintegral_le`.
+hole leanSqLintegralLe cites "grh-2b4m still needs lib/discrete-series/cusp-kernel.b4m: proof of sq_lintegral_le unread":
+  leanSqLintegralLeHolds()
+
+pred theIntegralAgainstTheFloorMeasureDependsOnlyOnTheFloorGroupValuesHolds = level_gauge.theIntegralAgainstTheFloorMeasureDependsOnlyOnTheFloorGroupValuesHolds
+pred aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheFunctionOnItsSupportHolds = mathlib_e5.aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheFunctionOnItsSupportHolds
+
 // `pivotModulus_sq_le`.
-hole theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralInternals cites "grh-2b4m still needs new/realplace/floor-kernels.b4m: proof of pivotModulus_sq_le unread":
+hole theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralInternals:
+  theIntegralAgainstTheFloorMeasureDependsOnlyOnTheFloorGroupValuesHolds() ->
+  leanSqLintegralLeHolds() ->
+  aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheFunctionOnItsSupportHolds() ->
   theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralHolds()
 
 // The statement of `pivotModulus_sq_le`, as quoted above.
 theorem theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegral:
   theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralHolds()
 proof
+  @the-integral-against-the-floor-measure-depends-only-on-the-floor-group-values |
+    theIntegralAgainstTheFloorMeasureDependsOnlyOnTheFloorGroupValuesHolds()
+    [using theory(level_gauge) theIntegralAgainstTheFloorMeasureDependsOnlyOnTheFloorGroupValues]
+  @lean-sq-lintegral-le |
+    leanSqLintegralLeHolds()
+    [by cite leanSqLintegralLe]
+  @a-measure-of-a-subset-of-a-null-set-is-null-and-a-lower-integral-over-a-set-only-depends-on-the-function-on-its-support |
+    aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheFunctionOnItsSupportHolds()
+    [using theory(mathlib_e5)
+      aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheFunctionOnItsSupport]
   @conclusion |
     theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralHolds()
-    [by cite theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralInternals]
+    [using specialize theSquareOfThePivotModulusIsBoundedByTheWeightedSquareIntegralInternals
+      the-integral-against-the-floor-measure-depends-only-on-the-floor-group-values
+      lean-sq-lintegral-le
+      a-measure-of-a-subset-of-a-null-set-is-null-and-a-lower-integral-over-a-set-only-depends-on-the-function-on-its-support]
 qed
 
 // `selfNorm_eq_add_succ` (`New/RealPlace/FloorKernels`): Lean signature: lemma selfNorm_eq_add_succ (hl : l ≤ 𝔰.ϱ) : F.selfNorm l k x = ∫⁻ g, F.weightedSquare l k x g ∂descConv F.floorMeasure 0 (l + 1) + F.selfNorm (l + 1) k x
@@ -69,15 +163,49 @@ pred theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumHolds()
 
 intheory theSelfNormIsTheFloorIntegralOfTheWeightedSquareSum
 
+// `descConv_succ` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma descConv_succ i : descConv σ 0 (i + 1) = σ i ∗ₘ descConv σ 0 i
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanDescConvSuccHolds()
+
+// `descConv_succ`.
+hole leanDescConvSucc cites "grh-2b4m still needs lib/discrete-series/bruhat.b4m: proof of descConv_succ unread":
+  leanDescConvSuccHolds()
+
+// `lintegral_mconv_symm` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma lintegral_mconv_symm (hf : Measurable f) : lintegral (μ ∗ₘ ν) f = ∫⁻ y, ∫⁻ x, f (x * y) ∂μ ∂ν
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanLintegralMconvSymmHolds()
+
+// `lintegral_mconv_symm`.
+hole leanLintegralMconvSymm cites "grh-2b4m still needs lib/discrete-series/bruhat.b4m: proof of lintegral_mconv_symm unread":
+  leanLintegralMconvSymmHolds()
+
+pred theLowerIntegralOfASumIsTheSumOfTheLowerIntegralsHolds = mathlib_d5.theLowerIntegralOfASumIsTheSumOfTheLowerIntegralsHolds
+
 // `selfNorm_eq_add_succ`.
-hole theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumInternals cites "grh-2b4m still needs new/realplace/floor-kernels.b4m: proof of selfNorm_eq_add_succ unread":
+hole theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumInternals:
+  leanDescConvSuccHolds() ->
+  leanLintegralMconvSymmHolds() ->
+  theLowerIntegralOfASumIsTheSumOfTheLowerIntegralsHolds() ->
   theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumHolds()
 
 // The statement of `selfNorm_eq_add_succ`, as quoted above.
 theorem theSelfNormIsTheFloorIntegralOfTheWeightedSquareSum:
   theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumHolds()
 proof
+  @lean-desc-conv-succ |
+    leanDescConvSuccHolds()
+    [by cite leanDescConvSucc]
+  @lean-lintegral-mconv-symm |
+    leanLintegralMconvSymmHolds()
+    [by cite leanLintegralMconvSymm]
+  @the-lower-integral-of-a-sum-is-the-sum-of-the-lower-integrals |
+    theLowerIntegralOfASumIsTheSumOfTheLowerIntegralsHolds()
+    [using theory(mathlib_d5) theLowerIntegralOfASumIsTheSumOfTheLowerIntegrals]
   @conclusion |
     theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumHolds()
-    [by cite theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumInternals]
+    [using specialize theSelfNormIsTheFloorIntegralOfTheWeightedSquareSumInternals
+      lean-desc-conv-succ lean-lintegral-mconv-symm
+      the-lower-integral-of-a-sum-is-the-sum-of-the-lower-integrals]
 qed
