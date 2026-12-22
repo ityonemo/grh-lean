@@ -3,20 +3,19 @@
 
 theory real <<< "std/real.b4m"
 theory setup <<< "../../new/filling/setup.b4m"
-theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory galois_base_change <<< "../galois-rep/base-change.b4m"
 theory unitary <<< "unitary.b4m"
 theory groups <<< "../general/groups.b4m"
 
 sort Filling = setup.Filling
 sort Data = setup.Data
-sort CMField = mathlib_lib.CMField
+sort CMField = setup.CMField
 sort Nat = setup.Nat
-sort Real = real.Real
 
 const ZERO_REAL = real.ZERO
 
 oper massOfFilling = setup.massOfFilling
+oper massOfField = setup.massOfField
 
 pred lessThanReal = real.lessThan
 pred aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser = galois_base_change.aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser
@@ -27,10 +26,6 @@ pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivale
 // mass E₁ (card κ)`: the class count at the level of the rows is the mass
 
 pred classCountAtTheRowLevelIsTheMass(D: Data)
-
-// `mass E l`, the mass of the genus of the standard lattice of rank l over the CM field E
-
-oper massOfField(E: CMField, l: Nat) => Real
 
 // `classSum stdRatPoints (Kf E (Fin j ⊕ Unit)) (fun g ↦ #{y | y*y = 1 ∧ g⁻¹y integral}) = mass E j`
 // for E stably unramified
@@ -55,17 +50,22 @@ intheory theClassCountAtTheRowLevelIsTheMass
 intheory theClassSumAtTheStandardLevelOfAFieldIsTheMass
 intheory theNormOneVectorClassSumOfAFieldIsTheMass
 intheory theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevel
+intheory aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegers
 
-// `mass_pos` (`Lib/Adelic/Transference/MassBasic`).
+// `mass_pos` (`Lib/Adelic/Transference/MassBasic`), at the field and the rank of a filling.
 hole theMassOfAFillingIsPositiveInternals:
+  (forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))) ->
   forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))
 
 // The mass of the genus of O_E^r is positive.
 theorem theMassOfAFillingIsPositive: forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))
 proof
+  @field |
+    forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
+    [by cite theMassOfAFieldIsPositive]
   @conclusion |
     forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))
-    [by cite theMassOfAFillingIsPositiveInternals]
+    [using specialize theMassOfAFillingIsPositiveInternals field]
 qed
 
 // `mass_pos`.
@@ -154,4 +154,26 @@ proof
   @conclusion |
     forall D: Data; classCountAtTheRowLevelIsTheMass(D)
     [using specialize theClassCountAtTheRowLevelIsTheMassInternals index standard]
+qed
+
+// `∃ a, y - algebraMap E _ a ∈ Ô E ∧ ∀ w, ‖z w - Φ w a‖ ≤ (2 * numInfPlaces E) ^
+// 2 * ‖Φ w d‖`: let d ≠ 0 lie in the different of the CM field E with f infinite places;
+// for z ∈ ℂ^f and a finite adele y there is a ∈ E with y − a integral and |z_w − a_w|
+// ≤ (2f)²|d_w| at every infinite place w
+
+pred aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
+
+// `exists_rat_near_of_mem_differentIdeal`.
+hole aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegersInternals:
+  aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
+
+// Let d, not zero, lie in the different of the CM field E with f infinite places. For z in ℂ^f
+// and a finite adele y there is a in E with y − a integral and |z_w − a_w| at most
+// (2f)²|d_w| at every infinite place w.
+theorem aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegers:
+  aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
+proof
+  @conclusion |
+    aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent()
+    [by cite aFiniteAdeleIsNearAFieldElementAtEveryInfinitePlaceModuloIntegersInternals]
 qed

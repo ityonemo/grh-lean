@@ -8,11 +8,17 @@ theory admissible_data <<< "../data/admissible-data.b4m"
 theory column_defs <<< "../columns/column-defs.b4m"
 theory index_types <<< "index-types.b4m"
 theory good_datum_exists <<< "good-datum-exists.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory admissible_comb <<< "admissible-comb.b4m"
 theory real <<< "std/real.b4m"
 theory edge_pair <<< "edge-pair.b4m"
 theory unfolding_stages <<< "unfolding-stages.b4m"
+theory degree_bounds <<< "../filling/degree-bounds.b4m"
 
+pred matrixCoefficientsArePairingsThroughTheMap = degree_bounds.matrixCoefficientsArePairingsThroughTheMap
+pred equalityThroughTheMapGivesTheSeesawIdentity = degree_bounds.equalityThroughTheMapGivesTheSeesawIdentity
+
+sort StageMap = degree_bounds.StageMap
 sort Nat = peano.Nat
 sort Complex = complex.Complex
 sort Data = admissible_data.Data
@@ -83,21 +89,6 @@ oper liftChainOfPoincare(D: Data, theta: DataTwist, c: Complex, phi: RamifiedCol
 
 oper chainThroughDefiniteSpaces(D: Data, theta: DataTwist, psi: Datum, phi: RamifiedColumn) => Row
 
-// A linear map R from the last stage of the chain to the rows
-
-sort StageMap
-
-// `∀ {ϑ Ψ y φ}, liftChainY ϑ M y = R (chainComb ϑ Ψ D.translateDatum M φ) → ι ϑ y = Bμ ϑ Ψ φ`:
-// equality of the chains through R gives ι = B^Ψ
-
-pred equalityThroughTheMapGivesTheSeesawIdentity(D: Data, r: StageMap)
-
-// `∀ t, ∃ C, ∀ x ψ F, (∀ k, F (inclX k) = algFormCoeff 1 t ψ (blockEmb … (k, 1))) →
-// (lastGrading e).ratBessel.qms[F * star x.1] = C * inner ℂ x (R ψ)`: each matrix coefficient of ψ,
-// paired with a form x on Y_m, is a constant times ⟨x, Rψ⟩
-
-pred matrixCoefficientsArePairingsThroughTheMap(D: Data, r: StageMap)
-
 // `Data.exists_isAdmissibleComb_unfolding k l …`: the integral of z against the chain of lifts of the
 // Poincaré series, at the stage k, is a constant κ times a linear form of an admissible combination
 // of the values of the stage-k function, if the integrable periods of the unfolded stages equal
@@ -109,33 +100,9 @@ pred unfoldingOfTheStageIsAnAdmissibleCombination(D: Data, k: Nat, a: StageCoeff
 
 // What this file proves:
 
-intheory theLastStageMapGivesTheSeesawIdentity
 intheory theSeesawIdentityHoldsForEveryTwist
 intheory theSeesawIdentityHolds
 intheory theUnfoldingOfAStageIsAnAdmissibleCombination
-
-// to relocate to new/filling/degree-bounds.b4m: the last step of the seesaw
-
-// `Data.exists_last_stage_map`.
-hole theLastStageMapGivesTheSeesawIdentityInternals:
-  forall D: Data; exists r: StageMap;
-    equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
-    matrixCoefficientsArePairingsThroughTheMap(D, r)
-
-// Last step of the seesaw: a linear map R (restriction to Y_m) such that equality of the chains
-// through R gives ι = B^Ψ, and each matrix coefficient of ψ, paired with a form x on Y_m, is a
-// constant times ⟨x, Rψ⟩.
-theorem theLastStageMapGivesTheSeesawIdentity:
-  forall D: Data; exists r: StageMap;
-    equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
-    matrixCoefficientsArePairingsThroughTheMap(D, r)
-proof
-  @conclusion |
-    forall D: Data; exists r: StageMap;
-      equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
-      matrixCoefficientsArePairingsThroughTheMap(D, r)
-    [by cite theLastStageMapGivesTheSeesawIdentityInternals]
-qed
 
 // `Data.exists_isAdmissibleComb_unfolding`; the prerequisites of its proof (the cut of a stage, the
 // unfolding of a Bessel integral over the cosets of a cut, the near lines of a stage) are not yet
@@ -219,7 +186,7 @@ theorem theSeesawIdentityHoldsForEveryTwist:
 proof
   @the-lift-count |
     forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
-    [using theory(good_datum_exists) theLiftCountIsTwiceTheNumberOfPlanesPlusTwo]
+    [using theory(good_idempotent) theLiftCountIsTwiceTheNumberOfPlanesPlusTwo]
   @the-reduced-vacua |
     forall D: Data; exists c: Complex; forall theta: DataTwist; forall y: LevelPoint;
       isIntegralAwayFromTheLevelNorm(D, theta, y) ->
@@ -275,7 +242,7 @@ proof
     forall D: Data; exists r: StageMap;
       equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
       matrixCoefficientsArePairingsThroughTheMap(D, r)
-    [by cite theLastStageMapGivesTheSeesawIdentity]
+    [using theory(degree_bounds) theLastStageMapGivesTheSeesawIdentity]
   @conclusion |
     forall D: Data; exists c: Complex;
       c != ZERO and

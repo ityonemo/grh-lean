@@ -3,11 +3,13 @@
 
 theory setup <<< "setup.b4m"
 theory lattice_chart <<< "lattice-chart.b4m"
+theory column_defs <<< "../columns/column-defs.b4m"
 
 sort Data = setup.Data
 sort Filling = setup.Filling
 
 pred latticeStabilizerIsTheCongruenceGroup = lattice_chart.latticeStabilizerIsTheCongruenceGroup
+pred aBlockOfTheColumnChainHasAsManyIndicesAsItsRank = column_defs.aBlockOfTheColumnChainHasAsManyIndicesAsItsRank
 
 // `Fintype.card (D.X 0) = D.k`: the index set of the columns has k elements
 
@@ -24,14 +26,19 @@ intheory theColumnIndexSetHasKElements
 intheory theColumnLevelIsThePullbackOfThePrincipalLevel
 
 // `Data.card_X₀`.
-hole theColumnIndexSetHasKElementsInternals: forall D: Data; columnIndexSetHasKElements(D)
+hole theColumnIndexSetHasKElementsInternals:
+  (forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)) ->
+  forall D: Data; columnIndexSetHasKElements(D)
 
 // The index set of the columns has k elements.
 theorem theColumnIndexSetHasKElements: forall D: Data; columnIndexSetHasKElements(D)
 proof
+  @blocks |
+    forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+    [using theory(column_defs) theColumnBlocksHaveAsManyIndicesAsTheirRank]
   @conclusion |
     forall D: Data; columnIndexSetHasKElements(D)
-    [by cite theColumnIndexSetHasKElementsInternals]
+    [using specialize theColumnIndexSetHasKElementsInternals blocks]
 qed
 
 // `Data.columnLevel_zero_eq_comap`.

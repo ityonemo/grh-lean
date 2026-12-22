@@ -14,13 +14,14 @@ theory primes <<< "../../lib/analytic/primes.b4m"
 theory different <<< "../data/different.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory magnitudes <<< "../data/magnitudes.b4m"
-theory lift_volume_height <<< "../rows/lift-volume-height.b4m"
 
 sort Nat = different.Nat
 sort Real = real.Real
 sort Parameters = different.Parameters
 sort Data = admissible_data.Data
 sort InfinitePlace = different.InfinitePlace
+sort Place = admissible_data.Place
+sort Int = mathlib_dataexist.Int
 
 // `Data.Twist`: a tame character of the data with non-trivial tame part at every place of its set Q
 
@@ -56,14 +57,14 @@ oper liftCount = admissible_data.liftCount
 oper parametersOf = admissible_data.parametersOf
 oper towerExponent = admissible_data.towerExponent
 oper primeOf = different.primeOf
-oper rootDiscriminant = different.rootDiscriminant
+oper rootDiscriminantOfTheTower = different.rootDiscriminantOfTheTower
 oper differentGeneratorAt = different.differentGeneratorAt
 oper relativeDifferentGeneratorAt = different.relativeDifferentGeneratorAt
 oper differentGeneratorProduct = different.differentGeneratorProduct
 oper infinitePlaceNumber = different.infinitePlaceNumber
 oper logX1 = admissible_data.logX1
 oper sizeConstant = admissible_data.sizeConstant
-oper chainLength = lift_volume_height.chainLength
+oper chainLength = magnitudes.chainLength
 
 pred lessOrEqualReal = analytic.lessOrEqual
 pred lessThanReal = real.lessThan
@@ -86,6 +87,26 @@ oper bigOmega(P: Parameters, s: Nat) => Real
 
 oper rowIndexCount(D: Data) => Nat
 
+// `Data.RowIndex`: the index type of the rows, a finite type of `rowIndexCount` elements; the
+// reference's depends on D, here one sort serves every Data
+
+sort RowIndex
+
+// `Data.rowParameter v i`: the entry i (from 0) of the row parameter at v, an integer, k/2 − 1 − i
+// for i < k − 1 and h₂ − w_{i+2−k}(v) otherwise
+
+oper rowParameter(D: Data, sigma: Place, i: Nat) => Int
+
+// `Data.basisNumber`: a chosen numbering of the basis indices of Y₀, a bijection from RowIndex
+// to {0, …, r − 1}
+
+oper basisNumber(D: Data, a: RowIndex) => Nat
+
+// `Data.paramW τ i`: twice the entry of the row parameter at τ numbered by i, the doubled
+// parameter on the spaces W_j and on Y₀
+
+oper paramW(D: Data, tau: Place, a: RowIndex) => Int
+
 // `Data.logLevelTarget`: the real number λ the logarithm of the level aims at
 
 oper logLevelTarget(D: Data) => Real
@@ -103,6 +124,7 @@ intheory theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfThe
 intheory theLogarithmOfTheLevelTargetIsBetweenOneAndTwentyNineLiftsOfTheLogarithmOfTheBigScale
 intheory theLevelIsAPrimeWhoseLogarithmIsInTheWindowAboveTheTarget
 intheory theRowIndexHasTheRankParameterManyElements
+intheory theLevelPrimeIsOneModuloTheCyclotomicConductor
 
 // `Data.hasLogBound_varpi`.
 hole theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals:
@@ -163,29 +185,31 @@ qed
 // `Data.hasLogBound_rootDisc`.
 hole theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals:
   (forall P: Parameters; forall s: Nat;
-     differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))) ->
+     differentGeneratorProduct(P, s) =
+       power(rootDiscriminantOfTheTower(P, s), infinitePlaceNumber(P, s))) ->
   (forall D: Data; forall v: InfinitePlace;
      lessOrEqualReal(abs(differentGeneratorAt(parametersOf(D), towerExponent(D), v)),
        exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
      lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
        differentGeneratorAt(parametersOf(D), towerExponent(D), v))) ->
   forall D: Data;
-    lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+    lessOrEqualReal(abs(rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D))),
       exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
     lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
-      rootDiscriminant(parametersOf(D), towerExponent(D)))
+      rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D)))
 
 // The root discriminant is the geometric mean of the |v(ϖ)|, so it lies between x¹⁰ and x¹².
 theorem theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScale:
   forall D: Data;
-    lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+    lessOrEqualReal(abs(rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D))),
       exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
     lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
-      rootDiscriminant(parametersOf(D), towerExponent(D)))
+      rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D)))
 proof
   @the-product-of-the-generators |
     forall P: Parameters; forall s: Nat;
-      differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))
+      differentGeneratorProduct(P, s) =
+        power(rootDiscriminantOfTheTower(P, s), infinitePlaceNumber(P, s))
     [using theory(different)
       theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscriminant]
   @the-generators-are-bounded |
@@ -197,10 +221,10 @@ proof
     [by cite theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScale]
   @conclusion |
     forall D: Data;
-      lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+      lessOrEqualReal(abs(rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D))),
         exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
       lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
-        rootDiscriminant(parametersOf(D), towerExponent(D)))
+        rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D)))
     [using specialize theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals
       the-product-of-the-generators the-generators-are-bounded]
 qed
@@ -208,25 +232,25 @@ qed
 // `Parameters.bigOmega`.
 hole theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminantInternals:
   forall P: Parameters; forall s: Nat;
-    rootDiscriminant(P, s) != ZERO_REAL ->
+    rootDiscriminantOfTheTower(P, s) != ZERO_REAL ->
     bigOmega(P, s) =
       mulReal(exp(chowlaSelbergConst(primeOf(P))),
-        divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+        divReal(mulReal(TWO_REAL, pi), rootDiscriminantOfTheTower(P, s)))
 
 // Ω = e^ℓ · 2π / rd_E, ℓ the Chowla–Selberg constant of d and rd_E the root discriminant of E.
 theorem theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminant:
   forall P: Parameters; forall s: Nat;
-    rootDiscriminant(P, s) != ZERO_REAL ->
+    rootDiscriminantOfTheTower(P, s) != ZERO_REAL ->
     bigOmega(P, s) =
       mulReal(exp(chowlaSelbergConst(primeOf(P))),
-        divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+        divReal(mulReal(TWO_REAL, pi), rootDiscriminantOfTheTower(P, s)))
 proof
   @conclusion |
     forall P: Parameters; forall s: Nat;
-      rootDiscriminant(P, s) != ZERO_REAL ->
+      rootDiscriminantOfTheTower(P, s) != ZERO_REAL ->
       bigOmega(P, s) =
         mulReal(exp(chowlaSelbergConst(primeOf(P))),
-          divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+          divReal(mulReal(TWO_REAL, pi), rootDiscriminantOfTheTower(P, s)))
     [by cite
       theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminantInternals]
 qed
@@ -234,15 +258,15 @@ qed
 // `Data.instHasLogBoundBigOmega`.
 hole theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScaleInternals:
   (forall P: Parameters; forall s: Nat;
-     rootDiscriminant(P, s) != ZERO_REAL ->
+     rootDiscriminantOfTheTower(P, s) != ZERO_REAL ->
      bigOmega(P, s) =
        mulReal(exp(chowlaSelbergConst(primeOf(P))),
-         divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))) ->
+         divReal(mulReal(TWO_REAL, pi), rootDiscriminantOfTheTower(P, s)))) ->
   (forall D: Data;
-     lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+     lessOrEqualReal(abs(rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D))),
        exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
      lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
-       rootDiscriminant(parametersOf(D), towerExponent(D)))) ->
+       rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D)))) ->
   (forall P: Parameters;
      lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))) ->
   (forall D: Data;
@@ -269,17 +293,17 @@ theorem theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheS
 proof
   @the-definition |
     forall P: Parameters; forall s: Nat;
-      rootDiscriminant(P, s) != ZERO_REAL ->
+      rootDiscriminantOfTheTower(P, s) != ZERO_REAL ->
       bigOmega(P, s) =
         mulReal(exp(chowlaSelbergConst(primeOf(P))),
-          divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+          divReal(mulReal(TWO_REAL, pi), rootDiscriminantOfTheTower(P, s)))
     [by cite theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminant]
   @the-root-discriminant |
     forall D: Data;
-      lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+      lessOrEqualReal(abs(rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D))),
         exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
       lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
-        rootDiscriminant(parametersOf(D), towerExponent(D)))
+        rootDiscriminantOfTheTower(parametersOf(D), towerExponent(D)))
     [by cite theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScale]
   @the-constant-bound |
     forall P: Parameters;
@@ -461,4 +485,22 @@ proof
     forall D: Data; rowIndexCount(D) = rankOf(D)
     [using specialize theRowIndexHasTheRankParameterManyElementsInternals
       the-rank-is-the-chain-length-and-the-lift-count the-lift-count-is-even]
+qed
+
+// D.N ≡ 1 [MOD D.cycloConductor]: the level prime is congruent to one modulo the conductor of
+// the cyclotomic field
+
+pred theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D: Data)
+
+// `Data.N_modEq_one`.
+hole theLevelPrimeIsOneModuloTheCyclotomicConductorInternals:
+  forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+
+// The level prime is congruent to one modulo the conductor of the cyclotomic field.
+theorem theLevelPrimeIsOneModuloTheCyclotomicConductor:
+  forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+proof
+  @conclusion |
+    forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+    [by cite theLevelPrimeIsOneModuloTheCyclotomicConductorInternals]
 qed

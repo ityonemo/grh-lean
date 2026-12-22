@@ -3,13 +3,22 @@
 
 theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory integer <<< "std/integer.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
+sort Place = admissible_data.Place
+sort RowIndex = index_types.RowIndex
 
 oper liftCount = admissible_data.liftCount
+oper rowParameter = index_types.rowParameter
+oper basisNumber = index_types.basisNumber
+oper paramW = index_types.paramW
 
 macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+macro lessThanNat(a, b) = peano.lessThan(a, b)
+macro lessThanInt(a, b) = integer.lessThan(a, b)
 
 // `Fintype.card (D.Y j)`: the number of indices of the jth block of the chain
 
@@ -37,6 +46,8 @@ intheory everyBlockOfTheChainFitsInTheFinalRank
 intheory theWeightOfTheLastBlockOfTheChainIsAHarishChandraParameter
 intheory theIndexSetOfTheChainPlusTheTorusHasTheRankPlusTheTorusDimensionManyElements
 intheory theInnerProductOfLevelFormsIsTheIndexTimesTheDimensionTimesThePeterssonProduct
+intheory theRowParameterIsStrictlyDecreasing
+intheory theDoubledParameterOrdersTheRowIndicesByTheirNumbersInReverse
 
 // `Data.card_Y_le`.
 hole everyBlockOfTheChainFitsInTheFinalRankInternals:
@@ -100,4 +111,40 @@ proof
         D)
     [by cite
       theInnerProductOfLevelFormsIsTheIndexTimesTheDimensionTimesThePeterssonProductInternals]
+qed
+
+// `Data.varsigma_strictAnti`.
+hole theRowParameterIsStrictlyDecreasingInternals:
+  forall D: Data; forall tau: Place; forall i: Nat; forall j: Nat;
+    lessThanNat(i, j) -> lessThanInt(rowParameter(D, tau, j), rowParameter(D, tau, i))
+
+// At every infinite place the entries of the row parameter strictly decrease.
+theorem theRowParameterIsStrictlyDecreasing:
+  forall D: Data; forall tau: Place; forall i: Nat; forall j: Nat;
+    lessThanNat(i, j) -> lessThanInt(rowParameter(D, tau, j), rowParameter(D, tau, i))
+proof
+  @conclusion |
+    forall D: Data; forall tau: Place; forall i: Nat; forall j: Nat;
+      lessThanNat(i, j) -> lessThanInt(rowParameter(D, tau, j), rowParameter(D, tau, i))
+    [by cite theRowParameterIsStrictlyDecreasingInternals]
+qed
+
+// `Data.paramW_lt_iff`.
+hole theDoubledParameterOrdersTheRowIndicesByTheirNumbersInReverseInternals:
+  forall D: Data; forall tau: Place; forall a: RowIndex; forall b: RowIndex;
+    lessThanInt(paramW(D, tau, a), paramW(D, tau, b)) iff
+    lessThanNat(basisNumber(D, b), basisNumber(D, a))
+
+// The doubled parameter at a place is smaller at a row index than at another exactly when the
+// numbering of the first is the larger.
+theorem theDoubledParameterOrdersTheRowIndicesByTheirNumbersInReverse:
+  forall D: Data; forall tau: Place; forall a: RowIndex; forall b: RowIndex;
+    lessThanInt(paramW(D, tau, a), paramW(D, tau, b)) iff
+    lessThanNat(basisNumber(D, b), basisNumber(D, a))
+proof
+  @conclusion |
+    forall D: Data; forall tau: Place; forall a: RowIndex; forall b: RowIndex;
+      lessThanInt(paramW(D, tau, a), paramW(D, tau, b)) iff
+      lessThanNat(basisNumber(D, b), basisNumber(D, a))
+    [by cite theDoubledParameterOrdersTheRowIndicesByTheirNumbersInReverseInternals]
 qed

@@ -9,8 +9,10 @@ theory numerals <<< "../../numerals.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory index_types <<< "index-types.b4m"
-theory magnitudes <<< "../data/magnitudes.b4m"
 theory admissible_comb <<< "admissible-comb.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
+
+oper varrho = good_idempotent.varrho
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -44,10 +46,6 @@ pred lessOrEqualReal = analytic.lessOrEqual
 sort Index = admissible_comb.Index
 
 macro divides(d, n) = peano.divides(d, n)
-
-// `Data.ϱ`: m/2 − 1 with truncated subtraction, the number of hyperbolic planes of the spaces Y_j
-
-oper varrho(D: Data) => Nat
 
 // `Data.cutBound`: the bound on the denominators of the cuts of the stages
 
@@ -104,24 +102,6 @@ pred pairedLiftsOfTheCombinationAreTheChainOfTheDatum(
 
 intheory theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacua
 intheory anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatum
-intheory theLiftCountIsTwiceTheNumberOfPlanesPlusTwo
-
-// `Data.m_eq_two_mul_varrho_add_two`, a statement of `new/trace/good-idempotent.b4m`.
-hole theLiftCountIsTwiceTheNumberOfPlanesPlusTwoInternals:
-  (forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)) ->
-  forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
-
-// The number m of lifts is 2ϱ + 2, with ϱ = m/2 − 1 the number of hyperbolic planes.
-theorem theLiftCountIsTwiceTheNumberOfPlanesPlusTwo:
-  forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
-proof
-  @the-lift-count-is-even |
-    forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)
-    [using theory(magnitudes) theLiftCountIsEven]
-  @conclusion |
-    forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
-    [using specialize theLiftCountIsTwiceTheNumberOfPlanesPlusTwoInternals the-lift-count-is-even]
-qed
 
 // `Data.exists_isAdmissibleComb_reducedVacuum`.
 hole theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacuaInternals:
@@ -201,7 +181,7 @@ proof
     [using theory(admissible_comb) aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombination]
   @the-lift-count |
     forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
-    [by cite theLiftCountIsTwiceTheNumberOfPlanesPlusTwo]
+    [using theory(good_idempotent) theLiftCountIsTwiceTheNumberOfPlanesPlusTwo]
   @conclusion |
     forall D: Data; forall theta: DataTwist; forall w: Vector;
       isAdmissibleComb(reducedVacuumFamily(D), admissibleTranslations(D, levelNormOf(theta)),

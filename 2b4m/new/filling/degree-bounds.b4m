@@ -5,8 +5,46 @@ theory setup <<< "setup.b4m"
 theory filling_data <<< "filling-data.b4m"
 theory magnitudes <<< "../data/magnitudes.b4m"
 theory index_types <<< "../seesaw/index-types.b4m"
+theory bessel_generic <<< "../seesaw/bessel-generic.b4m"
+theory weights <<< "../data/weights.b4m"
+theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory integer <<< "std/integer.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory numerals <<< "../../numerals.b4m"
 
 sort Data = setup.Data
+sort Nat = peano.Nat
+sort Place = admissible_data.Place
+sort RowIndex = index_types.RowIndex
+
+const ZERO_REAL = real.ZERO
+const TWO_NAT = numerals.TWO_NAT
+
+oper toReal = real.toReal
+oper subReal = real.sub
+oper addReal = real.add
+oper recip = real.recip
+oper log = analytic.log
+oper mulNat = peano.mul
+oper nominalWeight = admissible_data.nominalWeight
+oper liftWeight = admissible_data.liftWeight
+oper halfGap = admissible_data.halfGap
+oper liftCount = admissible_data.liftCount
+oper mainScale = admissible_data.mainScale
+oper rowParameter = index_types.rowParameter
+oper basisNumber = index_types.basisNumber
+oper paramW = index_types.paramW
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred lessOrEqualNat = peano.lessOrEqual
+pred theFillingDataOfTheDataFitTheSpaceYZero = bessel_generic.theFillingDataOfTheDataFitTheSpaceYZero
+
+macro lessThanNat(a, b) = peano.lessThan(a, b)
+macro lessThanInt(a, b) = integer.lessThan(a, b)
 
 pred columnIndexSetHasKElements = filling_data.columnIndexSetHasKElements
 pred countsAreWithinTheirLogBounds = magnitudes.countsAreWithinTheirLogBounds
@@ -28,9 +66,11 @@ pred logBesselDegreeIsInItsWindow(D: Data)
 
 intheory theBesselCoordinatesAreBoundedByAPowerOfB
 intheory theLogOfTheBesselDegreeIsInItsWindow
+intheory theLastStageMapGivesTheSeesawIdentity
 
 // `Data.card_besselCoord_mul_factorial_le`.
 hole theBesselCoordinatesAreBoundedByAPowerOfBInternals:
+  (forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)) ->
   (forall D: Data; columnIndexSetHasKElements(D)) ->
   (forall D: Data; countsAreWithinTheirLogBounds(D)) ->
   forall D: Data; besselCoordinatesAreBoundedByAPowerOfB(D)
@@ -39,6 +79,9 @@ hole theBesselCoordinatesAreBoundedByAPowerOfBInternals:
 theorem theBesselCoordinatesAreBoundedByAPowerOfB:
   forall D: Data; besselCoordinatesAreBoundedByAPowerOfB(D)
 proof
+  @fits |
+    forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)
+    [using theory(bessel_generic) theFillingOfTheDataFitsTheSpaceYZero]
   @columns |
     forall D: Data; columnIndexSetHasKElements(D)
     [using theory(filling_data) theColumnIndexSetHasKElements]
@@ -47,25 +90,106 @@ proof
     [using theory(magnitudes) theCountsOfDataAreWithinTheirLogBounds]
   @conclusion |
     forall D: Data; besselCoordinatesAreBoundedByAPowerOfB(D)
-    [using specialize theBesselCoordinatesAreBoundedByAPowerOfBInternals columns counts]
+    [using specialize theBesselCoordinatesAreBoundedByAPowerOfBInternals fits columns counts]
 qed
 
 // `Data.log_filling_besselDegree_mem_Icc`.
 hole theLogOfTheBesselDegreeIsInItsWindowInternals:
+  (forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)) ->
   (forall D: Data; countsAreWithinTheirLogBounds(D)) ->
   (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
+  (forall D: Data; forall j: Nat; forall sigma: Place;
+     lessOrEqualReal(nominalWeight(D, sigma),
+       subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))) ->
+  (forall D: Data; forall j: Nat; forall sigma: Place;
+     lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+     lessThanReal(ZERO_REAL, toReal(liftWeight(D, j, sigma))) ->
+     lessThanReal(ZERO_REAL, nominalWeight(D, sigma)) ->
+     mainScale(D) != ZERO_REAL ->
+     lessOrEqualReal(log(toReal(liftWeight(D, j, sigma))),
+       addReal(log(nominalWeight(D, sigma)), recip(mainScale(D))))) ->
+  (forall D: Data; forall tau: Place; forall i: Nat; forall j: Nat;
+     lessThanNat(i, j) -> lessThanInt(rowParameter(D, tau, j), rowParameter(D, tau, i))) ->
+  (forall D: Data; forall tau: Place; forall a: RowIndex; forall b: RowIndex;
+     lessThanInt(paramW(D, tau, a), paramW(D, tau, b)) iff
+     lessThanNat(basisNumber(D, b), basisNumber(D, a))) ->
   forall D: Data; logBesselDegreeIsInItsWindow(D)
 
 // The log of the Bessel degree, shifted by the log factorials, lies in the window given by the nominal weights.
 theorem theLogOfTheBesselDegreeIsInItsWindow: forall D: Data; logBesselDegreeIsInItsWindow(D)
 proof
+  @fits |
+    forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)
+    [using theory(bessel_generic) theFillingOfTheDataFitsTheSpaceYZero]
   @counts |
     forall D: Data; countsAreWithinTheirLogBounds(D)
     [using theory(magnitudes) theCountsOfDataAreWithinTheirLogBounds]
   @rows |
     forall D: Data; rowIndexCount(D) = rankOf(D)
     [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
+  @weight-below |
+    forall D: Data; forall j: Nat; forall sigma: Place;
+      lessOrEqualReal(nominalWeight(D, sigma),
+        subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+    [using theory(weights) theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap]
+  @weight-log |
+    forall D: Data; forall j: Nat; forall sigma: Place;
+      lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+      lessThanReal(ZERO_REAL, toReal(liftWeight(D, j, sigma))) ->
+      lessThanReal(ZERO_REAL, nominalWeight(D, sigma)) ->
+      mainScale(D) != ZERO_REAL ->
+      lessOrEqualReal(log(toReal(liftWeight(D, j, sigma))),
+        addReal(log(nominalWeight(D, sigma)), recip(mainScale(D))))
+    [using theory(weights)
+      theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScale]
+  @decreasing |
+    forall D: Data; forall tau: Place; forall i: Nat; forall j: Nat;
+      lessThanNat(i, j) -> lessThanInt(rowParameter(D, tau, j), rowParameter(D, tau, i))
+    [using theory(algebraic_part_defs) theRowParameterIsStrictlyDecreasing]
+  @ordered |
+    forall D: Data; forall tau: Place; forall a: RowIndex; forall b: RowIndex;
+      lessThanInt(paramW(D, tau, a), paramW(D, tau, b)) iff
+      lessThanNat(basisNumber(D, b), basisNumber(D, a))
+    [using theory(algebraic_part_defs)
+      theDoubledParameterOrdersTheRowIndicesByTheirNumbersInReverse]
   @conclusion |
     forall D: Data; logBesselDegreeIsInItsWindow(D)
-    [using specialize theLogOfTheBesselDegreeIsInItsWindowInternals counts rows]
+    [using specialize theLogOfTheBesselDegreeIsInItsWindowInternals fits counts rows weight-below
+      weight-log decreasing ordered]
+qed
+
+// A linear map R from the last stage of the chain to the rows
+
+sort StageMap
+
+// `∀ {ϑ Ψ y φ}, liftChainY ϑ M y = R (chainComb ϑ Ψ D.translateDatum M φ) → ι ϑ y = Bμ ϑ Ψ φ`:
+// equality of the chains through R gives ι = B^Ψ
+
+pred equalityThroughTheMapGivesTheSeesawIdentity(D: Data, r: StageMap)
+
+// `∀ t, ∃ C, ∀ x ψ F, (∀ k, F (inclX k) = algFormCoeff 1 t ψ (blockEmb … (k, 1))) →
+// (lastGrading e).ratBessel.qms[F * star x.1] = C * inner ℂ x (R ψ)`: each matrix coefficient of ψ,
+// paired with a form x on Y_m, is a constant times ⟨x, Rψ⟩
+
+pred matrixCoefficientsArePairingsThroughTheMap(D: Data, r: StageMap)
+
+// `Data.exists_last_stage_map`.
+hole theLastStageMapGivesTheSeesawIdentityInternals:
+  forall D: Data; exists r: StageMap;
+    equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+    matrixCoefficientsArePairingsThroughTheMap(D, r)
+
+// Last step of the seesaw: a linear map R (restriction to Y_m) such that equality of the chains
+// through R gives ι = B^Ψ, and each matrix coefficient of ψ, paired with a form x on Y_m, is a
+// constant times ⟨x, Rψ⟩.
+theorem theLastStageMapGivesTheSeesawIdentity:
+  forall D: Data; exists r: StageMap;
+    equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+    matrixCoefficientsArePairingsThroughTheMap(D, r)
+proof
+  @conclusion |
+    forall D: Data; exists r: StageMap;
+      equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+      matrixCoefficientsArePairingsThroughTheMap(D, r)
+    [by cite theLastStageMapGivesTheSeesawIdentityInternals]
 qed

@@ -5,6 +5,13 @@
 theory setup <<< "setup.b4m"
 theory mass <<< "../../lib/adelic/mass.b4m"
 theory level_bridge <<< "level-bridge.b4m"
+theory poincare <<< "../../lib/adelic/poincare.b4m"
+theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+
+pred theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial = linear_algebra.theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial
+pred besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup = poincare.besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup
+pred aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel = poincare.aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel
+pred theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup = poincare.theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup
 
 sort Filling = setup.Filling
 
@@ -95,6 +102,10 @@ qed
 
 // `Filling.eq_and_mem_classUnip_of_besselS`.
 hole theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals:
+  theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial() ->
+  besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup() ->
+  aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel() ->
+  theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup() ->
   (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
   (forall S: Filling; finiteImageIsInTheBesselLeviSubgroup(S)) ->
   (forall S: Filling; unipotentTermsStayUnipotent(S)) ->
@@ -104,6 +115,19 @@ hole theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals:
 theorem theBesselTermsInThePrincipalLevelAreClassUnipotents:
   forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
 proof
+  @double-cosets |
+    theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial()
+    [using theory(linear_algebra)
+      aClassTranslateOfARepresentativeInTheLevelFixesTheClassAndIsTrivial]
+  @factorization |
+    besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup()
+    [using theory(poincare) everyElementOfTheBesselSubgroupIsAUnipotentTimesAnImageOfTheMiddleGroup]
+  @floor-factor |
+    aFloorFactorOfAUnitaryLevelElementIsInTheUnitaryLevel()
+    [using theory(poincare) aFloorElementWhoseProductWithAUnipotentLiesInTheUnitaryLevelLiesInIt]
+  @normalizer |
+    theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup()
+    [using theory(poincare) theBesselSubgroupNormalizesTheUnipotentGroup]
   @level |
     forall S: Filling; principalLevelIsTheUnitaryLevel(S)
     [using theory(level_bridge) thePrincipalLevelIsTheUnitaryLevel]
@@ -115,8 +139,8 @@ proof
     [using theory(level_bridge) theUnipotentTermsStayUnipotent]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
-    [using specialize theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals level levi
-      unipotent]
+    [using specialize theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals double-cosets
+      factorization floor-factor normalizer level levi unipotent]
 qed
 
 // `Filling.exists_rat_approx_unipotentChar_eq`.

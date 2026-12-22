@@ -8,18 +8,20 @@ theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory number_theory <<< "../../lib/general/number-theory.b4m"
 theory different <<< "different.b4m"
 theory admissible_data <<< "admissible-data.b4m"
-theory embedding <<< "std/integer/embedding.b4m"
-theory primes <<< "std/primes.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 theory quad_field <<< "../../lib/general/quad-field.b4m"
+theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
-macro isPrime(n) = primes.isPrime(embedding.toInt(n))
+macro isPrime(n) = mathlib.isPrime(n)
+macro divides(d, n) = peano.divides(d, n)
 
 sort Nat = peano.Nat
 sort Parameters = different.Parameters
 sort Data = admissible_data.Data
 sort FinitePlace = mathlib_dataexist.FinitePlace
+sort RingInteger = mathlib_dataexist.RingInteger
 sort NumberField = mathlib_dataexist.NumberField
 sort IntegerIdeal = mathlib_lib.IntegerIdeal
 
@@ -31,9 +33,13 @@ oper levelTower = different.levelTower
 oper primeOf = different.primeOf
 oper chiKValue = number_theory.chiKValue
 oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper starPlace = mathlib_dataexist.starPlace
+oper starInteger = mathlib_dataexist.starInteger
+oper natCastInteger = mathlib_dataexist.natCastInteger
 
 pred congruentMod = mathlib_dataexist.congruentMod
 pred placeContainsNat = mathlib_dataexist.placeContainsNat
+pred placeContainsInteger = mathlib_dataexist.placeContainsInteger
 pred idealDividesDifferent = mathlib_lib.idealDividesDifferent
 pred natInIdealSquare = mathlib_lib.natInIdealSquare
 pred conductorTimesThePrimeLiesInTheDifferent = different.conductorTimesThePrimeLiesInTheDifferent
@@ -75,6 +81,12 @@ hole theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals:
   (forall P: IntegerIdeal; forall p: Nat;
      isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
   (forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)) ->
+  (forall w: FinitePlace; forall p: Nat; forall n: Nat;
+     isPrime(p) -> placeContainsNat(w, p) -> (placeContainsNat(w, n) iff divides(p, n))) ->
+  (forall w: FinitePlace; forall y: RingInteger;
+     placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y))) ->
+  (forall F: NumberField; forall n: Nat;
+     starInteger(natCastInteger(F, n)) = natCastInteger(F, n)) ->
   forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
 
 // The infinite places of E are in bijection with the finite places dividing π.
@@ -92,9 +104,22 @@ proof
   @the-conductor-is-in-the-different |
     forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)
     [using theory(different) theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicField]
+  @the-natural-number-criterion |
+    forall w: FinitePlace; forall p: Nat; forall n: Nat;
+      isPrime(p) -> placeContainsNat(w, p) -> (placeContainsNat(w, n) iff divides(p, n))
+    [using theory(quad_field) aPlaceContainsANaturalNumberExactlyWhenItsPrimeDividesIt]
+  @the-conjugate-place |
+    forall w: FinitePlace; forall y: RingInteger;
+      placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y))
+    [using theory(coprime_valuation)
+      anIntegerLiesInTheConjugatePlaceExactlyWhenItsConjugateLiesInThePlace]
+  @the-conjugate-of-a-natural-number |
+    forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
+    [using theory(coprime_valuation) theConjugateOfANaturalNumberIsItself]
   @conclusion |
     forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
     [using specialize theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals
       the-prime-lies-under-a-place the-square-ideal-divides-the-different
-      the-conductor-is-in-the-different]
+      the-conductor-is-in-the-different the-natural-number-criterion the-conjugate-place
+      the-conjugate-of-a-natural-number]
 qed

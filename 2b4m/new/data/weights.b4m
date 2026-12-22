@@ -1,17 +1,28 @@
 // examples/grh-lean/2b4m/new/data/weights.b4m — the reference's `New/Data/Weights`: size
 // comparisons among the nominal weights and the weights of the lifts.
 
+theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "admissible-data.b4m"
 
+sort Nat = peano.Nat
 sort Data = admissible_data.Data
 sort Place = admissible_data.Place
 
 const ZERO_REAL = real.ZERO
+const TWO_NAT = numerals.TWO_NAT
 
 oper mulReal = real.mul
+oper subReal = real.sub
+oper recip = real.recip
+oper mulNat = peano.mul
+oper liftCount = admissible_data.liftCount
+oper mainScale = admissible_data.mainScale
+oper liftWeight = admissible_data.liftWeight
+oper halfGap = admissible_data.halfGap
+oper addReal = real.add
 oper toReal = real.toReal
 oper log = analytic.log
 oper logX = admissible_data.logX
@@ -22,6 +33,7 @@ oper parametersOf = admissible_data.parametersOf
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
+pred lessOrEqualNat = peano.lessOrEqual
 
 // `Data.nominalWeight D σ` is declared in `admissible-data.b4m`.
 
@@ -30,6 +42,8 @@ oper nominalWeight = admissible_data.nominalWeight
 // What this file proves:
 
 intheory theNominalWeightIsNonnegative
+intheory theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap
+intheory theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScale
 
 // `nominalWeight_nonneg`.
 hole theNominalWeightIsNonnegativeInternals:
@@ -62,4 +76,56 @@ proof
   @conclusion |
     forall D: Data; forall sigma: Place; lessOrEqualReal(ZERO_REAL, nominalWeight(D, sigma))
     [using specialize theNominalWeightIsNonnegativeInternals the-scales-are-separated]
+qed
+
+// `nominalWeight_le_w_sub`.
+hole theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals:
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualReal(nominalWeight(D, sigma),
+      subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+
+// At every infinite place σ and for every j, the nominal weight w(σ) is at most w_j(σ) − h₂.
+theorem theNominalWeightIsAtMostTheLiftWeightLessTheHalfGap:
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualReal(nominalWeight(D, sigma),
+      subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+proof
+  @conclusion |
+    forall D: Data; forall j: Nat; forall sigma: Place;
+      lessOrEqualReal(nominalWeight(D, sigma),
+        subReal(toReal(liftWeight(D, j, sigma)), toReal(halfGap(D))))
+    [by cite theNominalWeightIsAtMostTheLiftWeightLessTheHalfGapInternals]
+qed
+
+// `log_w_le`.
+hole theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScaleInternals:
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+    lessThanReal(ZERO_REAL, toReal(liftWeight(D, j, sigma))) ->
+    lessThanReal(ZERO_REAL, nominalWeight(D, sigma)) ->
+    mainScale(D) != ZERO_REAL ->
+    lessOrEqualReal(log(toReal(liftWeight(D, j, sigma))),
+      addReal(log(nominalWeight(D, sigma)), recip(mainScale(D))))
+
+// For j ≤ 2m and every infinite place σ, log w_j(σ) ≤ log w(σ) + 1/x, where w_j is the jth weight
+// and w the nominal weight.
+theorem theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScale:
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+    lessThanReal(ZERO_REAL, toReal(liftWeight(D, j, sigma))) ->
+    lessThanReal(ZERO_REAL, nominalWeight(D, sigma)) ->
+    mainScale(D) != ZERO_REAL ->
+    lessOrEqualReal(log(toReal(liftWeight(D, j, sigma))),
+      addReal(log(nominalWeight(D, sigma)), recip(mainScale(D))))
+proof
+  @conclusion |
+    forall D: Data; forall j: Nat; forall sigma: Place;
+      lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+      lessThanReal(ZERO_REAL, toReal(liftWeight(D, j, sigma))) ->
+      lessThanReal(ZERO_REAL, nominalWeight(D, sigma)) ->
+      mainScale(D) != ZERO_REAL ->
+      lessOrEqualReal(log(toReal(liftWeight(D, j, sigma))),
+        addReal(log(nominalWeight(D, sigma)), recip(mainScale(D))))
+    [by cite
+      theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScaleInternals]
 qed

@@ -82,7 +82,7 @@ Files added by the parallel descent, each mirroring the Lean module of the same 
 
 82 files, 185 theorems, all green under `check --draft`. Wave 2's frontier and unreached modules are in
 the reports of the four agents. Every statement sits in the mirror of its Lean module: the
-former `pending.b4m` and `// to relocate` statements moved to their mirrors (new mirrors:
+former `pending.b4m` and relocation-marked statements moved to their mirrors (new mirrors:
 `lib/adelic/{adele-topology,mass}`, `lib/siegel-weil/mass-ratio`, `new/data/chosen-place-levels`,
 `new/rows/member-kernels`, `new/columns/{size-estimates,local-statement}`,
 `new/seesaw/seesaw-theorem`; `lib/adelic/cusp-forms` absorbed `rows/level-forms`), with shared
@@ -93,7 +93,18 @@ Mathlib placeholders are in `mathlib.b4m`, `mathlib-dataexist.b4m`, `mathlib-lib
 
 ## State after wave 3
 
-128 files, 329 theorems, 324 Internals holes, all green under `check --draft`. `LEAVES.md` holds
+134 files, 352 theorems, 347 Internals holes, all green under `check --draft`. `LEAVES.md` holds
 each agent's verdict for every hole it examined (leaf, expanded, blocked), with the Lean lines
 read. A hole listed there as a leaf has no antecedents because its Lean proof uses no theorem of
 another reference file; a bare hole absent from `LEAVES.md` is unread frontier.
+
+Every statement sits in the mirror of its Lean module; none awaits relocation. Shared vocabulary
+moved down to break import cycles: `Data.liftWeight`, `halfGap` in `admissible-data`; `RowIndex`,
+`rowParameter`, `basisNumber`, `paramW` in `index-types`; `massOfField`, `cmFieldOfData`,
+`cmFieldOfFilling`, `rankOfFilling` in `setup` (`massOfRank` and `massOfFilling` are defined from
+`massOfField`); `StageMap` and its two predicates in `degree-bounds`; `varrho` in
+`good-idempotent`. `lib/local-gl` follows the Lean import order (`label-degree`, `shintani`,
+`green`), which lets `isCentralProj_sum_tupleIdem` expand. New mirrors: `new/seesaw/gradings-of-y`,
+`lib/adelic/{poincare,coprime-valuation}`, `lib/discrete-series/bessel`,
+`lib/local-gl/{label-degree,shintani}`. Same-name symbols with different meanings were renamed
+(`rootDiscriminantOfTheTower`, `stabilisersAreTrivialAtTheStandardSpace`).

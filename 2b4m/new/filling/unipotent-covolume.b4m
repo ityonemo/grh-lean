@@ -4,6 +4,13 @@
 theory setup <<< "setup.b4m"
 theory level_bridge <<< "level-bridge.b4m"
 theory box_partition <<< "box-partition.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory bessel <<< "../../lib/discrete-series/bessel.b4m"
+
+pred theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective = bessel.theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective
+pred theFreeEntryCoordinatesPreserveTheBesselHaarMeasure = bessel.theFreeEntryCoordinatesPreserveTheBesselHaarMeasure
+pred aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains = number_theory.aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains
+pred theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume = number_theory.theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume
 
 sort Filling = setup.Filling
 
@@ -29,6 +36,10 @@ intheory theClassCutoffIntegratesToTheUnipotentCovolume
 
 // `Filling.lintegral_classCutoff_eq_unipCovolume`.
 hole theClassCutoffIntegratesToTheUnipotentCovolumeInternals:
+  theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective() ->
+  theFreeEntryCoordinatesPreserveTheBesselHaarMeasure() ->
+  aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains() ->
+  theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume() ->
   (forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)) ->
   (forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)) ->
   (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
@@ -40,6 +51,19 @@ hole theClassCutoffIntegratesToTheUnipotentCovolumeInternals:
 theorem theClassCutoffIntegratesToTheUnipotentCovolume:
   forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)
 proof
+  @injective-coordinates |
+    theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective()
+    [using theory(bessel) theFreeEntryCoordinatesAreInjectiveOnTheUnipotentGroup]
+  @haar-measure |
+    theFreeEntryCoordinatesPreserveTheBesselHaarMeasure()
+    [using theory(bessel) theFreeEntriesCarryTheBesselHaarMeasureToLebesgueMeasure]
+  @graded-box |
+    aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
+    [using theory(number_theory) theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBox]
+  @class-lattice |
+    theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+    [using theory(number_theory)
+      theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume]
   @cutoffs |
     forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
     [using theory(box_partition) theClassCutoffsSumToOne]
@@ -57,6 +81,6 @@ proof
     [using theory(setup) theUnipotentCovolumeOfAFillingIsPositive]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)
-    [using specialize theClassCutoffIntegratesToTheUnipotentCovolumeInternals cutoffs eichler level
-      position positive]
+    [using specialize theClassCutoffIntegratesToTheUnipotentCovolumeInternals injective-coordinates
+      haar-measure graded-box class-lattice cutoffs eichler level position positive]
 qed

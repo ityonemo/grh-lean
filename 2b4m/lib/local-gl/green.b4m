@@ -1,44 +1,57 @@
-// examples/grh-lean/2b4m/lib/local-gl/green.b4m — the reference's `Lib/LocalGL/Green`: the
-// label idempotents of the Green functions.
+// examples/grh-lean/2b4m/lib/local-gl/green.b4m — the reference's `Lib/LocalGL/Green/LabelIdempotents`:
+// the label idempotents of the Green functions and their tensor products.
 
 theory setup <<< "../../new/filling/setup.b4m"
+theory shintani <<< "shintani.b4m"
+theory groups <<< "../general/groups.b4m"
 
 sort Data = setup.Data
 
 oper goodTupleFamilyOf = setup.goodTupleFamilyOf
 
 pred isCentralProjectionFamily = setup.isCentralProjectionFamily
-
-// for a label c of degree r over a field with q elements, Re Ξ_c(1) ≥ 0 and the coefficient at 1 of
-// the group algebra element attached to Ξ_c by `labelIdem` has real part at least (1 − r/q)·q^(−r)
-
-pred labelCharactersHaveTheGreenDegreeBounds()
+pred labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup = shintani.labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup
+pred labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct = shintani.labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct
+pred evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses = shintani.evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses
+pred theTensorProductOfCentralProjectionsIsACentralProjection = groups.theTensorProductOfCentralProjectionsIsACentralProjection
+pred theTensorProductsOfElementsWithAZeroFactorProductAreOrthogonal = groups.theTensorProductsOfElementsWithAZeroFactorProductAreOrthogonal
 
 // What this file proves:
 
 intheory theSumOfTheTupleIdempotentsIsACentralProjection
-intheory theLabelCharactersHaveTheGreenDegreeBounds
 
-// `isCentralProj_sum_tupleIdem` (`Lib/LocalGL/Green/LabelIdempotents`).
+// `isCentralProj_sum_tupleIdem`, through `labelIdem_orthogonal`, `isCentralProj_tupleIdem` and
+// `tupleIdem_orthogonal`.
 hole theSumOfTheTupleIdempotentsIsACentralProjectionInternals:
+  labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup() ->
+  labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct() ->
+  evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses() ->
+  theTensorProductOfCentralProjectionsIsACentralProjection() ->
+  theTensorProductsOfElementsWithAZeroFactorProductAreOrthogonal() ->
   forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
 
 // The sum over good tuples of the label idempotents is a central projection.
 theorem theSumOfTheTupleIdempotentsIsACentralProjection:
   forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
 proof
+  @irreducible |
+    labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup()
+    [using theory(shintani) theLabelCharacterOfALabelOfTheRankOfTheSpaceIsAnIrreducibleCharacter]
+  @orthonormal |
+    labelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct()
+    [using theory(shintani) theLabelCharactersOfTheSameDegreeAreOrthonormalForTheRankInnerProduct]
+  @classfunction |
+    evaluationOnTheGeneralLinearGroupIsConstantOnConjugacyClasses()
+    [using theory(shintani)
+      theEvaluationOfAFunctionOfSimilarityClassesOnTheGeneralLinearGroupIsAClassFunction]
+  @tensor |
+    theTensorProductOfCentralProjectionsIsACentralProjection()
+    [using theory(groups) theTensorProductOfCentralProjectionsIsACentralProjectionOfTheProductGroup]
+  @orthogonal |
+    theTensorProductsOfElementsWithAZeroFactorProductAreOrthogonal()
+    [using theory(groups) theTensorProductsOfElementsWithAZeroFactorProductMultiplyToZero]
   @conclusion |
     forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
-    [by cite theSumOfTheTupleIdempotentsIsACentralProjectionInternals]
-qed
-
-// `labelChar_degree_bounds` (`Lib/LocalGL/Green/LabelDegree`).
-hole theLabelCharactersHaveTheGreenDegreeBoundsInternals: labelCharactersHaveTheGreenDegreeBounds()
-
-// The characters of the labels have the degree bounds of Green's degree formula.
-theorem theLabelCharactersHaveTheGreenDegreeBounds: labelCharactersHaveTheGreenDegreeBounds()
-proof
-  @conclusion |
-    labelCharactersHaveTheGreenDegreeBounds()
-    [by cite theLabelCharactersHaveTheGreenDegreeBoundsInternals]
+    [using specialize theSumOfTheTupleIdempotentsIsACentralProjectionInternals irreducible
+      orthonormal classfunction tensor orthogonal]
 qed
