@@ -55,3 +55,37 @@ Every file aliases ℕ's operations with the suffix `Nat` (`addNat`, `mulNat`) a
 `Real` (`addReal`, `lessThanReal`), and leaves ℂ's bare (`add`, `mul`, `apply`). ℝ's `exp`,
 `log`, `abs`, `pow` and `power` are bare, ℂ's take `Complex` (`expComplex`). A statement copied
 into another file's Internals hole then reads the same there.
+
+## Parallel descent: files and what to relocate
+
+Files added by the parallel descent, each mirroring the Lean module of the same path:
+`new/data/{magnitudes,weights,weil-data-of-e}.b4m`, `new/seesaw/{index-types,bessel-generic}.b4m`,
+`new/heights/heights.b4m`, `new/selmer/{fit-twists,fit-twists-exist}.b4m`,
+`new/rows/{row-volume,lift-volume-height}.b4m`,
+`new/filling/{setup,moments,poincare-series,lattice-chart,row-dimension,filling-admissible}.b4m`,
+`lib/analytic/primes.b4m`, `lib/general/quad-field.b4m`, and `mathlib-dataexist.b4m`.
+
+Statements stated in a file that does not mirror their Lean module. Each moves to its mirror and
+its local copy becomes a `[using theory(...)]` step:
+
+| statement | stated in | belongs in |
+|---|---|---|
+| `Data.short_forms`, `Data.enough_forms` | `new/endgame/long-forms.b4m` (placeholder holes) | `new/endgame/short-and-enough.b4m` |
+| `Data.mk` and its accessors `rankOf`, `thickPlaces`, `primeAt`, `conjugateGeneratorOf` | `new/data/data-exist.b4m` | `new/data/admissible-data.b4m` |
+| `Parameters.card_infinitePlace_E` | `new/endgame/short-and-enough.b4m` | `new/data/different.b4m` |
+| `|chowlaSelbergConst d| ≤ P.c` | `new/endgame/short-and-enough.b4m` | `new/data/admissible-data.b4m` |
+| `Data.thick`, `Data.nominalWeight` (`magnitudes.b4m`, `weights.b4m`) | those files | `new/data/admissible-data.b4m` |
+| `Data.card_rowIndex`, with `rowIndexCount`, `rankParameter` | `new/filling/filling-theorem.b4m` | `new/seesaw/index-types.b4m` and `admissible-data.b4m` |
+| `principalRepOf` | `new/filling/setup.b4m` | `new/trace/good-idempotent.b4m` |
+| `bad_share_le`, `ramifyingOp_finrank_comap_and_short`, `card_piPlaces`, and the five `Lib/` holes `isCentralProj_sum_tupleIdem`, `inner_formRep`, `measureReal_pos_of_isLevel`, `reduceFamily_liftResidue`, `asAlgebraHom_eq_sum` | `new/filling/filling-theorem.b4m` | their own mirror files (`new/trace/bad-share.b4m`, `new/columns/chain-valuation.b4m`, `new/columns/column-defs.b4m`, `lib/...`) |
+
+## Still frontier after the parallel descent
+
+- `endgame`: the `bigOmega` bound (`seesaw/index-types.b4m`: `hasLogBound_rootDisc`, `prod_varpi_eq_rootDiscr_pow`).
+- `longforms`: `heightLe_volume_rows` and nine lemmas under it, `exists_isFitFamily`,
+  `volume_iota_eq_prod_liftVolume`, `heightLe_liftVolume_ratio`, `covolumeSq_le`, `le_of_hasLogBound`.
+- `dataexist`: `differentIdeal_eq_span_of_dvd`, `dvd_differentIdeal_of_mem_sq`, `exists_norm_LFunction_le`.
+- `filling`: the Moments, Petersson, residue-field and rows-versus-mass theorems; the columnCoords
+  identity; the Bessel-coordinates theorem. Lean modules not yet reached: New/Filling 24 files
+  (about 5,100 lines), New/Seesaw 19 files (about 2,300), New/Patching 2 files (about 420), plus
+  every other `New/` and `Lib/` directory not listed above.
