@@ -122,3 +122,10 @@ an antecedent, a hole citing `"std/<path>.b4m:<name>"` (a std need, recorded in 
 `theory(...)` reference to the Lib mirror's theorem, or a hole citing `"grh-2b4m still needs lib/<dir>/<leaf>.b4m"`. Only definitions, same-file
 lemmas and Lean's own tactic and instance machinery are free. A verified leaf with no such use is the one kind of hole that has no antecedents; its
 entry in `LEAVES.md` records the Lean lines read and that it uses no Mathlib result or Lib lemma.
+
+### Provisional std paths
+
+Every std need carries a provisional path: `cites "std/<path>.b4m:<name>"`, chosen by std's layout rules, never "home not yet named". A result
+with no row in `GAPS.md` Part 2 gets a row, and its path and name are what the cite uses. The std cites in the tree are therefore the catalog of
+what std has to build: `perl holes.pl -c` lists each cite with its use count, and `holes.pl` reports a violation for a std cite that is not in
+the `GAPS.md` Part 2 table or a cite that names no path. Auditing the paths is one pass over that list.

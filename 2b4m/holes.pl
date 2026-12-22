@@ -15,12 +15,12 @@ if (open my $bu, "<", "BREAKUP.md") {
 }
 my (@files, %holes);
 find({ wanted => sub { push @files, $_ if /\.b4m$/ }, no_chdir => 1 }, '.');
-my %n; my @viol; my %seen;
+my %n; my @viol; my %seen; my %stdcite;
 for my $f (sort @files) {
   (my $rel = $f) =~ s{^\./}{};
   open my $fh, '<', $f or next; local $/; my $t = <$fh>; close $fh;
   my %cite;
-  while ($t =~ /^hole (\w+)(?: cites "([^"]*)")?\s*:/mg) { $cite{$1} = defined $2 ? $2 : '' ; $seen{"$rel :: $1"} = 1 }
+  while ($t =~ /^hole (\w+)(?: cites "([^"]*)")?\s*:/mg) { $cite{$1} = defined $2 ? $2 : '' ; $seen{"$rel :: $1"} = 1; my ($hn, $ct) = ($1, $2); if (defined $ct) { $stdcite{$ct}++ if $ct =~ m{^std/}; push @viol, "$rel :: $hn (cite has no provisional std path: $ct)" if $ct =~ /not yet named|Mathlib uses not yet cited|uses Mathlib/ } }
   for my $h (sort keys %cite) {
     next unless $h =~ /Internals$/;
     my $bare = ($t =~ /by cite\s+\Q$h\E\b/) ? 1 : 0;
@@ -42,5 +42,9 @@ for my $f (sort @files) {
 }
 for my $k (sort keys %verdict) { push @viol, "$k (LEAVES.md names a hole that does not exist)" unless $seen{$k} || $fromb{$k} }
 print "$_ $n{$_}\n" for sort keys %n;
+my %gaps;
+if (open my $gp, '<', 'GAPS.md') { my $g = do { local $/; <$gp> }; $gaps{$_} = 1 for $g =~ m{(std/[\w/\-.]+\.b4m:\w+)}g }
+for my $c (sort keys %stdcite) { my ($p) = $c =~ m{^(std/[\w/\-.]+\.b4m:\w+)}; push @viol, "std cite not in the GAPS.md Part 2 table: $c" unless $p && $gaps{$p} }
+if (grep { $_ eq '-c' } @ARGV) { printf "%3d  %s\n", $stdcite{$_}, $_ for sort keys %stdcite }
 print "violations: ", scalar(@viol), "\n";
 print "  $_\n" for @viol;
