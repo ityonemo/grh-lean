@@ -1,0 +1,119 @@
+// examples/grh-lean/2b4m/mathlib.b4m — THE MATHLIB VOCABULARY AND RESULTS THE GRH ARGUMENT USES
+// THAT std DOES NOT HAVE.
+
+// Each symbol here is a Mathlib definition, declared without a definition, and its comment names
+// the Mathlib definition it stands for. Each `hole` here is a Mathlib result, cited with the std
+// file and name it should eventually have. Phase 2 builds them in std; this file then shrinks to
+// aliases.
+
+// The reference's own theory (its `Lib/` and `New/` directories) is not here: its definitions
+// and results live in the files that mirror theirs.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory primes <<< "std/primes.b4m"
+theory numerals <<< "numerals.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+
+sort Nat = peano.Nat
+sort Complex = complex.Complex
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const ZERO = complex.ZERO
+const ONE = complex.ONE
+
+oper mulNat = peano.mul
+oper re = complex.re
+oper sub = complex.sub
+oper pow = analytic.pow
+
+pred lessThanReal = real.lessThan
+
+// `Nat.Prime`: a natural number that is a prime integer.
+macro isPrime(n) = primes.isPrime(embedding.toInt(n))
+
+// -- Dirichlet characters, of every modulus ----------------------------------------------------
+
+// `DirichletCharacter ℂ N`, for every modulus N together: a character carries its modulus.
+sort DirichletCharacter
+
+// the modulus N of a character mod N
+oper modulus(chi: DirichletCharacter) => Nat
+
+// `χ = 1`: the principal character of its modulus
+pred isPrincipal(chi: DirichletCharacter)
+
+// `DirichletCharacter.IsPrimitive`
+pred isPrimitive(chi: DirichletCharacter)
+
+// `χ⁻¹`
+oper inverseCharacter(chi: DirichletCharacter) => DirichletCharacter
+
+// `DirichletCharacter.changeLevel`: the character mod factor·N induced by χ mod N
+oper changeLevel(chi: DirichletCharacter, factor: Nat) => DirichletCharacter
+
+// the trivial character mod 1
+const TRIVIAL_CHARACTER: DirichletCharacter
+
+// -- L-functions and ζ ---------------------------------------------------------------------------
+
+// `DirichletCharacter.LFunction`: the analytic continuation of the L-series, with Mathlib's
+// value at the pole of the principal character
+oper lFunction(chi: DirichletCharacter, s: Complex) => Complex
+
+// `DirichletCharacter.gammaFactor`
+oper gammaFactor(chi: DirichletCharacter, s: Complex) => Complex
+
+// `riemannZeta`, with Mathlib's value at the pole
+oper riemannZeta(s: Complex) => Complex
+
+// -- results ---------------------------------------------------------------------------------------
+
+// `DirichletCharacter.LFunction_modOne_eq`: the trivial character mod 1 has L-function ζ.
+hole theLFunctionOfTheTrivialCharacterIsZeta cites "std/theories/dirichlet/lfunction.b4m:theLFunctionOfTheTrivialCharacterIsZeta":
+  modulus(TRIVIAL_CHARACTER) = ONE_NAT and
+  isPrincipal(TRIVIAL_CHARACTER) and
+  (forall s: Complex; lFunction(TRIVIAL_CHARACTER, s) = riemannZeta(s))
+
+// `riemannZeta_def_of_ne_zero` with `completedRiemannZeta_one_sub` and `riemannZeta_zero`: a zero
+// of ζ that is neither a trivial zero nor 1 has a zero at 1 − s as well.
+hole zetaZerosAreSymmetric cites "std/complex/zeta.b4m:zetaZerosAreSymmetric":
+  forall s: Complex;
+    riemannZeta(s) = ZERO ->
+    (not (exists n: Nat;
+       s = complex.neg(complex.mul(complex.add(ONE, ONE),
+         complex.add(complex.fromReal(real.toReal(n)), ONE))))) ->
+    s != ONE ->
+    riemannZeta(sub(ONE, s)) = ZERO
+
+// `Complex.Gammaℝ_ne_zero_of_re_pos`: the gamma factor has no zero in Re s > 0.
+hole theGammaFactorHasNoZeroRightOfZero cites "std/theories/dirichlet/lfunction.b4m:theGammaFactorHasNoZeroRightOfZero":
+  forall chi: DirichletCharacter; forall s: Complex;
+    lessThanReal(ZERO_REAL, re(s)) -> gammaFactor(chi, s) != ZERO
+
+// `χ⁻¹` has the modulus of χ.
+hole theInverseCharacterHasTheSameModulus cites "std/theories/dirichlet/lfunction.b4m:theInverseCharacterHasTheSameModulus":
+  forall chi: DirichletCharacter; modulus(inverseCharacter(chi)) = modulus(chi)
+
+// `DirichletCharacter.LFunction_changeLevel`: the induced L-function is the original times the
+// Euler factors at the new primes, which do not vanish off Re s = 0; so a zero right of the
+// imaginary axis, other than the pole, carries over.
+hole aZeroCarriesToTheInducedCharacter cites "std/theories/dirichlet/lfunction.b4m:aZeroCarriesToTheInducedCharacter":
+  forall chi: DirichletCharacter; forall factor: Nat; forall s: Complex;
+    factor != ZERO_NAT ->
+    lessThanReal(ZERO_REAL, re(s)) ->
+    ((not isPrincipal(chi)) or s != ONE) ->
+    lFunction(chi, s) = ZERO ->
+    (modulus(changeLevel(chi, factor)) = mulNat(factor, modulus(chi)) and
+      lFunction(changeLevel(chi, factor), s) = ZERO)
+
+// `DirichletCharacter.changeLevel_eq_one_iff`: an induced character is principal exactly when
+// the original is.
+hole anInducedCharacterIsPrincipalExactlyWhenTheOriginalIs cites "std/theories/dirichlet/lfunction.b4m:anInducedCharacterIsPrincipalExactlyWhenTheOriginalIs":
+  forall chi: DirichletCharacter; forall factor: Nat;
+    isPrincipal(changeLevel(chi, factor)) iff isPrincipal(chi)

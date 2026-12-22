@@ -1,0 +1,111 @@
+// examples/grh-lean/2b4m/new/endgame/one-sided-criterion.b4m — the reference's
+// `New/Endgame/OneSidedCriterion`: Landau's lemma in the form the endgame uses. A one-sided
+// bound on the prime error in a residue class rules out zeros of `entireL` to the right of it.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory general <<< "../../lib/general.b4m"
+theory prime_error <<< "prime-error.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const ZERO = complex.ZERO
+
+oper add = peano.add
+oper mul = peano.mul
+oper mod = peano.mod
+oper gcd = peano.gcd
+oper addReal = real.add
+oper subReal = real.sub
+oper pow = analytic.pow
+oper re = complex.re
+oper modulus = mathlib.modulus
+oper entireL = general.entireL
+oper primeError = prime_error.primeError
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+// What this file proves:
+
+intheory entireLHasNoZeroWhereThePrimeErrorIsSmall
+
+// `entireL_ne_zero_of_primeError_le`.
+hole entireLHasNoZeroWhereThePrimeErrorIsSmallInternals:
+  forall level: Nat;
+    level != ZERO_NAT ->
+    (forall residue: Nat;
+       gcd(residue, level) = ONE_NAT ->
+       (forall beta: Real;
+          lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+          (forall d: Nat;
+             isPrime(d) ->
+             mod(d, level) = mod(residue, level) ->
+             (((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+               gcd(level, d) = ONE_NAT) and
+              (exists threshold: Real; forall x: Real;
+                 lessThanReal(ZERO_REAL, x) ->
+                 lessOrEqualReal(threshold, x) ->
+                 lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
+          (forall rho: Complex;
+             lessThanReal(beta, re(rho)) ->
+             (forall chi: DirichletCharacter; modulus(chi) = level -> entireL(chi, rho) != ZERO))))
+
+// If every prime d of a coprime class mod N is 7 mod 8, coprime to N, and has prime error
+// eventually at most x^(β − 1), with β > 1/2, then no character mod N has `entireL` vanishing
+// at any ρ with Re ρ > β.
+theorem entireLHasNoZeroWhereThePrimeErrorIsSmall:
+  forall level: Nat;
+    level != ZERO_NAT ->
+    (forall residue: Nat;
+       gcd(residue, level) = ONE_NAT ->
+       (forall beta: Real;
+          lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+          (forall d: Nat;
+             isPrime(d) ->
+             mod(d, level) = mod(residue, level) ->
+             (((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+               gcd(level, d) = ONE_NAT) and
+              (exists threshold: Real; forall x: Real;
+                 lessThanReal(ZERO_REAL, x) ->
+                 lessOrEqualReal(threshold, x) ->
+                 lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
+          (forall rho: Complex;
+             lessThanReal(beta, re(rho)) ->
+             (forall chi: DirichletCharacter; modulus(chi) = level -> entireL(chi, rho) != ZERO))))
+proof
+  @conclusion |
+    forall level: Nat;
+      level != ZERO_NAT ->
+      (forall residue: Nat;
+         gcd(residue, level) = ONE_NAT ->
+         (forall beta: Real;
+            lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+            (forall d: Nat;
+               isPrime(d) ->
+               mod(d, level) = mod(residue, level) ->
+               (((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+                 gcd(level, d) = ONE_NAT) and
+                (exists threshold: Real; forall x: Real;
+                   lessThanReal(ZERO_REAL, x) ->
+                   lessOrEqualReal(threshold, x) ->
+                   lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
+            (forall rho: Complex;
+               lessThanReal(beta, re(rho)) ->
+               (forall chi: DirichletCharacter;
+                  modulus(chi) = level -> entireL(chi, rho) != ZERO))))
+    [by cite entireLHasNoZeroWhereThePrimeErrorIsSmallInternals]
+qed

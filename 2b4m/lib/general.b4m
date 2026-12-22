@@ -1,0 +1,60 @@
+// examples/grh-lean/2b4m/lib/general.b4m — the reference's `Lib/General/`: general lemmas of
+// algebra, analysis and number theory that its argument uses.
+
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib <<< "../mathlib.b4m"
+
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
+
+const ZERO_REAL = real.ZERO
+const ZERO = complex.ZERO
+const ONE = complex.ONE
+
+oper sub = complex.sub
+oper re = complex.re
+oper lFunction = mathlib.lFunction
+oper gammaFactor = mathlib.gammaFactor
+oper inverseCharacter = mathlib.inverseCharacter
+
+pred isPrincipal = mathlib.isPrincipal
+
+// `entireL` (NumberTheory/QuadField): the L-function of χ, made entire by the factor s − 1 for
+// the principal character.
+oper entireL(chi: DirichletCharacter, s: Complex) => Complex
+
+// What this file proves:
+
+intheory lFunctionZerosAreSymmetric
+
+// The definition of `entireL`, away from the pole: it vanishes where the L-function does.
+hole entireLVanishesWhereTheLFunctionDoes:
+  forall chi: DirichletCharacter; forall s: Complex;
+    ((not isPrincipal(chi)) or s != ONE) -> lFunction(chi, s) = ZERO -> entireL(chi, s) = ZERO
+
+// `LFunction_one_sub_eq_zero` (NumberTheory/ZeroSymmetry).
+hole lFunctionZerosAreSymmetricInternals:
+  forall chi: DirichletCharacter; forall s: Complex;
+    re(s) != ZERO_REAL ->
+    s != ONE ->
+    lFunction(chi, s) = ZERO ->
+    (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)
+
+// Symmetry of the zeros: off Re s = 0 and s = 1, a zero of L(s, χ) is a pole of the gamma factor
+// or gives a zero of L(1 − s, χ⁻¹).
+theorem lFunctionZerosAreSymmetric:
+  forall chi: DirichletCharacter; forall s: Complex;
+    re(s) != ZERO_REAL ->
+    s != ONE ->
+    lFunction(chi, s) = ZERO ->
+    (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall s: Complex;
+      re(s) != ZERO_REAL ->
+      s != ONE ->
+      lFunction(chi, s) = ZERO ->
+      (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)
+    [by cite lFunctionZerosAreSymmetricInternals]
+qed

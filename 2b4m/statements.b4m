@@ -1,0 +1,75 @@
+// examples/grh-lean/2b4m/statements.b4m — THE TARGET STATEMENTS of `grh/src/Statements.lean`.
+
+// Each is a nullary predicate defined by the Lean statement's own clause. Re s = 1/2 is written
+// Re s + Re s = 1, and 1/2 < Re s as 1 < Re s + Re s, which say the same without a division.
+// Lean's `∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N)` is a character with a nonzero
+// modulus. Mathlib's `RiemannHypothesis` has the same clause as `RiemannZetaZerosOnLine`.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib <<< "mathlib.b4m"
+
+sort Nat = peano.Nat
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
+
+const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const ZERO = complex.ZERO
+const ONE = complex.ONE
+
+oper addReal = real.add
+oper add = complex.add
+oper mul = complex.mul
+oper neg = complex.neg
+oper fromReal = complex.fromReal
+oper toReal = real.toReal
+oper re = complex.re
+oper modulus = mathlib.modulus
+oper lFunction = mathlib.lFunction
+oper riemannZeta = mathlib.riemannZeta
+
+pred lessThanReal = real.lessThan
+pred isPrincipal = mathlib.isPrincipal
+pred isPrimitive = mathlib.isPrimitive
+
+// the trivial zeros −2(n + 1) of ζ
+oper trivialZero(n: Nat) => Complex = neg(mul(add(ONE, ONE), add(fromReal(toReal(n)), ONE)))
+
+// `RiemannZetaZerosOnLine`
+pred riemannZetaZerosOnLine() iff
+  (forall s: Complex;
+     riemannZeta(s) = ZERO ->
+     (not (exists n: Nat; s = trivialZero(n))) ->
+     s != ONE ->
+     addReal(re(s), re(s)) = ONE_REAL)
+
+// `DirichletLNonvanishingRightOfHalf`
+pred dirichletLNonvanishingRightOfHalf() iff
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     lessThanReal(ONE_REAL, addReal(re(s), re(s))) ->
+     ((not isPrincipal(chi)) or s != ONE) ->
+     lFunction(chi, s) != ZERO)
+
+// `DirichletLZerosOnLine`
+pred dirichletLZerosOnLine() iff
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     lessThanReal(ZERO_REAL, re(s)) ->
+     lessThanReal(re(s), ONE_REAL) ->
+     lFunction(chi, s) = ZERO ->
+     addReal(re(s), re(s)) = ONE_REAL)
+
+// `PrimitiveDirichletLZerosOnLine`
+pred primitiveDirichletLZerosOnLine() iff
+  (forall chi: DirichletCharacter;
+     modulus(chi) != ZERO_NAT ->
+     isPrimitive(chi) ->
+     (forall s: Complex;
+        lessThanReal(ZERO_REAL, re(s)) ->
+        lessThanReal(re(s), ONE_REAL) ->
+        lFunction(chi, s) = ZERO ->
+        addReal(re(s), re(s)) = ONE_REAL))

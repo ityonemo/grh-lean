@@ -1,0 +1,322 @@
+// examples/grh-lean/2b4m/new/main.b4m — the reference's `New/Main`: the inequality (⋆), the
+// one-sided bound on the prime error it gives, and from that the generalised Riemann hypothesis,
+// with the zeros of ζ and of every Dirichlet L-function on the critical line.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../numerals.b4m"
+theory mathlib <<< "../mathlib.b4m"
+theory statements <<< "../statements.b4m"
+theory general <<< "../lib/general.b4m"
+theory one_sided_criterion <<< "endgame/one-sided-criterion.b4m"
+theory prime_error <<< "endgame/prime-error.b4m"
+theory different <<< "data/different.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
+sort Parameters = different.Parameters
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const ZERO = complex.ZERO
+const ONE = complex.ONE
+const TRIVIAL_CHARACTER = mathlib.TRIVIAL_CHARACTER
+
+oper add = peano.add
+oper mul = peano.mul
+oper mod = peano.mod
+oper gcd = peano.gcd
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper divReal = real.div
+oper toReal = real.toReal
+oper pow = analytic.pow
+oper add2 = complex.add
+oper mulComplex = complex.mul
+oper neg = complex.neg
+oper sub = complex.sub
+oper fromReal = complex.fromReal
+oper re = complex.re
+oper modulus = mathlib.modulus
+oper lFunction = mathlib.lFunction
+oper gammaFactor = mathlib.gammaFactor
+oper riemannZeta = mathlib.riemannZeta
+oper inverseCharacter = mathlib.inverseCharacter
+oper changeLevel = mathlib.changeLevel
+oper entireL = general.entireL
+oper primeError = prime_error.primeError
+oper levelOf = different.levelOf
+oper primeOf = different.primeOf
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred isPrincipal = mathlib.isPrincipal
+pred dirichletLNonvanishingRightOfHalf = statements.dirichletLNonvanishingRightOfHalf
+pred dirichletLZerosOnLine = statements.dirichletLZerosOnLine
+pred riemannZetaZerosOnLine = statements.riemannZetaZerosOnLine
+
+macro isPrime(n) = mathlib.isPrime(n)
+macro divides(d, n) = peano.divides(d, n)
+
+// What this file proves:
+
+intheory thePrimeErrorIsEventuallySmall
+intheory generalizedRiemannHypothesis
+intheory nonvanishingPutsTheZerosOnTheLine
+intheory nonvanishingPutsTheZetaZerosOnTheLine
+
+// -- the one-sided bound ------------------------------------------------------------------------
+
+// `eventually_primeError_le_rpow`.
+hole thePrimeErrorIsEventuallySmallInternals:
+  forall P: Parameters; forall epsilon: Real;
+    lessThanReal(ZERO_REAL, epsilon) ->
+    lessThanReal(mulReal(numerals.HUNDRED, epsilon), ONE_REAL) ->
+    exists threshold: Real; forall x: Real;
+      lessThanReal(ZERO_REAL, x) ->
+      lessOrEqualReal(threshold, x) ->
+      lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
+        pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
+
+// For parameters N₀, d and 0 < ε < 1/100, the prime error R_{N₀}(x) is at most x^(8ε − 1/2) for
+// all large x.
+theorem thePrimeErrorIsEventuallySmall:
+  forall P: Parameters; forall epsilon: Real;
+    lessThanReal(ZERO_REAL, epsilon) ->
+    lessThanReal(mulReal(numerals.HUNDRED, epsilon), ONE_REAL) ->
+    exists threshold: Real; forall x: Real;
+      lessThanReal(ZERO_REAL, x) ->
+      lessOrEqualReal(threshold, x) ->
+      lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
+        pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
+proof
+  @two-is-nonzero |
+    real.nonzero(TWO_REAL)
+    [using theory(real) twoIsNonzero]
+  @conclusion |
+    forall P: Parameters; forall epsilon: Real;
+      lessThanReal(ZERO_REAL, epsilon) ->
+      lessThanReal(mulReal(numerals.HUNDRED, epsilon), ONE_REAL) ->
+      exists threshold: Real; forall x: Real;
+        lessThanReal(ZERO_REAL, x) ->
+        lessOrEqualReal(threshold, x) ->
+        lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
+          pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
+    [by cite thePrimeErrorIsEventuallySmallInternals]
+qed
+
+// -- the generalised Riemann hypothesis -----------------------------------------------------------
+
+// `New.grh`.
+hole generalizedRiemannHypothesisInternals:
+  (forall chi: DirichletCharacter; forall factor: Nat; forall s: Complex;
+     factor != ZERO_NAT ->
+     lessThanReal(ZERO_REAL, re(s)) ->
+     ((not isPrincipal(chi)) or s != ONE) ->
+     lFunction(chi, s) = ZERO ->
+     (modulus(changeLevel(chi, factor)) = mul(factor, modulus(chi)) and
+      lFunction(changeLevel(chi, factor), s) = ZERO)) ->
+  (forall chi: DirichletCharacter; forall factor: Nat;
+     isPrincipal(changeLevel(chi, factor)) iff isPrincipal(chi)) ->
+  (forall chi: DirichletCharacter; forall s: Complex;
+     ((not isPrincipal(chi)) or s != ONE) -> lFunction(chi, s) = ZERO -> entireL(chi, s) = ZERO) ->
+  (forall level: Nat;
+     level != ZERO_NAT ->
+     (forall residue: Nat;
+        gcd(residue, level) = ONE_NAT ->
+        (forall beta: Real;
+           lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+           (forall d: Nat;
+              isPrime(d) ->
+              mod(d, level) = mod(residue, level) ->
+              (((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+                gcd(level, d) = ONE_NAT) and
+               (exists threshold: Real; forall x: Real;
+                  lessThanReal(ZERO_REAL, x) ->
+                  lessOrEqualReal(threshold, x) ->
+                  lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
+           (forall rho: Complex;
+              lessThanReal(beta, re(rho)) ->
+              (forall chi: DirichletCharacter;
+                 modulus(chi) = level -> entireL(chi, rho) != ZERO))))) ->
+  (forall level, prime: Nat;
+     divides(numerals.EIGHTEEN_THOUSAND_FOUR_HUNDRED_EIGHTY_NAT, level) ->
+     isPrime(prime) ->
+     divides(level, mul(TWO_NAT, add(prime, ONE_NAT))) ->
+     (not divides(level, add(prime, ONE_NAT))) ->
+     exists P: Parameters; levelOf(P) = level and primeOf(P) = prime) ->
+  (forall P: Parameters;
+     (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+     gcd(levelOf(P), primeOf(P)) = ONE_NAT) ->
+  (forall P: Parameters; forall epsilon: Real;
+     lessThanReal(ZERO_REAL, epsilon) ->
+     lessThanReal(mulReal(numerals.HUNDRED, epsilon), ONE_REAL) ->
+     exists threshold: Real; forall x: Real;
+       lessThanReal(ZERO_REAL, x) ->
+       lessOrEqualReal(threshold, x) ->
+       lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
+         pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))) ->
+  dirichletLNonvanishingRightOfHalf()
+
+// No Dirichlet L-function vanishes in Re s > 1/2, the pole of the principal character excepted:
+// pass to the modulus 18480·q and the class 9240·q − 1, whose primes give parameters, and the
+// one-sided bound rules out the zero.
+theorem generalizedRiemannHypothesis: dirichletLNonvanishingRightOfHalf()
+proof
+  @two-is-nonzero |
+    real.nonzero(TWO_REAL)
+    [using theory(real) twoIsNonzero]
+  @a-zero-carries-to-the-induced-character |
+    forall chi: DirichletCharacter; forall factor: Nat; forall s: Complex;
+      factor != ZERO_NAT ->
+      lessThanReal(ZERO_REAL, re(s)) ->
+      ((not isPrincipal(chi)) or s != ONE) ->
+      lFunction(chi, s) = ZERO ->
+      (modulus(changeLevel(chi, factor)) = mul(factor, modulus(chi)) and
+       lFunction(changeLevel(chi, factor), s) = ZERO)
+    [using theory(mathlib) aZeroCarriesToTheInducedCharacter]
+  @an-induced-character-is-principal-exactly-when-the-original-is |
+    forall chi: DirichletCharacter; forall factor: Nat;
+      isPrincipal(changeLevel(chi, factor)) iff isPrincipal(chi)
+    [using theory(mathlib) anInducedCharacterIsPrincipalExactlyWhenTheOriginalIs]
+  @entire-l-vanishes-where-the-l-function-does |
+    forall chi: DirichletCharacter; forall s: Complex;
+      ((not isPrincipal(chi)) or s != ONE) -> lFunction(chi, s) = ZERO -> entireL(chi, s) = ZERO
+    [using theory(general) entireLVanishesWhereTheLFunctionDoes]
+  @entire-l-has-no-zero-where-the-prime-error-is-small |
+    forall level: Nat;
+      level != ZERO_NAT ->
+      (forall residue: Nat;
+         gcd(residue, level) = ONE_NAT ->
+         (forall beta: Real;
+            lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+            (forall d: Nat;
+               isPrime(d) ->
+               mod(d, level) = mod(residue, level) ->
+               (((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+                 gcd(level, d) = ONE_NAT) and
+                (exists threshold: Real; forall x: Real;
+                   lessThanReal(ZERO_REAL, x) ->
+                   lessOrEqualReal(threshold, x) ->
+                   lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
+            (forall rho: Complex;
+               lessThanReal(beta, re(rho)) ->
+               (forall chi: DirichletCharacter;
+                  modulus(chi) = level -> entireL(chi, rho) != ZERO))))
+    [using theory(one_sided_criterion) entireLHasNoZeroWhereThePrimeErrorIsSmall]
+  @parameters-exist |
+    forall level, prime: Nat;
+      divides(numerals.EIGHTEEN_THOUSAND_FOUR_HUNDRED_EIGHTY_NAT, level) ->
+      isPrime(prime) ->
+      divides(level, mul(TWO_NAT, add(prime, ONE_NAT))) ->
+      (not divides(level, add(prime, ONE_NAT))) ->
+      exists P: Parameters; levelOf(P) = level and primeOf(P) = prime
+    [using theory(different) parametersExist]
+  @the-parameter-prime-is-seven-mod-eight-and-coprime |
+    forall P: Parameters;
+      (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+      gcd(levelOf(P), primeOf(P)) = ONE_NAT
+    [using theory(different) theParameterPrimeIsSevenModEightAndCoprimeToTheLevel]
+  @the-prime-error-is-eventually-small |
+    forall P: Parameters; forall epsilon: Real;
+      lessThanReal(ZERO_REAL, epsilon) ->
+      lessThanReal(mulReal(numerals.HUNDRED, epsilon), ONE_REAL) ->
+      exists threshold: Real; forall x: Real;
+        lessThanReal(ZERO_REAL, x) ->
+        lessOrEqualReal(threshold, x) ->
+        lessOrEqualReal(primeError(primeOf(P), levelOf(P), x),
+          pow(x, subReal(mulReal(numerals.EIGHT, epsilon), divReal(ONE_REAL, TWO_REAL))))
+    [by cite thePrimeErrorIsEventuallySmall]
+  @conclusion |
+    dirichletLNonvanishingRightOfHalf()
+    [using specialize generalizedRiemannHypothesisInternals a-zero-carries-to-the-induced-character
+      an-induced-character-is-principal-exactly-when-the-original-is
+      entire-l-vanishes-where-the-l-function-does
+      entire-l-has-no-zero-where-the-prime-error-is-small parameters-exist
+      the-parameter-prime-is-seven-mod-eight-and-coprime the-prime-error-is-eventually-small]
+qed
+
+// -- zeros on the line ------------------------------------------------------------------------------
+
+// `New.zeros_on_line`.
+hole nonvanishingPutsTheZerosOnTheLineInternals:
+  (forall chi: DirichletCharacter; forall s: Complex;
+     re(s) != ZERO_REAL ->
+     s != ONE ->
+     lFunction(chi, s) = ZERO ->
+     (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)) ->
+  (forall chi: DirichletCharacter; forall s: Complex;
+     lessThanReal(ZERO_REAL, re(s)) -> gammaFactor(chi, s) != ZERO) ->
+  (forall chi: DirichletCharacter; modulus(inverseCharacter(chi)) = modulus(chi)) ->
+  dirichletLNonvanishingRightOfHalf() ->
+  dirichletLZerosOnLine()
+
+// Nonvanishing right of 1/2 puts every zero in the critical strip on the line: a zero left of the
+// line reflects, through the functional equation, to a zero of L(1 − s, χ⁻¹) right of it.
+theorem nonvanishingPutsTheZerosOnTheLine:
+  dirichletLNonvanishingRightOfHalf() -> dirichletLZerosOnLine()
+proof
+  @the-zeros-are-symmetric |
+    forall chi: DirichletCharacter; forall s: Complex;
+      re(s) != ZERO_REAL ->
+      s != ONE ->
+      lFunction(chi, s) = ZERO ->
+      (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)
+    [using theory(general) lFunctionZerosAreSymmetric]
+  @the-gamma-factor-has-no-zero-right-of-zero |
+    forall chi: DirichletCharacter; forall s: Complex;
+      lessThanReal(ZERO_REAL, re(s)) -> gammaFactor(chi, s) != ZERO
+    [using theory(mathlib) theGammaFactorHasNoZeroRightOfZero]
+  @the-inverse-has-the-same-modulus |
+    forall chi: DirichletCharacter; modulus(inverseCharacter(chi)) = modulus(chi)
+    [using theory(mathlib) theInverseCharacterHasTheSameModulus]
+  @conclusion |
+    dirichletLNonvanishingRightOfHalf() -> dirichletLZerosOnLine()
+    [using specialize nonvanishingPutsTheZerosOnTheLineInternals the-zeros-are-symmetric
+      the-gamma-factor-has-no-zero-right-of-zero the-inverse-has-the-same-modulus]
+qed
+
+// `New.zeta_zeros_on_line`.
+hole nonvanishingPutsTheZetaZerosOnTheLineInternals:
+  (modulus(TRIVIAL_CHARACTER) = ONE_NAT and
+   isPrincipal(TRIVIAL_CHARACTER) and
+   (forall s: Complex; lFunction(TRIVIAL_CHARACTER, s) = riemannZeta(s))) ->
+  (forall s: Complex;
+     riemannZeta(s) = ZERO ->
+     (not (exists n: Nat; s = neg(mulComplex(add2(ONE, ONE), add2(fromReal(toReal(n)), ONE))))) ->
+     s != ONE ->
+     riemannZeta(sub(ONE, s)) = ZERO) ->
+  dirichletLNonvanishingRightOfHalf() ->
+  riemannZetaZerosOnLine()
+
+// Nonvanishing right of 1/2 puts every nontrivial zero of ζ on the line: ζ is the L-function of the
+// trivial character mod 1, and its zeros are symmetric about the line.
+theorem nonvanishingPutsTheZetaZerosOnTheLine:
+  dirichletLNonvanishingRightOfHalf() -> riemannZetaZerosOnLine()
+proof
+  @zeta-is-the-trivial-l-function |
+    modulus(TRIVIAL_CHARACTER) = ONE_NAT and
+    isPrincipal(TRIVIAL_CHARACTER) and
+    (forall s: Complex; lFunction(TRIVIAL_CHARACTER, s) = riemannZeta(s))
+    [using theory(mathlib) theLFunctionOfTheTrivialCharacterIsZeta]
+  @the-zeta-zeros-are-symmetric |
+    forall s: Complex;
+      riemannZeta(s) = ZERO ->
+      (not (exists n: Nat; s = neg(mulComplex(add2(ONE, ONE), add2(fromReal(toReal(n)), ONE))))) ->
+      s != ONE ->
+      riemannZeta(sub(ONE, s)) = ZERO
+    [using theory(mathlib) zetaZerosAreSymmetric]
+  @conclusion |
+    dirichletLNonvanishingRightOfHalf() -> riemannZetaZerosOnLine()
+    [using specialize nonvanishingPutsTheZetaZerosOnTheLineInternals zeta-is-the-trivial-l-function
+      the-zeta-zeros-are-symmetric]
+qed

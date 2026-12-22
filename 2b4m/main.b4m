@@ -1,0 +1,181 @@
+// examples/grh-lean/2b4m/main.b4m — the reference's `Main`: the five target statements, from the
+// generalised Riemann hypothesis of `new/main.b4m`.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib <<< "mathlib.b4m"
+theory statements <<< "statements.b4m"
+theory new_main <<< "new/main.b4m"
+
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
+
+const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const ZERO = complex.ZERO
+
+oper addReal = real.add
+oper re = complex.re
+oper modulus = mathlib.modulus
+oper lFunction = mathlib.lFunction
+
+pred lessThanReal = real.lessThan
+pred isPrimitive = mathlib.isPrimitive
+pred riemannZetaZerosOnLine = statements.riemannZetaZerosOnLine
+pred dirichletLNonvanishingRightOfHalf = statements.dirichletLNonvanishingRightOfHalf
+pred dirichletLZerosOnLine = statements.dirichletLZerosOnLine
+pred primitiveDirichletLZerosOnLine = statements.primitiveDirichletLZerosOnLine
+
+// What this file proves:
+
+intheory riemannHypothesis
+intheory theNontrivialZetaZerosLieOnTheLine
+intheory noDirichletLFunctionVanishesRightOfHalf
+intheory theDirichletLZerosLieOnTheLine
+intheory thePrimitiveDirichletLZerosLieOnTheLine
+
+// `riemannHypothesis`: Mathlib's `RiemannHypothesis`, whose clause is `RiemannZetaZerosOnLine`'s.
+theorem riemannHypothesis: riemannZetaZerosOnLine()
+proof
+  @no-l-function-vanishes-right-of-half |
+    dirichletLNonvanishingRightOfHalf()
+    [using theory(new_main) generalizedRiemannHypothesis]
+  @nonvanishing-puts-the-zeta-zeros-on-the-line |
+    dirichletLNonvanishingRightOfHalf() -> riemannZetaZerosOnLine()
+    [using theory(new_main) nonvanishingPutsTheZetaZerosOnTheLine]
+  @conclusion |
+    riemannZetaZerosOnLine()
+    [by modus_ponens nonvanishing-puts-the-zeta-zeros-on-the-line
+      no-l-function-vanishes-right-of-half]
+qed
+
+// `riemannZeta_eq_zero_re`: the same statement.
+theorem theNontrivialZetaZerosLieOnTheLine: riemannZetaZerosOnLine()
+proof
+  @conclusion |
+    riemannZetaZerosOnLine()
+    [by cite riemannHypothesis]
+qed
+
+// `LFunction_ne_zero_of_half_lt_re`.
+theorem noDirichletLFunctionVanishesRightOfHalf: dirichletLNonvanishingRightOfHalf()
+proof
+  @conclusion |
+    dirichletLNonvanishingRightOfHalf()
+    [using theory(new_main) generalizedRiemannHypothesis]
+qed
+
+// `LFunction_eq_zero_re`.
+theorem theDirichletLZerosLieOnTheLine: dirichletLZerosOnLine()
+proof
+  @no-l-function-vanishes-right-of-half |
+    dirichletLNonvanishingRightOfHalf()
+    [by cite noDirichletLFunctionVanishesRightOfHalf]
+  @nonvanishing-puts-the-zeros-on-the-line |
+    dirichletLNonvanishingRightOfHalf() -> dirichletLZerosOnLine()
+    [using theory(new_main) nonvanishingPutsTheZerosOnTheLine]
+  @conclusion |
+    dirichletLZerosOnLine()
+    [by modus_ponens nonvanishing-puts-the-zeros-on-the-line no-l-function-vanishes-right-of-half]
+qed
+
+// `LFunction_eq_zero_re_of_isPrimitive`: a primitive character is a character, so the zeros of its
+// L-function lie on the line.
+theorem thePrimitiveDirichletLZerosLieOnTheLine: primitiveDirichletLZerosOnLine()
+proof
+  @the-zeros-lie-on-the-line |
+    dirichletLZerosOnLine()
+    [by cite theDirichletLZerosLieOnTheLine]
+  @zeros-on-line-unfolds |
+    dirichletLZerosOnLine() iff
+    (forall chi: DirichletCharacter; forall s: Complex;
+       modulus(chi) != ZERO_NAT ->
+       lessThanReal(ZERO_REAL, re(s)) ->
+       lessThanReal(re(s), ONE_REAL) ->
+       lFunction(chi, s) = ZERO ->
+       addReal(re(s), re(s)) = ONE_REAL)
+    [using theory(statements) definition dirichletLZerosOnLine]
+  @every-zero-lies-on-the-line |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT ->
+      lessThanReal(ZERO_REAL, re(s)) ->
+      lessThanReal(re(s), ONE_REAL) ->
+      lFunction(chi, s) = ZERO ->
+      addReal(re(s), re(s)) = ONE_REAL
+    [using tautology zeros-on-line-unfolds the-zeros-lie-on-the-line]
+  @primitive-unfolds |
+    primitiveDirichletLZerosOnLine() iff
+    (forall chi: DirichletCharacter;
+       modulus(chi) != ZERO_NAT ->
+       isPrimitive(chi) ->
+       (forall s: Complex;
+          lessThanReal(ZERO_REAL, re(s)) ->
+          lessThanReal(re(s), ONE_REAL) ->
+          lFunction(chi, s) = ZERO ->
+          addReal(re(s), re(s)) = ONE_REAL))
+    [using theory(statements) definition primitiveDirichletLZerosOnLine]
+  @generalize-chi |
+    fix chi: DirichletCharacter {
+      @given-a-nonzero-modulus |
+        assume modulus(chi) != ZERO_NAT {
+          @the-modulus-is-nonzero |
+            modulus(chi) != ZERO_NAT
+            [by hypothesis given-a-nonzero-modulus]
+          @generalize-s |
+            fix s: Complex {
+              @the-zeros-of-chi-at-s |
+                modulus(chi) != ZERO_NAT ->
+                lessThanReal(ZERO_REAL, re(s)) ->
+                lessThanReal(re(s), ONE_REAL) ->
+                lFunction(chi, s) = ZERO ->
+                addReal(re(s), re(s)) = ONE_REAL
+                [by apply_at(chi, s) every-zero-lies-on-the-line]
+              @conclusion-a-zero-at-s-lies-on-the-line |
+                lessThanReal(ZERO_REAL, re(s)) ->
+                lessThanReal(re(s), ONE_REAL) ->
+                lFunction(chi, s) = ZERO ->
+                addReal(re(s), re(s)) = ONE_REAL
+                [using tautology the-zeros-of-chi-at-s the-modulus-is-nonzero]
+            }
+          @the-zeros-of-chi-lie-on-the-line |
+            forall s: Complex;
+              lessThanReal(ZERO_REAL, re(s)) ->
+              lessThanReal(re(s), ONE_REAL) ->
+              lFunction(chi, s) = ZERO ->
+              addReal(re(s), re(s)) = ONE_REAL
+            [by generalize generalize-s]
+          @conclusion-primitive-or-not |
+            isPrimitive(chi) ->
+            (forall s: Complex;
+               lessThanReal(ZERO_REAL, re(s)) ->
+               lessThanReal(re(s), ONE_REAL) ->
+               lFunction(chi, s) = ZERO ->
+               addReal(re(s), re(s)) = ONE_REAL)
+            [using tautology the-zeros-of-chi-lie-on-the-line]
+        }
+      @a-nonzero-modulus-implies-the-zeros-lie-on-the-line |
+        modulus(chi) != ZERO_NAT ->
+        isPrimitive(chi) ->
+        (forall s: Complex;
+           lessThanReal(ZERO_REAL, re(s)) ->
+           lessThanReal(re(s), ONE_REAL) ->
+           lFunction(chi, s) = ZERO ->
+           addReal(re(s), re(s)) = ONE_REAL)
+        [by discharge given-a-nonzero-modulus]
+    }
+  @every-primitive-zero-lies-on-the-line |
+    forall chi: DirichletCharacter;
+      modulus(chi) != ZERO_NAT ->
+      isPrimitive(chi) ->
+      (forall s: Complex;
+         lessThanReal(ZERO_REAL, re(s)) ->
+         lessThanReal(re(s), ONE_REAL) ->
+         lFunction(chi, s) = ZERO ->
+         addReal(re(s), re(s)) = ONE_REAL)
+    [by generalize generalize-chi]
+  @conclusion |
+    primitiveDirichletLZerosOnLine()
+    [using tautology primitive-unfolds every-primitive-zero-lies-on-the-line]
+qed

@@ -1,0 +1,65 @@
+// examples/grh-lean/2b4m/new/data/different.b4m — the reference's `New/Data/Different`: the fixed
+// parameters N₀ and d, the fields they determine, and dictionaries between their places.
+
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort Nat = peano.Nat
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+
+oper add = peano.add
+oper mul = peano.mul
+oper gcd = peano.gcd
+
+macro divides(d, n) = peano.divides(d, n)
+macro isPrime(n) = mathlib.isPrime(n)
+
+// `Parameters`: a positive multiple N₀ of 18480 and a prime d ≡ N₀/2 − 1 mod N₀.
+sort Parameters
+
+oper levelOf(P: Parameters) => Nat
+oper primeOf(P: Parameters) => Nat
+
+// What this file proves:
+
+intheory theParameterPrimeIsSevenModEightAndCoprimeToTheLevel
+
+// The fields of `Parameters`: 18480 divides N₀, d is prime, and N₀ divides 2(d + 1) but not d + 1.
+hole parametersAreAdmissible:
+  forall P: Parameters;
+    divides(numerals.EIGHTEEN_THOUSAND_FOUR_HUNDRED_EIGHTY_NAT, levelOf(P)) and
+    isPrime(primeOf(P)) and
+    divides(levelOf(P), mul(TWO_NAT, add(primeOf(P), ONE_NAT))) and
+    (not divides(levelOf(P), add(primeOf(P), ONE_NAT)))
+
+// The constructor `Parameters.mk`: admissible N₀ and d are some parameters' level and prime.
+hole parametersExist:
+  forall level, prime: Nat;
+    divides(numerals.EIGHTEEN_THOUSAND_FOUR_HUNDRED_EIGHTY_NAT, level) ->
+    isPrime(prime) ->
+    divides(level, mul(TWO_NAT, add(prime, ONE_NAT))) ->
+    (not divides(level, add(prime, ONE_NAT))) ->
+    exists P: Parameters; levelOf(P) = level and primeOf(P) = prime
+
+// `Parameters.instHeegD` with `Parameters.coprime_N₁_d`.
+hole theParameterPrimeIsSevenModEightAndCoprimeToTheLevelInternals:
+  forall P: Parameters;
+    (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+    gcd(levelOf(P), primeOf(P)) = ONE_NAT
+
+// The parameter prime is 7 mod 8, and coprime to the level.
+theorem theParameterPrimeIsSevenModEightAndCoprimeToTheLevel:
+  forall P: Parameters;
+    (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+    gcd(levelOf(P), primeOf(P)) = ONE_NAT
+proof
+  @conclusion |
+    forall P: Parameters;
+      (exists k: Nat; primeOf(P) = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+      gcd(levelOf(P), primeOf(P)) = ONE_NAT
+    [by cite theParameterPrimeIsSevenModEightAndCoprimeToTheLevelInternals]
+qed
