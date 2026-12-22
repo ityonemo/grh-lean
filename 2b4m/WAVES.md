@@ -129,3 +129,8 @@ Every std need carries a provisional path: `cites "std/<path>.b4m:<name>"`, chos
 with no row in `GAPS.md` Part 2 gets a row, and its path and name are what the cite uses. The std cites in the tree are therefore the catalog of
 what std has to build: `perl holes.pl -c` lists each cite with its use count, and `holes.pl` reports a violation for a std cite that is not in
 the `GAPS.md` Part 2 table or a cite that names no path. Auditing the paths is one pass over that list.
+
+## Typeclass hypotheses
+
+How a Lean statement's instance arguments (`[WeilData E]`, `[NeZero N]`, `[Fact p.Prime]`, `[NormedField F]`) are written in a mirror:
+`TYPECLASSES-GUIDANCE.md`. Read it before stating or auditing any theorem whose Lean signature has an instance argument.
