@@ -77,3 +77,13 @@ Files added by the parallel descent, each mirroring the Lean module of the same 
   identity; the Bessel-coordinates theorem. Lean modules not yet reached: New/Filling 24 files
   (about 5,100 lines), New/Seesaw 19 files (about 2,300), New/Patching 2 files (about 420), plus
   every other `New/` and `Lib/` directory not listed above.
+
+## State after wave 2
+
+75 files, 189 theorems, 184 Internals holes, all green under `check --draft`. Wave 2's frontier
+and unreached modules are in the reports of the four agents; statements still stated away from
+their mirror carry a `// to relocate to <path>` comment (grep for it): `new/filling/pending.b4m`
+(10), and one each in `rows/level-forms`, `endgame/short-and-enough`, `endgame/long-forms`,
+`columns/column-defs`, `filling/setup`, `trace/bad-share`, `exchange/algebraic-part-defs`.
+Mathlib placeholders are in `mathlib.b4m`, `mathlib-dataexist.b4m`, `mathlib-lib.b4m`,
+`mathlib-seesaw.b4m`; each is in the main repo's `MATHLIB_NEEDS.md`.
