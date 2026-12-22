@@ -11,12 +11,14 @@ theory partner_cut <<< "partner-cut.b4m"
 theory apt_tuples <<< "../../new/selmer/apt-tuples.b4m"
 
 // `explicit_matching`: Explicit matching. W, V′ have |l| negative signs, |a| = rk V′ + 2d, rk W ≥ 2|l| + 2. For some C, possibly 0, each tame α of weight |l| − |ι_τ| has c, |c|² = C/`lValueProd`(α⁻¹υ^{rk V′+d}, d), with c·Σ_h θ^{W,I_a}_{α,β}[Φ, stackedDetProd e η](g,h) = ∫θ^{V′,W}_{α/β,α}[Ψ, matchedPoly f j η](x,g)dx for all β, η, g, χ⁻¹-partners Φ, Ψ. Exchange of theta kernels with explicit determinant polynomials. [Lean: lemma explicit_matching {E} [Field E] [CMType E] [WeilData E] {n m a b p l} [Fintype n] [Fintype m] [Fintype a] [Fintype b] [Fintype p] [Fintype l] {s} (W : Space E n s) (f : p ⊕ l ≃ b) (V' : Space E _ (blockSigns f)) σ e (j : m ⊕ l ≃ n) (hj : s = blockSigns j) {d} (hd : card a = card b + 2 * d) (hn : 2 * card l + 2 ≤ card n) ι [∀ τ, Fintype (ι τ)] : ∃ C, ∀ {𝔪 α γ χ}, IsTameFor 𝔪 α γ χ → (∀ τ, γ τ = card l - card (ι τ)) → ∃ c, ‖c‖ ^ 2 = C / lValueProd 𝔪.places (α⁻¹ * upsilonU1 ^ (card b + d)) d ∧ ∀ η {Φ Ψ}, IsPartner ⊤ σ χ⁻¹ Φ Ψ → ∀ β g, c * stdClassSum (Kf E a) (modKernelI W α β 𝔪 Φ (renameRowsCols id (j ∘ .inl) (stackedDetProd e η)) g ·) = ∫ x, modKernel V' W (α / β) α 𝔪 Ψ (matchedPoly (ι]
+// opaque: Fintype, the Bochner integral, isomorphisms, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n], instance …
 
 pred theLemmaExplicitMatchingHolds()
 
 intheory theLemmaExplicitMatching
 
 // `isRapid_modKernel`: [Lean: lemma isRapid_modKernel {s t} (S : Space E n s) (V : Space E b t) a β (h𝔪 : Nonempty 𝔪.places) {Ψ} (hΨ : ∀ y, Ψ y ≠ 0 → HasLeftInv y) P h : S.IsRapid (modKernel S V a β 𝔪 Ψ P · h) | B => let ⟨_, _, _, c⟩]
+// opaque: S.IsRapid
 
 pred theLemmaIsRapidModKernelHolds()
 
@@ -158,6 +160,8 @@ proof
 qed
 
 // `explicit_matching_of_sum`: Let ββ′ be tame for (𝔪,χ), 𝔫 ∣ 𝔪, κΣ_hΞ(h)θ^{V,I_b}[χ∘det,1](x,h) = F(x), and κ′Σ_u K(Φ,h,u) = ∫θ^{V,I_b⊕U}[Ψ,P](x,(h,g))dx for all χ⁻¹-partners Φ, Ψ. Then for Φ(x′,x″) = χ(det x″)Σ_k f(x″⁻¹x′k), k in GL_b(O/𝔫): κκ′|GL_b(O/𝔫)|⁻¹Σ_uΣ_hΞ(h)K(Φ,h,u) = ∫F·θ^{V,U}[f,P](·,g). Exchange of theta kernels with explicit determinant polynomials. [Lean: lemma explicit_matching_of_sum {s t} (V : Space E b t) {𝔪} (U : Space E n s) {a β β' e χ} (hχ : IsTameFor 𝔪 (β * β') e χ) {Ξ F : _ → ℂ} {κ} (hF : ∀ x, κ * stdClassSum (Kf ..) (fun h ↦ Ξ h * modKernelI V a β 𝔪 (χ ·.det) 1 x h) = F x) 𝔫 (φ : 𝔪.ideal ≤ 𝔫.ideal) f {P g} {K : _ → _ → _} {κ'} (hK : ∀ Φ Ψ, IsPartner ⊤ (.refl _) χ⁻¹ Φ Ψ → ∀ h, κ' * stdClassSum (Kf E n) (K Φ h) = ∫ x, modKernel V ((stdSpace ..).sum U) a (β * β') 𝔪 Ψ (renameRowsCols .inr id P) x (.sum ((1, h), g)) ∂V.quotMeasure) : κ' * (κ / card (GL b 𝔫.ResRing)) * stdClassSum (Kf ..) (stdClassSum (Kf ..) fun h ↦ Ξ h * K (fun x ↦ χ x.toCols₂.det * ∑ k : GL b 𝔫.ResRing, f ((x.toCols₂⁻¹ * x.toCols₁).map (factor φ) * k.1)) h ·) = ∫ x, F x * modKernel V U a β' 𝔫 f P x g ∂V.quotMeasure]
+// opaque: Measure, finite sums over a Finset, the Bochner integral, x.toCols, V.quotMeasure
+// opaque: Finset, Measure, finite sums over a Finset, the Bochner integral, x.toCols, V.quotMeasure
 
 pred theLemmaExplicitMatchingOfSumHolds()
 
@@ -230,12 +234,15 @@ proof
 qed
 
 // `stdClassSum_carrierXi_eq_carrierForm`: Let m > 0 be even. For some C, every c of weight 0, tame for (𝔪, χ), has γ with |γ|² = C/(nL(cυ^{m/2}, m/2)·nL(c⁻¹υ^m, m)) and γ·Σ_h `carrierXi`(h)·θ_{υ^m,c}[χ∘det, 1](x, h) = `carrierForm`(x) for all x; nL = `lValueProd` at the places of 𝔪. The carrier: one fixed form under all twists. [Lean: lemma stdClassSum_carrierXi_eq_carrierForm (he : Even m) : ∃ C, ∀ {𝔪 c χ}, IsTameFor 𝔪 c 0 χ → ∃ γ, ‖γ‖ ^ 2 = C / (lValueProd 𝔪.places (c⁻¹ * upsilonU1 ^ m) m * lValueProd 𝔪.places (c * upsilonU1 ^ (m / 2)) (m / 2)) ∧ ∀ x, γ * stdClassSum (Kf ..) (fun h ↦ carrierXi m c h * modKernelI (signedSpace ..) (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x h) = carrierForm E m x]
+// opaque: the vocabulary of the quoted Lean statement
 
 pred theLemmaStdClassSumCarrierXiEqCarrierFormHolds()
 
 intheory theLemmaStdClassSumCarrierXiEqCarrierForm
 
 // `stdClassSum_det_modKernel_eq`: Let |m| = 2e > 0. Given c, some C works for all α of weight −c, tame for (𝔪, χ): some γ has |γ|² = C/`lValueProd`(α⁻¹υ^e, e) and γ·Σ_h θ^{I_m,I_m}_{α,α}[χ∘det, ∏_τ det^{c_τ}](g, h) = 1 for all g (class sum, level K₀). A class sum of a theta kernel as Hecke values. [Lean: lemma stdClassSum_det_modKernel_eq (he : Even m) (c : _ → ℕ) : ∃ C, ∀ {𝔪 α χ}, IsTameFor 𝔪 α (-c ·) χ → ∃ γ, ‖γ‖ ^ 2 = C / lValueProd 𝔪.places (α⁻¹ * upsilonU1 ^ (m / 2)) (m / 2) ∧ ∀ g, γ * stdClassSum (Kf E (Fin m)) (modKernelI (stdSpace ..) α α 𝔪 (χ ·.det) (∏ τ, letterMinor τ id id ^ c τ) g) = 1]
+// opaque: Fin n, finite products over a Finset
+// opaque: Fin n, Finset, finite products over a Finset
 
 pred theLemmaStdClassSumDetModKernelEqHolds()
 
@@ -335,6 +342,7 @@ proof
 qed
 
 // `stdClassSum_rowStabilizer_eq`: Let α be tame with character χ mod 𝔪, v_P fixed by U(b)(ℝ), F left invariant under H = `rowStabilizer`. The class sum at level K₀ of the kernel with datum χ(det x″)F(x″⁻¹x′) equals that at level H with datum `columnDatum`(x″_e)·1[x″ is 1 off e]·F(x′). [Lean: lemma stdClassSum_rowStabilizer_eq {r c S} [Fintype r] [CommRing S] {s α β γ χ P g} {W : Space E _ s} (hα : IsTameFor 𝔪 α γ χ) (hP : ∀ u, realPairWeil (s]
+// opaque: Fintype, instance [Fintype r], instance [CommRing S]
 
 pred theLemmaStdClassSumRowStabilizerEqHolds()
 

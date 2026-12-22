@@ -410,7 +410,7 @@ pred theStarOfTheNormMinusOneAdeleTimesItselfIsMinusOneHolds(E: CMField)
 The first comment quotes the Lean statement with its instance binders, including those a `variable` line supplies. The
 `// opaque:` line is a comma-separated list of the vocabulary that is missing, in the words `GAPS.md` Part 2 uses, plus
 `instance [C x]` for each instance hypothesis that could not be written outside (the nullary case). Phase 2 finds its
-work with `grep -rn -A1 '^// opaque:'`, and an entry whose list is empty of missing vocabulary is a predicate to delete.
+work with `grep -rn '^// opaque:'`, and an entry whose list is empty of missing vocabulary is a predicate to delete.
 The suffixes `Holds` and `Statement` (the second names `PAINPOINTS.md` 69 forces) are reserved for opaque predicates, so a predicate with the
 suffix and no `// opaque:` line is a defect the audit reports.
 

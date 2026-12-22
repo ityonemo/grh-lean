@@ -373,6 +373,10 @@ theorems BETWEEN the two layers.
 | the Lean reference's own analytic core | measure-theoretic — absent |
 
 
+## Typeclass vocabulary of the breakup (`TYPECLASSES-GUIDANCE.md`)
+
+Bundled sorts: `CMField` (`mathlib-lib.b4m`, with `numberFieldOf`), `WeilData` with `cmFieldOf` and the axiom `theFieldOfWeilDataIsStablyUnramified` (`lib/general/number-theory.b4m`), `CMBase` with `cmFieldOfBase` (`lib/shimura/frames.b4m`), `PadicEmbedding` (this is `PadicIso ℓ`, with `primeOfEmbedding` and the axiom that the prime is prime) and `PadicPlace` with `primeOfPadicPlace` (`mathlib-lib.b4m`). Context sorts: `StablyUnramifiedCMField = CMField where isStablyUnramified` (`lib/adelic/coprime-valuation.b4m`) and `CMNumberField = NumberField where isCMField` (`mathlib-lib.b4m`). Vocabulary that the bundles leave out is named in each `// opaque:` line (`grep -rn -A2 '^// opaque:'`): the Weil datum fields j, star_j, im_pos, α, self_dual, υ, the CM type Φ, the finite adeles, the Bochner integral and Measure vocabulary, Matrix and Finset vocabulary. Phase 2 reads its worklist from those lines; the std side of each item is the Part 2 table below.
+
 ---
 
 # Part 2 — what the breakup needs from Mathlib (the phase-2 worklist)
