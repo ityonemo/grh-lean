@@ -13,6 +13,7 @@ theory lift <<< "lift.b4m"
 theory integral_model <<< "../shimura/integral-model.b4m"
 theory additive_char_basic <<< "../adelic/additive-char-basic.b4m"
 theory adele_self_dual <<< "../adelic/adele-self-dual.b4m"
+theory adele_topology <<< "../adelic/adele-topology.b4m"
 
 pred theActsOnFrameSubmatrixRatCoordMatrixFactHolds = dual_pair.theActsOnFrameSubmatrixRatCoordMatrixFactHolds
 pred theDetEqOneOfHasDegreeGeOneFactHolds = dual_pair.theDetEqOneOfHasDegreeGeOneFactHolds
@@ -56,6 +57,7 @@ pred theSwapFactHolds = construction.theSwapFactHolds
 pred theInverseOfAnElementOfAUnitaryGroupIsDeterminedByTheFormStatement = groups.theInverseOfAnElementOfAUnitaryGroupIsDeterminedByTheFormStatement
 pred anAdeleWhoseProductsWithAllAdelesHaveTrivialStandardCharacterIsZeroHolds = additive_char_basic.anAdeleWhoseProductsWithAllAdelesHaveTrivialStandardCharacterIsZeroHolds
 pred theStandardAdditiveCharacterIsInvariantUnderTheHalfTrace = adele_self_dual.theStandardAdditiveCharacterIsInvariantUnderTheHalfTrace
+pred theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStarHolds = adele_topology.theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStarHolds
 
 // `snd_mem_besselFin`, `inclX_mem_besselGroup`: the finite component of a point of the Bessel group lies in the finite Bessel group, and the inclusion of any point of X lies in the Bessel group
 // opaque: the vocabulary of the quoted Lean statement
@@ -1830,18 +1832,61 @@ intheory theEqOfSurvivesFact
 
 pred theExistsEichlerMapFactHolds()
 
+// `exists_unitary_eq_eichlerMap`: lemma exists_unitary_eq_eichlerMap : Jᴴ = J → star x ⬝ᵥ J *ᵥ x = 0 → star u ⬝ᵥ J *ᵥ x = 0 → ς + star ς = star u ⬝ᵥ J *ᵥ u → ∃ e : U J, e = eichlerMap J x u ς
+// opaque: Matrix, U J, eichlerMap, dotProduct, mulVec
+
+pred theExistsUnitaryEqEichlerMapFactHolds()
+
+hole theExistsUnitaryEqEichlerMapFactNeed cites "grh-2b4m still needs lib/discrete-series/bruhat.b4m: exists_unitary_eq_eichlerMap":
+  theExistsUnitaryEqEichlerMapFactHolds()
+
+// `star_form`: lemma star_form (hJ : Jᴴ = J) u v : star (star u ⬝ᵥ J *ᵥ v) = star v ⬝ᵥ J *ᵥ u
+// opaque: Matrix, dotProduct, mulVec, conjugate transpose
+
+pred theStarFormFactHolds()
+
+hole theStarFormFactNeed cites "grh-2b4m still needs lib/adelic/frame-action.b4m: star_form":
+  theStarFormFactHolds()
+
 intheory theExistsEichlerMapFact
 
 // `exists_ratCoordMatrix_eq_eichlerMap`.
-hole theExistsEichlerMapFactInternals cites "grh-2b4m still needs lib/weil/periods.b4m: proof of exists_eichlerMap unread":
+hole theExistsEichlerMapFactInternals:
+  theIsHermitianJFactHolds() ->
+  theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStarHolds() ->
+  theReindexEquivFactHolds() ->
+  theVecMulJApplyFactHolds() ->
+  theExistsUnitaryEqEichlerMapFactHolds() ->
+  theStarFormFactHolds() ->
   theExistsEichlerMapFactHolds()
 
 // The statement of `exists_ratCoordMatrix_eq_eichlerMap`, as quoted above.
 theorem theExistsEichlerMapFact: theExistsEichlerMapFactHolds()
 proof
+  @the-is-hermitian-j-fact |
+    theIsHermitianJFactHolds()
+    [by cite theIsHermitianJFactNeed]
+  @the-star-of-the-adelic-image-of-a-field-element-is-the-adelic-image-of-its-star |
+    theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStarHolds()
+    [using theory(adele_topology) theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStar]
+  @the-reindex-equiv-fact |
+    theReindexEquivFactHolds()
+    [by cite theReindexEquivFactNeed]
+  @the-vec-mul-j-apply-fact |
+    theVecMulJApplyFactHolds()
+    [by cite theVecMulJApplyFact]
+  @the-exists-unitary-eq-eichler-map-fact |
+    theExistsUnitaryEqEichlerMapFactHolds()
+    [by cite theExistsUnitaryEqEichlerMapFactNeed]
+  @the-star-form-fact |
+    theStarFormFactHolds()
+    [by cite theStarFormFactNeed]
   @conclusion |
     theExistsEichlerMapFactHolds()
-    [by cite theExistsEichlerMapFactInternals]
+    [using specialize theExistsEichlerMapFactInternals the-is-hermitian-j-fact
+      the-star-of-the-adelic-image-of-a-field-element-is-the-adelic-image-of-its-star
+      the-reindex-equiv-fact the-vec-mul-j-apply-fact the-exists-unitary-eq-eichler-map-fact
+      the-star-form-fact]
 qed
 
 // `isHermitian_J`: lemma Space.isHermitian_J : V.J.IsHermitian
@@ -2047,7 +2092,6 @@ hole theTsumConstTermAgreesWithTFactInternals:
   theHomBicharacterEqFactHolds() ->
   theQuotMeanConstMulFactHolds() ->
   theIntegralOverTheBesselGroupUnfoldsHolds() ->
-  theIntegralOverTheBesselGroupUnfoldsHolds() ->
   theSwapFactHolds() ->
   theTsumConstTermAgreesWithTFactHolds()
 
@@ -2081,9 +2125,6 @@ proof
   @the-integral-over-the-bessel-group-unfolds |
     theIntegralOverTheBesselGroupUnfoldsHolds()
     [by cite theIntegralOverTheBesselGroupUnfolds]
-  @the-integral-over-the-bessel-group-unfolds-x |
-    theIntegralOverTheBesselGroupUnfoldsHolds()
-    [by cite theIntegralOverTheBesselGroupUnfolds]
   @the-swap-fact |
     theSwapFactHolds()
     [using theory(construction) theSwapFact]
@@ -2093,8 +2134,7 @@ proof
       the-const-term-eq-hom-bicharacter-mul-fact the-form-adjoint-apply-fact
       the-form-adjoint-form-adjoint-fact the-grade-of-string-reversal-fact
       the-has-sum-const-term-fact the-hom-bicharacter-eq-fact the-quot-mean-const-mul-fact-need
-      the-integral-over-the-bessel-group-unfolds the-integral-over-the-bessel-group-unfolds-x
-      the-swap-fact]
+      the-integral-over-the-bessel-group-unfolds the-swap-fact]
 qed
 
 // lemma tsum_integral_eq_of_not_survives (hW : Y.IsEquivariant W) (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε') {A B : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)} (hAB : A ⊆ B) (h_killed : ∀ w ∈ B \ A, ¬Y.Survives Y' d w.out) (h_stable : ∀ w ∈ B \ A, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ B \ A) : ∑' w : A, ∫ r : Y.besselGroup, classTerm α Φ W w.1 h r ∂Y.besselMeasure = ∫ r : Y.besselGroup, ∑' w : B, classTerm α Φ W w.1 h r ∂Y.besselMeasure
