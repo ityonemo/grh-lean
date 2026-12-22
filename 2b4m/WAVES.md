@@ -50,3 +50,30 @@ audit went: opaque predicates judged from their comments are not the same as sta
   every other running agent with a one-line summary. It never edits the file.
 - An agent reads the coordination file before starting any new file or batch of work and acts on the entries for its files.
 - When the pass ends every entry is marked done and the entries are cleared, leaving the header.
+
+## File structure
+
+Decisions: definitions are undefined symbols with holes; granularity is one file per `New/` module and one file per `Lib/`
+leaf directory; the descent runs from `New/Main` down, by what the Lean proofs use.
+
+- **Mirrors.** `New/X/Y.lean` is `new/x/y.b4m`. A `Lib/` leaf directory is one file, `lib/<dir>/<leaf>.b4m`. Every `.b4m` starts
+  with a comment naming the Lean module it mirrors.
+- **A cross-file theorem T** is stated in its mirror and proved by citing a bare hole `TInternals`. The hole's antecedents are
+  the theorems from other files that the Lean proof of T uses (read the proof), and its conclusion is T. Each prerequisite is a
+  step `[using theory(<import>) <fact>]`, and the concluding step is `[using specialize TInternals <steps…>]`. A zero-antecedent
+  hole takes no parentheses.
+- **Hole states.** Expanded (antecedents written), leaf (the Lean proof uses only definitions, Mathlib and same-file lemmas),
+  frontier (not yet read). `LEAVES.md` holds the verified leaves; `BREAKUP.md` the ledger.
+- **Mathlib items** std lacks are undefined symbols, or `hole X cites "std/<file>:<name>"`, in `mathlib.b4m` or a per-agent
+  `mathlib-<name>.b4m`, and each is recorded in `GAPS.md` Part 2.
+- **Statements keep Lean's hypotheses.** `[NeZero N]` is `N != ZERO`, `Fact p.Prime` is `isPrime`, "eventually in x" is
+  `exists threshold; forall x; 0 < x -> threshold <= x -> …`. A hard object std cannot state is an opaque predicate whose comment
+  quotes the Lean statement; the audit lists what it leaves out.
+- **Names.** ℕ and ℝ operations take suffixes (`addNat`, `mulNat`, `addReal`, `lessThanReal`); ℂ stays bare (`add`, `mul`,
+  `apply`, `expComplex`); constants are screaming case, numerals in `numerals.b4m`. Theorem names are full sentences.
+- **Guards.** Every `div`, `recip`, `log`, `pow` and factorial application owes its guard, as an antecedent or a guard step.
+- **Text.** File text states what IS: no history, dates or narration. Each theorem has an `intheory` line; imports are named
+  after the file basename with `-` as `_`; an alias or import nothing uses is an error.
+- **Editing.** Never edit a `.b4m` with Python. Use `2b4m edit`, sed, perl or heredocs. Check with `2b4m check --draft`, format
+  with `2b4m fmt`.
+- **Shared files** belong to the lead: `mathlib.b4m`, `numerals.b4m`, `statements.b4m`, `BREAKUP.md`, `GAPS.md`.
