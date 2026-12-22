@@ -5,6 +5,7 @@ theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
 theory mathlib <<< "../../mathlib.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
 
 sort Nat = peano.Nat
 sort Complex = complex.Complex
@@ -23,22 +24,33 @@ oper inverseCharacter = mathlib.inverseCharacter
 
 pred isPrincipal = mathlib.isPrincipal
 
+macro isPrime(n) = mathlib.isPrime(n)
+
 // `quadTwist ξ d` (NumberTheory/QuadField): for a character ξ mod N and a prime d, the character
 // mod N·d that is ξ times the Legendre symbol (·/d).
+
 oper quadTwist(chi: DirichletCharacter, d: Nat) => DirichletCharacter
+
+// `chiK d n`: the Legendre symbol (n/d) as an integer-valued character mod the prime d
+
+oper chiKValue(d: Nat, n: Nat) => embedding.Int
 
 // `entireL` (NumberTheory/QuadField): the L-function of χ, made entire by the factor s − 1 for
 // the principal character.
+
 oper entireL(chi: DirichletCharacter) => complex.Fn
 
 // What this file proves:
 
 intheory lFunctionZerosAreSymmetric
+intheory chiKIsTheLegendreSymbol
 
 // The definition of `entireL`, away from the pole: it vanishes where the L-function does.
 hole entireLVanishesWhereTheLFunctionDoes:
   forall chi: DirichletCharacter; forall s: Complex;
-    ((not isPrincipal(chi)) or s != ONE) -> lFunction(chi, s) = ZERO -> apply(entireL(chi), s) = ZERO
+    ((not isPrincipal(chi)) or s != ONE) ->
+    lFunction(chi, s) = ZERO ->
+    apply(entireL(chi), s) = ZERO
 
 // `LFunction_one_sub_eq_zero` (NumberTheory/ZeroSymmetry).
 hole lFunctionZerosAreSymmetricInternals:
@@ -64,4 +76,17 @@ proof
       lFunction(chi, s) = ZERO ->
       (gammaFactor(chi, s) = ZERO or lFunction(inverseCharacter(chi), sub(ONE, s)) = ZERO)
     [by cite lFunctionZerosAreSymmetricInternals]
+qed
+
+// `chiK_eq_legendreSym`.
+hole chiKIsTheLegendreSymbolInternals:
+  forall d, n: Nat; isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))
+
+// χ_K(n) is the Legendre symbol (n/d).
+theorem chiKIsTheLegendreSymbol:
+  forall d, n: Nat; isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))
+proof
+  @conclusion |
+    forall d, n: Nat; isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))
+    [by cite chiKIsTheLegendreSymbolInternals]
 qed

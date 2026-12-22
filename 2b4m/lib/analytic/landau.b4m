@@ -9,8 +9,16 @@ theory analytic <<< "std/real/exp/analytic.b4m"
 theory real_function <<< "std/real/function.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
+theory integer <<< "std/integer.b4m"
+theory complex_sequence <<< "std/complex/sequence.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+theory numerals <<< "../../numerals.b4m"
 
+sort Nat = peano.Nat
+sort Int = integer.Int
 sort Real = real.Real
+sort ComplexSeq = complex_sequence.Seq
+sort RealToComplexFn = mathlib.RealToComplexFn
 sort Complex = complex.Complex
 sort Fn = complex.Fn
 sort RealFn = real_function.Fn
@@ -20,6 +28,10 @@ const ZERO_NAT = peano.ZERO
 const ZERO_REAL = real.ZERO
 const ONE_REAL = real.ONE
 const ZERO = complex.ZERO
+const ONE = complex.ONE
+const TWO_NAT = numerals.TWO_NAT
+const ONE_NAT = numerals.ONE_NAT
+const TWO_REAL = real.TWO
 
 oper subReal = real.sub
 oper mulReal = real.mul
@@ -28,6 +40,26 @@ oper toReal = real.toReal
 oper re = complex.re
 oper fromReal = complex.fromReal
 oper apply = complex.apply
+oper add = complex.add
+oper sub = complex.sub
+oper mul = complex.mul
+oper neg = complex.neg
+oper div = complex.div
+oper cexp = complex.exp
+oper powerAtNatural = complex.powerAtNatural
+oper abs = real.abs
+oper succ = peano.succ
+oper gcd = peano.gcd
+oper factorial = peano.factorial
+oper toInt = embedding.toInt
+oper at = complex_sequence.at
+oper intToReal = mathlib.intToReal
+oper characterValue = mathlib.characterValue
+oper legendreSymbol = mathlib.legendreSymbol
+oper vonMangoldt = mathlib.vonMangoldt
+oper applyRealToComplex = mathlib.applyRealToComplex
+oper integralOverPositiveReals = mathlib.integralOverPositiveReals
+oper quadTwist = number_theory.quadTwist
 oper applyReal = real_function.apply
 oper modulus = mathlib.modulus
 oper analyticOrderAt = mathlib.analyticOrderAt
@@ -37,6 +69,13 @@ oper entireL = number_theory.entireL
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
 pred hasResidue = mathlib.hasResidue
+pred isPrincipal = mathlib.isPrincipal
+pred lSeriesHasSum = mathlib.lSeriesHasSum
+pred isIntegrableOnPositiveReals = mathlib.isIntegrableOnPositiveReals
+pred isMeasurable = mathlib.isMeasurable
+pred nonzero = complex.nonzero
+
+macro isPrime(n) = mathlib.isPrime(n)
 
 // `IsPolar E r`: E is measurable and at most C eᵛ for v ≥ 0, and its Laplace transform
 // Φ(s) = ∫₀^∞ E(v) e^((1 − s) v) dv, for Re s > 2, continues meromorphically, with (s − 1) Φ
@@ -49,6 +88,11 @@ pred isPolar(signal: RealFn, residue: Fn)
 intheory aPolarFunctionBoundedAboveHasNoResidueBeyondTheBound
 intheory entireLHasNoZeroOnOrRightOfOne
 intheory theOrderOfEntireLIsTheResidueOfItsLogDerivative
+intheory theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunction
+intheory theLaplaceTransformOfAPowerIsAFactorialOverAPower
+intheory aLaplaceIntegrandOfExponentialGrowthIsIntegrable
+intheory aQuadraticTwistMultipliesByTheLegendreSymbol
+intheory aQuadraticTwistIsNotPrincipal
 
 // `IsPolar.landau`.
 hole aPolarFunctionBoundedAboveHasNoResidueBeyondTheBoundInternals:
@@ -127,4 +171,156 @@ proof
        hasResidue(logDerivative(entireL(chi)), s,
          fromReal(toReal(analyticOrderAt(entireL(chi), s)))))
     [by cite theOrderOfEntireLIsTheResidueOfItsLogDerivativeInternals]
+qed
+
+// `LSeriesHasSum_mul_vonMangoldt`.
+hole theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunctionInternals:
+  forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+    modulus(chi) != ZERO_NAT ->
+    lessThanReal(ONE_REAL, re(s)) ->
+    nonzero(sub(s, ONE)) ->
+    (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+    ((isPrincipal(chi) ->
+      lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+     ((not isPrincipal(chi)) -> lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))
+
+// On Re s > 1 the L-series of χΛ sums to [χ = 1]/(s − 1) − L̃′/L̃(s, χ): the Euler product of
+// L(s, χ), differentiated logarithmically. The hypothesis s ≠ 1 is the one the division needs,
+// which Re s > 1 implies.
+theorem theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunction:
+  forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+    modulus(chi) != ZERO_NAT ->
+    lessThanReal(ONE_REAL, re(s)) ->
+    nonzero(sub(s, ONE)) ->
+    (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+    ((isPrincipal(chi) ->
+      lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+     ((not isPrincipal(chi)) -> lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+      modulus(chi) != ZERO_NAT ->
+      lessThanReal(ONE_REAL, re(s)) ->
+      nonzero(sub(s, ONE)) ->
+      (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+      ((isPrincipal(chi) ->
+        lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+       ((not isPrincipal(chi)) -> lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))
+    [by cite theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunctionInternals]
+qed
+
+// `laplace_pow`.
+hole theLaplaceTransformOfAPowerIsAFactorialOverAPowerInternals:
+  forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+    lessThanReal(ZERO_REAL, re(s)) ->
+    (forall t: Real;
+       applyRealToComplex(f, t) =
+         mul(powerAtNatural(fromReal(t), k), cexp(mul(neg(s), fromReal(t))))) ->
+    mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) = fromReal(toReal(factorial(k)))
+
+// ∫₀^∞ tᵏ e^(−st) dt = k!/s^(k+1) for Re s > 0, written with s^(k+1) multiplied through.
+theorem theLaplaceTransformOfAPowerIsAFactorialOverAPower:
+  forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+    lessThanReal(ZERO_REAL, re(s)) ->
+    (forall t: Real;
+       applyRealToComplex(f, t) =
+         mul(powerAtNatural(fromReal(t), k), cexp(mul(neg(s), fromReal(t))))) ->
+    mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) = fromReal(toReal(factorial(k)))
+proof
+  @conclusion |
+    forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+      lessThanReal(ZERO_REAL, re(s)) ->
+      (forall t: Real;
+         applyRealToComplex(f, t) =
+           mul(powerAtNatural(fromReal(t), k), cexp(mul(neg(s), fromReal(t))))) ->
+      mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) = fromReal(toReal(factorial(k)))
+    [by cite theLaplaceTransformOfAPowerIsAFactorialOverAPowerInternals]
+qed
+
+// `integrableOn_laplace_of_abs_le`.
+hole aLaplaceIntegrandOfExponentialGrowthIsIntegrableInternals:
+  forall signal: RealFn; forall bound: Real; forall s: Complex; forall f: RealToComplexFn;
+    isMeasurable(signal) ->
+    (forall v: Real;
+       lessOrEqualReal(ZERO_REAL, v) ->
+       lessOrEqualReal(abs(applyReal(signal, v)), mulReal(bound, exp(v)))) ->
+    lessThanReal(TWO_REAL, re(s)) ->
+    (forall v: Real;
+       applyRealToComplex(f, v) =
+         mul(fromReal(applyReal(signal, v)), cexp(mul(sub(ONE, s), fromReal(v))))) ->
+    isIntegrableOnPositiveReals(f)
+
+// A measurable E with |E(v)| ≤ C eᵛ has E(v) e^((1 − s)v) integrable on (0, ∞) for Re s > 2.
+theorem aLaplaceIntegrandOfExponentialGrowthIsIntegrable:
+  forall signal: RealFn; forall bound: Real; forall s: Complex; forall f: RealToComplexFn;
+    isMeasurable(signal) ->
+    (forall v: Real;
+       lessOrEqualReal(ZERO_REAL, v) ->
+       lessOrEqualReal(abs(applyReal(signal, v)), mulReal(bound, exp(v)))) ->
+    lessThanReal(TWO_REAL, re(s)) ->
+    (forall v: Real;
+       applyRealToComplex(f, v) =
+         mul(fromReal(applyReal(signal, v)), cexp(mul(sub(ONE, s), fromReal(v))))) ->
+    isIntegrableOnPositiveReals(f)
+proof
+  @conclusion |
+    forall signal: RealFn; forall bound: Real; forall s: Complex; forall f: RealToComplexFn;
+      isMeasurable(signal) ->
+      (forall v: Real;
+         lessOrEqualReal(ZERO_REAL, v) ->
+         lessOrEqualReal(abs(applyReal(signal, v)), mulReal(bound, exp(v)))) ->
+      lessThanReal(TWO_REAL, re(s)) ->
+      (forall v: Real;
+         applyRealToComplex(f, v) =
+           mul(fromReal(applyReal(signal, v)), cexp(mul(sub(ONE, s), fromReal(v))))) ->
+      isIntegrableOnPositiveReals(f)
+    [by cite aLaplaceIntegrandOfExponentialGrowthIsIntegrableInternals]
+qed
+
+// `quadTwist_apply`.
+hole aQuadraticTwistMultipliesByTheLegendreSymbolInternals:
+  forall chi: DirichletCharacter; forall d: Nat; forall n: Int;
+    isPrime(d) ->
+    characterValue(quadTwist(chi, d), n) =
+      mul(characterValue(chi, n), fromReal(intToReal(legendreSymbol(d, n))))
+
+// ξ·(·/d) takes the value ξ(n)·(n/d) at every integer n.
+theorem aQuadraticTwistMultipliesByTheLegendreSymbol:
+  forall chi: DirichletCharacter; forall d: Nat; forall n: Int;
+    isPrime(d) ->
+    characterValue(quadTwist(chi, d), n) =
+      mul(characterValue(chi, n), fromReal(intToReal(legendreSymbol(d, n))))
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall d: Nat; forall n: Int;
+      isPrime(d) ->
+      characterValue(quadTwist(chi, d), n) =
+        mul(characterValue(chi, n), fromReal(intToReal(legendreSymbol(d, n))))
+    [by cite aQuadraticTwistMultipliesByTheLegendreSymbolInternals]
+qed
+
+// `quadTwist_ne_one`.
+hole aQuadraticTwistIsNotPrincipalInternals:
+  forall chi: DirichletCharacter; forall d: Nat;
+    isPrime(d) ->
+    d != TWO_NAT ->
+    gcd(modulus(chi), d) = ONE_NAT ->
+    (not isPrincipal(quadTwist(chi, d)))
+
+// For an odd prime d prime to N, ξ·(·/d) is not principal: the Legendre symbol is a nontrivial
+// character mod d, and ξ cannot cancel it.
+theorem aQuadraticTwistIsNotPrincipal:
+  forall chi: DirichletCharacter; forall d: Nat;
+    isPrime(d) ->
+    d != TWO_NAT ->
+    gcd(modulus(chi), d) = ONE_NAT ->
+    (not isPrincipal(quadTwist(chi, d)))
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall d: Nat;
+      isPrime(d) ->
+      d != TWO_NAT ->
+      gcd(modulus(chi), d) = ONE_NAT ->
+      (not isPrincipal(quadTwist(chi, d)))
+    [by cite aQuadraticTwistIsNotPrincipalInternals]
 qed
