@@ -3,6 +3,10 @@
 
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory peano <<< "std/peano.b4m"
+theory mathlib_l1 <<< "../../mathlib-l1.b4m"
+
+pred anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds = mathlib_l1.anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds
+pred conjugationFixesNaturalNumbersHolds = mathlib_l1.conjugationFixesNaturalNumbersHolds
 
 sort Nat = peano.Nat
 sort NumberField = mathlib_dataexist.NumberField
@@ -19,6 +23,9 @@ pred placeContainsInteger = mathlib_dataexist.placeContainsInteger
 
 intheory anIntegerLiesInTheConjugatePlaceExactlyWhenItsConjugateLiesInThePlace
 intheory theConjugateOfANaturalNumberIsItself
+intheory theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMap
+intheory theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlaces
+intheory theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace
 
 // `mem_star_place`.
 hole anIntegerLiesInTheConjugatePlaceExactlyWhenItsConjugateLiesInThePlaceInternals:
@@ -39,13 +46,79 @@ qed
 
 // Mathlib's `star_natCast`.
 hole theConjugateOfANaturalNumberIsItselfInternals:
+  conjugationFixesNaturalNumbersHolds() ->
   forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
 
 // Complex conjugation fixes the natural numbers.
 theorem theConjugateOfANaturalNumberIsItself:
   forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
 proof
+  @conjugation-fixes-natural-numbers |
+    conjugationFixesNaturalNumbersHolds()
+    [using theory(mathlib_l1) conjugationFixesNaturalNumbers]
   @conclusion |
     forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
-    [by cite theConjugateOfANaturalNumberIsItselfInternals]
+    [using specialize theConjugateOfANaturalNumberIsItselfInternals
+      conjugation-fixes-natural-numbers]
+qed
+
+// for a ring map f whose induced map locMap f h of completions is defined and f surjective, v (locMap f h x) = v x for every x
+
+pred theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+
+// `v_locMap_eq_of_surjective`.
+hole theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapInternals cites "grh-2b4m still needs lib/adelic/coprime-valuation.b4m: proof of v_locMap_eq_of_surjective unread":
+  theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+
+// A surjective ring map induces a map of completions that preserves the local norm.
+theorem theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMap:
+  theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+proof
+  @conclusion |
+    theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+    [by cite theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapInternals]
+qed
+
+// for finite places u, w with ū = w, v (conjLoc h x) = v x for every x in the completion at u
+
+pred theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+
+// `v_conjLoc`.
+hole theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesInternals:
+  theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds() ->
+  theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+
+// Complex conjugation between conjugate finite places preserves the local norm.
+theorem theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlaces:
+  theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+proof
+  @the-local-norm-is-preserved-by-a-map-of-completions-induced-by-a-surjective-ring-map |
+    theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+    [by cite theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMap]
+  @conclusion |
+    theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+    [using specialize theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesInternals
+      the-local-norm-is-preserved-by-a-map-of-completions-induced-by-a-surjective-ring-map]
+qed
+
+// x ∈ Ô E ↔ ∀ w, v (x w) ≤ 1
+
+pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+
+// `mem_Ô`.
+hole theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceInternals:
+  anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds() ->
+  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+
+// A finite adele is integral exactly when its local norm is at most one at every finite place.
+theorem theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace:
+  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+proof
+  @an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each |
+    anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds()
+    [using theory(mathlib_l1) anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEach]
+  @conclusion |
+    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+    [using specialize theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceInternals
+      an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each]
 qed

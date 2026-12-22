@@ -2,24 +2,140 @@
 // spherical Hecke algebra of the unramified places.
 
 theory setup <<< "../../new/filling/setup.b4m"
+theory unitary <<< "../adelic/unitary.b4m"
+theory mathlib_l1 <<< "../../mathlib-l1.b4m"
+
+pred theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds = mathlib_l1.theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds
+pred aVectorIsDeterminedByTheValuesOfTheLinearFunctionalsOnItHolds = mathlib_l1.aVectorIsDeterminedByTheValuesOfTheLinearFunctionalsOnItHolds
+pred theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficientHolds = mathlib_l1.theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficientHolds
+pred anElementOfALevelIsAnElementOfTheMaximalCompactSubgroupWhoseReductionLiesInTheSubgroup = unitary.anElementOfALevelIsAnElementOfTheMaximalCompactSubgroupWhoseReductionLiesInTheSubgroup
 
 sort Data = setup.Data
 
+pred everyFamilyOfResiduesLiftsToAnElementSupportedAboveThePlaces = unitary.everyFamilyOfResiduesLiftsToAnElementSupportedAboveThePlaces
 pred reductionOfLiftedResiduesIsTheFamily = setup.reductionOfLiftedResiduesIsTheFamily
 
 // What this file proves:
 
 intheory theReductionOfALiftedResidueFamilyIsTheFamily
+intheory aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReduction
+intheory theIndexOfABasicDoubleCosetIsAtMostTheDimension
+intheory aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeries
+intheory aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperator
 
 // `reduceFamily_liftResidue` (`Lib/Weil/Unramified/SphericalHecke`).
 hole theReductionOfALiftedResidueFamilyIsTheFamilyInternals:
+  everyFamilyOfResiduesLiftsToAnElementSupportedAboveThePlaces() ->
   forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
 
 // Reducing the lift of a family of residues returns the family.
 theorem theReductionOfALiftedResidueFamilyIsTheFamily:
   forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
 proof
+  @lifts-exist |
+    everyFamilyOfResiduesLiftsToAnElementSupportedAboveThePlaces()
+    [using theory(unitary)
+      everyFamilyOfResiduesLiftsToAnElementOfTheMaximalCompactSubgroupSupportedAboveThePlaces]
   @conclusion |
     forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
-    [by cite theReductionOfALiftedResidueFamilyIsTheFamilyInternals]
+    [using specialize theReductionOfALiftedResidueFamilyIsTheFamilyInternals lifts-exist]
+qed
+
+// for v in the level space of π for the character χ ∘ levelOf.reduction and k with Kf.reduceFamily w k = x ∈ H, π k v = χ x • v
+
+pred aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds()
+
+// `levelSpace_levelOf_apply`.
+hole aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionInternals:
+  anElementOfALevelIsAnElementOfTheMaximalCompactSubgroupWhoseReductionLiesInTheSubgroup() ->
+  aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds()
+
+// An element of the maximal compact subgroup with reduction x acts on a vector of the level space as the character at x.
+theorem aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReduction:
+  aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds()
+proof
+  @membership-in-a-level-is-membership-of-the-reduction-in-the-subgroup |
+    anElementOfALevelIsAnElementOfTheMaximalCompactSubgroupWhoseReductionLiesInTheSubgroup()
+    [using theory(unitary) membershipInALevelIsMembershipOfTheReductionInTheSubgroup]
+  @conclusion |
+    aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds()
+    [using specialize aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionInternals
+      membership-in-a-level-is-membership-of-the-reduction-in-the-subgroup]
+qed
+
+// for g in the basic double coset of index j at w, j ≤ Fintype.card n
+
+pred theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds()
+
+// `le_card_of_mem_basicDoubleCoset`.
+hole theIndexOfABasicDoubleCosetIsAtMostTheDimensionInternals cites "grh-2b4m still needs lib/weil/unramified.b4m: proof of le_card_of_mem_basicDoubleCoset unread":
+  theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds()
+
+// The index of a basic double coset is at most the dimension.
+theorem theIndexOfABasicDoubleCosetIsAtMostTheDimension:
+  theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds()
+proof
+  @conclusion |
+    theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds()
+    [by cite theIndexOfABasicDoubleCosetIsAtMostTheDimensionInternals]
+qed
+
+// if ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i for every U ∈ ℂ, Q.coeff 0 = 1 and r ∈ s, then ∑ i ∈ t, algebraMap R ℂ (coeff r (invOfUnit Q 1 * X ^ i)) • b i = a r
+
+pred aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds()
+
+// `sum_coeff_invOfUnit_smul_eq`.
+hole aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesInternals:
+  aVectorIsDeterminedByTheValuesOfTheLinearFunctionalsOnItHolds() ->
+  theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficientHolds() ->
+  aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds()
+
+// Inverting the polynomial relation between two families of vectors recovers the first family from the second.
+theorem aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeries:
+  aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds()
+proof
+  @a-vector-is-determined-by-the-values-of-the-linear-functionals-on-it |
+    aVectorIsDeterminedByTheValuesOfTheLinearFunctionalsOnItHolds()
+    [using theory(mathlib_l1) aVectorIsDeterminedByTheValuesOfTheLinearFunctionalsOnIt]
+  @the-coefficient-of-a-mapped-polynomial-is-the-image-of-the-coefficient |
+    theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficientHolds()
+    [using theory(mathlib_l1) theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficient]
+  @conclusion |
+    aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds()
+    [using specialize aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesInternals
+      a-vector-is-determined-by-the-values-of-the-linear-functionals-on-it
+      the-coefficient-of-a-mapped-polynomial-is-the-image-of-the-coefficient]
+qed
+
+// for a submodule N of the space with heckePolyOp π hw T ∈ N for every T, heckeSplit π hw i ∈ N for every i
+
+pred aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds()
+
+// `heckeSplit_mem_of_heckePolyOp`.
+hole aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorInternals:
+  aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds() ->
+  theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds() ->
+  theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds() ->
+  aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds()
+
+// Every component of the Hecke splitting lies in any subspace containing all values of the Hecke polynomial operator.
+theorem aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperator:
+  aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds()
+proof
+  @a-linear-combination-relation-between-two-families-of-vectors-gives-the-coefficient-of-the-inverse-series |
+    aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds()
+    [by cite
+      aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeries]
+  @the-index-of-a-basic-double-coset-is-at-most-the-dimension |
+    theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds()
+    [by cite theIndexOfABasicDoubleCosetIsAtMostTheDimension]
+  @the-kernel-of-the-quotient-map-of-a-submodule-is-the-submodule |
+    theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds()
+    [using theory(mathlib_l1) theKernelOfTheQuotientMapOfASubmoduleIsTheSubmodule]
+  @conclusion |
+    aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds()
+    [using specialize aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorInternals
+      a-linear-combination-relation-between-two-families-of-vectors-gives-the-coefficient-of-the-inverse-series
+      the-index-of-a-basic-double-coset-is-at-most-the-dimension
+      the-kernel-of-the-quotient-map-of-a-submodule-is-the-submodule]
 qed

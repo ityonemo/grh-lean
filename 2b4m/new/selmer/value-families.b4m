@@ -3,6 +3,26 @@
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory triangle_level_exponent <<< "../exchange/triangle-level-exponent.b4m"
 theory level_places_chosen <<< "level-places-chosen.b4m"
+theory mathlib_l3 <<< "../../mathlib-l3.b4m"
+theory global <<< "../../lib/class-field/global.b4m"
+theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
+theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
+
+pred theACharacterOnTheQuotientOfTheIdelesByTheRationalAndIntegralUnitsIsAMemberOfTheTameCharactersHolds = hecke_character.theACharacterOnTheQuotientOfTheIdelesByTheRationalAndIntegralUnitsIsAMemberOfTheTameCharactersHolds
+pred theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds = hecke_l.theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds
+pred theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds = hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds
+
+theory adele_topology <<< "../../lib/adelic/adele-topology.b4m"
+
+sort CMField = adele_topology.CMField
+
+pred theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds = adele_topology.theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds
+pred anElementOfTheRationalUnitaryUnitsIsTheUnitOfAUnitaryElementHolds = hecke_character.anElementOfTheRationalUnitaryUnitsIsTheUnitOfAUnitaryElementHolds
+pred everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds = global.everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds
+pred theGlobalArtinMapIsSurjectiveStatement = global.theGlobalArtinMapIsSurjectiveStatement
+pred aNumberCoprimeToEachFactorIsCoprimeToTheProductHolds = mathlib_l3.aNumberCoprimeToEachFactorIsCoprimeToTheProductHolds
+pred aPrimeIdealContainingAProductContainsAFactorHolds = mathlib_l3.aPrimeIdealContainingAProductContainsAFactorHolds
+pred theNormOfAnIdealLiesInTheIdealHolds = mathlib_l3.theNormOfAnIdealLiesInTheIdealHolds
 
 sort Data = admissible_data.Data
 
@@ -39,7 +59,10 @@ intheory theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdele
 intheory aRamifiedPairHasAFamilyOfValuesThatBoundsItsRatiosAtEveryAuxiliaryTwist
 
 // `coprime_q_of_isAuxiliary`.
-hole aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevelInternals cites "grh-2b4m still needs new/selmer/value-families.b4m: proof of coprime_q_of_isAuxiliary uses Mathlib Nat.coprime_mul_iff_left, Nat.Coprime.prod_left, Nat.Coprime.coprime_iff_not_dvd, Ideal.mem_of_dvd, Ideal.absNorm_mem; std home not yet named":
+hole aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevelInternals:
+  aNumberCoprimeToEachFactorIsCoprimeToTheProductHolds() ->
+  aPrimeIdealContainingAProductContainsAFactorHolds() ->
+  theNormOfAnIdealLiesInTheIdealHolds() ->
   forall D: Data; theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)
 
 // The product of the norms of the places of an auxiliary set is prime to the residue
@@ -47,14 +70,40 @@ hole aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevelIn
 theorem aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevel:
   forall D: Data; theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)
 proof
+  @a-number-coprime-to-each-factor-is-coprime-to-the-product |
+    aNumberCoprimeToEachFactorIsCoprimeToTheProductHolds()
+    [using theory(mathlib_l3) aNumberCoprimeToEachFactorIsCoprimeToTheProduct]
+  @a-prime-ideal-containing-a-product-contains-a-factor |
+    aPrimeIdealContainingAProductContainsAFactorHolds()
+    [using theory(mathlib_l3) aPrimeIdealContainingAProductContainsAFactor]
+  @the-norm-of-an-ideal-lies-in-the-ideal |
+    theNormOfAnIdealLiesInTheIdealHolds()
+    [using theory(mathlib_l3) theNormOfAnIdealLiesInTheIdeal]
   @conclusion |
     forall D: Data;
       theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)
-    [by cite aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevelInternals]
+    [using specialize aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevelInternals
+      a-number-coprime-to-each-factor-is-coprime-to-the-product
+      a-prime-ideal-containing-a-product-contains-a-factor the-norm-of-an-ideal-lies-in-the-ideal]
 qed
+
+// `residue_eq_iff_valuation_sub_lt_one`: two elements of a valuation ring have the same residue exactly when the valuation of their difference is below one
+
+pred twoElementsHaveTheSameResidueExactlyWhenTheirDifferenceHasValuationBelowOneHolds = adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds
 
 // `exists_tameChar_invAvatar_eq`.
 hole anAuxiliaryTwistIsTheInverseAvatarOfATameCharacterWithTheSamePlacesInternals:
+  (forall D: Data;
+     theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)) ->
+  (forall D: Data;
+     theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)) ->
+  theGlobalArtinMapIsSurjectiveStatement() ->
+  theACharacterOnTheQuotientOfTheIdelesByTheRationalAndIntegralUnitsIsAMemberOfTheTameCharactersHolds() ->
+  anElementOfTheRationalUnitaryUnitsIsTheUnitOfAUnitaryElementHolds() ->
+  theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds() ->
+  theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds() ->
+  (forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)) ->
+  twoElementsHaveTheSameResidueExactlyWhenTheirDifferenceHasValuationBelowOneHolds() ->
   forall D: Data; anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces(D)
 
 // A character from U(1) that is auxiliary for a set of places is the inverse avatar of a tame
@@ -62,13 +111,53 @@ hole anAuxiliaryTwistIsTheInverseAvatarOfATameCharacterWithTheSamePlacesInternal
 theorem anAuxiliaryTwistIsTheInverseAvatarOfATameCharacterWithTheSamePlaces:
   forall D: Data; anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces(D)
 proof
+  @the-inverse-avatar-of-a-tame-character-is-the-inverse-of-its-value-at-an-idele |
+    forall D: Data; theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)
+    [by cite theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdele]
+  @the-norms-of-an-auxiliary-set-of-places-are-coprime-to-the-residue-characteristic-and-the-level |
+    forall D: Data;
+      theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)
+    [by cite aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevel]
+  @the-global-artin-map-is-surjective |
+    theGlobalArtinMapIsSurjectiveStatement()
+    [using theory(global) theGlobalArtinMapIsSurjective]
+  @the-a-character-on-the-quotient-of-the-ideles-by-the-rational-and-integral-units-is-a-member-of-the-tame-characters |
+    theACharacterOnTheQuotientOfTheIdelesByTheRationalAndIntegralUnitsIsAMemberOfTheTameCharactersHolds()
+    [using theory(hecke_character)
+      theACharacterOnTheQuotientOfTheIdelesByTheRationalAndIntegralUnitsIsAMemberOfTheTameCharacters]
+  @an-element-of-the-rational-unitary-units-is-the-unit-of-a-unitary-element |
+    anElementOfTheRationalUnitaryUnitsIsTheUnitOfAUnitaryElementHolds()
+    [using theory(hecke_character) anElementOfTheRationalUnitaryUnitsIsTheUnitOfAUnitaryElement]
+  @the-ideles-that-are-units-off-a-set-increase-with-the-set |
+    theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds()
+    [using theory(hecke_l) theIdelesThatAreUnitsOffASetIncreaseWithTheSet]
+  @the-ideles-that-are-units-off-the-empty-set-are-the-units-of-the-finite-integral-adeles |
+    theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+    [using theory(hecke_l) theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles]
+  @the-conjugate-of-an-integral-finite-adele-is-integral |
+    forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)
+    [using theory(adele_topology) theConjugateOfAnIntegralFiniteAdeleIsIntegral]
+  @two-elements-have-the-same-residue-exactly-when-their-difference-has-valuation-below-one |
+    twoElementsHaveTheSameResidueExactlyWhenTheirDifferenceHasValuationBelowOneHolds()
+    [using theory(adele_topology)
+      twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOne]
   @conclusion |
     forall D: Data; anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces(D)
-    [by cite anAuxiliaryTwistIsTheInverseAvatarOfATameCharacterWithTheSamePlacesInternals]
+    [using specialize anAuxiliaryTwistIsTheInverseAvatarOfATameCharacterWithTheSamePlacesInternals
+      the-inverse-avatar-of-a-tame-character-is-the-inverse-of-its-value-at-an-idele
+      the-norms-of-an-auxiliary-set-of-places-are-coprime-to-the-residue-characteristic-and-the-level
+      the-global-artin-map-is-surjective
+      the-a-character-on-the-quotient-of-the-ideles-by-the-rational-and-integral-units-is-a-member-of-the-tame-characters
+      an-element-of-the-rational-unitary-units-is-the-unit-of-a-unitary-element
+      the-ideles-that-are-units-off-a-set-increase-with-the-set
+      the-ideles-that-are-units-off-the-empty-set-are-the-units-of-the-finite-integral-adeles
+      the-conjugate-of-an-integral-finite-adele-is-integral
+      two-elements-have-the-same-residue-exactly-when-their-difference-has-valuation-below-one]
 qed
 
 // `invAvatar_eq_of_artinMap_eq`.
 hole theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdeleInternals:
+  everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds() ->
   forall D: Data; theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)
 
 // The inverse avatar of a tame character at an element of the Galois group is the inverse of the
@@ -76,9 +165,13 @@ hole theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdeleInternals:
 theorem theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdele:
   forall D: Data; theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)
 proof
+  @every-hecke-character-has-a-compatible-avatar-on-the-galois-group |
+    everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds()
+    [using theory(global) everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroup]
   @conclusion |
     forall D: Data; theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)
-    [by cite theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdeleInternals]
+    [using specialize theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdeleInternals
+      every-hecke-character-has-a-compatible-avatar-on-the-galois-group]
 qed
 
 // `exists_isFamily`.

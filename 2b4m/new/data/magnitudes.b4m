@@ -11,6 +11,9 @@ theory hecke_value_height <<< "../rows/hecke-value-height.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
+theory mathlib_l5 <<< "../../mathlib-l5.b4m"
+
+pred theCeilingOfARealLiesBetweenItAndItPlusOneHolds = mathlib_l5.theCeilingOfARealLiesBetweenItAndItPlusOneHolds
 
 sort Data = admissible_data.Data
 sort Parameters = different.Parameters
@@ -191,6 +194,7 @@ intheory aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStep
 
 // `Data.roundUp_mem_Icc`.
 hole aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStepInternals:
+  theCeilingOfARealLiesBetweenItAndItPlusOneHolds() ->
   forall D: Data; forall f: Real;
     (exists l: Real; lessOrEqualReal(analytic.exp(l), f)) ->
     (lessOrEqualReal(f, toReal(roundUp(D, f))) and
@@ -204,10 +208,36 @@ theorem aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStep:
     (lessOrEqualReal(f, toReal(roundUp(D, f))) and
      lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))
 proof
+  @the-ceiling-of-a-real-lies-between-it-and-it-plus-one |
+    theCeilingOfARealLiesBetweenItAndItPlusOneHolds()
+    [using theory(mathlib_l5) theCeilingOfARealLiesBetweenItAndItPlusOne]
   @conclusion |
     forall D: Data; forall f: Real;
       (exists l: Real; lessOrEqualReal(analytic.exp(l), f)) ->
       (lessOrEqualReal(f, toReal(roundUp(D, f))) and
        lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))
-    [by cite aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStepInternals]
+    [using specialize aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStepInternals
+      the-ceiling-of-a-real-lies-between-it-and-it-plus-one]
+qed
+
+intheory aRealWithALowerLogBoundIsPositive
+
+// `Data.HasLogBound.pos`.
+hole aRealWithALowerLogBoundIsPositiveInternals:
+  (forall x: Real; lessThanReal(ZERO_REAL, analytic.exp(x))) ->
+  forall D: Data; forall f, l: Real;
+    lessOrEqualReal(analytic.exp(l), f) -> lessThanReal(ZERO_REAL, f)
+
+// A real number F with exp(l) ≤ F for some real l is positive.
+theorem aRealWithALowerLogBoundIsPositive:
+  forall D: Data; forall f, l: Real;
+    lessOrEqualReal(analytic.exp(l), f) -> lessThanReal(ZERO_REAL, f)
+proof
+  @the-exponential-is-positive |
+    forall x: Real; lessThanReal(ZERO_REAL, analytic.exp(x))
+    [using theory(analytic) expIsPositive]
+  @conclusion |
+    forall D: Data; forall f, l: Real;
+      lessOrEqualReal(analytic.exp(l), f) -> lessThanReal(ZERO_REAL, f)
+    [using specialize aRealWithALowerLogBoundIsPositiveInternals the-exponential-is-positive]
 qed

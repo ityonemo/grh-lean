@@ -13,6 +13,13 @@ theory complex_sequence <<< "std/complex/sequence.b4m"
 theory number_theory <<< "../../lib/general/number-theory.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory integer <<< "std/integer.b4m"
+theory mathlib_l5 <<< "../../mathlib-l5.b4m"
+
+pred theLogarithmIsAtMostItsArgumentHolds = mathlib_l5.theLogarithmIsAtMostItsArgumentHolds
+pred theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds = mathlib_l5.theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds
+pred theRiemannZetaFunctionIsTheReciprocalOfSMinusOneTimesItsPoleRemovedVersionHolds = mathlib_l5.theRiemannZetaFunctionIsTheReciprocalOfSMinusOneTimesItsPoleRemovedVersionHolds
+pred sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds = mathlib_l5.sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds
+pred aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotientsHolds = mathlib_l5.aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotientsHolds
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -280,6 +287,8 @@ qed
 
 // `primeError_eq_sum`.
 hole thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTermsInternals:
+  aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotientsHolds() ->
+  sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds() ->
   forall d, level, bound: Nat; forall z: Real;
     isPrime(d) ->
     level != ZERO_NAT ->
@@ -305,6 +314,13 @@ theorem thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainT
         subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
         re(logDerivMean(d, level, ONE)))
 proof
+  @a-sum-over-a-finite-set-divided-by-a-constant-is-the-sum-of-the-quotients |
+    aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotientsHolds()
+    [using theory(mathlib_l5) aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotients]
+  @sums-over-two-sets-agree-when-their-terms-agree-on-the-intersection-and-vanish-outside-it |
+    sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds()
+    [using theory(mathlib_l5)
+      sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideIt]
   @conclusion |
     forall d, level, bound: Nat; forall z: Real;
       isPrime(d) ->
@@ -316,11 +332,14 @@ proof
         subReal(
           subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
           re(logDerivMean(d, level, ONE)))
-    [by cite thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTermsInternals]
+    [using specialize thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTermsInternals
+      a-sum-over-a-finite-set-divided-by-a-constant-is-the-sum-of-the-quotients
+      sums-over-two-sets-agree-when-their-terms-agree-on-the-intersection-and-vanish-outside-it]
 qed
 
 // `re_logDerivMean_one`.
 hole theMeanLogDerivativeAtOneIsTheChowlaSelbergConstantInternals:
+  theRiemannZetaFunctionIsTheReciprocalOfSMinusOneTimesItsPoleRemovedVersionHolds() ->
   forall d: Nat;
     isPrime(d) ->
     re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
@@ -332,15 +351,22 @@ theorem theMeanLogDerivativeAtOneIsTheChowlaSelbergConstant:
     isPrime(d) ->
     re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
 proof
+  @the-riemann-zeta-function-is-the-reciprocal-of-s-minus-one-times-its-pole-removed-version |
+    theRiemannZetaFunctionIsTheReciprocalOfSMinusOneTimesItsPoleRemovedVersionHolds()
+    [using theory(mathlib_l5)
+      theRiemannZetaFunctionIsTheReciprocalOfSMinusOneTimesItsPoleRemovedVersion]
   @conclusion |
     forall d: Nat;
       isPrime(d) ->
       re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
-    [by cite theMeanLogDerivativeAtOneIsTheChowlaSelbergConstantInternals]
+    [using specialize theMeanLogDerivativeAtOneIsTheChowlaSelbergConstantInternals
+      the-riemann-zeta-function-is-the-reciprocal-of-s-minus-one-times-its-pole-removed-version]
 qed
 
 // `lambdaClass_nonneg_and_abs_le`.
 hole theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgumentInternals:
+  theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds() ->
+  theLogarithmIsAtMostItsArgumentHolds() ->
   forall d, level, n: Nat;
     isPrime(d) ->
     (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
@@ -353,10 +379,18 @@ theorem theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgument:
     (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
      lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))
 proof
+  @the-von-mangoldt-function-is-nonnegative-and-at-most-the-logarithm |
+    theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds()
+    [using theory(mathlib_l5) theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithm]
+  @the-logarithm-is-at-most-its-argument |
+    theLogarithmIsAtMostItsArgumentHolds()
+    [using theory(mathlib_l5) theLogarithmIsAtMostItsArgument]
   @conclusion |
     forall d, level, n: Nat;
       isPrime(d) ->
       (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
        lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))
-    [by cite theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgumentInternals]
+    [using specialize theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgumentInternals
+      the-von-mangoldt-function-is-nonnegative-and-at-most-the-logarithm
+      the-logarithm-is-at-most-its-argument]
 qed

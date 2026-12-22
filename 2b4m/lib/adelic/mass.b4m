@@ -2,6 +2,7 @@
 // `Lib/Adelic/Transference/MassBasic`: the class count of a level and the mass of the genus.
 
 theory real <<< "std/real.b4m"
+theory class_mean <<< "class-mean.b4m"
 theory setup <<< "../../new/filling/setup.b4m"
 theory galois_base_change <<< "../galois-rep/base-change.b4m"
 theory unitary <<< "unitary.b4m"
@@ -11,6 +12,9 @@ theory first_minimum <<< "first-minimum.b4m"
 theory additive_char_basic <<< "additive-char-basic.b4m"
 theory adele_topology <<< "adele-topology.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+
+pred theClassSumOfOneIsPositiveHolds = class_mean.theClassSumOfOneIsPositiveHolds
+pred theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumHolds = class_mean.theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumHolds
 
 sort Filling = setup.Filling
 sort Data = setup.Data
@@ -83,19 +87,24 @@ qed
 
 // `mass_pos`.
 hole theMassOfAFieldIsPositiveInternals:
+  theClassSumOfOneIsPositiveHolds() ->
   forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
 
 // The mass of the genus of the standard lattice of rank l over a CM field is positive.
 theorem theMassOfAFieldIsPositive:
   forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
 proof
+  @the-class-sum-of-one-is-positive |
+    theClassSumOfOneIsPositiveHolds()
+    [using theory(class_mean) theClassSumOfOneIsPositive]
   @conclusion |
     forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
-    [by cite theMassOfAFieldIsPositiveInternals]
+    [using specialize theMassOfAFieldIsPositiveInternals the-class-sum-of-one-is-positive]
 qed
 
 // `classIntegral_eq_of_le`.
 hole theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevelInternals:
+  theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumHolds() ->
   theClassIntegralIsTheScaledClassSumAtASmallerLevel()
 
 // The integral of a left-invariant function over the quotient is the class sum at a smaller level
@@ -103,9 +112,13 @@ hole theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevelI
 theorem theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevel:
   theClassIntegralIsTheScaledClassSumAtASmallerLevel()
 proof
+  @the-class-integral-at-a-conjugate-of-a-smaller-level-is-the-scaled-class-sum |
+    theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumHolds()
+    [using theory(class_mean) theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSum]
   @conclusion |
     theClassIntegralIsTheScaledClassSumAtASmallerLevel()
-    [by cite theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevelInternals]
+    [using specialize theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevelInternals
+      the-class-integral-at-a-conjugate-of-a-smaller-level-is-the-scaled-class-sum]
 qed
 
 // `classSum_stdRatPoints_eq_mass` (`Lib/Adelic/Transference/MassBasic`), whose proof uses

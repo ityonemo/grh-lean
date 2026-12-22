@@ -3,6 +3,15 @@
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory fit_twists <<< "fit-twists.b4m"
 theory level_places_chosen <<< "level-places-chosen.b4m"
+theory mathlib_l3 <<< "../../mathlib-l3.b4m"
+theory local_global <<< "../../lib/galois-rep/local-global.b4m"
+theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
+theory unitary <<< "../../lib/adelic/unitary.b4m"
+theory unramified <<< "../../lib/weil/unramified.b4m"
+
+pred aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds = local_global.aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds
+pred aSpanIsBelowASubmoduleContainingTheGeneratorsHolds = mathlib_l3.aSpanIsBelowASubmoduleContainingTheGeneratorsHolds
+pred aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds = mathlib_l3.aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds
 
 sort Data = admissible_data.Data
 
@@ -71,17 +80,73 @@ proof
     [by cite theLabelsXMinusOneAreAptForTheLiftOfAPairOfRankOneInternals]
 qed
 
+// `exists_isotypic_of_isSphericalOff`: a form that is spherical off a set of places lies in an isotypic space of the forms
+
+pred aSphericalOffFormLiesInAnIsotypicSpaceHolds = cusp_forms.aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds
+
+// `LevelForm.algFormRep_eq_self_of_mem`: an element of the level of the place family acts on a level form through the algebraic form representation as the identity
+
+pred aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds = cusp_forms.anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds
+
+// `inf_trivialOn_le_levelOf`: the intersection of the principal level group with the subgroup acting trivially on the range of w lies below the level of w at H
+
+pred theTrivialOnPartOfTheCongruenceSubgroupIsBelowTheLevelHolds = unitary.theMaximalCompactSubgroupMeetingTheElementsTrivialAtThePlacesLiesInTheLevelHolds
+
+// `heckeSplit_mem_of_heckePolyOp`: if a submodule contains the images of every Hecke polynomial operator at w then it contains the Hecke splitting at w of each of its members
+
+pred aHeckeSplitMemberOfAHeckePolynomialStableSubmoduleIsInTheSubmoduleHolds = unramified.aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds
+
 // `le_of_isotypic_mem`.
 hole aHeckeStableSubspaceOfTheFormsContainsEveryFormAllOfWhoseIsotypicPartsLieInInternals:
+  aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds() ->
+  aSpanIsBelowASubmoduleContainingTheGeneratorsHolds() ->
+  aSphericalOffFormLiesInAnIsotypicSpaceHolds() ->
+  aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds() ->
+  aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds() ->
+  theTrivialOnPartOfTheCongruenceSubgroupIsBelowTheLevelHolds() ->
+  aHeckeSplitMemberOfAHeckePolynomialStableSubmoduleIsInTheSubmoduleHolds() ->
   forall D: Data; aHeckeStableSubspaceIsSpannedByItsIsotypicVectors(D)
 
 // A Hecke-stable subspace of the forms is spanned by its isotypic vectors.
 theorem aHeckeStableSubspaceOfTheFormsContainsEveryFormAllOfWhoseIsotypicPartsLieIn:
   forall D: Data; aHeckeStableSubspaceIsSpannedByItsIsotypicVectors(D)
 proof
+  @a-submodule-is-below-another-exactly-when-their-preimages-under-an-injective-map-are |
+    aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds()
+    [using theory(mathlib_l3)
+      aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAre]
+  @a-span-is-below-a-submodule-containing-the-generators |
+    aSpanIsBelowASubmoduleContainingTheGeneratorsHolds()
+    [using theory(mathlib_l3) aSpanIsBelowASubmoduleContainingTheGenerators]
+  @a-spherical-off-form-lies-in-an-isotypic-space |
+    aSphericalOffFormLiesInAnIsotypicSpaceHolds()
+    [using theory(cusp_forms)
+      aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpace]
+  @a-form-of-the-level-of-a-place-set-is-fixed-by-the-algebraic-form-representation |
+    aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds()
+    [using theory(cusp_forms) anElementOfTheLevelActsTriviallyOnAFormOfThatLevel]
+  @a-finite-dimensional-hecke-stable-space-of-forms-is-spanned-by-its-spherical-off-eigenvectors |
+    aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds()
+    [using theory(local_global)
+      aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectors]
+  @the-trivial-on-part-of-the-congruence-subgroup-is-below-the-level |
+    theTrivialOnPartOfTheCongruenceSubgroupIsBelowTheLevelHolds()
+    [using theory(unitary)
+      theMaximalCompactSubgroupMeetingTheElementsTrivialAtThePlacesLiesInTheLevel]
+  @a-hecke-split-member-of-a-hecke-polynomial-stable-submodule-is-in-the-submodule |
+    aHeckeSplitMemberOfAHeckePolynomialStableSubmoduleIsInTheSubmoduleHolds()
+    [using theory(unramified)
+      aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperator]
   @conclusion |
     forall D: Data; aHeckeStableSubspaceIsSpannedByItsIsotypicVectors(D)
-    [by cite aHeckeStableSubspaceOfTheFormsContainsEveryFormAllOfWhoseIsotypicPartsLieInInternals]
+    [using specialize aHeckeStableSubspaceOfTheFormsContainsEveryFormAllOfWhoseIsotypicPartsLieInInternals
+      a-submodule-is-below-another-exactly-when-their-preimages-under-an-injective-map-are
+      a-span-is-below-a-submodule-containing-the-generators
+      a-spherical-off-form-lies-in-an-isotypic-space
+      a-form-of-the-level-of-a-place-set-is-fixed-by-the-algebraic-form-representation
+      a-finite-dimensional-hecke-stable-space-of-forms-is-spanned-by-its-spherical-off-eigenvectors
+      the-trivial-on-part-of-the-congruence-subgroup-is-below-the-level
+      a-hecke-split-member-of-a-hecke-polynomial-stable-submodule-is-in-the-submodule]
 qed
 
 // `orthogonal_mem_invtSubmodule_hecke`.

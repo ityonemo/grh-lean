@@ -2,10 +2,23 @@
 
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory magnitudes <<< "../data/magnitudes.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory mathlib_l3 <<< "../../mathlib-l3.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
 
+pred theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds = number_theory.theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds
+pred aGroupActingBySemiringMapsActsByAlgebraMapsHolds = mathlib_l3.aGroupActingBySemiringMapsActsByAlgebraMapsHolds
+pred theDeterminantAndTraceAreInvariantUnderConjugationByAUnitHolds = mathlib_l3.theDeterminantAndTraceAreInvariantUnderConjugationByAUnitHolds
 pred countsAreWithinTheirLogBounds = magnitudes.countsAreWithinTheirLogBounds
 
 sort Data = admissible_data.Data
+sort Real = real.Real
+
+const ZERO_REAL = real.ZERO
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
 
 // some chosen place w, one of the places above g, has w not above ℓ and norm w.q = g_i
 
@@ -45,6 +58,10 @@ hole theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationInternals cite
 
 // `ellVal_le_crudeUnit`.
 hole theValuationOfAPowerOfTheGroupOrderMinusOneIsBoundedByTheCrudeUnitInternals:
+  (forall D: Data; thePowerOfTheGroupOrderMinusOneDividesTheChosenGroupOrder(D)) ->
+  theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds() ->
+  (forall D: Data; forall f, l: Real;
+     lessOrEqualReal(analytic.exp(l), f) -> lessThanReal(ZERO_REAL, f)) ->
   (forall D: Data; countsAreWithinTheirLogBounds(D)) ->
   (forall D: Data; theEllAdicAbsoluteValueOfANonzeroNaturalNumberIsItsPadicValuation(D)) ->
   forall D: Data; theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit(D)
@@ -53,6 +70,17 @@ hole theValuationOfAPowerOfTheGroupOrderMinusOneIsBoundedByTheCrudeUnitInternals
 theorem theValuationOfAPowerOfTheGroupOrderMinusOneIsBoundedByTheCrudeUnit:
   forall D: Data; theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit(D)
 proof
+  @the-power-of-the-group-order-minus-one-divides-the-chosen-group-order |
+    forall D: Data; thePowerOfTheGroupOrderMinusOneDividesTheChosenGroupOrder(D)
+    [by cite theGroupOrderPowersMinusOneDivideTheChosenGroupOrder]
+  @the-divisibility-of-integers-is-the-comparison-of-their-ell-adic-valuations |
+    theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds()
+    [using theory(number_theory)
+      theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuations]
+  @a-real-with-a-lower-log-bound-is-positive |
+    forall D: Data; forall f, l: Real;
+      lessOrEqualReal(analytic.exp(l), f) -> lessThanReal(ZERO_REAL, f)
+    [using theory(magnitudes) aRealWithALowerLogBoundIsPositive]
   @the-counts-are-within-their-log-bounds |
     forall D: Data; countsAreWithinTheirLogBounds(D)
     [using theory(magnitudes) theCountsOfDataAreWithinTheirLogBounds]
@@ -62,7 +90,9 @@ proof
   @conclusion |
     forall D: Data; theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit(D)
     [using specialize theValuationOfAPowerOfTheGroupOrderMinusOneIsBoundedByTheCrudeUnitInternals
-      the-counts-are-within-their-log-bounds
+      the-power-of-the-group-order-minus-one-divides-the-chosen-group-order
+      the-divisibility-of-integers-is-the-comparison-of-their-ell-adic-valuations
+      a-real-with-a-lower-log-bound-is-positive the-counts-are-within-their-log-bounds
       the-ell-adic-valuation-of-a-nonzero-natural-number-is-its-ell-adic-valuation]
 qed
 
@@ -129,7 +159,9 @@ pred aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatt
 intheory aLatticeInARepresentationDetectsTheTrivialElements
 
 // `IsLatticeIn.eq_one`.
-hole aLatticeInARepresentationDetectsTheTrivialElementsInternals cites "grh-2b4m still needs new/selmer/apt-tuples.b4m: proof of IsLatticeIn.eq_one uses Mathlib MulSemiringAction.toAlgHom, Matrix.det_units_conj, Matrix.trace_units_conj; std home not yet named":
+hole aLatticeInARepresentationDetectsTheTrivialElementsInternals:
+  (forall D: Data;
+     aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)) ->
   forall D: Data;
     aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D)
 
@@ -138,10 +170,15 @@ theorem aLatticeInARepresentationDetectsTheTrivialElements:
   forall D: Data;
     aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D)
 proof
+  @a-lattice-in-a-representation-embeds-in-matrices-over-the-coefficient-ring |
+    forall D: Data;
+      aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)
+    [by cite aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRing]
   @conclusion |
     forall D: Data;
       aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D)
-    [by cite aLatticeInARepresentationDetectsTheTrivialElementsInternals]
+    [using specialize aLatticeInARepresentationDetectsTheTrivialElementsInternals
+      a-lattice-in-a-representation-embeds-in-matrices-over-the-coefficient-ring]
 qed
 
 // a lattice u in R has an injective algebra map F from the matrices over the coefficient ring with F(u g) = R g, preserving determinant and trace
@@ -151,17 +188,27 @@ pred aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTr
 intheory aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRing
 
 // `IsLatticeIn.exists_algHom`.
-hole aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRingInternals cites "grh-2b4m still needs new/selmer/apt-tuples.b4m: proof of IsLatticeIn.exists_algHom uses Mathlib MulSemiringAction.toAlgHom, Matrix.det_units_conj, Matrix.trace_units_conj; std home not yet named":
+hole aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRingInternals:
+  aGroupActingBySemiringMapsActsByAlgebraMapsHolds() ->
+  theDeterminantAndTraceAreInvariantUnderConjugationByAUnitHolds() ->
   forall D: Data; aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)
 
 // A lattice in a representation embeds the matrix algebra compatibly with determinant and trace.
 theorem aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRing:
   forall D: Data; aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)
 proof
+  @a-group-acting-by-semiring-maps-acts-by-algebra-maps |
+    aGroupActingBySemiringMapsActsByAlgebraMapsHolds()
+    [using theory(mathlib_l3) aGroupActingBySemiringMapsActsByAlgebraMaps]
+  @the-determinant-and-trace-are-invariant-under-conjugation-by-a-unit |
+    theDeterminantAndTraceAreInvariantUnderConjugationByAUnitHolds()
+    [using theory(mathlib_l3) theDeterminantAndTraceAreInvariantUnderConjugationByAUnit]
   @conclusion |
     forall D: Data;
       aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)
-    [by cite aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRingInternals]
+    [using specialize aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRingInternals
+      a-group-acting-by-semiring-maps-acts-by-algebra-maps
+      the-determinant-and-trace-are-invariant-under-conjugation-by-a-unit]
 qed
 
 // the trace of u g is the trace of R g
@@ -171,16 +218,23 @@ pred theTraceOfAnElementOfALatticeIsTheTraceOfItsRepresentation(D: Data)
 intheory theTraceOfALatticeIsTheTraceOfTheRepresentation
 
 // `IsLatticeIn.trace_eq`.
-hole theTraceOfALatticeIsTheTraceOfTheRepresentationInternals cites "grh-2b4m still needs new/selmer/apt-tuples.b4m: proof of IsLatticeIn.trace_eq uses Mathlib MulSemiringAction.toAlgHom, Matrix.det_units_conj, Matrix.trace_units_conj; std home not yet named":
+hole theTraceOfALatticeIsTheTraceOfTheRepresentationInternals:
+  (forall D: Data;
+     aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)) ->
   forall D: Data; theTraceOfAnElementOfALatticeIsTheTraceOfItsRepresentation(D)
 
 // The trace of a lattice element is the trace of the representation.
 theorem theTraceOfALatticeIsTheTraceOfTheRepresentation:
   forall D: Data; theTraceOfAnElementOfALatticeIsTheTraceOfItsRepresentation(D)
 proof
+  @a-lattice-in-a-representation-embeds-in-matrices-over-the-coefficient-ring |
+    forall D: Data;
+      aLatticeInARepresentationHasAnInjectiveAlgebraMapPreservingDeterminantAndTrace(D)
+    [by cite aLatticeInARepresentationEmbedsInMatricesOverTheCoefficientRing]
   @conclusion |
     forall D: Data; theTraceOfAnElementOfALatticeIsTheTraceOfItsRepresentation(D)
-    [by cite theTraceOfALatticeIsTheTraceOfTheRepresentationInternals]
+    [using specialize theTraceOfALatticeIsTheTraceOfTheRepresentationInternals
+      a-lattice-in-a-representation-embeds-in-matrices-over-the-coefficient-ring]
 qed
 
 // a finite set of places contained in the places above the group order has at most 4·f elements

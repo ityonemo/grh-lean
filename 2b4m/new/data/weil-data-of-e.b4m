@@ -13,6 +13,12 @@ theory quad_field <<< "../../lib/general/quad-field.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_l5 <<< "../../mathlib-l5.b4m"
+
+pred theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds = mathlib_l5.theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds
+pred aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds = mathlib_l5.aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds
+pred twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds = mathlib_l5.twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds
+pred aCongruenceModuloAProductHoldsModuloEachFactorHolds = mathlib_l5.aCongruenceModuloAProductHoldsModuloEachFactorHolds
 
 macro isPrime(n) = mathlib.isPrime(n)
 macro divides(d, n) = peano.divides(d, n)
@@ -57,6 +63,8 @@ intheory aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticField
 
 // `chiK_eq_one_of_modEq_one`.
 hole aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticFieldInternals:
+  aCongruenceModuloAProductHoldsModuloEachFactorHolds() ->
+  twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds() ->
   forall P: Parameters; forall s, p: Nat;
     congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
     chiKValue(primeOf(P), p) = ONE_INT
@@ -67,15 +75,25 @@ theorem aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticField:
     congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
     chiKValue(primeOf(P), p) = ONE_INT
 proof
+  @a-congruence-modulo-a-product-holds-modulo-each-factor |
+    aCongruenceModuloAProductHoldsModuloEachFactorHolds()
+    [using theory(mathlib_l5) aCongruenceModuloAProductHoldsModuloEachFactor]
+  @two-natural-numbers-have-the-same-residue-exactly-when-they-are-congruent |
+    twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds()
+    [using theory(mathlib_l5) twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruent]
   @conclusion |
     forall P: Parameters; forall s, p: Nat;
       congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
       chiKValue(primeOf(P), p) = ONE_INT
-    [by cite aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticFieldInternals]
+    [using specialize aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticFieldInternals
+      a-congruence-modulo-a-product-holds-modulo-each-factor
+      two-natural-numbers-have-the-same-residue-exactly-when-they-are-congruent]
 qed
 
 // `Parameters.nonempty_infinitePlace_equiv_finPlace`.
 hole theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals:
+  aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds() ->
+  theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds() ->
   (forall F: NumberField; forall p: Nat;
      isPrime(p) -> (exists w: FinitePlace; fieldOfPlace(w) = F and placeContainsNat(w, p))) ->
   (forall P: IntegerIdeal; forall p: Nat;
@@ -116,9 +134,19 @@ proof
   @the-conjugate-of-a-natural-number |
     forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
     [using theory(coprime_valuation) theConjugateOfANaturalNumberIsItself]
+  @a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it |
+    aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
+    [using theory(mathlib_l5)
+      aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesIt]
+  @the-star-of-a-place-contains-the-conjugates-of-the-place-and-conjugation-fixes-natural-numbers |
+    theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+    [using theory(mathlib_l5)
+      theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbers]
   @conclusion |
     forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
     [using specialize theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals
+      a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it
+      the-star-of-a-place-contains-the-conjugates-of-the-place-and-conjugation-fixes-natural-numbers
       the-prime-lies-under-a-place the-square-ideal-divides-the-different
       the-conductor-is-in-the-different the-natural-number-criterion the-conjugate-place
       the-conjugate-of-a-natural-number]
