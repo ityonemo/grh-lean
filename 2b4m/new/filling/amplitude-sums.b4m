@@ -1,0 +1,193 @@
+// examples/grh-lean/2b4m/new/filling/amplitude-sums.b4m — the reference's `New/Filling/AmplitudeSums`:
+// the amplitude sums over sets of terms, and their convergence.
+
+theory setup <<< "setup.b4m"
+theory near_terms <<< "near-terms.b4m"
+theory lattice_chart <<< "lattice-chart.b4m"
+theory box_partition <<< "box-partition.b4m"
+theory unipotent_covolume <<< "unipotent-covolume.b4m"
+theory bessel_orthonormal <<< "../realplace/bessel-orthonormal.b4m"
+
+sort Filling = setup.Filling
+sort BesselSystem = bessel_orthonormal.BesselSystem
+
+pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred hasTheSizeBounds = near_terms.hasTheSizeBounds
+pred besselTermsInThePrincipalLevelAreClassUnipotents = near_terms.besselTermsInThePrincipalLevelAreClassUnipotents
+pred besselKernelHasTheProductNorm = lattice_chart.besselKernelHasTheProductNorm
+pred amplitudeIsBoundedByTheAbsoluteAmplitude = lattice_chart.amplitudeIsBoundedByTheAbsoluteAmplitude
+pred classCutoffsSumToOne = box_partition.classCutoffsSumToOne
+pred cutoffSumsOverABoxAreBounded = box_partition.cutoffSumsOverABoxAreBounded
+pred cutPointsAreCarriedIntoTheBoxByAClassUnipotent = box_partition.cutPointsAreCarriedIntoTheBoxByAClassUnipotent
+pred classCutoffIntegratesToTheUnipotentCovolume = unipotent_covolume.classCutoffIntegratesToTheUnipotentCovolume
+pred hasOrthonormalCoordinates = bessel_orthonormal.hasOrthonormalCoordinates
+
+// `∀ T c s c', (∀ c', (∃ M, ∀ y, ∑' γ : X c', S.classCutoff c' (...) * ∏ v, ‖W (...)‖ₑ ≤ M) ∧
+// ∑' γ : X c', S.amplitudeAbs c c' γ < ∞) ∧ ∑' (d) (γ : X d), ∫⁻ y, ... ≤ ν * b^(-k³f)/2`: for
+// the full or cut W and the terms of T over (c, s, c'), the cutoff-weighted sums are bounded, the
+// amplitudes converge absolutely, and the full and cut kernels differ by at most ν b^(-k³f)/2
+
+pred amplitudesConvergeAbsolutelyAndTheCutIsSmall(S: Filling)
+
+// `Summable fun γ : ↥(T ∩ S.termsOver c s c') ↦ S.amplitude c c' γ`: the amplitudes over the
+// terms of a set converge
+
+pred amplitudesOverTheTermsAreSummable(S: Filling)
+
+// `S.IsStable (S.ratMiddle E).besselS`: the rational points of the Bessel subgroup are a stable
+// set of terms
+
+pred besselSubgroupIsStable(S: Filling)
+
+// `S.amplitudeSum (σ := .full) (S.ratMiddle E).besselS c 1 c' (i, j) = ite (c = c' ∧ i = j)
+// S.unipCovolume 0`: the amplitude sum over the Bessel subgroup at the identity is the
+// unipotent covolume on the diagonal and zero off it
+
+pred amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal(S: Filling)
+
+// `S.amplitudeSum T c (S.reduction u * s * (S.reduction u')⁻¹) c' = ((S.unipotentChar u)⁻¹ *
+// S.unipotentChar u') • S.amplitudeSum T c s c'`: moving by Bessel unipotents multiplies the
+// amplitude sum by the ratio of their characters
+
+pred amplitudeSumMovesByTheUnipotentCharacters(S: Filling)
+
+// `(∑' j, ∫ x, g j x ∂μ) i = ∫ x, ∑' j, g j x i ∂μ`: a coordinate of a convergent sum of
+// integrals of vector-valued functions is the integral of the sum
+
+pred coordinateOfASumOfIntegralsIsTheIntegralOfTheSum()
+
+// What this file proves:
+
+intheory theAmplitudesConvergeAbsolutelyAndTheCutIsSmall
+intheory theAmplitudesOverTheTermsAreSummable
+intheory theBesselSubgroupIsStable
+intheory theAmplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal
+intheory theAmplitudeSumMovesByTheUnipotentCharacters
+intheory aCoordinateOfASumOfIntegralsIsTheIntegralOfTheSum
+
+// `Filling.amplitudeAbs_lt_top_and_cut_le`.
+hole theAmplitudesConvergeAbsolutelyAndTheCutIsSmallInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  (forall S: Filling; besselKernelHasTheProductNorm(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> cutPointsAreCarriedIntoTheBoxByAClassUnipotent(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)
+
+// For an admissible filling the absolute amplitudes converge, and the full and cut kernels differ by a small amount.
+theorem theAmplitudesConvergeAbsolutelyAndTheCutIsSmall:
+  forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)
+proof
+  @bounds |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @kernel |
+    forall S: Filling; besselKernelHasTheProductNorm(S)
+    [using theory(lattice_chart) theBesselKernelHasTheProductNorm]
+  @boxed |
+    forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)
+    [using theory(box_partition) theCutoffSumsOverABoxAreBounded]
+  @carried |
+    forall S: Filling; isAdmissibleFilling(S) -> cutPointsAreCarriedIntoTheBoxByAClassUnipotent(S)
+    [using theory(box_partition) theCutPointsAreCarriedIntoTheBoxByAClassUnipotent]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)
+    [using specialize theAmplitudesConvergeAbsolutelyAndTheCutIsSmallInternals bounds kernel boxed
+      carried]
+qed
+
+// `Filling.summable_amplitude`.
+hole theAmplitudesOverTheTermsAreSummableInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)) ->
+  (forall S: Filling; amplitudeIsBoundedByTheAbsoluteAmplitude(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)
+
+// For an admissible filling, the amplitudes over the terms of a set converge.
+theorem theAmplitudesOverTheTermsAreSummable:
+  forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)
+proof
+  @absolute |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)
+    [by cite theAmplitudesConvergeAbsolutelyAndTheCutIsSmall]
+  @bounded |
+    forall S: Filling; amplitudeIsBoundedByTheAbsoluteAmplitude(S)
+    [using theory(lattice_chart) theAmplitudeIsBoundedByTheAbsoluteAmplitude]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)
+    [using specialize theAmplitudesOverTheTermsAreSummableInternals absolute bounded]
+qed
+
+// `Filling.isStable_besselS`.
+hole theBesselSubgroupIsStableInternals: forall S: Filling; besselSubgroupIsStable(S)
+
+// The rational points of the Bessel subgroup are a stable set of terms.
+theorem theBesselSubgroupIsStable: forall S: Filling; besselSubgroupIsStable(S)
+proof
+  @conclusion |
+    forall S: Filling; besselSubgroupIsStable(S)
+    [by cite theBesselSubgroupIsStableInternals]
+qed
+
+// `Filling.amplitudeSum_besselS_one`.
+hole theAmplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonalInternals:
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)) ->
+  (forall S: Filling; classCutoffsSumToOne(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)) ->
+  (forall B: BesselSystem; hasOrthonormalCoordinates(B)) ->
+  (forall S: Filling; besselSubgroupIsStable(S)) ->
+  forall S: Filling;
+    isAdmissibleFilling(S) -> amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal(S)
+
+// For an admissible filling, the amplitude sum over the Bessel subgroup at the identity is the unipotent covolume on the diagonal and zero elsewhere.
+theorem theAmplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal(S)
+proof
+  @unipotents |
+    forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
+    [using theory(near_terms) theBesselTermsInThePrincipalLevelAreClassUnipotents]
+  @cutoffs |
+    forall S: Filling; classCutoffsSumToOne(S)
+    [using theory(box_partition) theClassCutoffsSumToOne]
+  @covolume |
+    forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)
+    [using theory(unipotent_covolume) theClassCutoffIntegratesToTheUnipotentCovolume]
+  @orthonormal |
+    forall B: BesselSystem; hasOrthonormalCoordinates(B)
+    [using theory(bessel_orthonormal) theCoordinatesOfABesselSystemAreOrthonormal]
+  @stable |
+    forall S: Filling; besselSubgroupIsStable(S)
+    [by cite theBesselSubgroupIsStable]
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal(S)
+    [using specialize theAmplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonalInternals
+      unipotents cutoffs covolume orthonormal stable]
+qed
+
+// `Filling.amplitudeSum_besselU_mul`.
+hole theAmplitudeSumMovesByTheUnipotentCharactersInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumMovesByTheUnipotentCharacters(S)
+
+// For an admissible filling, translating the amplitude sum by Bessel unipotents multiplies it by the ratio of their characters.
+theorem theAmplitudeSumMovesByTheUnipotentCharacters:
+  forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumMovesByTheUnipotentCharacters(S)
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumMovesByTheUnipotentCharacters(S)
+    [by cite theAmplitudeSumMovesByTheUnipotentCharactersInternals]
+qed
+
+// `Filling.tsum_integral_apply`.
+hole aCoordinateOfASumOfIntegralsIsTheIntegralOfTheSumInternals:
+  coordinateOfASumOfIntegralsIsTheIntegralOfTheSum()
+
+// A coordinate of a convergent sum of integrals of vector-valued functions is the integral of the sum of the coordinates.
+theorem aCoordinateOfASumOfIntegralsIsTheIntegralOfTheSum:
+  coordinateOfASumOfIntegralsIsTheIntegralOfTheSum()
+proof
+  @conclusion |
+    coordinateOfASumOfIntegralsIsTheIntegralOfTheSum()
+    [by cite aCoordinateOfASumOfIntegralsIsTheIntegralOfTheSumInternals]
+qed

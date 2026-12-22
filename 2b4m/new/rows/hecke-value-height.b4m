@@ -1,0 +1,115 @@
+// examples/grh-lean/2b4m/new/rows/hecke-value-height.b4m — the reference's
+// `New/Rows/HeckeValueHeight`: each ratio of Hecke values repays one direction.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+theory heights <<< "../heights/heights.b4m"
+theory triangle_level_exponent <<< "../exchange/triangle-level-exponent.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort TwistFamily = fit_twists.TwistFamily
+sort ComplexFamily = heights.ComplexFamily
+
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper power = analytic.power
+oper liftCount = admissible_data.liftCount
+oper mainScale = admissible_data.mainScale
+
+pred isFitFamily = fit_twists.isFitFamily
+pred heightLe = heights.heightLe
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+const NINE_HUNDRED_NINETY_NINE_NAT: Nat =
+  addNat(mulNat(numerals.NINETY_NINE_NAT, numerals.TEN_NAT), numerals.NINE_NAT)
+
+// `Data.k`, the length of a chain of lifts
+
+oper chainLength(D: Data) => Nat
+
+// `Data.dirCost` 𝖴: the size of a jet less its forced divisibility, the cost of one direction
+
+oper directionCost(D: Data) => Real
+
+// `Data.B₀` = fa(log b)³/(m k): the budget of one lift
+
+oper liftBudget(D: Data) => Real
+
+// `fun ι ↦ (heckeValueProd j ((θ ι).powTwist j) / heckeValueProd j 1)⁻¹`: the inverse ratios of
+// the Hecke value products of the jth lift at the twists θ ι and at the trivial twist
+
+oper heckeValueInverseRatioFamily(D: Data, theta: TwistFamily, j: Nat) => ComplexFamily
+
+// What this file proves:
+
+intheory theInverseRatiosOfHeckeValuesHaveASmallHeight
+
+// `heightLe_inv_heckeValueProd_div`.
+hole theInverseRatiosOfHeckeValuesHaveASmallHeightInternals:
+  (forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+     isFitFamily(D, theta) ->
+     heightLe(c, f) ->
+     analytic.lessOrEqual(c, cBig) ->
+     triangle_level_exponent.differsByPowersOfTheLevelNorm(theta, f, g) ->
+     heightLe(cBig, g)) ->
+  forall D: Data; forall theta: TwistFamily; forall j: Nat;
+    isFitFamily(D, theta) ->
+    lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    heightLe(
+      addReal(
+        mulReal(mulReal(toReal(numerals.TEN_NAT), toReal(liftCount(D))),
+          power(mainScale(D), NINE_HUNDRED_NINETY_NINE_NAT)),
+        mulReal(toReal(chainLength(D)),
+          subReal(mulReal(toReal(numerals.SIX_NAT), liftBudget(D)), directionCost(D)))),
+      heckeValueInverseRatioFamily(D, theta, j))
+
+// For fit twists θ(ι) and 1 ≤ j ≤ m, the inverse ratios of the Hecke value products have height
+// at most 10m·x⁹⁹⁹ + k(6B₀ − 𝖴).
+theorem theInverseRatiosOfHeckeValuesHaveASmallHeight:
+  forall D: Data; forall theta: TwistFamily; forall j: Nat;
+    isFitFamily(D, theta) ->
+    lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    heightLe(
+      addReal(
+        mulReal(mulReal(toReal(numerals.TEN_NAT), toReal(liftCount(D))),
+          power(mainScale(D), NINE_HUNDRED_NINETY_NINE_NAT)),
+        mulReal(toReal(chainLength(D)),
+          subReal(mulReal(toReal(numerals.SIX_NAT), liftBudget(D)), directionCost(D)))),
+      heckeValueInverseRatioFamily(D, theta, j))
+proof
+  @same-bound |
+    forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+      isFitFamily(D, theta) ->
+      heightLe(c, f) ->
+      analytic.lessOrEqual(c, cBig) ->
+      triangle_level_exponent.differsByPowersOfTheLevelNorm(theta, f, g) ->
+      heightLe(cBig, g)
+    [using theory(triangle_level_exponent)
+      aFamilyDifferingByPowersOfTheLevelNormHasTheSameHeightBound]
+  @conclusion |
+    forall D: Data; forall theta: TwistFamily; forall j: Nat;
+      isFitFamily(D, theta) ->
+      lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      heightLe(
+        addReal(
+          mulReal(mulReal(toReal(numerals.TEN_NAT), toReal(liftCount(D))),
+            power(mainScale(D), NINE_HUNDRED_NINETY_NINE_NAT)),
+          mulReal(toReal(chainLength(D)),
+            subReal(mulReal(toReal(numerals.SIX_NAT), liftBudget(D)), directionCost(D)))),
+        heckeValueInverseRatioFamily(D, theta, j))
+    [using specialize theInverseRatiosOfHeckeValuesHaveASmallHeightInternals same-bound]
+qed

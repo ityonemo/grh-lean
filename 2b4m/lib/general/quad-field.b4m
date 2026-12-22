@@ -10,7 +10,9 @@ theory integer <<< "std/integer.b4m"
 theory embedding <<< "std/integer/embedding.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory number_theory <<< "number-theory.b4m"
+theory analysis <<< "analysis.b4m"
 theory numerals <<< "../../numerals.b4m"
 
 sort Nat = peano.Nat
@@ -18,6 +20,8 @@ sort Int = integer.Int
 sort NumberField = mathlib_dataexist.NumberField
 sort FinitePlace = mathlib_dataexist.FinitePlace
 sort RingInteger = mathlib_dataexist.RingInteger
+sort IntegerIdeal = mathlib_lib.IntegerIdeal
+sort IntPolynomial = mathlib_lib.IntPolynomial
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
@@ -46,6 +50,9 @@ oper mulInteger = mathlib_dataexist.mulInteger
 oper starInteger = mathlib_dataexist.starInteger
 oper natCastInteger = mathlib_dataexist.natCastInteger
 oper natAbs = mathlib_dataexist.natAbs
+oper aevalInteger = mathlib_lib.aevalInteger
+oper aevalDerivative = mathlib_lib.aevalDerivative
+oper zeroInteger = mathlib_lib.zeroInteger
 
 pred placeContainsNat = mathlib_dataexist.placeContainsNat
 pred spanOfNatIsProduct = mathlib_dataexist.spanOfNatIsProduct
@@ -53,6 +60,12 @@ pred congruentMod = mathlib_dataexist.congruentMod
 pred intPowerIsOneMod = mathlib_dataexist.intPowerIsOneMod
 pred lessThanNat = peano.lessThan
 pred lessOrEqualNat = peano.lessOrEqual
+pred natInIdealSquare = mathlib_lib.natInIdealSquare
+pred idealDividesDifferent = mathlib_lib.idealDividesDifferent
+pred generatesOverRationals = mathlib_lib.generatesOverRationals
+pred spanDividesDifferent = mathlib_lib.spanDividesDifferent
+pred differentIsSpanOf = mathlib_lib.differentIsSpanOf
+pred adjoinIsAll = mathlib_lib.adjoinIsAll
 
 macro isPrime(n) = mathlib.isPrime(n)
 macro divides(d, n) = peano.divides(d, n)
@@ -139,6 +152,15 @@ qed
 
 // `different_eq_span_and_adjoin_c₀`.
 hole theDifferentIsGeneratedByTheSquareRootAndTheIntegersByTheGeneratorInternals:
+  (forall P: IntegerIdeal; forall p: Nat;
+     isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
+  (forall x, y: RingInteger; forall f: IntPolynomial;
+     fieldOfInteger(y) = fieldOfInteger(x) ->
+     generatesOverRationals(x) ->
+     aevalInteger(f, x) = zeroInteger(fieldOfInteger(x)) ->
+     aevalDerivative(f, x) = y ->
+     spanDividesDifferent(y) ->
+     (differentIsSpanOf(y) and adjoinIsAll(x))) ->
   forall d: Nat;
     isPrime(d) ->
     congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
@@ -152,12 +174,26 @@ theorem theDifferentIsGeneratedByTheSquareRootAndTheIntegersByTheGenerator:
     congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
     (differentIsGeneratedBySqrtNegD(d) and integersAreGeneratedByC0(d))
 proof
+  @ramified |
+    forall P: IntegerIdeal; forall p: Nat;
+      isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)
+    [using theory(analysis) anIdealWhoseSquareContainsAPrimeDividesTheDifferent]
+  @generator |
+    forall x, y: RingInteger; forall f: IntPolynomial;
+      fieldOfInteger(y) = fieldOfInteger(x) ->
+      generatesOverRationals(x) ->
+      aevalInteger(f, x) = zeroInteger(fieldOfInteger(x)) ->
+      aevalDerivative(f, x) = y ->
+      spanDividesDifferent(y) ->
+      (differentIsSpanOf(y) and adjoinIsAll(x))
+    [using theory(analysis) aGeneratorWhoseDerivativeDividesTheDifferentGeneratesIt]
   @conclusion |
     forall d: Nat;
       isPrime(d) ->
       congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
       (differentIsGeneratedBySqrtNegD(d) and integersAreGeneratedByC0(d))
-    [by cite theDifferentIsGeneratedByTheSquareRootAndTheIntegersByTheGeneratorInternals]
+    [using specialize theDifferentIsGeneratedByTheSquareRootAndTheIntegersByTheGeneratorInternals
+      ramified generator]
 qed
 
 // `FinPlace.exists_natCast_mem`.

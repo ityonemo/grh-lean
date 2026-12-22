@@ -7,6 +7,7 @@ theory peano <<< "std/peano.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory setup <<< "../filling/setup.b4m"
+theory column_defs <<< "column-defs.b4m"
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
@@ -21,6 +22,7 @@ oper infinitePlaceCount = admissible_data.infinitePlaceCount
 oper columnDim = setup.columnDim
 
 pred lessThanReal = real.lessThan
+pred piPlacesAreASplitLevel = column_defs.piPlacesAreASplitLevel
 pred lessOrEqualReal = analytic.lessOrEqual
 
 // The subspaces p of `D.Column`
@@ -44,10 +46,9 @@ oper ramifyingPrime(D: Data) => Nat
 
 intheory theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension
 
-// `Data.ramifyingOp_finrank_comap_and_short`, at all places: the preimage of p under the ramifying
-// operator has dimension at most dim p + f·(N − 1)⁻¹·dim Col, written as (N − 1)·dim ≤
-// (N − 1)·dim p + f·dim Col with 1 < N.
+// `Data.ramifyingOp_finrank_comap_and_short`.
 hole theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals:
+  (forall D: Data; piPlacesAreASplitLevel(D)) ->
   forall D: Data; forall p: ColumnSubspace;
     lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
     lessOrEqualReal(
@@ -64,6 +65,9 @@ theorem theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension:
       addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
         mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
 proof
+  @split |
+    forall D: Data; piPlacesAreASplitLevel(D)
+    [using theory(column_defs) thePlacesDividingThePiAreASplitLevelForTheLevelPrime]
   @conclusion |
     forall D: Data; forall p: ColumnSubspace;
       lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
@@ -71,5 +75,5 @@ proof
         mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
         addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
           mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
-    [by cite theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals]
+    [using specialize theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals split]
 qed

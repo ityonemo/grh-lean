@@ -1,0 +1,77 @@
+// examples/grh-lean/2b4m/new/exchange/cost-of-squares.b4m — the reference's
+// `New/Exchange/CostOfSquares`: the scalar functions of twists, and what they cost in squares.
+
+theory peano <<< "std/peano.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+
+sort Nat = peano.Nat
+sort Data = admissible_data.Data
+
+// A function c of m-fold twists to nonzero complex numbers (`D.MFoldTwist → ℂˣ`)
+
+sort TwistScalar
+
+// `D.CostsSquares n c`: for every fit family θ of twists, the family `‖c (θ ι) / c 1‖² ⁻¹` has
+// height at most n·(2 t x⁹⁹⁹)
+
+pred costsSquares(D: Data, c: TwistScalar, n: Nat)
+
+// `D.CostsSquares` of a product
+
+oper mulScalar(c: TwistScalar, cOther: TwistScalar) => TwistScalar
+
+// `‖c ϑ‖ ^ 2 = C * card (D.𝔪 ϑ e).ResRing ^ k` for all ϑ, with C real and k an integer independent
+// of ϑ: the square of the norm of c is a constant times a power of the size of the residue ring of
+// the modulus of ϑ
+
+pred hasNormSquaredAPowerOfTheResidueRingSize(D: Data, c: TwistScalar)
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+// What this file proves:
+
+intheory aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquares
+intheory theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCosts
+
+// `CostsSquares.of_norm_sq_eq_mul_card_zpow`.
+hole aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquaresInternals:
+  forall D: Data; forall c: TwistScalar;
+    hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
+
+// If |c(ϑ)|² is a constant times a power of the size of the residue ring of the modulus of ϑ, then
+// c costs no squares.
+theorem aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquares:
+  forall D: Data; forall c: TwistScalar;
+    hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
+proof
+  @conclusion |
+    forall D: Data; forall c: TwistScalar;
+      hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
+    [by cite aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquaresInternals]
+qed
+
+// `CostsSquares.mul`.
+hole theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCostsInternals:
+  forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
+    costsSquares(D, c, n) ->
+    costsSquares(D, cOther, nOther) ->
+    lessOrEqualNat(peano.add(n, nOther), nBig) ->
+    costsSquares(D, mulScalar(c, cOther), nBig)
+
+// Costs add in products: if c and c′ cost n and n′ squares and n + n′ ≤ N, the product c·c′ costs
+// N squares.
+theorem theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCosts:
+  forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
+    costsSquares(D, c, n) ->
+    costsSquares(D, cOther, nOther) ->
+    lessOrEqualNat(peano.add(n, nOther), nBig) ->
+    costsSquares(D, mulScalar(c, cOther), nBig)
+proof
+  @conclusion |
+    forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
+      costsSquares(D, c, n) ->
+      costsSquares(D, cOther, nOther) ->
+      lessOrEqualNat(peano.add(n, nOther), nBig) ->
+      costsSquares(D, mulScalar(c, cOther), nBig)
+    [by cite theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCostsInternals]
+qed

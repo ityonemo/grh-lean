@@ -3,6 +3,10 @@
 
 theory real <<< "std/real.b4m"
 theory setup <<< "setup.b4m"
+theory near_terms <<< "near-terms.b4m"
+theory amplitude_sums <<< "amplitude-sums.b4m"
+theory schur_test <<< "schur-test.b4m"
+theory pending <<< "pending.b4m"
 
 sort Real = real.Real
 sort Filling = setup.Filling
@@ -12,6 +16,11 @@ sort CentralFamily = setup.CentralFamily
 
 const ZERO_REAL = real.ZERO
 
+oper toReal = setup.toReal
+oper besselDegree = setup.besselDegree
+oper unipCovolume = setup.unipCovolume
+oper massOfFilling = setup.massOfFilling
+
 pred lessThanReal = real.lessThan
 pred isUnitary = setup.isUnitary
 pred realisesAmplitudeSums = setup.realisesAmplitudeSums
@@ -20,6 +29,16 @@ pred leavesOutLittle = setup.leavesOutLittle
 pred rangeIsAtMostTheMass = setup.rangeIsAtMostTheMass
 pred isSpreadAfterCuttingDown = setup.isSpreadAfterCuttingDown
 pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred hasTheSizeBounds = near_terms.hasTheSizeBounds
+pred amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal = amplitude_sums.amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal
+pred besselSubgroupIsStable = amplitude_sums.besselSubgroupIsStable
+pred amplitudeSumMovesByTheUnipotentCharacters = amplitude_sums.amplitudeSumMovesByTheUnipotentCharacters
+pred amplitudeSumSplitsOverAComplementPair = schur_test.amplitudeSumSplitsOverAComplementPair
+pred dimensionOfASubspaceIsBoundedByTheDyadSum = pending.dimensionOfASubspaceIsBoundedByTheDyadSum
+pred innerProductOfTranslateSumsIsTheCardinalityTimesTheSum = pending.innerProductOfTranslateSumsIsTheCardinalityTimesTheSum
+pred actsSelfAdjointly = pending.actsSelfAdjointly
+pred complementIsACentralProjectionFamily = pending.complementIsACentralProjectionFamily
+pred algebraHomomorphismIsTheSumOfTranslates = pending.algebraHomomorphismIsTheSumOfTranslates
 
 // What this file proves:
 
@@ -27,6 +46,22 @@ intheory theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpread
 
 // `Filling.Fits.exists_translate_finrank_comap_le`.
 hole theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpreadInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumSplitsOverAComplementPair(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal(S)) ->
+  (forall S: Filling; besselSubgroupIsStable(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumMovesByTheUnipotentCharacters(S)) ->
+  (forall S: Filling; lessThanReal(ZERO_REAL, toReal(besselDegree(S)))) ->
+  (forall S: Filling; lessThanReal(ZERO_REAL, unipCovolume(S))) ->
+  (forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))) ->
+  dimensionOfASubspaceIsBoundedByTheDyadSum() ->
+  innerProductOfTranslateSumsIsTheCardinalityTimesTheSum() ->
+  (forall rho: UnitaryRepresentation; forall g: CentralFamily;
+     isUnitary(rho) -> isCentralProjectionFamily(g) -> actsSelfAdjointly(rho, g)) ->
+  (forall g: CentralFamily;
+     isCentralProjectionFamily(g) -> complementIsACentralProjectionFamily(g)) ->
+  (forall rho: UnitaryRepresentation; algebraHomomorphismIsTheSumOfTranslates(rho)) ->
   forall S: Filling; forall rho: UnitaryRepresentation; forall q: ColumnEmbedding;
   forall g: CentralFamily; forall scale: Real;
     isAdmissibleFilling(S) ->
@@ -53,6 +88,47 @@ theorem theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpread:
     rangeIsAtMostTheMass(S, rho, g) ->
     isSpreadAfterCuttingDown(S, rho, q, g)
 proof
+  @bounds |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @split |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumSplitsOverAComplementPair(S)
+    [using theory(schur_test) theAmplitudeSumSplitsOverAComplementPair]
+  @diagonal |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> amplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal(S)
+    [using theory(amplitude_sums) theAmplitudeSumOverTheBesselSubgroupIsTheCovolumeOnTheDiagonal]
+  @stable |
+    forall S: Filling; besselSubgroupIsStable(S)
+    [using theory(amplitude_sums) theBesselSubgroupIsStable]
+  @moves |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumMovesByTheUnipotentCharacters(S)
+    [using theory(amplitude_sums) theAmplitudeSumMovesByTheUnipotentCharacters]
+  @degree |
+    forall S: Filling; lessThanReal(ZERO_REAL, toReal(besselDegree(S)))
+    [using theory(setup) theBesselDegreeOfAFillingIsPositive]
+  @covolume |
+    forall S: Filling; lessThanReal(ZERO_REAL, unipCovolume(S))
+    [using theory(setup) theUnipotentCovolumeOfAFillingIsPositive]
+  @mass |
+    forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))
+    [using theory(setup) theMassOfAFillingIsPositive]
+  @dyad |
+    dimensionOfASubspaceIsBoundedByTheDyadSum()
+    [using theory(pending) theDimensionOfASubspaceIsBoundedByTheDyadSum]
+  @translates |
+    innerProductOfTranslateSumsIsTheCardinalityTimesTheSum()
+    [using theory(pending) theInnerProductOfTranslateSumsIsTheCardinalityTimesTheSum]
+  @adjoint |
+    forall rho: UnitaryRepresentation; forall g: CentralFamily;
+      isUnitary(rho) -> isCentralProjectionFamily(g) -> actsSelfAdjointly(rho, g)
+    [using theory(pending) aCentralProjectionActsSelfAdjointly]
+  @complement |
+    forall g: CentralFamily; isCentralProjectionFamily(g) -> complementIsACentralProjectionFamily(g)
+    [using theory(pending) theComplementOfACentralProjectionIsACentralProjection]
+  @homomorphism |
+    forall rho: UnitaryRepresentation; algebraHomomorphismIsTheSumOfTranslates(rho)
+    [using theory(pending) theAlgebraHomomorphismIsTheSumOfTranslates]
   @conclusion |
     forall S: Filling; forall rho: UnitaryRepresentation; forall q: ColumnEmbedding;
     forall g: CentralFamily; forall scale: Real;
@@ -64,5 +140,7 @@ proof
       lessThanReal(ZERO_REAL, scale) ->
       rangeIsAtMostTheMass(S, rho, g) ->
       isSpreadAfterCuttingDown(S, rho, q, g)
-    [by cite theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpreadInternals]
+    [using specialize theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpreadInternals
+      bounds split diagonal stable moves degree covolume mass dyad translates adjoint complement
+      homomorphism]
 qed

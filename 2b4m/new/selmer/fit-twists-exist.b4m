@@ -3,11 +3,20 @@
 
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory fit_twists <<< "fit-twists.b4m"
+theory rows_exist <<< "rows-exist.b4m"
+theory twist_for_rows <<< "twist-for-rows.b4m"
+theory denominator_bound <<< "denominator-bound.b4m"
 
 sort Data = admissible_data.Data
 sort TwistFamily = fit_twists.TwistFamily
 
 pred isFitFamily = fit_twists.isFitFamily
+pred everyEigensystemHasARowServingAllTwists = rows_exist.everyEigensystemHasARowServingAllTwists
+pred hasShortSelmerGroups = twist_for_rows.hasShortSelmerGroups
+pred hasDenominatorAtMostTheRowBudget = denominator_bound.hasDenominatorAtMostTheRowBudget
+
+sort Twist = fit_twists.Twist
+sort PrimePadicIso = twist_for_rows.PrimePadicIso
 
 // What this file proves:
 
@@ -15,13 +24,31 @@ intheory aFitFamilyOfTwistsExists
 
 // `exists_isFitFamily`.
 hole aFitFamilyOfTwistsExistsInternals:
+  (forall D: Data; everyEigensystemHasARowServingAllTwists(D)) ->
+  (forall D: Data; forall kappa: PrimePadicIso;
+     everyEigensystemHasARowServingAllTwists(D) ->
+     exists tau: Twist; hasShortSelmerGroups(D, kappa, tau)) ->
+  (forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
+     hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)) ->
   forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)
 
 // For each prime l and each isomorphism of ℂ with the algebraic closure of ℚ_l there is a twist
 // whose first m powers have few congruences: the family of them is fit.
 theorem aFitFamilyOfTwistsExists: forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)
 proof
+  @rows |
+    forall D: Data; everyEigensystemHasARowServingAllTwists(D)
+    [using theory(rows_exist) everyEigensystemHasARowServingAllTwistsOfTheData]
+  @twist |
+    forall D: Data; forall kappa: PrimePadicIso;
+      everyEigensystemHasARowServingAllTwists(D) ->
+      exists tau: Twist; hasShortSelmerGroups(D, kappa, tau)
+    [using theory(twist_for_rows) someTwistMakesEverySelmerGroupShort]
+  @denominator |
+    forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
+      hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)
+    [using theory(denominator_bound) shortSelmerGroupsBoundTheDenominators]
   @conclusion |
     forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)
-    [by cite aFitFamilyOfTwistsExistsInternals]
+    [using specialize aFitFamilyOfTwistsExistsInternals rows twist denominator]
 qed

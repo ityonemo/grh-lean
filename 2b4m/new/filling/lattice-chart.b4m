@@ -2,27 +2,97 @@
 // the lattice of Y₀ in coordinates, and the sizes of the residue fields at the chosen places.
 
 theory setup <<< "setup.b4m"
+theory pending <<< "pending.b4m"
 
 sort Filling = setup.Filling
+sort FinitePlace = pending.FinitePlace
+
+oper residueFieldSize = pending.residueFieldSize
+oper placeNorm = pending.placeNorm
+
+pred chosenPlacesHaveTheLevelPrimeAsNorm = setup.chosenPlacesHaveTheLevelPrimeAsNorm
 
 // `∀ i (w : S.chosenPlaces i), Nat.card (ResField w.1) = S.levelPrime i`: every chosen place of
 // index i has a residue field of the size of the i-th level prime
 
 pred chosenResidueFieldsHaveTheLevelPrimeSize(S: Filling)
 
+// `‖S.besselKernel γ y‖ₑ = (∏ v, ‖W (y v)‖ₑ) * ∏ v, ‖W ((ratToInf γ)⁻¹ * y) v‖ₑ`: the norm of the
+// kernel is the product of the norms of the Bessel function at y and at its translate
+
+pred besselKernelHasTheProductNorm(S: Filling)
+
+// `‖S.amplitude c c' γ‖ₑ ≤ S.amplitudeAbs c c' γ`: the amplitude is bounded by its absolute value
+
+pred amplitudeIsBoundedByTheAbsoluteAmplitude(S: Filling)
+
+// `S.inclHFin k ∈ S.latStabilizer ↔ ↑k ∈ congruenceGL (Ô E ∙ ↑S.piBar) fun () ↦ 𝔰.k₀`: the
+// elements of the finite group that fix the lattice are the congruence group at the place of the
+// frame
+
+pred latticeStabilizerIsTheCongruenceGroup(S: Filling)
+
 // What this file proves:
 
 intheory theChosenResidueFieldsHaveTheLevelPrimeSize
+intheory theBesselKernelHasTheProductNorm
+intheory theAmplitudeIsBoundedByTheAbsoluteAmplitude
+intheory theLatticeStabilizerIsTheCongruenceGroup
 
 // `Filling.card_resField_eq_levelPrime`.
 hole theChosenResidueFieldsHaveTheLevelPrimeSizeInternals:
+  (forall w: FinitePlace; residueFieldSize(w) = placeNorm(w)) ->
+  (forall S: Filling; chosenPlacesHaveTheLevelPrimeAsNorm(S)) ->
   forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)
 
 // The residue field at a chosen place of index i has as many elements as the i-th level prime.
 theorem theChosenResidueFieldsHaveTheLevelPrimeSize:
   forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)
 proof
+  @size |
+    forall w: FinitePlace; residueFieldSize(w) = placeNorm(w)
+    [using theory(pending) theResidueFieldOfAFinitePlaceHasThePlaceNormAsItsSize]
+  @norm |
+    forall S: Filling; chosenPlacesHaveTheLevelPrimeAsNorm(S)
+    [using theory(setup) theChosenPlacesOfAFillingHaveTheLevelPrimeAsNorm]
   @conclusion |
     forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)
-    [by cite theChosenResidueFieldsHaveTheLevelPrimeSizeInternals]
+    [using specialize theChosenResidueFieldsHaveTheLevelPrimeSizeInternals size norm]
+qed
+
+// `Filling.enorm_besselKernel`.
+hole theBesselKernelHasTheProductNormInternals: forall S: Filling; besselKernelHasTheProductNorm(S)
+
+// The norm of the Bessel kernel at a term is the product of the norms of the Bessel function at y and at its translate.
+theorem theBesselKernelHasTheProductNorm: forall S: Filling; besselKernelHasTheProductNorm(S)
+proof
+  @conclusion |
+    forall S: Filling; besselKernelHasTheProductNorm(S)
+    [by cite theBesselKernelHasTheProductNormInternals]
+qed
+
+// `Filling.enorm_amplitude_le`.
+hole theAmplitudeIsBoundedByTheAbsoluteAmplitudeInternals:
+  forall S: Filling; amplitudeIsBoundedByTheAbsoluteAmplitude(S)
+
+// The norm of an amplitude is at most the absolute amplitude.
+theorem theAmplitudeIsBoundedByTheAbsoluteAmplitude:
+  forall S: Filling; amplitudeIsBoundedByTheAbsoluteAmplitude(S)
+proof
+  @conclusion |
+    forall S: Filling; amplitudeIsBoundedByTheAbsoluteAmplitude(S)
+    [by cite theAmplitudeIsBoundedByTheAbsoluteAmplitudeInternals]
+qed
+
+// `Filling.inclHFin_mem_latStabilizer`.
+hole theLatticeStabilizerIsTheCongruenceGroupInternals:
+  forall S: Filling; latticeStabilizerIsTheCongruenceGroup(S)
+
+// The elements of the finite group that stabilise the standard lattice are those congruent to the identity at the place of the frame.
+theorem theLatticeStabilizerIsTheCongruenceGroup:
+  forall S: Filling; latticeStabilizerIsTheCongruenceGroup(S)
+proof
+  @conclusion |
+    forall S: Filling; latticeStabilizerIsTheCongruenceGroup(S)
+    [by cite theLatticeStabilizerIsTheCongruenceGroupInternals]
 qed

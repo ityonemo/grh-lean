@@ -3,11 +3,14 @@
 
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory fit_twists <<< "../selmer/fit-twists.b4m"
 theory heights <<< "../heights/heights.b4m"
+theory comparison_forms <<< "comparison-forms.b4m"
+theory hecke_value_height <<< "hecke-value-height.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -16,6 +19,7 @@ sort TwistFamily = fit_twists.TwistFamily
 sort ComplexFamily = heights.ComplexFamily
 
 const ONE_NAT = numerals.ONE_NAT
+const NINE_HUNDRED_NINETY_NINE_NAT = hecke_value_height.NINE_HUNDRED_NINETY_NINE_NAT
 
 oper addReal = real.add
 oper subReal = real.sub
@@ -24,23 +28,23 @@ oper toReal = real.toReal
 oper logB = admissible_data.logB
 oper liftCount = admissible_data.liftCount
 oper rowDim = good_idempotent.rowDim
+oper heckeValueInverseRatioFamily = hecke_value_height.heckeValueInverseRatioFamily
+oper mainScale = admissible_data.mainScale
+oper power = analytic.power
+oper mulFamily = heights.mulFamily
+oper powFamily = heights.powFamily
 
 pred isFitFamily = fit_twists.isFitFamily
 pred heightLe = heights.heightLe
+pred normDominated = heights.normDominated
+pred hasComparisonForms = comparison_forms.hasComparisonForms
+pred lessOrEqualReal = analytic.lessOrEqual
 
 macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
-// `Data.k`, the length of a chain of lifts
-
-oper chainLength(D: Data) => Nat
-
-// `Data.dirCost` 𝖴: the size of a jet less its forced divisibility, the cost of one direction
-
-oper directionCost(D: Data) => Real
-
-// `Data.B₀` = fa(log b)³/(m k): the budget of one lift
-
-oper liftBudget(D: Data) => Real
+oper chainLength = hecke_value_height.chainLength
+oper directionCost = hecke_value_height.directionCost
+oper liftBudget = hecke_value_height.liftBudget
 
 // `fun ι ↦ D.liftVolume 1 j / D.liftVolume (θ ι) j`: the volume of the jth lift against its
 // volume at the trivial twist
@@ -53,6 +57,27 @@ intheory theLiftVolumesHaveASmallHeight
 
 // `heightLe_liftVolume_ratio`.
 hole theLiftVolumesHaveASmallHeightInternals:
+  (forall D: Data; forall j: Nat;
+     lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+     lessOrEqualNat(j, liftCount(D)) ->
+     hasComparisonForms(D, j)) ->
+  (forall D: Data; forall theta: TwistFamily; forall j: Nat;
+     isFitFamily(D, theta) ->
+     lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+     lessOrEqualNat(j, liftCount(D)) ->
+     heightLe(
+       addReal(
+         mulReal(mulReal(toReal(numerals.TEN_NAT), toReal(liftCount(D))),
+           power(mainScale(D), NINE_HUNDRED_NINETY_NINE_NAT)),
+         mulReal(toReal(chainLength(D)),
+           subReal(mulReal(toReal(numerals.SIX_NAT), liftBudget(D)), directionCost(D)))),
+       heckeValueInverseRatioFamily(D, theta, j))) ->
+  (forall c, cBig: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)) ->
+  (forall c, cOther: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))) ->
+  (forall c: Real; forall f: ComplexFamily; forall n: Nat;
+     heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))) ->
   forall D: Data; forall theta: TwistFamily; forall j: Nat;
     isFitFamily(D, theta) ->
     lessOrEqualNat(ONE_NAT, j) ->
@@ -76,6 +101,37 @@ theorem theLiftVolumesHaveASmallHeight:
           subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
       liftVolumeRatioFamily(D, theta, j))
 proof
+  @comparison |
+    forall D: Data; forall j: Nat;
+      lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      hasComparisonForms(D, j)
+    [using theory(comparison_forms) everyLiftHasComparisonForms]
+  @hecke |
+    forall D: Data; forall theta: TwistFamily; forall j: Nat;
+      isFitFamily(D, theta) ->
+      lessOrEqualNat(peano.succ(peano.ZERO), j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      heightLe(
+        addReal(
+          mulReal(mulReal(toReal(numerals.TEN_NAT), toReal(liftCount(D))),
+            power(mainScale(D), NINE_HUNDRED_NINETY_NINE_NAT)),
+          mulReal(toReal(chainLength(D)),
+            subReal(mulReal(toReal(numerals.SIX_NAT), liftBudget(D)), directionCost(D)))),
+        heckeValueInverseRatioFamily(D, theta, j))
+    [using theory(hecke_value_height) theInverseRatiosOfHeckeValuesHaveASmallHeight]
+  @mono |
+    forall c, cBig: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+    [using theory(heights) theHeightIsMonotone]
+  @product |
+    forall c, cOther: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+    [using theory(heights) theHeightOfAProductIsAtMostTheSumOfTheHeights]
+  @power |
+    forall c: Real; forall f: ComplexFamily; forall n: Nat;
+      heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+    [using theory(heights) theHeightOfAPowerIsAtMostThePowerOfTheHeight]
   @conclusion |
     forall D: Data; forall theta: TwistFamily; forall j: Nat;
       isFitFamily(D, theta) ->
@@ -86,5 +142,5 @@ proof
           mulReal(toReal(chainLength(D)),
             subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
         liftVolumeRatioFamily(D, theta, j))
-    [by cite theLiftVolumesHaveASmallHeightInternals]
+    [using specialize theLiftVolumesHaveASmallHeightInternals comparison hecke mono product power]
 qed

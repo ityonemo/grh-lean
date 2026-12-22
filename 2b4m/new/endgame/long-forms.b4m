@@ -16,6 +16,13 @@ theory short_and_enough <<< "short-and-enough.b4m"
 theory heights <<< "../heights/heights.b4m"
 theory fit_twists <<< "../selmer/fit-twists.b4m"
 theory fit_twists_exist <<< "../selmer/fit-twists-exist.b4m"
+theory crude_rows <<< "../exchange/crude-rows.b4m"
+theory cost_of_squares <<< "../exchange/cost-of-squares.b4m"
+theory one_determinant <<< "../heights/one-determinant.b4m"
+theory monomial <<< "../rows/monomial-coefficient-vector.b4m"
+theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+theory complex <<< "std/complex.b4m"
+theory level_forms <<< "../rows/level-forms.b4m"
 theory row_volume <<< "../rows/row-volume.b4m"
 theory lift_volume_height <<< "../rows/lift-volume-height.b4m"
 
@@ -31,6 +38,13 @@ sort Data = admissible_data.Data
 sort RowFamily = good_idempotent.RowFamily
 sort TwistFamily = fit_twists.TwistFamily
 sort ComplexFamily = heights.ComplexFamily
+sort Complex = complex.Complex
+sort TwistScalar = cost_of_squares.TwistScalar
+sort Twist = fit_twists.Twist
+sort RowSet = one_determinant.RowSet
+sort LevelForm = level_forms.LevelForm
+sort PadicEmbedding = level_forms.PadicEmbedding
+sort LevelSubgroup = algebraic_part_defs.LevelSubgroup
 
 const ONE_NAT = numerals.ONE_NAT
 const ZERO_NAT = peano.ZERO
@@ -38,6 +52,7 @@ const ZERO_RAT = rational.ZERO
 const ZERO_REAL = real.ZERO
 const ONE_REAL = real.ONE
 const TWO_REAL = real.TWO
+const TWO_NAT = numerals.TWO_NAT
 
 oper chainLength = lift_volume_height.chainLength
 oper liftBudget = lift_volume_height.liftBudget
@@ -68,6 +83,18 @@ oper squaredVolumeRatioFamily = row_volume.squaredVolumeRatioFamily
 oper mulFamily = heights.mulFamily
 oper powFamily = heights.powFamily
 oper oneFamily = heights.oneFamily
+oper mulNat = peano.mul
+oper logX = admissible_data.logX
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
+oper parametersOf = admissible_data.parametersOf
+oper appendFamily = level_forms.appendFamily
+oper conjugateEmbedding = level_forms.conjugateEmbedding
+oper inverseSquaredNorm = one_determinant.inverseSquaredNorm
+oper goodProjTranslate = monomial.goodProjTranslate
+oper mainScale = admissible_data.mainScale
+oper blockIndexCount = algebraic_part_defs.blockIndexCount
+oper chainRank = algebraic_part_defs.chainRank
 
 pred volumesAreNonzero = row_volume.volumesAreNonzero
 pred volumeFactorsThroughLifts = row_volume.volumeFactorsThroughLifts
@@ -87,15 +114,23 @@ pred lessThanRat = rational.lessThan
 pred isFitFamily = fit_twists.isFitFamily
 pred heightLe = heights.heightLe
 pred normDominated = heights.normDominated
-
-// `∀ σ, covolumeSq (D.Θ 1 ∘ y) σ ≤ exp V`: at every infinite place σ, the squared covolume of the
-// forms Θ₁(y) is at most e^V
-
-pred covolumeAtMost(D: Data, y: RowFamily, volume: Real)
-
-// The forms Θ₁(y_i) all have squared norm at most e^β at every infinite place σ
-
-pred formsAreShort(D: Data, y: RowFamily, beta: Real)
+pred costsSquares = cost_of_squares.costsSquares
+pred crudeRowsSpanTheRows = crude_rows.crudeRowsSpanTheRows
+pred spansRows = one_determinant.spansRows
+pred completesToABasis = one_determinant.completesToABasis
+pred gramConjugatesAtMost = one_determinant.gramConjugatesAtMost
+pred isNowhereZero = one_determinant.isNowhereZero
+pred recombinesIntegrally = one_determinant.recombinesIntegrally
+pred stabilisersDivide = level_forms.stabilisersDivide
+pred isIntegralAt = level_forms.isIntegralAt
+pred scaledPairingHasNormAtMostOne = level_forms.scaledPairingHasNormAtMostOne
+pred scaledLiftIsIntegral = monomial.scaledLiftIsIntegral
+pred conjugateValuesHaveSquaredNormAtMost = monomial.conjugateValuesHaveSquaredNormAtMost
+pred conjugateClassSumHasSquaredNormAtMost = monomial.conjugateClassSumHasSquaredNormAtMost
+pred isBelowChosenLevel = algebraic_part_defs.isBelowChosenLevel
+pred stabilisersAreTrivial = algebraic_part_defs.stabilisersAreTrivial
+pred covolumeAtMost = level_forms.covolumeAtMost
+pred formsAreShort = level_forms.formsAreShort
 
 // the cost of the m² squares of the scalar `c` is within the budget: the numerical comparison
 // of `Data.CostsSquares (D.m * D.m)` with 2·log b·budget
@@ -105,53 +140,125 @@ pred squaresCostIsWithinBudget(D: Data)
 // What this file proves:
 
 intheory theMagnitudesOfDataAreBounded
-intheory theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm
 intheory theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolume
 intheory theSquaredVolumeRatiosOfAFitFamilyHaveASmallHeight
 intheory aLargeFamilyOfRowsHasSmallIndexAndCovolume
 intheory theIntegralFormsBoundTheCovolumeBelow
 
-// `Data.le_of_hasLogBound`, `HasLogBound.pos`: the budget is positive, the big scale is at most
-// log b·budget, and the cost of squares fits the budget.
+// to relocate to new/data/magnitudes.b4m
+
+// the counts m, t, f and a of the data lie between exponentials of the multiples of the scales
+// given by the `HasLogBound` instances: m between e^(log x/2) and 2e^(log x/2), t at most
+// e^(5 log x + 8), x¹¹ ≤ f ≤ e^c x¹¹ (log b)^(1/5), and a between e^(log b + log x) and
+// e^(log b + log x + 1)
+
+pred countsAreWithinTheirLogBounds(D: Data)
+
+// `Data.hasLogBound_f` and the instances for `Data.m`, `Data.t`, `Data.a`.
+hole theCountsOfDataAreWithinTheirLogBoundsInternals:
+  forall D: Data; countsAreWithinTheirLogBounds(D)
+
+// The counts of the data lie within the logarithmic bounds the scales give them.
+theorem theCountsOfDataAreWithinTheirLogBounds: forall D: Data; countsAreWithinTheirLogBounds(D)
+proof
+  @conclusion |
+    forall D: Data; countsAreWithinTheirLogBounds(D)
+    [by cite theCountsOfDataAreWithinTheirLogBoundsInternals]
+qed
+
+// `Data.le_of_hasLogBound, HasLogBound.pos`.
 hole theMagnitudesOfDataAreBoundedInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  (forall D: Data; countsAreWithinTheirLogBounds(D)) ->
   forall D: Data;
     lessThanReal(ZERO_REAL, budget(D)) and
     lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
     squaresCostIsWithinBudget(D)
 
+// The budget is positive, the big scale is at most log b·budget, and the cost of squares fits the budget.
 theorem theMagnitudesOfDataAreBounded:
   forall D: Data;
     lessThanReal(ZERO_REAL, budget(D)) and
     lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
     squaresCostIsWithinBudget(D)
 proof
+  @scales |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @counts |
+    forall D: Data; countsAreWithinTheirLogBounds(D)
+    [by cite theCountsOfDataAreWithinTheirLogBounds]
   @conclusion |
     forall D: Data;
       lessThanReal(ZERO_REAL, budget(D)) and
       lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
       squaresCostIsWithinBudget(D)
-    [by cite theMagnitudesOfDataAreBoundedInternals]
+    [using specialize theMagnitudesOfDataAreBoundedInternals scales counts]
 qed
 
-// `covolumeSq_le` (`Lib/Adelic/CuspForms/LevelForms`).
-hole theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals:
-  forall D: Data; forall y: RowFamily; forall beta: Real;
-    formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
-
-// Hadamard's inequality: n forms of squared norm at most e^β at every place have squared
-// covolume at most e^(nβ).
-theorem theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm:
-  forall D: Data; forall y: RowFamily; forall beta: Real;
-    formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
-proof
-  @conclusion |
-    forall D: Data; forall y: RowFamily; forall beta: Real;
-      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
-    [by cite theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals]
-qed
+fact theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm = level_forms.theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm
 
 // `Data.heightLe_volume_rows`.
 hole theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolumeInternals:
+  (forall D: Data; exists c: TwistScalar;
+     costsSquares(D, c, mulNat(mulNat(numerals.TWO_NAT, liftCount(D)), liftCount(D))) and
+     crudeRowsSpanTheRows(D, c)) ->
+  (forall D: Data; forall y: RowFamily; forall S: RowSet;
+     isLinearlyIndependent(y) ->
+     spansRows(D, S) ->
+     exists z: RowFamily; completesToABasis(D, y, z, S)) ->
+  (forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall gamma: ComplexFamily;
+   forall alpha, delta, g: Real; forall k: Nat;
+     isLinearlyIndependent(y) ->
+     familySize(y) = rowDim(D) ->
+     gramConjugatesAtMost(D, y, alpha) ->
+     isNowhereZero(gamma) ->
+     heightLe(g, inverseSquaredNorm(gamma)) ->
+     recombinesIntegrally(D, y, theta, gamma, k, delta) ->
+     heightLe(addReal(addReal(alpha, mulReal(TWO_REAL, delta)), mulReal(toReal(k), g)),
+       volumeRatioFamily(D, theta))) ->
+  (forall D: Data; forall y: RowFamily; forall volume: Real;
+     covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)) ->
+  (forall D: Data; forall y, z: RowFamily; forall volume, beta: Real;
+     covolumeAtMost(D, y, volume) ->
+     formsAreShort(D, z, beta) ->
+     covolumeAtMost(D, appendFamily(y, z),
+       addReal(volume, mulReal(toReal(familySize(z)), beta)))) ->
+  (forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
+     stabilisersDivide(D, a) ->
+     isIntegralAt(phi, conjugateEmbedding(j)) ->
+     isIntegralAt(phiOther, j) ->
+     scaledPairingHasNormAtMostOne(a, phi, phiOther, j)) ->
+  (forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
+   forall j: PadicEmbedding; forall s: GroupElement;
+     scaledLiftIsIntegral(D, a, vartheta, z, j) ->
+     scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)) ->
+  (forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
+     conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
+     conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+       addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))) ->
+  (forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+     isBelowChosenLevel(D, k, cardinality) ->
+     lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+     stabilisersAreTrivial(D, k, cardinality)) ->
+  (forall D: Data; forall j: Nat;
+     lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))) ->
   forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
     isLinearlyIndependent(y) ->
     lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
@@ -180,6 +287,69 @@ theorem theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolume:
       addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
       volumeRatioFamily(D, theta))
 proof
+  @crude |
+    forall D: Data; exists c: TwistScalar;
+      costsSquares(D, c, mulNat(mulNat(numerals.TWO_NAT, liftCount(D)), liftCount(D))) and
+      crudeRowsSpanTheRows(D, c)
+    [using theory(crude_rows) theRowsAreSpannedByCrudeRows]
+  @basis |
+    forall D: Data; forall y: RowFamily; forall S: RowSet;
+      isLinearlyIndependent(y) ->
+      spansRows(D, S) ->
+      exists z: RowFamily; completesToABasis(D, y, z, S)
+    [using theory(one_determinant) aFamilyOfRowsExtendsToABasisByMembersOfASpanningSet]
+  @determinant |
+    forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall gamma: ComplexFamily;
+    forall alpha, delta, g: Real; forall k: Nat;
+      isLinearlyIndependent(y) ->
+      familySize(y) = rowDim(D) ->
+      gramConjugatesAtMost(D, y, alpha) ->
+      isNowhereZero(gamma) ->
+      heightLe(g, inverseSquaredNorm(gamma)) ->
+      recombinesIntegrally(D, y, theta, gamma, k, delta) ->
+      heightLe(addReal(addReal(alpha, mulReal(TWO_REAL, delta)), mulReal(toReal(k), g)),
+        volumeRatioFamily(D, theta))
+    [using theory(one_determinant)
+      aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatios]
+  @gram |
+    forall D: Data; forall y: RowFamily; forall volume: Real;
+      covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
+    [using theory(level_forms) theGramDeterminantIsBoundedByTheCovolume]
+  @adjoin |
+    forall D: Data; forall y, z: RowFamily; forall volume, beta: Real;
+      covolumeAtMost(D, y, volume) ->
+      formsAreShort(D, z, beta) ->
+      covolumeAtMost(D, appendFamily(y, z), addReal(volume, mulReal(toReal(familySize(z)), beta)))
+    [using theory(level_forms) theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSum]
+  @pairing |
+    forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
+      stabilisersDivide(D, a) ->
+      isIntegralAt(phi, conjugateEmbedding(j)) ->
+      isIntegralAt(phiOther, j) ->
+      scaledPairingHasNormAtMostOne(a, phi, phiOther, j)
+    [using theory(level_forms) theScaledPairingOfIntegralFormsIsIntegral]
+  @integral |
+    forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
+    forall j: PadicEmbedding; forall s: GroupElement;
+      scaledLiftIsIntegral(D, a, vartheta, z, j) ->
+      scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)
+    [using theory(monomial) theGoodPartOfAFormKeepsItsLiftIntegral]
+  @bounded |
+    forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
+      conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
+      conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+        addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
+    [using theory(monomial) theGoodPartOfAFormHasABoundedNorm]
+  @stabilisers |
+    forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+      isBelowChosenLevel(D, k, cardinality) ->
+      lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+      stabilisersAreTrivial(D, k, cardinality)
+    [using theory(algebraic_part_defs) everySubgroupOfTheChosenLevelLeavesTrivialStabilisers]
+  @blocks |
+    forall D: Data; forall j: Nat;
+      lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))
+    [using theory(algebraic_part_defs) everyBlockOfTheChainFitsInTheFinalRank]
   @conclusion |
     forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
       isLinearlyIndependent(y) ->
@@ -192,7 +362,8 @@ proof
       heightLe(
         addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
         volumeRatioFamily(D, theta))
-    [by cite theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolumeInternals]
+    [using specialize theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolumeInternals crude
+      basis determinant gram adjoin pairing integral bounded stabilisers blocks]
 qed
 
 // `Data.heightLe_volume_ratio_sq`.

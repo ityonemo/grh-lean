@@ -1,0 +1,153 @@
+// examples/grh-lean/2b4m/new/heights/one-determinant.b4m — the reference's
+// `New/Heights/OneDeterminant`: a family of rows extends to a basis by members of a spanning set,
+// and one Gram determinant bounds the height of the volume ratios.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
+theory heights <<< "heights.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+theory row_volume <<< "../rows/row-volume.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort RowFamily = good_idempotent.RowFamily
+sort TwistFamily = fit_twists.TwistFamily
+sort ComplexFamily = heights.ComplexFamily
+
+oper addReal = real.add
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper rowDim = good_idempotent.rowDim
+oper familySize = good_idempotent.familySize
+oper volumeRatioFamily = row_volume.volumeRatioFamily
+oper mulFamily = heights.mulFamily
+oper powFamily = heights.powFamily
+
+const TWO_REAL = real.TWO
+
+pred isLinearlyIndependent = good_idempotent.isLinearlyIndependent
+pred heightLe = heights.heightLe
+
+// A set of rows of a `Data`, as the set `S` of `exists_extend_basis_of_span_eq_top`
+
+sort RowSet
+
+// `span ℂ S = ⊤`: the set S spans the space of rows
+
+pred spansRows(D: Data, S: RowSet)
+
+// `z a ∈ S` for every index a, `LinearIndependent ℂ (y ⊕ᵥ z)` and `finrank = n + k`: the family z
+// of members of S completes the family y to a basis of the rows
+
+pred completesToABasis(D: Data, y: RowFamily, z: RowFamily, S: RowSet)
+
+// `‖σ (gram ℂ y).det‖ ≤ exp α` for every automorphism σ of ℂ: every conjugate of the Gram
+// determinant of the untwisted lifts of y has absolute value at most e^α
+
+pred gramConjugatesAtMost(D: Data, y: RowFamily, alpha: Real)
+
+// the family of complex numbers `γ ι`, each nonzero, and the family `‖γ ι‖² ⁻¹`
+
+pred isNowhereZero(gamma: ComplexFamily)
+
+oper inverseSquaredNorm(gamma: ComplexFamily) => ComplexFamily
+
+// the integrality hypotheses of `one_determinant`: finite sums of e at most δ, and for every ι and
+// j: ℂ → ℂ_l a complex matrix m with |j (det m)| ≥ exp(−e l)·|j (γ ι)|^k that recombines the
+// twisted lifts of y into forms integral at j, whose pairings with the forms integral at the
+// conjugate of j are integral
+
+pred recombinesIntegrally(
+  D: Data,
+  y: RowFamily,
+  theta: TwistFamily,
+  gamma: ComplexFamily,
+  k: Nat,
+  delta: Real)
+
+// What this file proves:
+
+intheory aFamilyOfRowsExtendsToABasisByMembersOfASpanningSet
+intheory aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatios
+
+// `exists_extend_basis_of_span_eq_top`.
+hole aFamilyOfRowsExtendsToABasisByMembersOfASpanningSetInternals:
+  forall D: Data; forall y: RowFamily; forall S: RowSet;
+    isLinearlyIndependent(y) ->
+    spansRows(D, S) ->
+    exists z: RowFamily; completesToABasis(D, y, z, S)
+
+// A linearly independent family of rows extends to a basis by adding finitely many members of a
+// spanning set.
+theorem aFamilyOfRowsExtendsToABasisByMembersOfASpanningSet:
+  forall D: Data; forall y: RowFamily; forall S: RowSet;
+    isLinearlyIndependent(y) ->
+    spansRows(D, S) ->
+    exists z: RowFamily; completesToABasis(D, y, z, S)
+proof
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall S: RowSet;
+      isLinearlyIndependent(y) ->
+      spansRows(D, S) ->
+      exists z: RowFamily; completesToABasis(D, y, z, S)
+    [by cite aFamilyOfRowsExtendsToABasisByMembersOfASpanningSetInternals]
+qed
+
+// `one_determinant`, at the chain `Data.Θ` of twists θ ι.
+hole aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatiosInternals:
+  (forall c, cOther: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))) ->
+  (forall c: Real; forall f: ComplexFamily; forall n: Nat;
+     heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))) ->
+  forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall gamma: ComplexFamily;
+  forall alpha, delta, g: Real; forall k: Nat;
+    isLinearlyIndependent(y) ->
+    familySize(y) = rowDim(D) ->
+    gramConjugatesAtMost(D, y, alpha) ->
+    isNowhereZero(gamma) ->
+    heightLe(g, inverseSquaredNorm(gamma)) ->
+    recombinesIntegrally(D, y, theta, gamma, k, delta) ->
+    heightLe(addReal(addReal(alpha, mulReal(TWO_REAL, delta)), mulReal(toReal(k), g)),
+      volumeRatioFamily(D, theta))
+
+// Let y be a basis of the rows whose untwisted lifts have every conjugate of the Gram
+// determinant of modulus at most e^α, γ nonzero with |γ|⁻² of height at most g, and suppose the
+// twisted lifts recombine integrally with denominators summing to at most δ. Then the volume
+// ratios of the twisted chains have height at most α + 2δ + k·g.
+theorem aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatios:
+  forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall gamma: ComplexFamily;
+  forall alpha, delta, g: Real; forall k: Nat;
+    isLinearlyIndependent(y) ->
+    familySize(y) = rowDim(D) ->
+    gramConjugatesAtMost(D, y, alpha) ->
+    isNowhereZero(gamma) ->
+    heightLe(g, inverseSquaredNorm(gamma)) ->
+    recombinesIntegrally(D, y, theta, gamma, k, delta) ->
+    heightLe(addReal(addReal(alpha, mulReal(TWO_REAL, delta)), mulReal(toReal(k), g)),
+      volumeRatioFamily(D, theta))
+proof
+  @product |
+    forall c, cOther: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+    [using theory(heights) theHeightOfAProductIsAtMostTheSumOfTheHeights]
+  @power |
+    forall c: Real; forall f: ComplexFamily; forall n: Nat;
+      heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+    [using theory(heights) theHeightOfAPowerIsAtMostThePowerOfTheHeight]
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall gamma: ComplexFamily;
+    forall alpha, delta, g: Real; forall k: Nat;
+      isLinearlyIndependent(y) ->
+      familySize(y) = rowDim(D) ->
+      gramConjugatesAtMost(D, y, alpha) ->
+      isNowhereZero(gamma) ->
+      heightLe(g, inverseSquaredNorm(gamma)) ->
+      recombinesIntegrally(D, y, theta, gamma, k, delta) ->
+      heightLe(addReal(addReal(alpha, mulReal(TWO_REAL, delta)), mulReal(toReal(k), g)),
+        volumeRatioFamily(D, theta))
+    [using specialize aBoundedGramDeterminantAndIntegralRecombinationBoundTheVolumeRatiosInternals
+      product power]
+qed

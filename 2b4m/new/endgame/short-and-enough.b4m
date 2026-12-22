@@ -6,6 +6,7 @@ theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
+theory real_sqrt <<< "std/real/sqrt.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory different <<< "../data/different.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
@@ -17,6 +18,10 @@ theory prime_error <<< "prime-error.b4m"
 theory setup <<< "../filling/setup.b4m"
 theory peano <<< "std/peano.b4m"
 theory rational <<< "std/rational.b4m"
+theory integer <<< "std/integer.b4m"
+theory mathlib_seesaw <<< "../../mathlib-seesaw.b4m"
+theory bessel_generic <<< "../seesaw/bessel-generic.b4m"
+theory filling_theorem <<< "../filling/filling-theorem.b4m"
 
 sort Nat = different.Nat
 sort Real = real.Real
@@ -25,12 +30,20 @@ sort Parameters = different.Parameters
 sort RowFamily = good_idempotent.RowFamily
 sort Place = admissible_data.Place
 sort Rat = rational.Rat
+sort Int = integer.Int
+sort Complex = complex.Complex
+sort NatSet = mathlib_seesaw.NatSet
+sort ExponentFamily = mathlib_seesaw.ExponentFamily
+sort RowSubspace = filling_theorem.RowSubspace
+sort Translate = filling_theorem.Translate
 
 const ONE_REAL = real.ONE
 const ONE_NAT = numerals.ONE_NAT
 const ZERO_NAT = different.ZERO_NAT
 const ZERO_RAT = rational.ZERO
+const THIRTEEN_NAT = index_types.THIRTEEN_NAT
 const ONE = complex.ONE
+const ZERO = complex.ZERO
 const TWO_REAL = real.TWO
 const ZERO_REAL = real.ZERO
 
@@ -41,6 +54,16 @@ oper mulReal = real.mul
 oper abs = real.abs
 oper toReal = real.toReal
 oper log = analytic.log
+oper ratToReal = mathlib_seesaw.ratToReal
+oper padicAbsOfRat = mathlib_seesaw.padicAbsOfRat
+oper padicAbsOfPrimePower = mathlib_seesaw.padicAbsOfPrimePower
+oper exponentLogSum = mathlib_seesaw.exponentLogSum
+oper intToReal = mathlib_seesaw.intToReal
+oper rowSubspaceDim = filling_theorem.rowSubspaceDim
+oper columnPreimageDim = filling_theorem.columnPreimageDim
+oper levelPrime = index_types.levelPrime
+oper logLevelTarget = index_types.logLevelTarget
+oper sqrt = real_sqrt.sqrt
 oper divReal = real.div
 oper negReal = real.neg
 oper re = complex.re
@@ -85,6 +108,10 @@ pred lessOrEqualReal = analytic.lessOrEqual
 pred isThickPlace = admissible_data.isThickPlace
 pred lessThanNat = peano.lessThan
 pred lessThanRat = rational.lessThan
+pred isInNatSet = mathlib_seesaw.isInNatSet
+pred vanishesOutside = mathlib_seesaw.vanishesOutside
+
+macro bigSquare(D) = power(bigScale(D), numerals.TWO_NAT)
 
 // `Data.remainder`
 
@@ -344,8 +371,447 @@ pred liesInIntegralTranslates(D: Data, q: Rat, t: GroupSet, y: RowFamily)
 
 oper translatesSpanDimension(D: Data, t: GroupSet) => Nat
 
+// Vocabulary of the prerequisites of the short forms. The reference's columns, forms and their
+// norms are objects that depend on a `Data`; each is an opaque operation taking the `Data`.
+// to relocate to new/columns/size-estimates.b4m and new/columns/local-statement.b4m
+
+// `D.nonsplitPrimes`, `D.allowedLoss p`, `D.gain p`: the allowed loss err(p), and the gain of p
+// when p < x₁ is non-split (zero otherwise)
+
+oper allowedLoss(D: Data, p: Nat) => Real
+oper gainOrZero(D: Data, p: Nat) => Real
+
+// `∑ p ∈ U, D.allowedLoss p * log p`
+
+oper allowedLossLogSum(D: Data, U: NatSet) => Real
+
+// `∑ p ∈ D.nonsplitPrimes, D.gain p * log p`
+
+oper gainLogSum(D: Data) => Real
+
+// `Data.heightPerRow`: the height of the data per row
+
+oper heightPerRow(D: Data) => Real
+
+// `weylNormSq (σ ∘ φ.1.1 g)`, the largest over g: the squared norm of the ramified column φ at σ
+
+oper columnNormSqAt(D: Data, phi: RamifiedColumn, sigma: Place) => Real
+
+// `D.Bμ .one Ψ φ`: the chain of lifts of the column φ through the definite spaces, as a row
+
+oper bmuForm(D: Data, phi: RamifiedColumn) => Row
+
+// `ι .one (D.poincare (c • φ))`: the chain of theta lifts of the Poincaré series of c·φ, as a row
+
+oper poincareForm(D: Data, c: Complex, phi: RamifiedColumn) => Row
+
+// `D.goodProjTranslate s y`: the good part |𝖦|·e₀ s y of a translate of a row
+
+oper projectTranslate(D: Data, s: GroupElement, y: Row) => Row
+
+// `a • iotaAtLevel ϑ y ∈ LevelForm.integralForms j`: the form a·y is integral at the places above l
+
+pred isIntegralFormAt(D: Data, l: Nat, a: Complex, y: Row)
+
+// The module of columns of index dividing l^e in the integral columns, on which p^(−β)·B_μ φ is
+// integral for ramified φ
+
+pred hasIntegralColumnSubmoduleOfIndex(D: Data, p: Nat, e: Nat, beta: Int)
+
+// Prerequisites of the short forms:
+
+intheory theBoundedExponentsOfPrimesAreTheValuationsOfARationalNumber
+intheory theAllowedLossesAreBoundedByTheBudget
+intheory theHeightPerRowIsAtMostTheMainHeightLessTheRemainderPlusTheBudget
+intheory theRamifiedColumnsAreSpannedByTheShortOnes
+intheory theSeesawIdentityHolds
+intheory theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGains
+intheory theGoodProjectionOfATranslateHasSquaredNormBoundedByTheFormPlusTheNinetyNinthPowerOfTheScale
+intheory theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrime
+intheory theGoodProjectionOfATranslateKeepsIntegrality
+intheory fewTranslatesOfASpreadFamilyNearlySpanTheTarget
+
+// `exists_rat_log_eq_and_padic_norm_eq`.
+hole theBoundedExponentsOfPrimesAreTheValuationsOfARationalNumberInternals:
+  forall T: NatSet; forall g: ExponentFamily;
+    (forall l: Nat; isInNatSet(l, T) -> isPrime(l)) ->
+    vanishesOutside(g, T) ->
+    exists q: Rat;
+      lessThanRat(ZERO_RAT, q) and
+      log(ratToReal(q)) = exponentLogSum(g, T) and
+      (forall l: Nat; isPrime(l) -> padicAbsOfRat(l, q) = padicAbsOfPrimePower(l, g))
+
+// For a finite set T of primes and integer exponents g_l vanishing outside T, there is a rational
+// q > 0 with log q = ∑_{l ∈ T} g_l log l and l-adic absolute value |l|^{g_l} at every prime l.
+theorem theBoundedExponentsOfPrimesAreTheValuationsOfARationalNumber:
+  forall T: NatSet; forall g: ExponentFamily;
+    (forall l: Nat; isInNatSet(l, T) -> isPrime(l)) ->
+    vanishesOutside(g, T) ->
+    exists q: Rat;
+      lessThanRat(ZERO_RAT, q) and
+      log(ratToReal(q)) = exponentLogSum(g, T) and
+      (forall l: Nat; isPrime(l) -> padicAbsOfRat(l, q) = padicAbsOfPrimePower(l, g))
+proof
+  @conclusion |
+    forall T: NatSet; forall g: ExponentFamily;
+      (forall l: Nat; isInNatSet(l, T) -> isPrime(l)) ->
+      vanishesOutside(g, T) ->
+      exists q: Rat;
+        lessThanRat(ZERO_RAT, q) and
+        log(ratToReal(q)) = exponentLogSum(g, T) and
+        (forall l: Nat; isPrime(l) -> padicAbsOfRat(l, q) = padicAbsOfPrimePower(l, g))
+    [by cite theBoundedExponentsOfPrimesAreTheValuationsOfARationalNumberInternals]
+qed
+
+// `sum_allowedLoss_mul_log_le`.
+hole theAllowedLossesAreBoundedByTheBudgetInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+
+// For every finite set U of primes, ∑_{p ∈ U} err(p)·log p ≤ f·a·(log b)³, err the allowed loss.
+theorem theAllowedLossesAreBoundedByTheBudget:
+  forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+    [using specialize theAllowedLossesAreBoundedByTheBudgetInternals the-scales-are-separated]
+qed
+
+// `Data.heightPerRow_le`.
+hole theHeightPerRowIsAtMostTheMainHeightLessTheRemainderPlusTheBudgetInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessThanNat(ZERO_NAT, levelPrime(D)) and
+     isPrime(levelPrime(D)) and
+     lessOrEqualReal(logLevelTarget(D), log(toReal(levelPrime(D)))) and
+     lessOrEqualReal(log(toReal(levelPrime(D))), addReal(logLevelTarget(D), sqrt(logB(D))))) ->
+  (forall D: Data;
+     lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
+     lessOrEqualReal(exp(negReal(mulReal(toReal(THIRTEEN_NAT), logX(D)))),
+       bigOmega(parametersOf(D), towerExponent(D)))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data;
+    lessOrEqualReal(heightPerRow(D),
+      addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))
+
+// The height per row is at most the main height less m times the remainder, plus the budget:
+// the level's logarithm lies in its window, and Ω is at least x⁻¹³.
+theorem theHeightPerRowIsAtMostTheMainHeightLessTheRemainderPlusTheBudget:
+  forall D: Data;
+    lessOrEqualReal(heightPerRow(D),
+      addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))
+proof
+  @the-level-window |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessThanNat(ZERO_NAT, levelPrime(D)) and
+      isPrime(levelPrime(D)) and
+      lessOrEqualReal(logLevelTarget(D), log(toReal(levelPrime(D)))) and
+      lessOrEqualReal(log(toReal(levelPrime(D))), addReal(logLevelTarget(D), sqrt(logB(D))))
+    [using theory(index_types) theLevelIsAPrimeWhoseLogarithmIsInTheWindowAboveTheTarget]
+  @the-big-omega-bound |
+    forall D: Data;
+      lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
+      lessOrEqualReal(exp(negReal(mulReal(toReal(THIRTEEN_NAT), logX(D)))),
+        bigOmega(parametersOf(D), towerExponent(D)))
+    [using theory(index_types)
+      theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScale]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data;
+      lessOrEqualReal(heightPerRow(D),
+        addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))
+    [using specialize theHeightPerRowIsAtMostTheMainHeightLessTheRemainderPlusTheBudgetInternals
+      the-level-window the-big-omega-bound the-scales-are-separated]
+qed
+
+// `Data.span_short_ramifiedColumns`.
+hole theRamifiedColumnsAreSpannedByTheShortOnesInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; exists columns: RamifiedColumnSet;
+    isIntegralRamifiedSet(D, columns) and
+    spansRamifiedColumns(D, columns) and
+    (forall phi: RamifiedColumn; forall sigma: Place;
+       isInColumnSet(phi, columns) ->
+       lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+
+// The ramified columns are spanned by those that are integral at every p-adic place and have
+// squared norm at most exp(budget) at every infinite place.
+theorem theRamifiedColumnsAreSpannedByTheShortOnes:
+  forall D: Data; exists columns: RamifiedColumnSet;
+    isIntegralRamifiedSet(D, columns) and
+    spansRamifiedColumns(D, columns) and
+    (forall phi: RamifiedColumn; forall sigma: Place;
+       isInColumnSet(phi, columns) ->
+       lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; exists columns: RamifiedColumnSet;
+      isIntegralRamifiedSet(D, columns) and
+      spansRamifiedColumns(D, columns) and
+      (forall phi: RamifiedColumn; forall sigma: Place;
+         isInColumnSet(phi, columns) ->
+         lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+    [using specialize theRamifiedColumnsAreSpannedByTheShortOnesInternals the-scales-are-separated]
+qed
+
+// `Data.seesaw`.
+hole theSeesawIdentityHoldsInternals:
+  forall D: Data; exists c: Complex;
+    c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
+
+// The seesaw identity: for some nonzero constant c, the chain of theta lifts of the Poincaré
+// series of c·φ equals the chain B_μ φ through the definite spaces.
+theorem theSeesawIdentityHolds:
+  forall D: Data; exists c: Complex;
+    c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
+proof
+  @conclusion |
+    forall D: Data; exists c: Complex;
+      c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
+    [by cite theSeesawIdentityHoldsInternals]
+qed
+
+// `Data.weylNormSq_Bmu_le`.
+hole theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGainsInternals:
+  (forall D: Data; exists c: Complex;
+     c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))) ->
+  (forall D: Data;
+     lessOrEqualReal(heightPerRow(D),
+       addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))) ->
+  forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+    lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+    lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+      exp(
+        addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+          budget(D))))
+
+// Size bound for the chain: if every conjugate of the column φ has squared norm at most e^B, then
+// B_μ φ has squared norm at most exp(B + h₀ + 2∑_p gain(p) log p + budget) at every place.
+theorem theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGains:
+  forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+    lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+    lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+      exp(
+        addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+          budget(D))))
+proof
+  @the-seesaw |
+    forall D: Data; exists c: Complex;
+      c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
+    [by cite theSeesawIdentityHolds]
+  @the-height-per-row |
+    forall D: Data;
+      lessOrEqualReal(heightPerRow(D),
+        addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))
+    [by cite theHeightPerRowIsAtMostTheMainHeightLessTheRemainderPlusTheBudget]
+  @conclusion |
+    forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+      lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+      lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+        exp(
+          addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+            budget(D))))
+    [using specialize theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGainsInternals
+      the-seesaw the-height-per-row]
+qed
+
+// `Data.normSqAt_goodProjTranslate_le`.
+hole theGoodProjectionOfATranslateHasSquaredNormBoundedByTheFormPlusTheNinetyNinthPowerOfTheScaleInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; forall y: Row; forall s: GroupElement; forall sigma: Place; forall bound: Real;
+    lessOrEqualReal(thetaNormSqAt(D, y, sigma), exp(bound)) ->
+    lessOrEqualReal(thetaNormSqAt(D, projectTranslate(D, s, y), sigma),
+      exp(addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), bound)))
+
+// Passage to the good part of a translate: if the squared norms of a form are at most e^B, those of
+// |𝖦|e₀ s y are at most exp(x⁹⁹ + B).
+theorem theGoodProjectionOfATranslateHasSquaredNormBoundedByTheFormPlusTheNinetyNinthPowerOfTheScale:
+  forall D: Data; forall y: Row; forall s: GroupElement; forall sigma: Place; forall bound: Real;
+    lessOrEqualReal(thetaNormSqAt(D, y, sigma), exp(bound)) ->
+    lessOrEqualReal(thetaNormSqAt(D, projectTranslate(D, s, y), sigma),
+      exp(addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), bound)))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; forall y: Row; forall s: GroupElement; forall sigma: Place; forall bound: Real;
+      lessOrEqualReal(thetaNormSqAt(D, y, sigma), exp(bound)) ->
+      lessOrEqualReal(thetaNormSqAt(D, projectTranslate(D, s, y), sigma),
+        exp(addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), bound)))
+    [using specialize theGoodProjectionOfATranslateHasSquaredNormBoundedByTheFormPlusTheNinetyNinthPowerOfTheScaleInternals
+      the-scales-are-separated]
+qed
+
+// `Data.exists_indexDvd_Bmu_divisible`.
+hole theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrimeInternals:
+  forall D: Data; forall p: Nat; forall beta: Int;
+    isPrime(p) ->
+    lessThanReal(intToReal(beta),
+      addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+    exists l: Nat;
+      lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+      hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+
+// For an integer β < gain(p) − err(p) + 1, some module of columns has index dividing p^l in the
+// integral columns, with l ≤ err(p)·dim(columns), and p^(−β)·B_μ φ integral for its ramified φ.
+theorem theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrime:
+  forall D: Data; forall p: Nat; forall beta: Int;
+    isPrime(p) ->
+    lessThanReal(intToReal(beta),
+      addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+    exists l: Nat;
+      lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+      hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+proof
+  @conclusion |
+    forall D: Data; forall p: Nat; forall beta: Int;
+      isPrime(p) ->
+      lessThanReal(intToReal(beta),
+        addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+      exists l: Nat;
+        lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+        hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+    [by cite theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrimeInternals]
+qed
+
+// `Data.goodProjTranslate_mem_integralForms`.
+hole theGoodProjectionOfATranslateKeepsIntegralityInternals:
+  forall D: Data; forall l: Nat; forall a: Complex; forall y: Row; forall s: GroupElement;
+    isPrime(l) ->
+    isIntegralFormAt(D, l, a, y) ->
+    isIntegralFormAt(D, l, a, projectTranslate(D, s, y))
+
+// Passage to the good part keeps integrality: if a·y is integral at l, so is a·(|𝖦|e₀ s y).
+theorem theGoodProjectionOfATranslateKeepsIntegrality:
+  forall D: Data; forall l: Nat; forall a: Complex; forall y: Row; forall s: GroupElement;
+    isPrime(l) ->
+    isIntegralFormAt(D, l, a, y) ->
+    isIntegralFormAt(D, l, a, projectTranslate(D, s, y))
+proof
+  @conclusion |
+    forall D: Data; forall l: Nat; forall a: Complex; forall y: Row; forall s: GroupElement;
+      isPrime(l) ->
+      isIntegralFormAt(D, l, a, y) ->
+      isIntegralFormAt(D, l, a, projectTranslate(D, s, y))
+    [by cite theGoodProjectionOfATranslateKeepsIntegralityInternals]
+qed
+
 // `Data.short_forms`.
 hole aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndexInternals:
+  (forall T: NatSet; forall g: ExponentFamily;
+     (forall l: Nat; isInNatSet(l, T) -> isPrime(l)) ->
+     vanishesOutside(g, T) ->
+     exists q: Rat;
+       lessThanRat(ZERO_RAT, q) and
+       log(ratToReal(q)) = exponentLogSum(g, T) and
+       (forall l: Nat; isPrime(l) -> padicAbsOfRat(l, q) = padicAbsOfPrimePower(l, g))) ->
+  (forall D: Data; exists columns: RamifiedColumnSet;
+     isIntegralRamifiedSet(D, columns) and
+     spansRamifiedColumns(D, columns) and
+     (forall phi: RamifiedColumn; forall sigma: Place;
+        isInColumnSet(phi, columns) ->
+        lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))) ->
+  (forall D: Data; exists c: Complex;
+     c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))) ->
+  (forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+     lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+     lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+       exp(
+         addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+           budget(D))))) ->
+  (forall D: Data; forall y: Row; forall s: GroupElement; forall sigma: Place; forall bound: Real;
+     lessOrEqualReal(thetaNormSqAt(D, y, sigma), exp(bound)) ->
+     lessOrEqualReal(thetaNormSqAt(D, projectTranslate(D, s, y), sigma),
+       exp(addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), bound)))) ->
+  (forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))) ->
+  (forall D: Data;
+     lessOrEqualReal(heightPerRow(D),
+       addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))) ->
+  (forall D: Data; forall p: Nat; forall beta: Int;
+     isPrime(p) ->
+     lessThanReal(intToReal(beta),
+       addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+     exists l: Nat;
+       lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+       hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)) ->
+  (forall D: Data; forall l: Nat; forall a: Complex; forall y: Row; forall s: GroupElement;
+     isPrime(l) ->
+     isIntegralFormAt(D, l, a, y) ->
+     isIntegralFormAt(D, l, a, projectTranslate(D, s, y))) ->
   forall D: Data; exists q: Rat;
     lessThanRat(ZERO_RAT, q) and
     (exists columns: RamifiedColumnSet;
@@ -383,6 +849,65 @@ theorem aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndex
        indexAtMost(D, y,
          mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))
 proof
+  @the-rational-with-given-valuations |
+    forall T: NatSet; forall g: ExponentFamily;
+      (forall l: Nat; isInNatSet(l, T) -> isPrime(l)) ->
+      vanishesOutside(g, T) ->
+      exists q: Rat;
+        lessThanRat(ZERO_RAT, q) and
+        log(ratToReal(q)) = exponentLogSum(g, T) and
+        (forall l: Nat; isPrime(l) -> padicAbsOfRat(l, q) = padicAbsOfPrimePower(l, g))
+    [by cite theBoundedExponentsOfPrimesAreTheValuationsOfARationalNumber]
+  @the-short-columns-span |
+    forall D: Data; exists columns: RamifiedColumnSet;
+      isIntegralRamifiedSet(D, columns) and
+      spansRamifiedColumns(D, columns) and
+      (forall phi: RamifiedColumn; forall sigma: Place;
+         isInColumnSet(phi, columns) ->
+         lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
+    [by cite theRamifiedColumnsAreSpannedByTheShortOnes]
+  @the-seesaw |
+    forall D: Data; exists c: Complex;
+      c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
+    [by cite theSeesawIdentityHolds]
+  @the-chain-is-bounded |
+    forall D: Data; forall phi: RamifiedColumn; forall sigma: Place; forall bound: Real;
+      lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(bound)) ->
+      lessOrEqualReal(thetaNormSqAt(D, bmuForm(D, phi), sigma),
+        exp(
+          addReal(addReal(addReal(bound, heightPerRow(D)), mulReal(TWO_REAL, gainLogSum(D))),
+            budget(D))))
+    [by cite theChainOfThetaLiftsHasSquaredNormBoundedByTheColumnPlusTheHeightPerRowAndGains]
+  @the-projection-is-bounded |
+    forall D: Data; forall y: Row; forall s: GroupElement; forall sigma: Place; forall bound: Real;
+      lessOrEqualReal(thetaNormSqAt(D, y, sigma), exp(bound)) ->
+      lessOrEqualReal(thetaNormSqAt(D, projectTranslate(D, s, y), sigma),
+        exp(addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), bound)))
+    [by cite
+      theGoodProjectionOfATranslateHasSquaredNormBoundedByTheFormPlusTheNinetyNinthPowerOfTheScale]
+  @the-losses-are-bounded |
+    forall D: Data; forall U: NatSet; lessOrEqualReal(allowedLossLogSum(D, U), budget(D))
+    [by cite theAllowedLossesAreBoundedByTheBudget]
+  @the-height-per-row |
+    forall D: Data;
+      lessOrEqualReal(heightPerRow(D),
+        addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))), budget(D)))
+    [by cite theHeightPerRowIsAtMostTheMainHeightLessTheRemainderPlusTheBudget]
+  @the-index-modules |
+    forall D: Data; forall p: Nat; forall beta: Int;
+      isPrime(p) ->
+      lessThanReal(intToReal(beta),
+        addReal(subReal(gainOrZero(D, p), allowedLoss(D, p)), ONE_REAL)) ->
+      exists l: Nat;
+        lessOrEqualReal(toReal(l), mulReal(allowedLoss(D, p), toReal(columnDim(D)))) and
+        hasIntegralColumnSubmoduleOfIndex(D, p, l, beta)
+    [by cite theColumnsHaveModulesOfBoundedIndexOnWhichTheChainIsDivisibleAtEveryPrime]
+  @the-projection-keeps-integrality |
+    forall D: Data; forall l: Nat; forall a: Complex; forall y: Row; forall s: GroupElement;
+      isPrime(l) ->
+      isIntegralFormAt(D, l, a, y) ->
+      isIntegralFormAt(D, l, a, projectTranslate(D, s, y))
+    [by cite theGoodProjectionOfATranslateKeepsIntegrality]
   @conclusion |
     forall D: Data; exists q: Rat;
       lessThanRat(ZERO_RAT, q) and
@@ -399,12 +924,148 @@ proof
          liesInIntegralTranslates(D, q, t, y) ->
          indexAtMost(D, y,
            mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))
-    [by cite aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndexInternals]
+    [using specialize aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndexInternals
+      the-rational-with-given-valuations the-short-columns-span the-seesaw the-chain-is-bounded
+      the-projection-is-bounded the-losses-are-bounded the-height-per-row the-index-modules
+      the-projection-keeps-integrality]
+qed
+
+// `exists_few_translates`.
+hole fewTranslatesOfASpreadFamilyNearlySpanTheTargetInternals:
+  forall D: Data;
+    columnDim(D) != ZERO_NAT ->
+    (forall c: Complex;
+       c != ZERO ->
+       (lessThanReal(ZERO_REAL, bigSquare(D)) and
+        (forall F: RowSubspace; exists s: Translate;
+           (rowDim(D) = ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+           (rowDim(D) != ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(
+                addReal(
+                  mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                  mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+    (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+     (exists t: GroupSet;
+        lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+          mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+            log(addReal(ONE_REAL, bigSquare(D))))) and
+        lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+          addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+            mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+
+// A spread family of translates has few translates that nearly span: if the images of the columns
+// under the translates are spread, some set t of translates has #t·dim(columns) ≤
+// 5·rowDim·log(1 + b²) and spans dimension at least (1 − 4/b²)·rowDim.
+theorem fewTranslatesOfASpreadFamilyNearlySpanTheTarget:
+  forall D: Data;
+    columnDim(D) != ZERO_NAT ->
+    (forall c: Complex;
+       c != ZERO ->
+       (lessThanReal(ZERO_REAL, bigSquare(D)) and
+        (forall F: RowSubspace; exists s: Translate;
+           (rowDim(D) = ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+           (rowDim(D) != ZERO_NAT ->
+            lessOrEqualReal(
+              mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                toReal(columnPreimageDim(D, c, s, F))),
+              mulReal(
+                addReal(
+                  mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                  mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+    (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+     (exists t: GroupSet;
+        lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+          mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+            log(addReal(ONE_REAL, bigSquare(D))))) and
+        lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+          addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+            mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+proof
+  @conclusion |
+    forall D: Data;
+      columnDim(D) != ZERO_NAT ->
+      (forall c: Complex;
+         c != ZERO ->
+         (lessThanReal(ZERO_REAL, bigSquare(D)) and
+          (forall F: RowSubspace; exists s: Translate;
+             (rowDim(D) = ZERO_NAT ->
+              lessOrEqualReal(
+                mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+                mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+             (rowDim(D) != ZERO_NAT ->
+              lessOrEqualReal(
+                mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                  toReal(columnPreimageDim(D, c, s, F))),
+                mulReal(
+                  addReal(
+                    mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                    mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+      (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+       (exists t: GroupSet;
+          lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+            mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+              log(addReal(ONE_REAL, bigSquare(D))))) and
+          lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+            addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+              mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+    [by cite fewTranslatesOfASpreadFamilyNearlySpanTheTargetInternals]
 qed
 
 // `Data.enough_forms`: (1 − 4/b²)·rowDim ≤ n is written b²·rowDim ≤ b²·n + 4·rowDim, which says
 // the same since b > 0.
 hole fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRowsInternals:
+  (forall D: Data; columnDim(D) != ZERO_NAT) ->
+  (forall D: Data; rowDim(D) != ZERO_NAT) ->
+  (forall D: Data; forall c: Complex;
+     c != ZERO ->
+     (lessThanReal(ZERO_REAL, bigSquare(D)) and
+      (forall F: RowSubspace; exists s: Translate;
+         (rowDim(D) = ZERO_NAT ->
+          lessOrEqualReal(
+            mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+            mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+         (rowDim(D) != ZERO_NAT ->
+          lessOrEqualReal(
+            mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+              toReal(columnPreimageDim(D, c, s, F))),
+            mulReal(
+              addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+  (forall D: Data;
+     columnDim(D) != ZERO_NAT ->
+     (forall c: Complex;
+        c != ZERO ->
+        (lessThanReal(ZERO_REAL, bigSquare(D)) and
+         (forall F: RowSubspace; exists s: Translate;
+            (rowDim(D) = ZERO_NAT ->
+             lessOrEqualReal(
+               mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+               mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+            (rowDim(D) != ZERO_NAT ->
+             lessOrEqualReal(
+               mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                 toReal(columnPreimageDim(D, c, s, F))),
+               mulReal(
+                 addReal(
+                   mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                   mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+     (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+      (exists t: GroupSet;
+         lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+           mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+             log(addReal(ONE_REAL, bigSquare(D))))) and
+         lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+           addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+             mulReal(numerals.FOUR, toReal(rowDim(D)))))))) ->
   forall D: Data;
     lessThanNat(ZERO_NAT, columnDim(D)) and
     lessThanNat(ZERO_NAT, rowDim(D)) and
@@ -435,6 +1096,57 @@ theorem fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRows:
            mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
            mulReal(numerals.FOUR, toReal(rowDim(D))))))
 proof
+  @the-columns-are-nonzero |
+    forall D: Data; columnDim(D) != ZERO_NAT
+    [using theory(bessel_generic) theSpaceOfColumnsIsNonzero]
+  @the-rows-are-nonzero |
+    forall D: Data; rowDim(D) != ZERO_NAT
+    [using theory(filling_theorem) theSpaceOfRowsIsNonzero]
+  @the-translates-fill-the-rows |
+    forall D: Data; forall c: Complex;
+      c != ZERO ->
+      (lessThanReal(ZERO_REAL, bigSquare(D)) and
+       (forall F: RowSubspace; exists s: Translate;
+          (rowDim(D) = ZERO_NAT ->
+           lessOrEqualReal(
+             mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+             mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+          (rowDim(D) != ZERO_NAT ->
+           lessOrEqualReal(
+             mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+               toReal(columnPreimageDim(D, c, s, F))),
+             mulReal(
+               addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                 mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))
+    [using theory(filling_theorem) theTranslatesOfTheColumnsFillTheRows]
+  @the-few-translates |
+    forall D: Data;
+      columnDim(D) != ZERO_NAT ->
+      (forall c: Complex;
+         c != ZERO ->
+         (lessThanReal(ZERO_REAL, bigSquare(D)) and
+          (forall F: RowSubspace; exists s: Translate;
+             (rowDim(D) = ZERO_NAT ->
+              lessOrEqualReal(
+                mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+                mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+             (rowDim(D) != ZERO_NAT ->
+              lessOrEqualReal(
+                mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+                  toReal(columnPreimageDim(D, c, s, F))),
+                mulReal(
+                  addReal(
+                    mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                    mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+      (lessThanReal(ZERO_REAL, addReal(ONE_REAL, bigSquare(D))) and
+       (exists t: GroupSet;
+          lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+            mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+              log(addReal(ONE_REAL, bigSquare(D))))) and
+          lessOrEqualReal(mulReal(bigSquare(D), toReal(rowDim(D))),
+            addReal(mulReal(bigSquare(D), toReal(translatesSpanDimension(D, t))),
+              mulReal(numerals.FOUR, toReal(rowDim(D)))))))
+    [by cite fewTranslatesOfASpreadFamilyNearlySpanTheTarget]
   @conclusion |
     forall D: Data;
       lessThanNat(ZERO_NAT, columnDim(D)) and
@@ -448,5 +1160,6 @@ proof
            addReal(
              mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
              mulReal(numerals.FOUR, toReal(rowDim(D))))))
-    [by cite fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRowsInternals]
+    [using specialize fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRowsInternals
+      the-columns-are-nonzero the-rows-are-nonzero the-translates-fill-the-rows the-few-translates]
 qed

@@ -3,12 +3,16 @@
 // products.
 
 theory setup <<< "setup.b4m"
+theory amplitude_sums <<< "amplitude-sums.b4m"
 
 sort Data = setup.Data
+sort Filling = setup.Filling
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
 pred reductionOfLiftedResiduesIsTheFamily = setup.reductionOfLiftedResiduesIsTheFamily
 pred realisesAmplitudeSums = setup.realisesAmplitudeSums
+pred amplitudesConvergeAbsolutelyAndTheCutIsSmall = amplitude_sums.amplitudesConvergeAbsolutelyAndTheCutIsSmall
+pred coordinateOfASumOfIntegralsIsTheIntegralOfTheSum = amplitude_sums.coordinateOfASumOfIntegralsIsTheIntegralOfTheSum
 
 oper fillingOf = setup.fillingOf
 oper principalRepOf = setup.principalRepOf
@@ -19,9 +23,10 @@ oper levelVolume = setup.levelVolume
 
 intheory thePoincareSeriesHasTheAmplitudeSumsAsItsGram
 
-// `Filling.Fits.petersson_poincare`, at `D.filling_fits`: the Petersson inner product of two
-// Poincaré series of columns is the volume of the principal level times the amplitude sum.
+// `Filling.Fits.petersson_poincare, at `D.filling_fits``.
 hole thePoincareSeriesHasTheAmplitudeSumsAsItsGramInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)) ->
+  coordinateOfASumOfIntegralsIsTheIntegralOfTheSum() ->
   forall D: Data;
     isAdmissibleFilling(fillingOf(D)) ->
     reductionOfLiftedResiduesIsTheFamily(D) ->
@@ -35,10 +40,16 @@ theorem thePoincareSeriesHasTheAmplitudeSumsAsItsGram:
     reductionOfLiftedResiduesIsTheFamily(D) ->
     realisesAmplitudeSums(fillingOf(D), principalRepOf(D), poincareOf(D), levelVolume(D))
 proof
+  @absolute |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)
+    [using theory(amplitude_sums) theAmplitudesConvergeAbsolutelyAndTheCutIsSmall]
+  @interchange |
+    coordinateOfASumOfIntegralsIsTheIntegralOfTheSum()
+    [using theory(amplitude_sums) aCoordinateOfASumOfIntegralsIsTheIntegralOfTheSum]
   @conclusion |
     forall D: Data;
       isAdmissibleFilling(fillingOf(D)) ->
       reductionOfLiftedResiduesIsTheFamily(D) ->
       realisesAmplitudeSums(fillingOf(D), principalRepOf(D), poincareOf(D), levelVolume(D))
-    [by cite thePoincareSeriesHasTheAmplitudeSumsAsItsGramInternals]
+    [using specialize thePoincareSeriesHasTheAmplitudeSumsAsItsGramInternals absolute interchange]
 qed

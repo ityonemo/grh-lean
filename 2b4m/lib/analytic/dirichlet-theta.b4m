@@ -1,0 +1,452 @@
+// examples/grh-lean/2b4m/lib/analytic/dirichlet-theta.b4m — the reference's
+// `Lib/Analytic/DirichletTheta` (`MellinTheta`): the Gaussian theta series of a character, its
+// functional equation in absolute value and its Mellin transform Γ_j(s) L(s, χ).
+//
+// DECISION: `j : Fin 2` is a natural number j with j < 2, written as an antecedent.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
+theory real_sqrt <<< "std/real/sqrt.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory complex_sequence <<< "std/complex/sequence.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory polya_vinogradov <<< "polya-vinogradov.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort ComplexSeq = complex_sequence.Seq
+sort DirichletCharacter = mathlib.DirichletCharacter
+sort RealToComplexFn = mathlib.RealToComplexFn
+sort ComplexSet = mathlib_lib.ComplexSet
+
+const ZERO_NAT = peano.ZERO
+const TWO_NAT = numerals.TWO_NAT
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const THREE_REAL = numerals.THREE
+const ONE = complex.ONE
+const ONE_INT = mathlib_dataexist.ONE_INT
+
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper negReal = real.neg
+oper divReal = real.div
+oper recip = real.recip
+oper absReal = real.abs
+oper exp = analytic.exp
+oper sqrt = real_sqrt.sqrt
+oper re = complex.re
+oper abs = complex.abs
+oper mul = complex.mul
+oper neg = complex.neg
+oper powerAtNatural = complex.powerAtNatural
+oper at = complex_sequence.at
+oper applyRealToComplex = mathlib.applyRealToComplex
+oper negInt = integer.neg
+oper modulus = mathlib.modulus
+oper characterValue = mathlib.characterValue
+oper lFunction = mathlib.lFunction
+oper gaussianMonomial = mathlib_lib.gaussianMonomial
+oper gaussianTheta = mathlib_lib.gaussianTheta
+oper gaussianThetaChar = mathlib_lib.gaussianThetaChar
+oper thetaTailIntegralChar = mathlib_lib.thetaTailIntegralChar
+oper gaussianMellin = mathlib_lib.gaussianMellin
+oper lSeries = mathlib_lib.lSeries
+oper mellinOfGaussianTheta = mathlib_lib.mellinOfGaussianTheta
+oper mellinOfGaussianThetaChar = mathlib_lib.mellinOfGaussianThetaChar
+oper mellinTransform = mathlib_lib.mellinTransform
+oper gaussSumNorm = mathlib_lib.gaussSumNorm
+
+pred lessThanNat = peano.lessThan
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred isPrincipal = mathlib.isPrincipal
+pred isPrimitive = mathlib.isPrimitive
+pred gaussianThetaIsSummable = mathlib_lib.gaussianThetaIsSummable
+pred gaussianMellinIsDifferentiableOnRightHalfPlane = mathlib_lib.gaussianMellinIsDifferentiableOnRightHalfPlane
+pred mellinIsDifferentiableOnRightHalfPlane = mathlib_lib.mellinIsDifferentiableOnRightHalfPlane
+pred isAEStronglyMeasurable = mathlib_lib.isAEStronglyMeasurable
+pred isCompactSet = mathlib_lib.isCompactSet
+pred inComplexSet = mathlib_lib.inComplexSet
+
+// What this file proves:
+
+intheory theGaussianMonomialIsBoundedByAGaussian
+intheory aBoundedThetaSeriesConvergesAndIsBoundedByTheExponential
+intheory theMellinTransformOfAnExponentiallyBoundedFunctionIsHolomorphicAndBounded
+intheory theMellinTransformOfABoundedThetaSeriesIsTheGammaFactorTimesTheLSeries
+intheory theGammaFactorIsHolomorphicAndBoundedOnTheStrip
+intheory theGammaFactorIsBoundedBelowOnACompactSetOfTheRightHalfPlane
+intheory theThetaSeriesOfANonPrincipalCharacterIsBoundedByTheExponential
+intheory theMellinTransformOfTheThetaSeriesOfACharacterIsTheGammaFactorTimesTheLFunction
+intheory theThetaSeriesOfAPrimitiveCharacterSatisfiesTheFunctionalEquationInAbsoluteValue
+intheory theTailOfTheThetaIntegralOfAPrimitiveCharacterIsAtLeastHalfOfTheWholeIntegral
+
+// `norm_gaussianMonomial_le`.
+hole theGaussianMonomialIsBoundedByAGaussianInternals:
+  forall j: Nat; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    lessOrEqualReal(ZERO_REAL, t) ->
+    lessOrEqualReal(absReal(gaussianMonomial(j, t)),
+      mulReal(THREE_REAL, mulReal(exp(negReal(t)), exp(negReal(t)))))
+
+// For j < 2 and t ≥ 0, |t^j e^(−π t²)| ≤ 3 (e^(−t))².
+theorem theGaussianMonomialIsBoundedByAGaussian:
+  forall j: Nat; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    lessOrEqualReal(ZERO_REAL, t) ->
+    lessOrEqualReal(absReal(gaussianMonomial(j, t)),
+      mulReal(THREE_REAL, mulReal(exp(negReal(t)), exp(negReal(t)))))
+proof
+  @conclusion |
+    forall j: Nat; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      lessOrEqualReal(ZERO_REAL, t) ->
+      lessOrEqualReal(absReal(gaussianMonomial(j, t)),
+        mulReal(THREE_REAL, mulReal(exp(negReal(t)), exp(negReal(t)))))
+    [by cite theGaussianMonomialIsBoundedByAGaussianInternals]
+qed
+
+// `summable_and_norm_gaussianTheta_le`.
+hole aBoundedThetaSeriesConvergesAndIsBoundedByTheExponentialInternals:
+  forall j: Nat; forall c: ComplexSeq; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+    lessThanReal(ZERO_REAL, t) ->
+    (gaussianThetaIsSummable(j, c, t) and
+     lessOrEqualReal(abs(gaussianTheta(j, c, t)), divReal(mulReal(THREE_REAL, exp(negReal(t))), t)))
+
+// The trivial bound: for j < 2, |c(n)| ≤ 1 and t > 0, the series ∑_{n ≥ 1} c(n) g(nt),
+// g(x) = x^j e^(−πx²), converges absolutely and has modulus at most 3e^(−t)/t.
+theorem aBoundedThetaSeriesConvergesAndIsBoundedByTheExponential:
+  forall j: Nat; forall c: ComplexSeq; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+    lessThanReal(ZERO_REAL, t) ->
+    (gaussianThetaIsSummable(j, c, t) and
+     lessOrEqualReal(abs(gaussianTheta(j, c, t)), divReal(mulReal(THREE_REAL, exp(negReal(t))), t)))
+proof
+  @conclusion |
+    forall j: Nat; forall c: ComplexSeq; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+      lessThanReal(ZERO_REAL, t) ->
+      (gaussianThetaIsSummable(j, c, t) and
+       lessOrEqualReal(abs(gaussianTheta(j, c, t)),
+         divReal(mulReal(THREE_REAL, exp(negReal(t))), t)))
+    [by cite aBoundedThetaSeriesConvergesAndIsBoundedByTheExponentialInternals]
+qed
+
+// `mellin_differentiableOn_and_bounded`.
+hole theMellinTransformOfAnExponentiallyBoundedFunctionIsHolomorphicAndBoundedInternals:
+  forall f: RealToComplexFn; forall D: Real;
+    isAEStronglyMeasurable(f) ->
+    (forall t: Real;
+       lessThanReal(ZERO_REAL, t) ->
+       lessOrEqualReal(abs(applyRealToComplex(f, t)), mulReal(D, exp(negReal(t))))) ->
+    (mellinIsDifferentiableOnRightHalfPlane(f) and
+     (exists G: Real; forall z: Complex;
+        lessOrEqualReal(ONE_REAL, mulReal(TWO_REAL, re(z))) ->
+        lessOrEqualReal(re(z), TWO_REAL) ->
+        lessOrEqualReal(abs(mellinTransform(f, z)), G)))
+
+// If f is measurable and |f(t)| ≤ D e^(−t) for t > 0, then its Mellin transform is holomorphic
+// in Re s > 0 and bounded on the strip 1/2 ≤ Re s ≤ 2.
+theorem theMellinTransformOfAnExponentiallyBoundedFunctionIsHolomorphicAndBounded:
+  forall f: RealToComplexFn; forall D: Real;
+    isAEStronglyMeasurable(f) ->
+    (forall t: Real;
+       lessThanReal(ZERO_REAL, t) ->
+       lessOrEqualReal(abs(applyRealToComplex(f, t)), mulReal(D, exp(negReal(t))))) ->
+    (mellinIsDifferentiableOnRightHalfPlane(f) and
+     (exists G: Real; forall z: Complex;
+        lessOrEqualReal(ONE_REAL, mulReal(TWO_REAL, re(z))) ->
+        lessOrEqualReal(re(z), TWO_REAL) ->
+        lessOrEqualReal(abs(mellinTransform(f, z)), G)))
+proof
+  @conclusion |
+    forall f: RealToComplexFn; forall D: Real;
+      isAEStronglyMeasurable(f) ->
+      (forall t: Real;
+         lessThanReal(ZERO_REAL, t) ->
+         lessOrEqualReal(abs(applyRealToComplex(f, t)), mulReal(D, exp(negReal(t))))) ->
+      (mellinIsDifferentiableOnRightHalfPlane(f) and
+       (exists G: Real; forall z: Complex;
+          lessOrEqualReal(ONE_REAL, mulReal(TWO_REAL, re(z))) ->
+          lessOrEqualReal(re(z), TWO_REAL) ->
+          lessOrEqualReal(abs(mellinTransform(f, z)), G)))
+    [by cite theMellinTransformOfAnExponentiallyBoundedFunctionIsHolomorphicAndBoundedInternals]
+qed
+
+// `mellin_gaussianTheta`.
+hole theMellinTransformOfABoundedThetaSeriesIsTheGammaFactorTimesTheLSeriesInternals:
+  forall j: Nat; forall c: ComplexSeq; forall s: Complex;
+    lessThanNat(j, TWO_NAT) ->
+    (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+    lessThanReal(ONE_REAL, re(s)) ->
+    mellinOfGaussianTheta(j, c, s) = mul(gaussianMellin(j, s), lSeries(c, s))
+
+// Riemann's formula: if |c| ≤ 1 and Re s > 1, the Mellin transform at s of t ↦ ∑_{n ≥ 1} c(n)
+// g(nt), g(x) = x^j e^(−πx²), is Γ_j(s) ∑_{n ≥ 1} c(n) n^(−s).
+theorem theMellinTransformOfABoundedThetaSeriesIsTheGammaFactorTimesTheLSeries:
+  forall j: Nat; forall c: ComplexSeq; forall s: Complex;
+    lessThanNat(j, TWO_NAT) ->
+    (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+    lessThanReal(ONE_REAL, re(s)) ->
+    mellinOfGaussianTheta(j, c, s) = mul(gaussianMellin(j, s), lSeries(c, s))
+proof
+  @conclusion |
+    forall j: Nat; forall c: ComplexSeq; forall s: Complex;
+      lessThanNat(j, TWO_NAT) ->
+      (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+      lessThanReal(ONE_REAL, re(s)) ->
+      mellinOfGaussianTheta(j, c, s) = mul(gaussianMellin(j, s), lSeries(c, s))
+    [by cite theMellinTransformOfABoundedThetaSeriesIsTheGammaFactorTimesTheLSeriesInternals]
+qed
+
+// `gaussianMellin_differentiableOn_and_bdd`.
+hole theGammaFactorIsHolomorphicAndBoundedOnTheStripInternals:
+  forall j: Nat;
+    lessThanNat(j, TWO_NAT) ->
+    (gaussianMellinIsDifferentiableOnRightHalfPlane(j) and
+     (exists G: Real; forall z: Complex;
+        lessOrEqualReal(ONE_REAL, mulReal(TWO_REAL, re(z))) ->
+        lessOrEqualReal(re(z), TWO_REAL) ->
+        lessOrEqualReal(abs(gaussianMellin(j, z)), G)))
+
+// For j < 2, the gamma factor Γ_j is holomorphic in Re s > 0 and bounded on 1/2 ≤ Re s ≤ 2.
+theorem theGammaFactorIsHolomorphicAndBoundedOnTheStrip:
+  forall j: Nat;
+    lessThanNat(j, TWO_NAT) ->
+    (gaussianMellinIsDifferentiableOnRightHalfPlane(j) and
+     (exists G: Real; forall z: Complex;
+        lessOrEqualReal(ONE_REAL, mulReal(TWO_REAL, re(z))) ->
+        lessOrEqualReal(re(z), TWO_REAL) ->
+        lessOrEqualReal(abs(gaussianMellin(j, z)), G)))
+proof
+  @conclusion |
+    forall j: Nat;
+      lessThanNat(j, TWO_NAT) ->
+      (gaussianMellinIsDifferentiableOnRightHalfPlane(j) and
+       (exists G: Real; forall z: Complex;
+          lessOrEqualReal(ONE_REAL, mulReal(TWO_REAL, re(z))) ->
+          lessOrEqualReal(re(z), TWO_REAL) ->
+          lessOrEqualReal(abs(gaussianMellin(j, z)), G)))
+    [by cite theGammaFactorIsHolomorphicAndBoundedOnTheStripInternals]
+qed
+
+// `exists_pos_le_norm_gaussianMellin`.
+hole theGammaFactorIsBoundedBelowOnACompactSetOfTheRightHalfPlaneInternals:
+  forall j: Nat; forall K: ComplexSet;
+    lessThanNat(j, TWO_NAT) ->
+    isCompactSet(K) ->
+    (forall s: Complex; inComplexSet(s, K) -> lessThanReal(ZERO_REAL, re(s))) ->
+    (exists c: Real;
+       lessThanReal(ZERO_REAL, c) and
+       (forall s: Complex; inComplexSet(s, K) -> lessOrEqualReal(c, abs(gaussianMellin(j, s)))))
+
+// For j < 2, |Γ_j| has a positive lower bound on every compact subset of the half-plane Re s > 0.
+theorem theGammaFactorIsBoundedBelowOnACompactSetOfTheRightHalfPlane:
+  forall j: Nat; forall K: ComplexSet;
+    lessThanNat(j, TWO_NAT) ->
+    isCompactSet(K) ->
+    (forall s: Complex; inComplexSet(s, K) -> lessThanReal(ZERO_REAL, re(s))) ->
+    (exists c: Real;
+       lessThanReal(ZERO_REAL, c) and
+       (forall s: Complex; inComplexSet(s, K) -> lessOrEqualReal(c, abs(gaussianMellin(j, s)))))
+proof
+  @conclusion |
+    forall j: Nat; forall K: ComplexSet;
+      lessThanNat(j, TWO_NAT) ->
+      isCompactSet(K) ->
+      (forall s: Complex; inComplexSet(s, K) -> lessThanReal(ZERO_REAL, re(s))) ->
+      (exists c: Real;
+         lessThanReal(ZERO_REAL, c) and
+         (forall s: Complex; inComplexSet(s, K) -> lessOrEqualReal(c, abs(gaussianMellin(j, s)))))
+    [by cite theGammaFactorIsBoundedBelowOnACompactSetOfTheRightHalfPlaneInternals]
+qed
+
+// `norm_gaussianTheta_char_le`.
+hole theThetaSeriesOfANonPrincipalCharacterIsBoundedByTheExponentialInternals:
+  forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, t) ->
+    lessOrEqualReal(abs(gaussianThetaChar(j, chi, t)),
+      mulReal(mulReal(mulReal(THREE_REAL, toReal(modulus(chi))), exp(ONE_REAL)), exp(negReal(t))))
+
+// For a non-principal character χ mod q with χ(−1) = (−1)^j, j < 2, and t > 0, the series
+// |∑_{n ≥ 1} χ(n) g(nt)| is at most 3q e^(1 − t), where g(x) = x^j e^(−πx²).
+theorem theThetaSeriesOfANonPrincipalCharacterIsBoundedByTheExponential:
+  forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, t) ->
+    lessOrEqualReal(abs(gaussianThetaChar(j, chi, t)),
+      mulReal(mulReal(mulReal(THREE_REAL, toReal(modulus(chi))), exp(ONE_REAL)), exp(negReal(t))))
+proof
+  @conclusion |
+    forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, t) ->
+      lessOrEqualReal(abs(gaussianThetaChar(j, chi, t)),
+        mulReal(mulReal(mulReal(THREE_REAL, toReal(modulus(chi))), exp(ONE_REAL)), exp(negReal(t))))
+    [by cite theThetaSeriesOfANonPrincipalCharacterIsBoundedByTheExponentialInternals]
+qed
+
+// `mellin_gaussianTheta_char`.
+hole theMellinTransformOfTheThetaSeriesOfACharacterIsTheGammaFactorTimesTheLFunctionInternals:
+  forall j: Nat; forall chi: DirichletCharacter; forall s: Complex;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, re(s)) ->
+    mellinOfGaussianThetaChar(j, chi, s) = mul(gaussianMellin(j, s), lFunction(chi, s))
+
+// For j < 2 and a non-principal χ with χ(−1) = (−1)^j, the Mellin transform of
+// t ↦ ∑_{n ≥ 1} χ(n) g(nt) equals Γ_j(s) L(s, χ) for Re s > 0.
+theorem theMellinTransformOfTheThetaSeriesOfACharacterIsTheGammaFactorTimesTheLFunction:
+  forall j: Nat; forall chi: DirichletCharacter; forall s: Complex;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, re(s)) ->
+    mellinOfGaussianThetaChar(j, chi, s) = mul(gaussianMellin(j, s), lFunction(chi, s))
+proof
+  @conclusion |
+    forall j: Nat; forall chi: DirichletCharacter; forall s: Complex;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, re(s)) ->
+      mellinOfGaussianThetaChar(j, chi, s) = mul(gaussianMellin(j, s), lFunction(chi, s))
+    [by cite
+      theMellinTransformOfTheThetaSeriesOfACharacterIsTheGammaFactorTimesTheLFunctionInternals]
+qed
+
+// `norm_gaussianTheta_functional_equation`, whose proof uses `norm_gaussSum_of_isPrimitive`.
+hole theThetaSeriesOfAPrimitiveCharacterSatisfiesTheFunctionalEquationInAbsoluteValueInternals:
+  (forall chi: DirichletCharacter;
+     modulus(chi) != ZERO_NAT ->
+     isPrimitive(chi) ->
+     gaussSumNorm(chi) = sqrt(toReal(modulus(chi)))) ->
+  forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    isPrimitive(chi) ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, t) ->
+    mulReal(mulReal(sqrt(toReal(modulus(chi))), t), abs(gaussianThetaChar(j, chi, t))) =
+      abs(gaussianThetaChar(j, chi, recip(mulReal(toReal(modulus(chi)), t))))
+
+// For j < 2, a primitive non-principal χ mod q with χ(−1) = (−1)^j and t > 0,
+// √q t |θ(t)| = |θ(1/(qt))|, where θ is the theta series of χ.
+theorem theThetaSeriesOfAPrimitiveCharacterSatisfiesTheFunctionalEquationInAbsoluteValue:
+  forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    isPrimitive(chi) ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, t) ->
+    mulReal(mulReal(sqrt(toReal(modulus(chi))), t), abs(gaussianThetaChar(j, chi, t))) =
+      abs(gaussianThetaChar(j, chi, recip(mulReal(toReal(modulus(chi)), t))))
+proof
+  @gaussSum |
+    forall chi: DirichletCharacter;
+      modulus(chi) != ZERO_NAT -> isPrimitive(chi) -> gaussSumNorm(chi) = sqrt(toReal(modulus(chi)))
+    [using theory(polya_vinogradov)
+      theGaussSumOfAPrimitiveCharacterHasAbsoluteValueTheSquareRootOfTheModulus]
+  @conclusion |
+    forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      isPrimitive(chi) ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, t) ->
+      mulReal(mulReal(sqrt(toReal(modulus(chi))), t), abs(gaussianThetaChar(j, chi, t))) =
+        abs(gaussianThetaChar(j, chi, recip(mulReal(toReal(modulus(chi)), t))))
+    [using specialize theThetaSeriesOfAPrimitiveCharacterSatisfiesTheFunctionalEquationInAbsoluteValueInternals
+      gaussSum]
+qed
+
+// `thetaTailIntegral_zero_le_two_mul`, whose proof uses `norm_gaussianTheta_functional_equation`.
+hole theTailOfTheThetaIntegralOfAPrimitiveCharacterIsAtLeastHalfOfTheWholeIntegralInternals:
+  (forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+     lessThanNat(j, TWO_NAT) ->
+     modulus(chi) != ZERO_NAT ->
+     isPrimitive(chi) ->
+     (not isPrincipal(chi)) ->
+     characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+     lessThanReal(ZERO_REAL, t) ->
+     mulReal(mulReal(sqrt(toReal(modulus(chi))), t), abs(gaussianThetaChar(j, chi, t))) =
+       abs(gaussianThetaChar(j, chi, recip(mulReal(toReal(modulus(chi)), t))))) ->
+  forall j: Nat; forall chi: DirichletCharacter; forall T: Real;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    isPrimitive(chi) ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, T) ->
+    lessOrEqualReal(toReal(modulus(chi)), mulReal(T, T)) ->
+    lessOrEqualReal(thetaTailIntegralChar(j, chi, ZERO_REAL),
+      mulReal(TWO_REAL, thetaTailIntegralChar(j, chi, recip(T))))
+
+// For j < 2, a primitive non-principal χ mod q with χ(−1) = (−1)^j, T > 0 and q ≤ T²:
+// ∫_0^∞ |θ(t)| dt/√t ≤ 2 ∫_(1/T)^∞ |θ(t)| dt/√t, where θ is the theta series of χ.
+theorem theTailOfTheThetaIntegralOfAPrimitiveCharacterIsAtLeastHalfOfTheWholeIntegral:
+  forall j: Nat; forall chi: DirichletCharacter; forall T: Real;
+    lessThanNat(j, TWO_NAT) ->
+    modulus(chi) != ZERO_NAT ->
+    isPrimitive(chi) ->
+    (not isPrincipal(chi)) ->
+    characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+    lessThanReal(ZERO_REAL, T) ->
+    lessOrEqualReal(toReal(modulus(chi)), mulReal(T, T)) ->
+    lessOrEqualReal(thetaTailIntegralChar(j, chi, ZERO_REAL),
+      mulReal(TWO_REAL, thetaTailIntegralChar(j, chi, recip(T))))
+proof
+  @functionalEquation |
+    forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      isPrimitive(chi) ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, t) ->
+      mulReal(mulReal(sqrt(toReal(modulus(chi))), t), abs(gaussianThetaChar(j, chi, t))) =
+        abs(gaussianThetaChar(j, chi, recip(mulReal(toReal(modulus(chi)), t))))
+    [by cite theThetaSeriesOfAPrimitiveCharacterSatisfiesTheFunctionalEquationInAbsoluteValue]
+  @conclusion |
+    forall j: Nat; forall chi: DirichletCharacter; forall T: Real;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      isPrimitive(chi) ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, T) ->
+      lessOrEqualReal(toReal(modulus(chi)), mulReal(T, T)) ->
+      lessOrEqualReal(thetaTailIntegralChar(j, chi, ZERO_REAL),
+        mulReal(TWO_REAL, thetaTailIntegralChar(j, chi, recip(T))))
+    [using specialize theTailOfTheThetaIntegralOfAPrimitiveCharacterIsAtLeastHalfOfTheWholeIntegralInternals
+      functionalEquation]
+qed

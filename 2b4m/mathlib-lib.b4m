@@ -1,0 +1,146 @@
+// examples/grh-lean/2b4m/mathlib-lib.b4m — the Mathlib vocabulary of the `Lib/` leaf directories
+// `General/Analysis` (differents), `Analytic/DirichletTheta` and `Analytic/PolyaVinogradov`
+// (Gaussian theta series of characters, their Mellin transforms) that std does not have.
+// DECISION: a number field F, its integers and its ideals are values of opaque sorts, each
+// recording its field, as in `mathlib-dataexist.b4m`; a function ℝ → ℂ is a `RealToComplexFn`.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory complex_sequence <<< "std/complex/sequence.b4m"
+theory mathlib <<< "mathlib.b4m"
+theory mathlib_dataexist <<< "mathlib-dataexist.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort ComplexSeq = complex_sequence.Seq
+sort DirichletCharacter = mathlib.DirichletCharacter
+sort NumberField = mathlib_dataexist.NumberField
+sort RingInteger = mathlib_dataexist.RingInteger
+sort RealToComplexFn = mathlib.RealToComplexFn
+
+// -- differents -----------------------------------------------------------------------------------
+
+// An ideal of `𝓞 F`, with `fieldOfIdeal P = F`
+
+sort IntegerIdeal
+
+oper fieldOfIdeal(P: IntegerIdeal) => NumberField
+
+// `↑n ∈ P ^ 2`
+
+pred natInIdealSquare(n: Nat, P: IntegerIdeal)
+
+// `P ∣ differentIdeal ℤ (𝓞 F)`
+
+pred idealDividesDifferent(P: IntegerIdeal)
+
+// A polynomial in `ℤ[X]`
+
+sort IntPolynomial
+
+// `Polynomial.aeval x f`, in `𝓞 F`
+
+oper aevalInteger(f: IntPolynomial, x: RingInteger) => RingInteger
+
+// `Polynomial.aeval x f.derivative`, in `𝓞 F`
+
+oper aevalDerivative(f: IntPolynomial, x: RingInteger) => RingInteger
+
+// `0 : 𝓞 F`
+
+oper zeroInteger(F: NumberField) => RingInteger
+
+// `ℚ[x.val] = ⊤`: x generates the number field over ℚ
+
+pred generatesOverRationals(x: RingInteger)
+
+// `span {y} ∣ differentIdeal ℤ (𝓞 F)`
+
+pred spanDividesDifferent(y: RingInteger)
+
+// `differentIdeal ℤ (𝓞 F) = span {y}`
+
+pred differentIsSpanOf(y: RingInteger)
+
+// `ℤ[x] = ⊤` in `𝓞 F`
+
+pred adjoinIsAll(x: RingInteger)
+
+// -- Gaussian theta series ------------------------------------------------------------------------
+
+// `gaussianMonomial j x = x ^ j * exp (-π x²)`, for j < 2
+
+oper gaussianMonomial(j: Nat, x: Real) => Real
+
+// `gaussianTheta j c t = ∑' n : ℕ+, c n * gaussianMonomial j (n * t)`
+
+oper gaussianTheta(j: Nat, c: ComplexSeq, t: Real) => Complex
+
+// `Summable fun n : ℕ+ ↦ c n * gaussianMonomial j (n * t)`
+
+pred gaussianThetaIsSummable(j: Nat, c: ComplexSeq, t: Real)
+
+// `gaussianTheta j (χ ·) t`, the series of a character's values
+
+oper gaussianThetaChar(j: Nat, chi: DirichletCharacter, t: Real) => Complex
+
+// `gaussianTheta j (fun n ↦ χ n * μ n) t`, the series of a character's values times Möbius
+
+oper gaussianThetaMobius(j: Nat, chi: DirichletCharacter, t: Real) => Complex
+
+// `thetaTailIntegral j c r = ∫ t in Ioi r, ‖gaussianTheta j c t‖ / √t`
+
+oper thetaTailIntegral(j: Nat, c: ComplexSeq, r: Real) => Real
+
+// `thetaTailIntegral j (χ ·) r`
+
+oper thetaTailIntegralChar(j: Nat, chi: DirichletCharacter, r: Real) => Real
+
+// `gaussianMellin j s = mellin (gaussianMonomial j ·) s`
+
+oper gaussianMellin(j: Nat, s: Complex) => Complex
+
+// `DifferentiableOn ℂ (gaussianMellin j) {z | 0 < z.re}`
+
+pred gaussianMellinIsDifferentiableOnRightHalfPlane(j: Nat)
+
+// `LSeries c s`
+
+oper lSeries(c: ComplexSeq, s: Complex) => Complex
+
+// `mellin (gaussianTheta j c) s`
+
+oper mellinOfGaussianTheta(j: Nat, c: ComplexSeq, s: Complex) => Complex
+
+// `mellin (gaussianTheta j (χ ·)) s`
+
+oper mellinOfGaussianThetaChar(j: Nat, chi: DirichletCharacter, s: Complex) => Complex
+
+// `mellin f s`, the Mellin transform of f : ℝ → ℂ
+
+oper mellinTransform(f: RealToComplexFn, s: Complex) => Complex
+
+// `DifferentiableOn ℂ (mellin f) {z | 0 < z.re}`
+
+pred mellinIsDifferentiableOnRightHalfPlane(f: RealToComplexFn)
+
+// `AEStronglyMeasurable f`
+
+pred isAEStronglyMeasurable(f: RealToComplexFn)
+
+// A set of complex numbers, and `IsCompact`
+
+sort ComplexSet
+
+pred isCompactSet(K: ComplexSet)
+pred inComplexSet(s: Complex, K: ComplexSet)
+
+// `χ.IsPrimitive` is `mathlib.isPrimitive`; the Gauss sum's absolute value `‖gaussSum χ stdAddChar‖`
+
+oper gaussSumNorm(chi: DirichletCharacter) => Real
+
+// `‖∑ v ∈ Ioc 0 X, χ v‖`
+
+oper partialCharacterSumNorm(chi: DirichletCharacter, X: Nat) => Real

@@ -1,9 +1,16 @@
 // examples/grh-lean/2b4m/new/seesaw/index-types.b4m — the reference's `New/Seesaw/IndexTypes`: the
-// index types of the seesaw, and the size of the data's root discriminant.
+// index types of the seesaw, the size of the data's root discriminant, and the level prime.
 
+theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
+theory real_sqrt <<< "std/real/sqrt.b4m"
+theory pi_theory <<< "std/real/trig/pi.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory numerals <<< "../../numerals.b4m"
+theory prime_error <<< "../endgame/prime-error.b4m"
+theory primes <<< "../../lib/analytic/primes.b4m"
 theory different <<< "../data/different.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 
@@ -11,23 +18,56 @@ sort Nat = different.Nat
 sort Real = real.Real
 sort Parameters = different.Parameters
 sort Data = admissible_data.Data
+sort InfinitePlace = different.InfinitePlace
 
 const ONE_REAL = real.ONE
+const ZERO_REAL = real.ZERO
+const TWO_REAL = real.TWO
+const ZERO_NAT = different.ZERO_NAT
+const ONE_NAT = numerals.ONE_NAT
+const FOUR_NAT = numerals.FOUR_NAT
 
 oper addNat = different.addNat
+oper mulNat = different.mulNat
+oper addReal = real.add
 oper negReal = real.neg
 oper mulReal = real.mul
+oper divReal = real.div
 oper toReal = real.toReal
 oper exp = real.exp
+oper log = real.log
 oper abs = real.abs
+oper sqrt = real_sqrt.sqrt
+oper power = analytic.power
+oper powerNat = peano.power
+oper pi = pi_theory.pi
+oper chowlaSelbergConst = prime_error.chowlaSelbergConst
 oper logX = admissible_data.logX
+oper logB = admissible_data.logB
 oper rankOf = admissible_data.rankOf
+oper liftCount = admissible_data.liftCount
 oper parametersOf = admissible_data.parametersOf
 oper towerExponent = admissible_data.towerExponent
+oper primeOf = different.primeOf
+oper rootDiscriminant = different.rootDiscriminant
+oper differentGeneratorAt = different.differentGeneratorAt
+oper relativeDifferentGeneratorAt = different.relativeDifferentGeneratorAt
+oper differentGeneratorProduct = different.differentGeneratorProduct
+oper infinitePlaceNumber = different.infinitePlaceNumber
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
 
 pred lessOrEqualReal = analytic.lessOrEqual
+pred lessThanReal = real.lessThan
+pred lessThanNat = peano.lessThan
+pred congruentMod = mathlib_dataexist.congruentMod
+
+macro isPrime(n) = mathlib.isPrime(n)
+macro divides(d, n) = peano.divides(d, n)
 
 const THIRTEEN_NAT: Nat = addNat(numerals.TEN_NAT, numerals.THREE_NAT)
+const TWELVE_NAT: Nat = addNat(numerals.TEN_NAT, numerals.TWO_NAT)
+const TWENTY_NINE_NAT: Nat = addNat(mulNat(numerals.TWO_NAT, numerals.TEN_NAT), numerals.NINE_NAT)
 
 // `Parameters.bigOmega P s`: Ω = e^ℓ · 2π / rd_E, with ℓ the Chowla–Selberg constant of d and rd_E
 // the root discriminant of E
@@ -38,13 +78,174 @@ oper bigOmega(P: Parameters, s: Nat) => Real
 
 oper rowIndexCount(D: Data) => Nat
 
+// `Data.logLevelTarget`: the real number λ the logarithm of the level aims at
+
+oper logLevelTarget(D: Data) => Real
+
+// `Data.N`: the level, a prime
+
+oper levelPrime(D: Data) => Nat
+
 // What this file proves:
 
+intheory theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScale
+intheory theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScale
+intheory theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminant
 intheory theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScale
+intheory theLogarithmOfTheLevelTargetIsBetweenOneAndTwentyNineLiftsOfTheLogarithmOfTheBigScale
+intheory theLevelIsAPrimeWhoseLogarithmIsInTheWindowAboveTheTarget
 intheory theRowIndexHasTheRankParameterManyElements
 
-// The instance `HasLogBound D u (P.bigOmega D.s) (ite u 0 (-13 * D.logX))`.
+// `Data.hasLogBound_varpi`.
+hole theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals:
+  (forall P: Parameters; forall s: Nat; forall v: InfinitePlace;
+     differentGeneratorAt(P, s, v) =
+       mulReal(relativeDifferentGeneratorAt(P, s, v), sqrt(toReal(primeOf(P))))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; forall v: InfinitePlace;
+    lessOrEqualReal(abs(differentGeneratorAt(parametersOf(D), towerExponent(D), v)),
+      exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+    lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+      differentGeneratorAt(parametersOf(D), towerExponent(D), v))
+
+// At every infinite place v of E, |v(ϖ)| lies between x¹⁰ and x¹²: v(ϖ) = v(P′(ζ))·√d, and the
+// values of P′ at the primitive roots lie in that range for the scales of the data.
+theorem theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScale:
+  forall D: Data; forall v: InfinitePlace;
+    lessOrEqualReal(abs(differentGeneratorAt(parametersOf(D), towerExponent(D), v)),
+      exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+    lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+      differentGeneratorAt(parametersOf(D), towerExponent(D), v))
+proof
+  @the-generator-at-a-place |
+    forall P: Parameters; forall s: Nat; forall v: InfinitePlace;
+      differentGeneratorAt(P, s, v) =
+        mulReal(relativeDifferentGeneratorAt(P, s, v), sqrt(toReal(primeOf(P))))
+    [using theory(different)
+      theDifferentGeneratorAtAPlaceIsTheRelativeDifferentGeneratorTimesTheRootOfTheParameterPrime]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; forall v: InfinitePlace;
+      lessOrEqualReal(abs(differentGeneratorAt(parametersOf(D), towerExponent(D), v)),
+        exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+      lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+        differentGeneratorAt(parametersOf(D), towerExponent(D), v))
+    [using specialize theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals
+      the-generator-at-a-place the-scales-are-separated]
+qed
+
+// `Data.hasLogBound_rootDisc`.
+hole theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals:
+  (forall P: Parameters; forall s: Nat;
+     differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))) ->
+  (forall D: Data; forall v: InfinitePlace;
+     lessOrEqualReal(abs(differentGeneratorAt(parametersOf(D), towerExponent(D), v)),
+       exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+     lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+       differentGeneratorAt(parametersOf(D), towerExponent(D), v))) ->
+  forall D: Data;
+    lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+      exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+    lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+      rootDiscriminant(parametersOf(D), towerExponent(D)))
+
+// The root discriminant is the geometric mean of the |v(ϖ)|, so it lies between x¹⁰ and x¹².
+theorem theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScale:
+  forall D: Data;
+    lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+      exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+    lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+      rootDiscriminant(parametersOf(D), towerExponent(D)))
+proof
+  @the-product-of-the-generators |
+    forall P: Parameters; forall s: Nat;
+      differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))
+    [using theory(different)
+      theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscriminant]
+  @the-generators-are-bounded |
+    forall D: Data; forall v: InfinitePlace;
+      lessOrEqualReal(abs(differentGeneratorAt(parametersOf(D), towerExponent(D), v)),
+        exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+      lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+        differentGeneratorAt(parametersOf(D), towerExponent(D), v))
+    [by cite theDifferentGeneratorOfAnInfinitePlaceLiesBetweenTheTenthAndTwelfthPowerOfTheScale]
+  @conclusion |
+    forall D: Data;
+      lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+        exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+      lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+        rootDiscriminant(parametersOf(D), towerExponent(D)))
+    [using specialize theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScaleInternals
+      the-product-of-the-generators the-generators-are-bounded]
+qed
+
+// `Parameters.bigOmega`.
+hole theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminantInternals:
+  forall P: Parameters; forall s: Nat;
+    rootDiscriminant(P, s) != ZERO_REAL ->
+    bigOmega(P, s) =
+      mulReal(exp(chowlaSelbergConst(primeOf(P))),
+        divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+
+// Ω = e^ℓ · 2π / rd_E, ℓ the Chowla–Selberg constant of d and rd_E the root discriminant of E.
+theorem theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminant:
+  forall P: Parameters; forall s: Nat;
+    rootDiscriminant(P, s) != ZERO_REAL ->
+    bigOmega(P, s) =
+      mulReal(exp(chowlaSelbergConst(primeOf(P))),
+        divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+proof
+  @conclusion |
+    forall P: Parameters; forall s: Nat;
+      rootDiscriminant(P, s) != ZERO_REAL ->
+      bigOmega(P, s) =
+        mulReal(exp(chowlaSelbergConst(primeOf(P))),
+          divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+    [by cite
+      theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminantInternals]
+qed
+
+// `Data.instHasLogBoundBigOmega`.
 hole theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScaleInternals:
+  (forall P: Parameters; forall s: Nat;
+     rootDiscriminant(P, s) != ZERO_REAL ->
+     bigOmega(P, s) =
+       mulReal(exp(chowlaSelbergConst(primeOf(P))),
+         divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))) ->
+  (forall D: Data;
+     lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+       exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+     lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+       rootDiscriminant(parametersOf(D), towerExponent(D)))) ->
+  (forall P: Parameters;
+     lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
   forall D: Data;
     lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
     lessOrEqualReal(exp(negReal(mulReal(toReal(THIRTEEN_NAT), logX(D)))),
@@ -58,12 +259,178 @@ theorem theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheS
     lessOrEqualReal(exp(negReal(mulReal(toReal(THIRTEEN_NAT), logX(D)))),
       bigOmega(parametersOf(D), towerExponent(D)))
 proof
+  @the-definition |
+    forall P: Parameters; forall s: Nat;
+      rootDiscriminant(P, s) != ZERO_REAL ->
+      bigOmega(P, s) =
+        mulReal(exp(chowlaSelbergConst(primeOf(P))),
+          divReal(mulReal(TWO_REAL, pi), rootDiscriminant(P, s)))
+    [by cite theBigOmegaIsTheExponentialOfTheChowlaSelbergConstantTimesTwoPiOverTheRootDiscriminant]
+  @the-root-discriminant |
+    forall D: Data;
+      lessOrEqualReal(abs(rootDiscriminant(parametersOf(D), towerExponent(D))),
+        exp(mulReal(toReal(TWELVE_NAT), logX(D)))) and
+      lessOrEqualReal(exp(mulReal(toReal(numerals.TEN_NAT), logX(D))),
+        rootDiscriminant(parametersOf(D), towerExponent(D)))
+    [by cite theRootDiscriminantOfTheDataLiesBetweenTheTenthAndTwelfthPowerOfTheScale]
+  @the-constant-bound |
+    forall P: Parameters;
+      lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
+    [using theory(admissible_data) theChowlaSelbergConstantIsBoundedByTheSizeConstant]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
   @conclusion |
     forall D: Data;
       lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
       lessOrEqualReal(exp(negReal(mulReal(toReal(THIRTEEN_NAT), logX(D)))),
         bigOmega(parametersOf(D), towerExponent(D)))
-    [by cite theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScaleInternals]
+    [using specialize theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScaleInternals
+      the-definition the-root-discriminant the-constant-bound the-scales-are-separated]
+qed
+
+// `Data.logLevelTarget_mem_Icc`.
+hole theLogarithmOfTheLevelTargetIsBetweenOneAndTwentyNineLiftsOfTheLogarithmOfTheBigScaleInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data;
+    lessOrEqualReal(mulReal(toReal(liftCount(D)), logB(D)), logLevelTarget(D)) and
+    lessOrEqualReal(logLevelTarget(D),
+      mulReal(mulReal(toReal(TWENTY_NINE_NAT), toReal(liftCount(D))), logB(D)))
+
+// The target λ for the logarithm of the level satisfies m log b ≤ λ ≤ 29 m log b.
+theorem theLogarithmOfTheLevelTargetIsBetweenOneAndTwentyNineLiftsOfTheLogarithmOfTheBigScale:
+  forall D: Data;
+    lessOrEqualReal(mulReal(toReal(liftCount(D)), logB(D)), logLevelTarget(D)) and
+    lessOrEqualReal(logLevelTarget(D),
+      mulReal(mulReal(toReal(TWENTY_NINE_NAT), toReal(liftCount(D))), logB(D)))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data;
+      lessOrEqualReal(mulReal(toReal(liftCount(D)), logB(D)), logLevelTarget(D)) and
+      lessOrEqualReal(logLevelTarget(D),
+        mulReal(mulReal(toReal(TWENTY_NINE_NAT), toReal(liftCount(D))), logB(D)))
+    [using specialize theLogarithmOfTheLevelTargetIsBetweenOneAndTwentyNineLiftsOfTheLogarithmOfTheBigScaleInternals
+      the-scales-are-separated]
+qed
+
+// `Data.log_N_mem_window`.
+hole theLevelIsAPrimeWhoseLogarithmIsInTheWindowAboveTheTargetInternals:
+  (forall level, exponent: Nat;
+     level != ZERO_NAT ->
+     divides(FOUR_NAT, level) ->
+     (exists threshold: Real; forall W: Real;
+        lessOrEqualReal(threshold, W) ->
+        forall k: Nat;
+          lessThanNat(ONE_NAT, k) ->
+          lessOrEqualReal(toReal(powerNat(level, k)), power(W, exponent)) ->
+          forall U: Real;
+            lessOrEqualReal(W, U) ->
+            lessOrEqualReal(U, power(W, exponent)) ->
+            (exists p: Nat;
+               isPrime(p) and
+               congruentMod(p, ONE_NAT, powerNat(level, k)) and
+               lessOrEqualReal(U, log(toReal(p))) and
+               lessOrEqualReal(log(toReal(p)), addReal(U, W))))) ->
+  (forall D: Data;
+     lessOrEqualReal(mulReal(toReal(liftCount(D)), logB(D)), logLevelTarget(D)) and
+     lessOrEqualReal(logLevelTarget(D),
+       mulReal(mulReal(toReal(TWENTY_NINE_NAT), toReal(liftCount(D))), logB(D)))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data;
+    lessThanReal(ZERO_REAL, logB(D)) and
+    lessThanNat(ZERO_NAT, levelPrime(D)) and
+    isPrime(levelPrime(D)) and
+    lessOrEqualReal(logLevelTarget(D), log(toReal(levelPrime(D)))) and
+    lessOrEqualReal(log(toReal(levelPrime(D))), addReal(logLevelTarget(D), sqrt(logB(D))))
+
+// The level N is a prime with log N ∈ [λ, λ + √(log b)], λ the target `logLevelTarget`.
+theorem theLevelIsAPrimeWhoseLogarithmIsInTheWindowAboveTheTarget:
+  forall D: Data;
+    lessThanReal(ZERO_REAL, logB(D)) and
+    lessThanNat(ZERO_NAT, levelPrime(D)) and
+    isPrime(levelPrime(D)) and
+    lessOrEqualReal(logLevelTarget(D), log(toReal(levelPrime(D)))) and
+    lessOrEqualReal(log(toReal(levelPrime(D))), addReal(logLevelTarget(D), sqrt(logB(D))))
+proof
+  @the-prime-window |
+    forall level, exponent: Nat;
+      level != ZERO_NAT ->
+      divides(FOUR_NAT, level) ->
+      (exists threshold: Real; forall W: Real;
+         lessOrEqualReal(threshold, W) ->
+         forall k: Nat;
+           lessThanNat(ONE_NAT, k) ->
+           lessOrEqualReal(toReal(powerNat(level, k)), power(W, exponent)) ->
+           forall U: Real;
+             lessOrEqualReal(W, U) ->
+             lessOrEqualReal(U, power(W, exponent)) ->
+             (exists p: Nat;
+                isPrime(p) and
+                congruentMod(p, ONE_NAT, powerNat(level, k)) and
+                lessOrEqualReal(U, log(toReal(p))) and
+                lessOrEqualReal(log(toReal(p)), addReal(U, W))))
+    [using theory(primes) thereIsAPrimeInAShortWindowInAClassToALargeModulus]
+  @the-target-is-bounded |
+    forall D: Data;
+      lessOrEqualReal(mulReal(toReal(liftCount(D)), logB(D)), logLevelTarget(D)) and
+      lessOrEqualReal(logLevelTarget(D),
+        mulReal(mulReal(toReal(TWENTY_NINE_NAT), toReal(liftCount(D))), logB(D)))
+    [by cite theLogarithmOfTheLevelTargetIsBetweenOneAndTwentyNineLiftsOfTheLogarithmOfTheBigScale]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessThanNat(ZERO_NAT, levelPrime(D)) and
+      isPrime(levelPrime(D)) and
+      lessOrEqualReal(logLevelTarget(D), log(toReal(levelPrime(D)))) and
+      lessOrEqualReal(log(toReal(levelPrime(D))), addReal(logLevelTarget(D), sqrt(logB(D))))
+    [using specialize theLevelIsAPrimeWhoseLogarithmIsInTheWindowAboveTheTargetInternals
+      the-prime-window the-target-is-bounded the-scales-are-separated]
 qed
 
 // `Data.card_rowIndex`.

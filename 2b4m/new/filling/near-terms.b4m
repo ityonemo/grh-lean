@@ -1,0 +1,73 @@
+// examples/grh-lean/2b4m/new/filling/near-terms.b4m — the reference's `New/Filling/NearTerms`:
+// the terms of an admissible filling near the identity, and the size bounds an admissible
+// filling satisfies.
+
+theory setup <<< "setup.b4m"
+
+sort Filling = setup.Filling
+
+pred isAdmissibleFilling = setup.isAdmissibleFilling
+
+oper besselDegree = setup.besselDegree
+oper unipCovolume = setup.unipCovolume
+oper massOfFilling = setup.massOfFilling
+oper toReal = setup.toReal
+
+pred lessThanReal = setup.lessThanReal
+
+const ZERO_REAL = setup.ZERO_REAL
+
+// `2 ≤ S.g`, `2 ≤ S.tailScale`, `1000 ≤ S.b`, `2 ≤ S.b`, `0 ≤ S.besselEnergy`, `0 ≤ S.mainEnergy`,
+// `0 < S.N`, `0 < S.unipCovolume`, `0 < S.b`, `1 ≤ S.b`, `0 < card (S.reducedImage besselS)`: the
+// elementary size bounds that every proof about an admissible filling starts from
+
+pred hasTheSizeBounds(S: Filling)
+
+// `∀ c d γ, γ ∈ besselS → S.termPosition c d γ ∈ S.principalLevel → c = d ∧ γ ∈ S.classUnip c`:
+// a term of the Bessel subgroup that lands in the principal level is at one class and is a
+// class unipotent
+
+pred besselTermsInThePrincipalLevelAreClassUnipotents(S: Filling)
+
+// What this file proves:
+
+intheory theSizeBoundsHoldForAnAdmissibleFilling
+intheory theBesselTermsInThePrincipalLevelAreClassUnipotents
+
+// `Filling.of_size_bounds`.
+hole theSizeBoundsHoldForAnAdmissibleFillingInternals:
+  (forall S: Filling; lessThanReal(ZERO_REAL, toReal(besselDegree(S)))) ->
+  (forall S: Filling; lessThanReal(ZERO_REAL, unipCovolume(S))) ->
+  (forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))) ->
+  forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+
+// An admissible filling has the elementary size bounds: scales at least two, b at least a thousand, nonnegative energies, and positive covolume and image.
+theorem theSizeBoundsHoldForAnAdmissibleFilling:
+  forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+proof
+  @degree |
+    forall S: Filling; lessThanReal(ZERO_REAL, toReal(besselDegree(S)))
+    [using theory(setup) theBesselDegreeOfAFillingIsPositive]
+  @covolume |
+    forall S: Filling; lessThanReal(ZERO_REAL, unipCovolume(S))
+    [using theory(setup) theUnipotentCovolumeOfAFillingIsPositive]
+  @mass |
+    forall S: Filling; lessThanReal(ZERO_REAL, massOfFilling(S))
+    [using theory(setup) theMassOfAFillingIsPositive]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using specialize theSizeBoundsHoldForAnAdmissibleFillingInternals degree covolume mass]
+qed
+
+// `Filling.eq_and_mem_classUnip_of_besselS`.
+hole theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
+
+// A term of the Bessel subgroup lying in the principal level is at a single class and is a class unipotent.
+theorem theBesselTermsInThePrincipalLevelAreClassUnipotents:
+  forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
+    [by cite theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals]
+qed

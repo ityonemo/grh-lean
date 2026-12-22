@@ -7,11 +7,14 @@ theory real <<< "std/real.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
 theory landau <<< "landau.b4m"
+theory dirichlet_theta <<< "dirichlet-theta.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory complex_sequence <<< "std/complex/sequence.b4m"
 theory embedding <<< "std/integer/embedding.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory integer <<< "std/integer.b4m"
 
 const FOUR_NAT = numerals.FOUR_NAT
 const ONE = complex.ONE
@@ -20,6 +23,10 @@ const ONE_NAT = numerals.ONE_NAT
 const ONE_REAL = real.ONE
 const ZERO_NAT = peano.ZERO
 const ZERO_REAL = real.ZERO
+const TWO_REAL = real.TWO
+const TWO_NAT = numerals.TWO_NAT
+const ONE_INT = mathlib_dataexist.ONE_INT
+const THREE_REAL = numerals.THREE
 
 macro divides(d, n) = peano.divides(d, n)
 
@@ -28,6 +35,7 @@ sort DirichletCharacter = mathlib.DirichletCharacter
 sort Nat = peano.Nat
 sort Real = real.Real
 sort ComplexSeq = complex_sequence.Seq
+sort ComplexSet = mathlib_lib.ComplexSet
 
 oper abs = complex.abs
 oper re = complex.re
@@ -56,6 +64,17 @@ oper mul = complex.mul
 oper neg = complex.neg
 oper toInt = embedding.toInt
 oper vonMangoldt = mathlib.vonMangoldt
+oper lFunction = mathlib.lFunction
+oper pow = analytic.pow
+oper gaussianMellin = mathlib_lib.gaussianMellin
+oper mellinOfGaussianThetaChar = mathlib_lib.mellinOfGaussianThetaChar
+oper negInt = integer.neg
+oper powerAtNatural = complex.powerAtNatural
+oper exp = real.exp
+oper gaussianThetaChar = mathlib_lib.gaussianThetaChar
+oper negReal = real.neg
+oper divReal = real.div
+oper gaussianTheta = mathlib_lib.gaussianTheta
 
 pred isDifferentiableAt = complex.isDifferentiableAt
 pred lessThanNat = peano.lessThan
@@ -64,11 +83,129 @@ pred lessThanReal = real.lessThan
 pred isPrincipal = mathlib.isPrincipal
 pred lSeriesHasSum = mathlib.lSeriesHasSum
 pred nonzero = complex.nonzero
+pred inComplexSet = mathlib_lib.inComplexSet
+pred isCompactSet = mathlib_lib.isCompactSet
+pred gaussianThetaIsSummable = mathlib_lib.gaussianThetaIsSummable
 
 // What this file proves:
 
+intheory theLFunctionOfANonPrincipalCharacterIsBoundedByAPowerOfTheModulusNearOne
 intheory entireLIsLargerThanItsDerivativeNearOne
 intheory thereIsAPrimeInAShortWindowInAClassToALargeModulus
+
+// `exists_norm_LFunction_le`.
+hole theLFunctionOfANonPrincipalCharacterIsBoundedByAPowerOfTheModulusNearOneInternals:
+  (forall j: Nat; forall K: ComplexSet;
+     lessThanNat(j, TWO_NAT) ->
+     isCompactSet(K) ->
+     (forall s: Complex; inComplexSet(s, K) -> lessThanReal(ZERO_REAL, re(s))) ->
+     (exists c: Real;
+        lessThanReal(ZERO_REAL, c) and
+        (forall s: Complex;
+           inComplexSet(s, K) -> lessOrEqualReal(c, abs(gaussianMellin(j, s)))))) ->
+  (forall j: Nat; forall chi: DirichletCharacter; forall s: Complex;
+     lessThanNat(j, TWO_NAT) ->
+     modulus(chi) != ZERO_NAT ->
+     (not isPrincipal(chi)) ->
+     characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+     lessThanReal(ZERO_REAL, re(s)) ->
+     mellinOfGaussianThetaChar(j, chi, s) = mul(gaussianMellin(j, s), lFunction(chi, s))) ->
+  (forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+     lessThanNat(j, TWO_NAT) ->
+     modulus(chi) != ZERO_NAT ->
+     (not isPrincipal(chi)) ->
+     characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+     lessThanReal(ZERO_REAL, t) ->
+     lessOrEqualReal(abs(gaussianThetaChar(j, chi, t)),
+       mulReal(mulReal(mulReal(THREE_REAL, toReal(modulus(chi))), exp(ONE_REAL)),
+         exp(negReal(t))))) ->
+  (forall j: Nat; forall c: ComplexSeq; forall t: Real;
+     lessThanNat(j, TWO_NAT) ->
+     (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+     lessThanReal(ZERO_REAL, t) ->
+     (gaussianThetaIsSummable(j, c, t) and
+      lessOrEqualReal(abs(gaussianTheta(j, c, t)),
+        divReal(mulReal(THREE_REAL, exp(negReal(t))), t)))) ->
+  forall r: Real;
+    lessThanReal(ZERO_REAL, r) ->
+    lessThanReal(mulReal(toReal(numerals.NINE_NAT), r), ONE_REAL) ->
+    (exists C: Real;
+       lessOrEqualReal(ZERO_REAL, C) and
+       (forall chi: DirichletCharacter; forall s: Complex;
+          modulus(chi) != ZERO_NAT ->
+          (not isPrincipal(chi)) ->
+          lessOrEqualReal(abs(sub(s, ONE)), r) ->
+          lessOrEqualReal(abs(lFunction(chi, s)),
+            mulReal(C, pow(toReal(modulus(chi)), mulReal(TWO_REAL, r))))))
+
+// For 0 < r < 1/9 there is C ≥ 0 with |L(s, χ)| ≤ C q^(2r) on the disc |s − 1| ≤ r, for every
+// modulus q and every non-principal character χ mod q.
+theorem theLFunctionOfANonPrincipalCharacterIsBoundedByAPowerOfTheModulusNearOne:
+  forall r: Real;
+    lessThanReal(ZERO_REAL, r) ->
+    lessThanReal(mulReal(toReal(numerals.NINE_NAT), r), ONE_REAL) ->
+    (exists C: Real;
+       lessOrEqualReal(ZERO_REAL, C) and
+       (forall chi: DirichletCharacter; forall s: Complex;
+          modulus(chi) != ZERO_NAT ->
+          (not isPrincipal(chi)) ->
+          lessOrEqualReal(abs(sub(s, ONE)), r) ->
+          lessOrEqualReal(abs(lFunction(chi, s)),
+            mulReal(C, pow(toReal(modulus(chi)), mulReal(TWO_REAL, r))))))
+proof
+  @gammaBelow |
+    forall j: Nat; forall K: ComplexSet;
+      lessThanNat(j, TWO_NAT) ->
+      isCompactSet(K) ->
+      (forall s: Complex; inComplexSet(s, K) -> lessThanReal(ZERO_REAL, re(s))) ->
+      (exists c: Real;
+         lessThanReal(ZERO_REAL, c) and
+         (forall s: Complex; inComplexSet(s, K) -> lessOrEqualReal(c, abs(gaussianMellin(j, s)))))
+    [using theory(dirichlet_theta) theGammaFactorIsBoundedBelowOnACompactSetOfTheRightHalfPlane]
+  @mellinChar |
+    forall j: Nat; forall chi: DirichletCharacter; forall s: Complex;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, re(s)) ->
+      mellinOfGaussianThetaChar(j, chi, s) = mul(gaussianMellin(j, s), lFunction(chi, s))
+    [using theory(dirichlet_theta)
+      theMellinTransformOfTheThetaSeriesOfACharacterIsTheGammaFactorTimesTheLFunction]
+  @thetaBound |
+    forall j: Nat; forall chi: DirichletCharacter; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      modulus(chi) != ZERO_NAT ->
+      (not isPrincipal(chi)) ->
+      characterValue(chi, negInt(ONE_INT)) = powerAtNatural(neg(ONE), j) ->
+      lessThanReal(ZERO_REAL, t) ->
+      lessOrEqualReal(abs(gaussianThetaChar(j, chi, t)),
+        mulReal(mulReal(mulReal(THREE_REAL, toReal(modulus(chi))), exp(ONE_REAL)), exp(negReal(t))))
+    [using theory(dirichlet_theta) theThetaSeriesOfANonPrincipalCharacterIsBoundedByTheExponential]
+  @trivialBound |
+    forall j: Nat; forall c: ComplexSeq; forall t: Real;
+      lessThanNat(j, TWO_NAT) ->
+      (forall n: Nat; lessOrEqualReal(abs(at(c, n)), ONE_REAL)) ->
+      lessThanReal(ZERO_REAL, t) ->
+      (gaussianThetaIsSummable(j, c, t) and
+       lessOrEqualReal(abs(gaussianTheta(j, c, t)),
+         divReal(mulReal(THREE_REAL, exp(negReal(t))), t)))
+    [using theory(dirichlet_theta) aBoundedThetaSeriesConvergesAndIsBoundedByTheExponential]
+  @conclusion |
+    forall r: Real;
+      lessThanReal(ZERO_REAL, r) ->
+      lessThanReal(mulReal(toReal(numerals.NINE_NAT), r), ONE_REAL) ->
+      (exists C: Real;
+         lessOrEqualReal(ZERO_REAL, C) and
+         (forall chi: DirichletCharacter; forall s: Complex;
+            modulus(chi) != ZERO_NAT ->
+            (not isPrincipal(chi)) ->
+            lessOrEqualReal(abs(sub(s, ONE)), r) ->
+            lessOrEqualReal(abs(lFunction(chi, s)),
+              mulReal(C, pow(toReal(modulus(chi)), mulReal(TWO_REAL, r))))))
+    [using specialize theLFunctionOfANonPrincipalCharacterIsBoundedByAPowerOfTheModulusNearOneInternals
+      gammaBelow mellinChar thetaBound trivialBound]
+qed
 
 // `eventually_mul_norm_deriv_entireL_lt`.
 hole entireLIsLargerThanItsDerivativeNearOneInternals:
@@ -76,6 +213,17 @@ hole entireLIsLargerThanItsDerivativeNearOneInternals:
      modulus(chi) != ZERO_NAT ->
      lessOrEqualReal(ONE_REAL, re(s)) ->
      apply(entireL(chi), s) != ZERO) ->
+  (forall r: Real;
+     lessThanReal(ZERO_REAL, r) ->
+     lessThanReal(mulReal(toReal(numerals.NINE_NAT), r), ONE_REAL) ->
+     (exists C: Real;
+        lessOrEqualReal(ZERO_REAL, C) and
+        (forall chi: DirichletCharacter; forall s: Complex;
+           modulus(chi) != ZERO_NAT ->
+           (not isPrincipal(chi)) ->
+           lessOrEqualReal(abs(sub(s, ONE)), r) ->
+           lessOrEqualReal(abs(lFunction(chi, s)),
+             mulReal(C, pow(toReal(modulus(chi)), mulReal(TWO_REAL, r))))))) ->
   forall exponent, level: Nat;
     level != ZERO_NAT ->
     divides(FOUR_NAT, level) ->
@@ -119,6 +267,19 @@ proof
     forall chi: DirichletCharacter; forall s: Complex;
       modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
     [using theory(landau) entireLHasNoZeroOnOrRightOfOne]
+  @lBound |
+    forall r: Real;
+      lessThanReal(ZERO_REAL, r) ->
+      lessThanReal(mulReal(toReal(numerals.NINE_NAT), r), ONE_REAL) ->
+      (exists C: Real;
+         lessOrEqualReal(ZERO_REAL, C) and
+         (forall chi: DirichletCharacter; forall s: Complex;
+            modulus(chi) != ZERO_NAT ->
+            (not isPrincipal(chi)) ->
+            lessOrEqualReal(abs(sub(s, ONE)), r) ->
+            lessOrEqualReal(abs(lFunction(chi, s)),
+              mulReal(C, pow(toReal(modulus(chi)), mulReal(TWO_REAL, r))))))
+    [by cite theLFunctionOfANonPrincipalCharacterIsBoundedByAPowerOfTheModulusNearOne]
   @conclusion |
     forall exponent, level: Nat;
       level != ZERO_NAT ->
@@ -137,7 +298,7 @@ proof
               isDifferentiableAt(entireL(chi), s) ->
               lessThanReal(mulReal(eta, abs(derivativeAt(entireL(chi), s))),
                 abs(apply(entireL(chi), s)))))
-    [using specialize entireLIsLargerThanItsDerivativeNearOneInternals zeroFree]
+    [using specialize entireLIsLargerThanItsDerivativeNearOneInternals zeroFree lBound]
 qed
 
 // `exists_prime_modEq_one_log_mem`.

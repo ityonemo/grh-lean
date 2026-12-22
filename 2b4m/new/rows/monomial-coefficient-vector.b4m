@@ -1,0 +1,108 @@
+// examples/grh-lean/2b4m/new/rows/monomial-coefficient-vector.b4m — the reference's
+// `New/Rows/MonomialCoefficientVector`: passing to the good part of a form keeps it integral and
+// costs a bounded factor in norm.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory short_and_enough <<< "../endgame/short-and-enough.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+theory level_forms <<< "level-forms.b4m"
+theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Data = admissible_data.Data
+sort Twist = fit_twists.Twist
+sort GroupElement = short_and_enough.GroupElement
+sort LevelForm = level_forms.LevelForm
+sort PadicEmbedding = level_forms.PadicEmbedding
+
+oper addReal = real.add
+oper power = analytic.power
+oper mainScale = admissible_data.mainScale
+oper liftCount = admissible_data.liftCount
+oper blockIndexCount = algebraic_part_defs.blockIndexCount
+oper chainRank = algebraic_part_defs.chainRank
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+// `D.goodProjTranslate s z`: the form |𝖦|·e₀·s·z, the good part of the translate of z by s
+
+oper goodProjTranslate(D: Data, s: GroupElement, z: LevelForm) => LevelForm
+
+// `a • iotaAtLevel ϑ z ∈ LevelForm.integralForms j`: the scalar multiple a·ι_ϑ(z) of the lift of z
+// at the twist ϑ is integral at the embedding j
+
+pred scaledLiftIsIntegral(D: Data, a: Complex, vartheta: Twist, z: LevelForm, j: PadicEmbedding)
+
+// `∀ g, weylNormSq (σ ∘ (D.ι .one z).1 g) ≤ exp B`: every conjugate of every value of the untwisted
+// lift of z has squared norm at most e^β
+
+pred conjugateValuesHaveSquaredNormAtMost(D: Data, z: LevelForm, beta: Real)
+
+// `(D.iotaAtLevel .one z).normSqAt σ ≤ exp B`: every conjugate of the untwisted lift of z, summed
+// over the classes, has squared norm at most e^β
+
+pred conjugateClassSumHasSquaredNormAtMost(D: Data, z: LevelForm, beta: Real)
+
+// What this file proves:
+
+intheory theGoodPartOfAFormKeepsItsLiftIntegral
+intheory theGoodPartOfAFormHasABoundedNorm
+
+// `Data.goodProjTranslate_mem_integralForms`.
+hole theGoodPartOfAFormKeepsItsLiftIntegralInternals:
+  forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
+  forall j: PadicEmbedding; forall s: GroupElement;
+    scaledLiftIsIntegral(D, a, vartheta, z, j) ->
+    scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)
+
+// Passage to the good part keeps integrality: if a·ι_ϑ(z) is integral at j, so is
+// a·ι_ϑ(|𝖦|·e₀·s·z).
+theorem theGoodPartOfAFormKeepsItsLiftIntegral:
+  forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
+  forall j: PadicEmbedding; forall s: GroupElement;
+    scaledLiftIsIntegral(D, a, vartheta, z, j) ->
+    scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)
+proof
+  @conclusion |
+    forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
+    forall j: PadicEmbedding; forall s: GroupElement;
+      scaledLiftIsIntegral(D, a, vartheta, z, j) ->
+      scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)
+    [by cite theGoodPartOfAFormKeepsItsLiftIntegralInternals]
+qed
+
+// `Data.normSqAt_goodProjTranslate_le`.
+hole theGoodPartOfAFormHasABoundedNormInternals:
+  (forall D: Data; forall j: Nat;
+     lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))) ->
+  forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
+    conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
+    conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+      addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
+
+// If all values of every conjugate of the untwisted lift of z have squared norm at most e^B, the
+// untwisted lift of |𝖦|e₀sz has squared class-sum norm at most exp(x⁹⁹ + B).
+theorem theGoodPartOfAFormHasABoundedNorm:
+  forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
+    conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
+    conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+      addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
+proof
+  @blocks |
+    forall D: Data; forall j: Nat;
+      lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))
+    [using theory(algebraic_part_defs) everyBlockOfTheChainFitsInTheFinalRank]
+  @conclusion |
+    forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
+      conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
+      conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+        addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
+    [using specialize theGoodPartOfAFormHasABoundedNormInternals blocks]
+qed

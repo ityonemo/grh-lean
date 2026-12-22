@@ -1,11 +1,34 @@
 // examples/grh-lean/2b4m/new/rows/row-volume.b4m — the reference's `New/Rows/RowVolume`: the
 // volume of the chain on the rows factors into the volumes of single lifts.
 
+theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory fit_twists <<< "../selmer/fit-twists.b4m"
 theory heights <<< "../heights/heights.b4m"
+theory character_lift_norm <<< "../exchange/character-lift-norm.b4m"
+theory triangle_arrows <<< "../exchange/triangle-arrows.b4m"
+theory triangle_norms <<< "../exchange/triangle-norms.b4m"
+theory chain_norms <<< "../exchange/chain-norms.b4m"
+theory good_form_transfer <<< "../trace/good-form-transfer.b4m"
+theory cost_of_squares <<< "../exchange/cost-of-squares.b4m"
 
 sort Data = admissible_data.Data
+sort Nat = peano.Nat
+sort TwistScalar = cost_of_squares.TwistScalar
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+pred costsSquares = cost_of_squares.costsSquares
+pred hasNormSquaredAPowerOfTheResidueRingSize = cost_of_squares.hasNormSquaredAPowerOfTheResidueRingSize
+
+oper mulScalar = cost_of_squares.mulScalar
+
+pred auxiliaryLiftsAreInjectiveWithSummableInnerProducts = character_lift_norm.auxiliaryLiftsAreInjectiveWithSummableInnerProducts
+pred theLiftsFormATriangleWithSummableTriangleInnerProducts = triangle_arrows.theLiftsFormATriangleWithSummableTriangleInnerProducts
+pred theWeightedChainOfATriangleHasInnerProductsTheHeckeValuesTimesACardinality = triangle_norms.theWeightedChainOfATriangleHasInnerProductsTheHeckeValuesTimesACardinality
+pred theStandardLevelIndexOfTheLastResidueLevelIsAScalar = chain_norms.theStandardLevelIndexOfTheLastResidueLevelIsAScalar
+pred goodFormsHaveACommonHeckeRallisDeterminant = good_form_transfer.goodFormsHaveACommonHeckeRallisDeterminant
+
 sort TwistFamily = fit_twists.TwistFamily
 sort ComplexFamily = heights.ComplexFamily
 
@@ -33,6 +56,18 @@ intheory theVolumeOfTheChainFactorsIntoLiftVolumes
 
 // `Data.volume_iota_eq_prod_liftVolume`.
 hole theVolumeOfTheChainFactorsIntoLiftVolumesInternals:
+  (forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)) ->
+  (forall D: Data; theLiftsFormATriangleWithSummableTriangleInnerProducts(D)) ->
+  (forall D: Data; theWeightedChainOfATriangleHasInnerProductsTheHeckeValuesTimesACardinality(D)) ->
+  (forall D: Data; theStandardLevelIndexOfTheLastResidueLevelIsAScalar(D)) ->
+  (forall D: Data; goodFormsHaveACommonHeckeRallisDeterminant(D)) ->
+  (forall D: Data; forall c: TwistScalar;
+     hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)) ->
+  (forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
+     costsSquares(D, c, n) ->
+     costsSquares(D, cOther, nOther) ->
+     lessOrEqualNat(peano.add(n, nOther), nBig) ->
+     costsSquares(D, mulScalar(c, cOther), nBig)) ->
   forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)
 
 // The volume of the chain is nonzero and is |c(ϑ)|^dim(rows) times the product of the m lift
@@ -40,7 +75,35 @@ hole theVolumeOfTheChainFactorsIntoLiftVolumesInternals:
 theorem theVolumeOfTheChainFactorsIntoLiftVolumes:
   forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)
 proof
+  @injective |
+    forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
+    [using theory(character_lift_norm) theAuxiliaryLiftsAreInjectiveWithSummableInnerProducts]
+  @triangle |
+    forall D: Data; theLiftsFormATriangleWithSummableTriangleInnerProducts(D)
+    [using theory(triangle_arrows) theLiftsFormATriangle]
+  @norms |
+    forall D: Data; theWeightedChainOfATriangleHasInnerProductsTheHeckeValuesTimesACardinality(D)
+    [using theory(triangle_norms) theWeightedChainOfATriangleHasInnerProductsTheHeckeValues]
+  @index |
+    forall D: Data; theStandardLevelIndexOfTheLastResidueLevelIsAScalar(D)
+    [using theory(chain_norms) theStandardLevelIndexOfTheLastResidueLevelIsAScalarMultiple]
+  @transfer |
+    forall D: Data; goodFormsHaveACommonHeckeRallisDeterminant(D)
+    [using theory(good_form_transfer)
+      theGoodFormsTransferToTheRowsWithACommonHeckeRallisDeterminant]
+  @normCost |
+    forall D: Data; forall c: TwistScalar;
+      hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
+    [using theory(cost_of_squares) aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquares]
+  @productCost |
+    forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
+      costsSquares(D, c, n) ->
+      costsSquares(D, cOther, nOther) ->
+      lessOrEqualNat(peano.add(n, nOther), nBig) ->
+      costsSquares(D, mulScalar(c, cOther), nBig)
+    [using theory(cost_of_squares) theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCosts]
   @conclusion |
     forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)
-    [by cite theVolumeOfTheChainFactorsIntoLiftVolumesInternals]
+    [using specialize theVolumeOfTheChainFactorsIntoLiftVolumesInternals injective triangle norms
+      index transfer normCost productCost]
 qed
