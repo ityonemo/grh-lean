@@ -4,9 +4,13 @@
 
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory adele_topology <<< "../adelic/adele-topology.b4m"
 
 sort CMField = mathlib_lib.CMField
 sort NumberField = mathlib_dataexist.NumberField
+
+pred theIntegralFiniteAdelesFormAnOpenSet = adele_topology.theIntegralFiniteAdelesFormAnOpenSet
+pred theIntegralFiniteAdelesFormACompactSet = adele_topology.theIntegralFiniteAdelesFormACompactSet
 
 // `(stdLattice E ι).IsOpen`, for E any number field and ι finite: the standard lattice Ô^ι of the
 // finite adelic vectors is open
@@ -22,40 +26,76 @@ pred theStandardLatticeIsCompactInTheFiniteAdelicVectors(E: CMField)
 
 pred theStandardLatticeIsStableUnderTheIntegralAdeles(E: CMField)
 
+// `isOpen_intVectors`: for an open subring R of a topological ring A, the lattice of integer vectors
+// of R^n is open
+
+pred theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen()
+
+hole theLatticeOfIntegerVectorsOfAnOpenSubringIsOpenInTheVectors cites "grh-2b4m still needs lib/general/linear-algebra.b4m":
+  theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen()
+
+// `mem_intGL`: a matrix g lies in GL_n(O) exactly when its entries and those of its inverse lie in O
+
+pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries()
+
+hole aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesNeed cites "grh-2b4m still needs lib/general/groups.b4m":
+  aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries()
+
+// `mem_intGL_iff_det`: over a field F with a valuation v into ℤᵐ⁰, an invertible matrix g lies in
+// GL_n(𝒪_F) exactly when all its entries have valuation at most 1 and v(det g) = 1
+
+pred aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnit()
+
+hole aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnitNeed cites "grh-2b4m still needs lib/general/linear-algebra.b4m":
+  aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnit()
+
 // What this file proves:
 
 intheory theStandardLatticeIsOpen
 intheory theStandardLatticeIsCompact
 intheory theStandardLatticeIsStableUnderScalarMultiplicationByTheIntegralAdeles
+intheory theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelation
 
 // `isOpen_stdLattice`.
-hole theStandardLatticeIsOpenInternals cites "grh-2b4m still needs lib/weil/construction.b4m: proof of isOpen_stdLattice unread":
+hole theStandardLatticeIsOpenInternals:
+  (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)) ->
+  theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen() ->
   forall F: NumberField; theStandardLatticeIsOpenInTheFiniteAdelicVectors(F)
 
 // The standard lattice of finite adelic vectors is open.
 theorem theStandardLatticeIsOpen:
   forall F: NumberField; theStandardLatticeIsOpenInTheFiniteAdelicVectors(F)
 proof
+  @open |
+    forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)
+    [using theory(adele_topology) theIntegralAdelesAreOpenInTheFiniteAdeles]
+  @integer-vectors |
+    theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen()
+    [by cite theLatticeOfIntegerVectorsOfAnOpenSubringIsOpenInTheVectors]
   @conclusion |
     forall F: NumberField; theStandardLatticeIsOpenInTheFiniteAdelicVectors(F)
-    [by cite theStandardLatticeIsOpenInternals]
+    [using specialize theStandardLatticeIsOpenInternals open integer-vectors]
 qed
 
 // `isCompact_stdLattice`.
-hole theStandardLatticeIsCompactInternals cites "grh-2b4m still needs lib/weil/construction.b4m: proof of isCompact_stdLattice unread":
+hole theStandardLatticeIsCompactInternals:
+  (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F)) ->
   forall E: CMField; theStandardLatticeIsCompactInTheFiniteAdelicVectors(E)
 
 // The standard lattice of finite adelic vectors is compact.
 theorem theStandardLatticeIsCompact:
   forall E: CMField; theStandardLatticeIsCompactInTheFiniteAdelicVectors(E)
 proof
+  @compact |
+    forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F)
+    [using theory(adele_topology) theIntegralAdelesAreCompactInTheFiniteAdeles]
   @conclusion |
     forall E: CMField; theStandardLatticeIsCompactInTheFiniteAdelicVectors(E)
-    [by cite theStandardLatticeIsCompactInternals]
+    [using specialize theStandardLatticeIsCompactInternals compact]
 qed
 
 // `smul_mem_stdLattice`.
-hole theStandardLatticeIsStableUnderScalarMultiplicationByTheIntegralAdelesInternals cites "grh-2b4m still needs lib/weil/construction.b4m: proof of smul_mem_stdLattice unread":
+hole theStandardLatticeIsStableUnderScalarMultiplicationByTheIntegralAdelesInternals:
   forall E: CMField; theStandardLatticeIsStableUnderTheIntegralAdeles(E)
 
 // The standard lattice is stable under scalar multiplication by the integral adeles.
@@ -65,4 +105,38 @@ proof
   @conclusion |
     forall E: CMField; theStandardLatticeIsStableUnderTheIntegralAdeles(E)
     [by cite theStandardLatticeIsStableUnderScalarMultiplicationByTheIntegralAdelesInternals]
+qed
+
+// `v ((saturatingElem b).1.1.det w) = v y.1.det` when `b.map (evalAt w) = x` and `Sat (LocInt w).matrix x y`: with u the matrix chosen by `Sat.exists_saturating` with uÔⁿ = Ôⁿ ∩ b⁻¹Ôⁿ, if y satisfies `Sat` over O_w for the component of b at w, then det u at w and det y have the same valuation
+
+pred theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelationHolds(
+  E: CMField)
+
+// `Sat.v_det_saturatingElem`.
+hole theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelationInternals:
+  aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries() ->
+  aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnit() ->
+  forall E: CMField;
+    theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelationHolds(
+      E)
+
+// The determinant of the saturating element has the same valuation at a place as the determinant of any element satisfying the saturation relation there.
+theorem theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelation:
+  forall E: CMField;
+    theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelationHolds(
+      E)
+proof
+  @integral-group |
+    aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries()
+    [by cite aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesNeed]
+  @integral-group-by-determinant |
+    aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnit()
+    [by cite
+      aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnitNeed]
+  @conclusion |
+    forall E: CMField;
+      theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelationHolds(
+        E)
+    [using specialize theDeterminantOfTheSaturatingElementHasTheValuationOfTheDeterminantOfAnyElementSatisfyingTheSaturationRelationInternals
+      integral-group integral-group-by-determinant]
 qed

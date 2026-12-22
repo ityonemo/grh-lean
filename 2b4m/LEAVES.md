@@ -109,7 +109,6 @@ Lean lines read: Adelic/Adeles/{AdeleSelfDual 1-28, AdditiveCharBasic 1-60, Addi
 
 lib/adelic/adele-self-dual.b4m :: theAdditiveCharacterOfAnAdeleIsThatOfItsHalfTrace (ψf_half) :: expanded (ψf_star, AdditiveCharBasic.lean:43)
 lib/adelic/adele-topology.b4m :: theResidueFieldOfAFinitePlaceHasThePlaceNormAsItsSizeInternals :: leaf (LEAVES.md)
-lib/adelic/adele-topology.b4m :: aNonzeroIntegerScalesAFiniteFamily... (exists_forall_mul_mem_Ô, new) :: leaf (AdeleTopology.lean:99-101, same-file exists_natCast_smul_mem_of_isCompact + Mathlib)
 lib/adelic/adele-topology.b4m :: theFieldIsDenseInItsFiniteAdeles (denseRange_algebraMap_finAdele, new) :: leaf (AdeleTopology.lean:134-136, same file: exists_forall_mul_mem_Ô, dense_Ô)
 lib/adelic/adele-topology.b4m :: everyFiniteAdeleIsAFieldElementPlusAnIntegralAdele (exists_sub_mem_Ô, new) :: leaf (AdeleTopology.lean:138-139, same file)
 lib/adelic/adele-topology.b4m :: everyIntegralFiniteAdeleIsCongruentToAnIntegerModuloANonzeroInteger (exists_dvd_sub_algebraMap, new) :: frontier (AdeleTopology.lean:118-: not read to the end)
@@ -372,7 +371,6 @@ new/data/magnitudes.b4m :: aRealNumberAtLeastAnExponentialRoundsUpToTheNextMulti
 new/seesaw/admissible-comb.b4m :: aSingleMemberOfAFamilyIsACombinationInternals, aLinearMapOfACombination...Internals, aUnitMultipleOf...Internals, aFiniteSumOfMembers...Internals, aCombinationWhoseMembersAreRootsOfUnity...Internals, aBilinearMapOfTwoCombinations...Internals, aPureTensorOfCombinations...Internals :: leaf (AdmissibleComb.lean 18-25 (single, of_sum), 47-49 (map), 51-54 (smul), 58-60 (of_eq...), 62-65 (map_bilinear), 80-86 (pure); same-file lemmas, Mathlib, TensorChain.pure congruence of Lib.Weil.GaussSum only)
 new/seesaw/integral-away.b4m :: all four Internals :: leaf (IntegralAway.lean 22-36: same-file, Mathlib norm_natCast_eq_one, Lib finMultiplier/Gf lemmas only; no New module)
 new/seesaw/moved-vacuum-comb.b4m :: aMovedTranslateOfTheVacuumIsAnAdmissibleCombinationOfVacuumTranslatesInternals :: expanded (MovedVacuumComb.lean 14-22 uses IsAdmissibleComb.of_sum and of_eq_isOfFinOrder_smul, stated in admissible-comb; Lib norm_finMultiplier_sq, omega_vacElem_sum, finHeisOp_finHeisOp requested)
-new/seesaw/admissible-evaluation.b4m :: theTranslationsOfAConjugatedReindexing...Internals, theConjugateTransposeOfAnIntegralMatrix...Internals, aVectorOfTheShapeOfAGradedLattice...Internals :: leaf (AdmissibleEvaluation.lean 28-31, 23-26, 33-45; simp/Mathlib/Lib Ô lemmas only)
 new/seesaw/admissible-evaluation.b4m :: aStandardSettingHasAnAdmissibleStandardEvaluationInternals :: expanded (AdmissibleEvaluation.lean 77-155 uses isAdmissibleComb_weil_vacElem, star_mem_weightedTranslations, div_mem_integralAway, IsAdmissibleComb.map/of_eq; Lib leftInverse_arrowTensor, name_boxIndicator, ω_name_on requested)
 new/seesaw/admissible-evaluation.b4m :: theFiniteEvaluationOfAnArrowPairIsAnAdmissibleEvaluationInternals :: expanded (AdmissibleEvaluation.lean 162-215 uses exists_isAdmissibleEval_std, mulVec_mem_weightedTranslations, smul_of_eq_zero_or_isOfFinOrder; Lib zeroTermFin_finHeisOp_vacElem requested)
 new/seesaw/good-datum-exists.b4m :: theEvaluationOfEachPairOfStepsIsAdmissibleInternals :: expanded (GoodDatumExists.lean 17-34 uses isAdmissibleEval_finEval, inv_xFin_mulVec_mem_of_spansLattice, m_eq_two_mul_varrho_add_two; PairTensorData spansLattice_gradingY, v_chosenIdele unmirrored, see requests)
@@ -433,3 +431,37 @@ new/seesaw/admissible-comb.b4m :: aPureTensorOfCombinationsIsACombinationOfThePu
 new/seesaw/admissible-comb.b4m :: aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombinationInternals :: leaf (AdmissibleComb.lean 18-86; same-file lemmas, Mathlib, TensorChain.pure congruence of Lib.Weil.GaussSum)
 new/seesaw/admissible-comb.b4m :: aSingleMemberOfAFamilyIsACombinationInternals :: leaf (AdmissibleComb.lean 18-86; same-file lemmas, Mathlib, TensorChain.pure congruence of Lib.Weil.GaussSum)
 new/seesaw/admissible-comb.b4m :: aUnitMultipleOfACombinationIsACombinationInternals :: leaf (AdmissibleComb.lean 18-86; same-file lemmas, Mathlib, TensorChain.pure congruence of Lib.Weil.GaussSum)
+
+## Wave 5 verdicts
+
+lib/adelic/unitary.b4m :: membershipInALevelIsMembershipOfTheReductionInTheSubgroupInternals :: leaf (CongruenceLevel.lean:123 `by simp [levelOf]`, definition only)
+lib/adelic/adele-topology.b4m :: theConjugateOfAnIntegralFiniteAdeleIsIntegralInternals :: leaf (AdeleTopology.lean:161 `simp_all [mem_Ô]`, same-file lemma)
+lib/weil/construction.b4m :: theStandardLatticeIsStableUnderScalarMultiplicationByTheIntegralAdelesInternals :: leaf (FiniteVacuum.lean:43 `simp_all [mem_stdLattice]`, same-file lemma)
+lib/shimura/integral-model.b4m :: aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisersInternals :: expanded (mem_levelOf added)
+lib/siegel-weil/one-vector.b4m :: siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNormInternals :: expanded (20 antecedents plus isLocallyConstant via lib/general/linear-algebra)
+lib/siegel-weil/torus-majorant.b4m :: theGaussSumIntegralIsBoundedByTheIdealZetaInternals :: expanded (volume_Ô, relIndex lemmas added)
+lib/adelic/adelic-modulus.b4m :: theGeneralIndexOfAFiniteIdeleEqualsTheInverseOfItsAbsoluteValueInternals :: expanded
+lib/weil/dual-pair.b4m :: theThetaOfADatumIsTheSumOfTheThetasOfItsSourceTermsOverTheRationalMatricesInternals :: expanded
+lib/galois-rep/base-change.b4m :: theClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliserInternals :: expanded (antecedent theory(class_mean) stated; no stand-in left)
+lib/general/number-theory.b4m :: theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals :: expanded (three theory(...) antecedents stated; no stand-in left)
+lib/general/analysis.b4m :: theRootDiscriminantOfAFieldIsPositiveInternals :: ZpowSum.lean:39 :: Real.rpow_pos_of_pos, discr_ne_zero
+lib/general/quad-field.b4m :: everyRationalPrimeLiesUnderAFinitePlaceInternals :: QuadFieldSplitting.lean:15-17 :: Mathlib nonempty_primesOver
+lib/discrete-series/bruhat.b4m :: everyFloorGroupElementIsUnitriangularAtTheSameLevelInternals :: FloorGroups.lean:143 :: grind only (leaf, no Mathlib result named)
+lib/discrete-series/bruhat.b4m :: everyFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndicesInternals :: FloorGroups.lean:88-92 :: same-dir mem_floorGroup, oppositeIndex_spec; Mathlib congrFun₂
+lib/discrete-series/bruhat.b4m :: theBesselSubgroupFactorsAsTheUnipotentGroupTimesTheFloorGroupInternals :: BigCell.lean:184-188 :: same-dir lemmas only (leaf)
+lib/general/number-theory.b4m :: entireLVanishesWhereTheLFunctionDoesInternals :: QuadField.lean:29-31 (definition) :: Mathlib LFunctionTrivChar₁ facts
+lib/general/groups.b4m :: aCharacterOfAFiniteGroupTakesIntegralValuesInternals :: VirtualCharacters.lean:55-58 :: same-file exists_sum_addChar_zpowers; Mathlib IsIntegral.sum, orderOf_pos
+lib/local-gl/green-functions.b4m :: theFunctionTauOfAPolynomialVanishesOutsideItsDegreeInternals :: GreenTau.lean:29 :: aesop (leaf, no Mathlib result named)
+lib/local-gl/green-functions.b4m :: theCharacterOfAnIrreducibleMonicLabelIsTheFunctionTauInternals :: GreenTau.lean:16-18 :: Mathlib normalizedFactors_irreducible, Monic.normalize_eq_self
+lib/local-gl/green-functions.b4m :: theCuspidalFunctionAtMultiplicationByAGeneratorIsTheSumOfItsValuesOverTheRootsInternals :: UNREAD-complete; CuspidalAtScalars.lean:55-63 uses same-dir moebius_and_greenCuspidal_lsmul, card_GL_eq_prod and Shintani/LabelCharacters mulMu (to check def vs lemma)
+new/selmer/level-places-chosen.b4m :: everyElementOfTheBaseFieldIsInTheCyclotomicFieldInternals :: leaf (LevelPlacesChosen.lean algebraMap_mem_cycloField, 2 lines: Subtype.prop)
+new/selmer/determinant-bound.b4m :: theObeyingSubmoduleOfTheCrystallineRelationsIsTheIntersectionOfTheLocalOnesInternals :: leaf (DeterminantBound.lean obeying_crysRels, 2 lines: unfolds defs)
+new/filling/box-partition.b4m :: theFrameVectorsOfTermsWithTheSameFrameImageDifferByAFrameCombinationInternals :: leaf (BoxPartition.lean 443-448: `ext; simp_all [frameVector, sub_mul]; grind`, definitions only)
+new/seesaw/double-lift-value.b4m :: theIntegralOfTheConstantTermsOfAnArrowPairIsAConstantTimesTheIntegralOfTheThetaInternals :: expanded (DoubleLiftValue.lean 64-112 uses ArrowPair.zeroTerm_splitting_tripleWeil [stated now in edge-pair.b4m]; other uses Lib/Weil: theta_arrowProduct, integral_besselMeasure_eq_of_mean, constTermAtT_rat_mul, IsGeneric.unipotent_mul_constTerm)
+new/seesaw/edge-pair.b4m :: theFiniteEvaluationOfAPairCommutesWithTheFinitePointsOfTheUnitaryGroupsInternals :: expanded (EdgePair.lean 211-219 uses arrowTensor_finEval and zeroTerm_splitting_tripleWeil [both stated now]; leftInverse_arrowTensor, arrowTensor_map_liftWeilFin Lib/Weil)
+new/data/weights.b4m :: theLogOfALiftWeightIsAtMostTheLogOfTheNominalWeightPlusTheInverseOfTheMainScaleInternals :: expanded (Weights.lean 51-55 uses w_le_nominalWeight_add [same file: roundUp_mem_Icc, le_of_hasLogBound] ; antecedents scales + roundUp)
+new/data/weil-data-of-e.b4m :: theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals :: expanded (WeilDataOfE.lean 40-165 uses: exists_natCast_mem, natCast_mem_iff_dvd, mem_star_place, star_natCast, dvd_differentIdeal_of_mem_sq, cycloConductor_mem_different: all six are antecedents; the remaining uses are same-file lemmas (frob_ext, smul_eq_iff_exists_frobElem_pow, q_eq_pow, ...) and Mathlib/FinPlace API w.charP_quotient, w.exists_q_eq_pow, bijective_frobeniusAlgHom_pow not stated)
+new/seesaw/admissible-evaluation.b4m :: theTranslationsOfAConjugatedReindexingAreWeightedByTheConjugatedReindexedWeightsInternals :: expanded (mul_le_one' std-need; mem_Ô Lib need)
+new/seesaw/admissible-evaluation.b4m :: theConjugateTransposeOfAnIntegralMatrixCarriesWeightedTranslationsToWeightedTranslationsInternals :: expanded (mulVec_eq_sum, sum_mem, mul_le_one' std-needs; mem_Ô Lib need)
+new/seesaw/integral-away.b4m :: aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToItInternals :: expanded (notMem_of_isCoprime_of_mem Lib need)
+new/seesaw/integral-away.b4m :: aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromItInternals :: expanded (norm_natCast_eq_one, natCast_mem std-needs)
