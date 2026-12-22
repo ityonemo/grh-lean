@@ -84,3 +84,17 @@ leaf directory; the descent runs from `New/Main` down, by what the Lean proofs u
 phase 3, when the `Internals` holes are filled. Whenever a pain point is hit in any pass, it is logged there: a new entry takes
 the next free number (the header line says which, and is bumped), follows the file's rules, and names where it matters in the
 GRH corpus (the file and theorem). Agents put such findings in their final report, and the lead logs them.
+
+## Where a branch of the breakup ends
+
+Every prerequisite an `Internals` hole lists, and every branch of the breakup, is exactly one of:
+
+1. **A stated theorem in a theory file**, referenced as `[using theory(<import>) <fact>]`. This is an ordinary cite. A std theorem would
+   be the same form, but at this level of the proof nothing is expected to end in std yet.
+2. **A std need**: `hole X cites "std/<path>.b4m:<name>"`, for a Mathlib item std lacks (recorded in `GAPS.md` Part 2).
+3. **A GRH need**: a hole citing `"grh-2b4m still needs <path>/<file>.b4m"`, where `<path>` is the mirror (under
+   `examples/grh-lean/2b4m/`) that does not yet state the theorem, or does not yet exist.
+
+Nothing else is allowed. In particular there are no local stand-in holes for statements owned by another file, no `// stated in
+<path> once requested` placeholders, and no bare frontier holes: a frontier `Internals` hole carries a GRH-need citation naming the
+file its missing antecedents belong in, and a verified leaf carries none (it is listed in `LEAVES.md`).
