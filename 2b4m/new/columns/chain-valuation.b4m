@@ -15,6 +15,7 @@ sort Data = admissible_data.Data
 sort Place = column_defs.Place
 sort RamifiedColumn = column_defs.RamifiedColumn
 sort RamifiedColumnSet = column_defs.RamifiedColumnSet
+sort Real = real.Real
 
 const ONE_REAL = real.ONE
 const ZERO_REAL = real.ZERO
@@ -26,6 +27,7 @@ oper toReal = real.toReal
 oper infinitePlaceCount = admissible_data.infinitePlaceCount
 oper columnDim = setup.columnDim
 oper log = analytic.log
+oper power = analytic.power
 oper exp = real.exp
 oper logX = admissible_data.logX
 oper logB = admissible_data.logB
@@ -53,10 +55,31 @@ sort ColumnSubspace
 
 oper columnSubspaceDim(p: ColumnSubspace) => Nat
 
-// `finrank ℂ (comap (D.ramifyingOp .univ) p)`: the preimage of p under the ramifying operator of
-// all the infinite places
+// `Finset D.piPlaces`: the sets s of places the idempotents are taken at
 
-oper ramifiedPreimageDim(D: Data, p: ColumnSubspace) => Nat
+sort PiPlaceSet
+
+// `#s`
+
+oper piPlaceSetCard(D: Data, s: PiPlaceSet) => Nat
+
+// the elements φ of `D.Column`
+
+sort Column
+
+// `D.ramifyingOp s φ`: the image of the column φ under ∏_{w∈s}(1 − z_w), z_w the translation by the
+// scalar `Data.centralGen` at w
+
+oper ramifyingOp(D: Data, s: PiPlaceSet, phi: Column) => Column
+
+// `IsShort B φ`: all values φ(g) are integral for Weyl's lattice at g at every p-adic embedding,
+// and all their conjugates under Aut(ℂ) have squared norm at most B
+
+pred isShort(bound: Real, phi: Column)
+
+// `finrank ℂ (comap (D.ramifyingOp s) p)`: the preimage of p under the ramifying operator of s
+
+oper ramifiedPreimageDim(D: Data, s: PiPlaceSet, p: ColumnSubspace) => Nat
 
 // `Data.N`: the prime at which the columns are ramified
 
@@ -81,35 +104,51 @@ intheory theRamifiedColumnsAreSpannedByTheShortOnes
 intheory aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentatives
 intheory theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnes
 
-// `Data.ramifyingOp_finrank_comap_and_short`.
+// `Data.ramifyingOp_finrank_comap_and_short`: let T = ∏_{w∈s}(1 − z_w), s a set of primes dividing π;
+// for a subspace p of columns, dim T⁻¹p ≤ dim p + |s|·dim(columns)/(N − 1), and T makes B-short
+// columns 4^|s|·B-short (the quotient by N − 1 is written by clearing it, with N > 1).
 hole theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals:
   (forall D: Data; piPlacesAreASplitLevel(D)) ->
-  forall D: Data; forall p: ColumnSubspace;
-    lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
-    lessOrEqualReal(
-      mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
-      addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
-        mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
+  forall D: Data; forall s: PiPlaceSet; forall p: ColumnSubspace;
+    (lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+     lessOrEqualReal(
+       mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, s, p))),
+       addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+         mulReal(toReal(piPlaceSetCard(D, s)), toReal(columnDim(D)))))) and
+    (forall bound: Real; forall phi: Column;
+       isShort(bound, phi) ->
+       isShort(mulReal(power(numerals.FOUR, piPlaceSetCard(D, s)), bound), ramifyingOp(D, s, phi)))
 
-// The preimage of a subspace p of the columns under the ramifying operator has dimension at most dim p + f·dim Col/(N − 1).
+// For a set s of places dividing π and a subspace p of the columns, the preimage of p under the
+// ramifying operator of s has dimension at most dim p + |s|·dim Col/(N − 1), and the operator maps
+// B-short columns to 4^|s|·B-short columns.
 theorem theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension:
-  forall D: Data; forall p: ColumnSubspace;
-    lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
-    lessOrEqualReal(
-      mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
-      addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
-        mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
+  forall D: Data; forall s: PiPlaceSet; forall p: ColumnSubspace;
+    (lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+     lessOrEqualReal(
+       mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, s, p))),
+       addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+         mulReal(toReal(piPlaceSetCard(D, s)), toReal(columnDim(D)))))) and
+    (forall bound: Real; forall phi: Column;
+       isShort(bound, phi) ->
+       isShort(mulReal(power(numerals.FOUR, piPlaceSetCard(D, s)), bound), ramifyingOp(D, s, phi)))
 proof
   @split |
     forall D: Data; piPlacesAreASplitLevel(D)
     [using theory(column_defs) thePlacesDividingThePiAreASplitLevelForTheLevelPrime]
   @conclusion |
-    forall D: Data; forall p: ColumnSubspace;
-      lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
-      lessOrEqualReal(
-        mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
-        addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
-          mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
+    forall D: Data; forall s: PiPlaceSet; forall p: ColumnSubspace;
+      (lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+       lessOrEqualReal(
+         mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL),
+           toReal(ramifiedPreimageDim(D, s, p))),
+         addReal(
+           mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+           mulReal(toReal(piPlaceSetCard(D, s)), toReal(columnDim(D)))))) and
+      (forall bound: Real; forall phi: Column;
+         isShort(bound, phi) ->
+         isShort(mulReal(power(numerals.FOUR, piPlaceSetCard(D, s)), bound),
+           ramifyingOp(D, s, phi)))
     [using specialize theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals split]
 qed
 
@@ -118,8 +157,7 @@ hole theRamifiedColumnsAreSpannedByTheShortOnesInternals:
   (forall D: Data;
      lessThanReal(ZERO_REAL, logX1(D)) and
      lessThanReal(ZERO_REAL, logB(D)) and
-     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
-       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, sizeConstant(parametersOf(D))), log(logB(D))) and
      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
@@ -148,8 +186,7 @@ proof
     forall D: Data;
       lessThanReal(ZERO_REAL, logX1(D)) and
       lessThanReal(ZERO_REAL, logB(D)) and
-      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
-        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, sizeConstant(parametersOf(D))), log(logB(D))) and
       lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
       lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
       lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and

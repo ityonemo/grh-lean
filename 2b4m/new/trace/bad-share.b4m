@@ -4,23 +4,130 @@
 theory setup <<< "../filling/setup.b4m"
 theory lattice_chart <<< "../filling/lattice-chart.b4m"
 theory label_degree <<< "../../lib/local-gl/label-degree.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory peano <<< "std/peano.b4m"
 
 sort Data = setup.Data
+sort Nat = peano.Nat
+sort Real = real.Real
 
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const ZERO_NAT = peano.ZERO
+const ONE_REAL = real.ONE
+const ZERO_REAL = real.ZERO
+const TWO_REAL = real.TWO
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper addReal = real.add
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper log = real.log
 oper fillingOf = setup.fillingOf
 oper goodTupleFamilyOf = setup.goodTupleFamilyOf
 
+pred lessThanNat = peano.lessThan
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
 pred leavesOutLittle = setup.leavesOutLittle
 pred chosenResidueFieldsHaveTheLevelPrimeSize = lattice_chart.chosenResidueFieldsHaveTheLevelPrimeSize
 pred labelCharactersHaveTheGreenDegreeBounds = label_degree.labelCharactersHaveTheGreenDegreeBounds
 
+// for f finite fields k_w of order q, M ≥ 1, r = |n| with 1 < r < q, and e the sum of `tupleIdem`
+// over `goodTuples M r` in the group algebra of the product of the GL_n(k_w): the coefficient at 1
+// of 1 − e has real part at most f·ε + exp(−L)
+
+pred theTupleIdempotentsLeaveOutAtMostTheBadShare(
+  q: Nat,
+  M: Nat,
+  r: Nat,
+  f: Nat,
+  eps: Real,
+  L: Real)
+
 // What this file proves:
 
+intheory theTupleIdempotentsLeaveOutLittleInTheRegularRepresentation
 intheory theTupleIdempotentsLeaveOutLittle
 
-// `bad_share_le`.
-hole theTupleIdempotentsLeaveOutLittleInternals:
+// `bad_share_le`: take f fields of order q, 1 < r = |n| < q, M ≥ 1, (1 + M + 2r)/q ≤ ε ≤ 1 and
+// 2r(2(r log q) + 1)L ≤ f; the quotient (1 + M + 2r)/q ≤ ε is written (1 + M + 2r) ≤ ε q.
+hole theTupleIdempotentsLeaveOutLittleInTheRegularRepresentationInternals:
   labelCharactersHaveTheGreenDegreeBounds() ->
+  forall q: Nat; forall M: Nat; forall r: Nat; forall f: Nat; forall eps: Real; forall L: Real;
+    M != ZERO_NAT ->
+    lessThanNat(ONE_NAT, r) ->
+    lessThanNat(r, q) ->
+    lessOrEqualReal(eps, ONE_REAL) ->
+    lessOrEqualReal(toReal(addNat(addNat(ONE_NAT, M), mulNat(TWO_NAT, r))),
+      mulReal(eps, toReal(q))) ->
+    lessThanReal(ZERO_REAL, toReal(q)) ->
+    lessOrEqualReal(
+      mulReal(
+        mulReal(toReal(mulNat(TWO_NAT, r)),
+          addReal(mulReal(TWO_REAL, mulReal(toReal(r), log(toReal(q)))), ONE_REAL)), L),
+      toReal(f)) ->
+    theTupleIdempotentsLeaveOutAtMostTheBadShare(q, M, r, f, eps, L)
+
+// Take f fields of order q with 1 < r < q, M at least one, (1 + M + 2r)/q at most ε at most 1 and
+// 2r(2(r log q) + 1)L at most f; the tuple idempotents then leave out at most f·ε + exp(−L).
+theorem theTupleIdempotentsLeaveOutLittleInTheRegularRepresentation:
+  forall q: Nat; forall M: Nat; forall r: Nat; forall f: Nat; forall eps: Real; forall L: Real;
+    M != ZERO_NAT ->
+    lessThanNat(ONE_NAT, r) ->
+    lessThanNat(r, q) ->
+    lessOrEqualReal(eps, ONE_REAL) ->
+    lessOrEqualReal(toReal(addNat(addNat(ONE_NAT, M), mulNat(TWO_NAT, r))),
+      mulReal(eps, toReal(q))) ->
+    lessThanReal(ZERO_REAL, toReal(q)) ->
+    lessOrEqualReal(
+      mulReal(
+        mulReal(toReal(mulNat(TWO_NAT, r)),
+          addReal(mulReal(TWO_REAL, mulReal(toReal(r), log(toReal(q)))), ONE_REAL)), L),
+      toReal(f)) ->
+    theTupleIdempotentsLeaveOutAtMostTheBadShare(q, M, r, f, eps, L)
+proof
+  @degrees |
+    labelCharactersHaveTheGreenDegreeBounds()
+    [using theory(label_degree) theLabelCharactersHaveTheGreenDegreeBounds]
+  @conclusion |
+    forall q: Nat; forall M: Nat; forall r: Nat; forall f: Nat; forall eps: Real; forall L: Real;
+      M != ZERO_NAT ->
+      lessThanNat(ONE_NAT, r) ->
+      lessThanNat(r, q) ->
+      lessOrEqualReal(eps, ONE_REAL) ->
+      lessOrEqualReal(toReal(addNat(addNat(ONE_NAT, M), mulNat(TWO_NAT, r))),
+        mulReal(eps, toReal(q))) ->
+      lessThanReal(ZERO_REAL, toReal(q)) ->
+      lessOrEqualReal(
+        mulReal(
+          mulReal(toReal(mulNat(TWO_NAT, r)),
+            addReal(mulReal(TWO_REAL, mulReal(toReal(r), log(toReal(q)))), ONE_REAL)), L),
+        toReal(f)) ->
+      theTupleIdempotentsLeaveOutAtMostTheBadShare(q, M, r, f, eps, L)
+    [using specialize theTupleIdempotentsLeaveOutLittleInTheRegularRepresentationInternals degrees]
+qed
+
+// `bad_share_le` at M = Mω, q = g_i, ε = b⁻⁸/2 and L = 9 log b over the chosen places of each
+// index i.
+hole theTupleIdempotentsLeaveOutLittleInternals:
+  (forall q: Nat; forall M: Nat; forall r: Nat; forall f: Nat; forall eps: Real; forall L: Real;
+     M != ZERO_NAT ->
+     lessThanNat(ONE_NAT, r) ->
+     lessThanNat(r, q) ->
+     lessOrEqualReal(eps, ONE_REAL) ->
+     lessOrEqualReal(toReal(addNat(addNat(ONE_NAT, M), mulNat(TWO_NAT, r))),
+       mulReal(eps, toReal(q))) ->
+     lessThanReal(ZERO_REAL, toReal(q)) ->
+     lessOrEqualReal(
+       mulReal(
+         mulReal(toReal(mulNat(TWO_NAT, r)),
+           addReal(mulReal(TWO_REAL, mulReal(toReal(r), log(toReal(q)))), ONE_REAL)), L),
+       toReal(f)) ->
+     theTupleIdempotentsLeaveOutAtMostTheBadShare(q, M, r, f, eps, L)) ->
   forall D: Data;
     chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
     leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
@@ -31,14 +138,27 @@ theorem theTupleIdempotentsLeaveOutLittle:
     chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
     leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
 proof
-  @degrees |
-    labelCharactersHaveTheGreenDegreeBounds()
-    [using theory(label_degree) theLabelCharactersHaveTheGreenDegreeBounds]
+  @general |
+    forall q: Nat; forall M: Nat; forall r: Nat; forall f: Nat; forall eps: Real; forall L: Real;
+      M != ZERO_NAT ->
+      lessThanNat(ONE_NAT, r) ->
+      lessThanNat(r, q) ->
+      lessOrEqualReal(eps, ONE_REAL) ->
+      lessOrEqualReal(toReal(addNat(addNat(ONE_NAT, M), mulNat(TWO_NAT, r))),
+        mulReal(eps, toReal(q))) ->
+      lessThanReal(ZERO_REAL, toReal(q)) ->
+      lessOrEqualReal(
+        mulReal(
+          mulReal(toReal(mulNat(TWO_NAT, r)),
+            addReal(mulReal(TWO_REAL, mulReal(toReal(r), log(toReal(q)))), ONE_REAL)), L),
+        toReal(f)) ->
+      theTupleIdempotentsLeaveOutAtMostTheBadShare(q, M, r, f, eps, L)
+    [by cite theTupleIdempotentsLeaveOutLittleInTheRegularRepresentation]
   @conclusion |
     forall D: Data;
       chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
       leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
-    [using specialize theTupleIdempotentsLeaveOutLittleInternals degrees]
+    [using specialize theTupleIdempotentsLeaveOutLittleInternals general]
 qed
 
 // if a^M = 1 and M² divides card k − 1 then scaling the roots of a primitive label by a gives a primitive label

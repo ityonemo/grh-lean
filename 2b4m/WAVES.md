@@ -1,0 +1,52 @@
+# Working cycle for the breakup
+
+One cycle: a relocation pass and a descent wave, then an audit wave, then a repair pass.
+
+1. **Relocation pass (one agent, owns the tree).** Every statement marked `// to relocate to <path>` and every request in the
+   agents' request files moves to the mirror it names. Import cycles are broken by moving shared vocabulary into a lower file
+   that follows the Lean import order. Near-twin statements and duplicate symbols are unified.
+   `GAPS.md` is brought up to date in this pass: each row records what `std` now has against what the Lean statements need,
+   with Part 2 (the Mathlib worklist) reconciled against the std files that exist now.
+2. **Descent wave (about five agents, disjoint file ownership).** Each agent reads the Lean proof of every unread bare
+   `…Internals` hole in its files and either lists its cross-file antecedents (expanded) or records a verified leaf verdict
+   in `LEAVES.md`. New mirrors are created with noclobber. Shared files (`mathlib.b4m`, `numerals.b4m`, `statements.b4m`,
+   `BREAKUP.md`, `GAPS.md`) belong to the lead.
+3. **Audit wave (about five agents, disjoint ownership).** See below.
+4. **Repair pass (one agent, owns the tree).** Fixes the statements the audit found weaker than Lean, which touch many
+   call sites, and appends each repair to `AUDIT.md`.
+
+Each step ends with `2b4m check --draft` green on every file except `attempt-statement.b4m`, then a commit.
+
+## Audit strategy
+
+The goal: every theorem states what the Lean theorem states. A weaker statement is a defect, since phase 3 would prove
+the wrong thing or the hole would be trivial.
+
+For each theorem in an agent's files:
+
+1. Read the Lean declaration with every `variable`, `include` and instance hypothesis in scope (`[NeZero N]`,
+   `[Fact p.Prime]`, admissibility, positivity, finiteness, coprimality).
+2. Compare binders, hypotheses, quantifier order and nesting, strict against non-strict inequalities, the numeric type
+   (ℕ, ℝ, ℝ≥0∞), summation ranges, and the exact form of the conclusion (∃ against ∀, `Eventually`).
+3. Record a verdict as `file :: theorem :: faithful | restored(what) | abstracted(what is lost) | wrong(what)`.
+   - A dropped hypothesis that current vocabulary can express is restored, in the theorem and in its Internals hole.
+   - A wrong statement is fixed.
+   - An opaque predicate standing for a Lean statement is checked for a comment that quotes the Lean statement completely.
+     If vocabulary now exists, the statement is written for real. Otherwise the comment lists exactly what is not expressed;
+     these entries are the phase-2 vocabulary worklist.
+4. A signature change that breaks a consumer in a file the agent does not own is logged, not edited.
+5. Comments state what is: no history or narration.
+
+Each agent reports counts (faithful, restored, abstracted, wrong) and its five most serious defects, and states how deep the
+audit went: opaque predicates judged from their comments are not the same as statements compared with the Lean.
+
+## Coordination strategy (swarm passes)
+
+- One append-only coordination file, one line per cross-owner need: the file and theorem, what changes and why, the
+  consumers, and a status. Owners add a `done (<agent>)` line under an entry when it is handled; lines are never deleted
+  until the pass is finished.
+- The file header lists each agent's name and owned files.
+- An agent that finds something that must change in a file it does not own appends an entry and messages the owning agent and
+  every other running agent with a one-line summary. It never edits the file.
+- An agent reads the coordination file before starting any new file or batch of work and acts on the entries for its files.
+- When the pass ends every entry is marked done and the entries are cleared, leaving the header.

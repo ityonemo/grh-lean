@@ -38,6 +38,8 @@ sort Filling = setup.Filling
 sort RowSubspace = one_determinant.RowSubspace
 sort Translate = one_determinant.Translate
 sort ColumnSubspace = chain_valuation.ColumnSubspace
+sort PiPlaceSet = chain_valuation.PiPlaceSet
+sort Column = chain_valuation.Column
 
 const ZERO_NAT = peano.ZERO
 const ZERO_REAL = real.ZERO
@@ -63,6 +65,8 @@ oper piPlaceCount = column_defs.piPlaceCount
 oper ramifyingPrime = chain_valuation.ramifyingPrime
 oper columnSubspaceDim = chain_valuation.columnSubspaceDim
 oper ramifiedPreimageDim = chain_valuation.ramifiedPreimageDim
+oper piPlaceSetCard = chain_valuation.piPlaceSetCard
+oper ramifyingOp = chain_valuation.ramifyingOp
 oper goodTupleFamilyOf = setup.goodTupleFamilyOf
 oper levelVolume = setup.levelVolume
 oper columnDim = setup.columnDim
@@ -75,6 +79,7 @@ oper log = real.log
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
+pred isShort = chain_valuation.isShort
 pred isUnitary = setup.isUnitary
 pred tupleIdempotentsMultiplyToTheRowProjection = setup.tupleIdempotentsMultiplyToTheRowProjection
 pred isCentralProjectionFamily = setup.isCentralProjectionFamily
@@ -131,20 +136,23 @@ hole theTranslatesOfTheColumnsFillTheRowsInternals:
   (forall D: Data;
      lessOrEqualReal(toReal(rowDim(D)),
        mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))) ->
-  (forall D: Data; forall p: ColumnSubspace;
-     lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
-     lessOrEqualReal(
-       mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
-       addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
-         mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))) ->
+  (forall D: Data; forall s: PiPlaceSet; forall p: ColumnSubspace;
+     (lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+      lessOrEqualReal(
+        mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, s, p))),
+        addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+          mulReal(toReal(piPlaceSetCard(D, s)), toReal(columnDim(D)))))) and
+     (forall bound: Real; forall phi: Column;
+        isShort(bound, phi) ->
+        isShort(mulReal(power(numerals.FOUR, piPlaceSetCard(D, s)), bound),
+          ramifyingOp(D, s, phi)))) ->
   (forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)) ->
   (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
   (forall D: Data; isAdmissibleFilling(fillingOf(D))) ->
   (forall D: Data;
      lessThanReal(ZERO_REAL, logX1(D)) and
      lessThanReal(ZERO_REAL, logB(D)) and
-     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
-       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, sizeConstant(parametersOf(D))), log(logB(D))) and
      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
@@ -232,12 +240,18 @@ proof
         mulReal(mulReal(toReal(levelGroupOrder(D)), besselDegree(fillingOf(D))), massOfRank(D)))
     [using theory(row_dimension) theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMass]
   @ramify |
-    forall D: Data; forall p: ColumnSubspace;
-      lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
-      lessOrEqualReal(
-        mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
-        addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
-          mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
+    forall D: Data; forall s: PiPlaceSet; forall p: ColumnSubspace;
+      (lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+       lessOrEqualReal(
+         mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL),
+           toReal(ramifiedPreimageDim(D, s, p))),
+         addReal(
+           mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+           mulReal(toReal(piPlaceSetCard(D, s)), toReal(columnDim(D)))))) and
+      (forall bound: Real; forall phi: Column;
+         isShort(bound, phi) ->
+         isShort(mulReal(power(numerals.FOUR, piPlaceSetCard(D, s)), bound),
+           ramifyingOp(D, s, phi)))
     [using theory(chain_valuation) theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension]
   @places |
     forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
@@ -252,8 +266,7 @@ proof
     forall D: Data;
       lessThanReal(ZERO_REAL, logX1(D)) and
       lessThanReal(ZERO_REAL, logB(D)) and
-      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
-        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, sizeConstant(parametersOf(D))), log(logB(D))) and
       lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
       lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
       lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
@@ -301,8 +314,7 @@ hole theSpaceOfRowsIsNonzeroInternals:
   (forall D: Data;
      lessThanReal(ZERO_REAL, logX1(D)) and
      lessThanReal(ZERO_REAL, logB(D)) and
-     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
-       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, sizeConstant(parametersOf(D))), log(logB(D))) and
      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
@@ -336,8 +348,7 @@ proof
     forall D: Data;
       lessThanReal(ZERO_REAL, logX1(D)) and
       lessThanReal(ZERO_REAL, logB(D)) and
-      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
-        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, sizeConstant(parametersOf(D))), log(logB(D))) and
       lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
       lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
       lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and

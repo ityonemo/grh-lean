@@ -15,7 +15,7 @@ An Internals hole is in one of three states:
   state.
 
 The descent works the frontier top-down, one layer at a time. Mathlib placeholders are recorded
-in the main repo's `MATHLIB_NEEDS.md`. Typeclass bookkeeping (`New/Data/Magnitudes`'s
+in `GAPS.md` Part 2. Typeclass bookkeeping (`New/Data/Magnitudes`'s
 `HasLogBound` instances) is not stated as a prerequisite: what it compares is the separation of
 the scales, `theScalesOfDataAreSeparated`, which is.
 
@@ -89,7 +89,7 @@ former `pending.b4m` and relocation-marked statements moved to their mirrors (ne
 vocabulary moved down (`column-defs`, `one-determinant`, `admissible-data`). Each Lean lemma has one
 theorem; consumers cite it by `[using theory(...)]`.
 Mathlib placeholders are in `mathlib.b4m`, `mathlib-dataexist.b4m`, `mathlib-lib.b4m`,
-`mathlib-seesaw.b4m`; each is in the main repo's `MATHLIB_NEEDS.md`.
+`mathlib-seesaw.b4m`; each is in `GAPS.md` Part 2.
 
 ## State after wave 3
 
@@ -118,6 +118,11 @@ LatticeAndTorsionDefs; in `New/Rows`: Carrier, LineCoordinates, RealMatching, St
 NaturalFormNear, SparseThetaSum; New/Curve ConjugatesOfJets; New/Lift; New/Selmer RibetCramer;
 New/Patching, TwistedHecke, Core, Weil, GaloisRep, Forms, SiegelWeil, DiscreteSeries (no hole
 reaches them yet). The three endgame files have only verified-leaf holes.
+
+## State after the repair pass
+
+The weaker-than-Lean statements listed after the audit wave are repaired, except `isCMField` against `IsTotallyComplex`,
+which is exact for every consumer. `AUDIT.md` ends with the item-by-item record. 183 files, green.
 
 ## State after the audit wave
 
