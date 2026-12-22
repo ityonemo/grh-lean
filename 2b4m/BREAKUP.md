@@ -194,3 +194,44 @@ and the other directories no hole reaches.
 - Bundled sorts declared (declarations and axioms only; no predicate changed its parameters, so steps 4 and 5 of `TYPECLASSES-GUIDANCE.md` section 8 remain): `WeilData`, `CMBase`, `PadicPlace`; `PadicEmbedding` is `PadicIso`.
 - Need-holes repointed to the file that now states the lemma (`mathlib-d3.b4m`: `v_algebraMap_eq_valuation`, `Nat.Coprime.valuation_eq_one`, `algebraMap_ResField_eq_zero`, `heckeFun_comp`; `mathlib-d7.b4m`: `card_ResField`): the pred aliases the mirror's predicate (or is defined by its statement) and the theorem cites it with `[using theory(…)]`. Repointing to the mirror was undone where the mirror's own Internals hole lists the same need (PAINPOINTS 79).
 - `lib/class-field/hecke-l.b4m` holds the statements of `HeckeL/EulerProduct` alone. The `HeckeCharacter` statements it held (`norm_map_chiFin`, `apply_det_eq_prod`/`matrix_ext_modulusResidue`, `stdLevelIndex_levelOfSubgroup`, `WeilData.norm_map_chiFin`, `norm_padic_eq_prod`) moved to `lib/class-field/hecke-character.b4m` (the duplicate `norm_padic_eq_prod` statement is unified), `stdLevelIndex` moved to `lib/adelic/unitary.b4m`, and their consumers in `new/seesaw` and `new/exchange` import the new owner. The d3 need-holes for `finprod_tame_eq_prod_reduceU1`, `matrix_ext_modulusResidue` and `norm_adeleExtension_eq_iff` are gone (cited from `hecke-character` and `places`); `exists_chiFin_pow_eq_prod` and `exists_pow_eq_prod` are stated theorems of `hecke-character.b4m`; `finite_idele_val_ne_one` and `eventually_unramified` are stated theorems of `hecke-l.b4m`, cited by `places` and `global`.
+
+## State after relocation pass 7
+
+`grep -rh 'cites "grh-2b4m still needs' --include=*.b4m . | wc -l`: 1282 before, 788 after. Before, 1259 of the cites sat on consumer need-holes
+(`…Need`, `…Result`, `theLemma…`) and 23 on `…Internals` holes. After, 45 sit on consumer need-holes and 743 on `…Internals` holes: the
+lemmas now live in the mirror that owns them, each with a theorem and an `Internals` hole cited `proof of <Lean name> unread`.
+`holes.pl` reports 0 violations, no proof-graph cycle exists (checked by walking every theorem's cited facts through imports, aliases and
+`fact` re-exports), and every `.b4m` passes `check --draft`.
+
+- **Repointed to a stated mirror theorem: 218 need-holes** (95 cited "stated as <theorem>", 123 matched by Lean name). The hole and its
+  alias became `pred <need>Holds = <mirror>.<pred>` plus a theorem `[using theory(<mirror>) <theorem>]`; only mirror theorems with a nullary
+  statement were taken. Before each repointing the pass walked the mirror theorem's cited facts: none reached the need (PAINPOINTS 79), so none was
+  left as a need for that reason. Where the mirror's own predicate was an alias of the consumer's, the declaration moved into the mirror
+  (PAINPOINTS 80).
+- **Relocated to a mirror that did not state the lemma: 995 consumer need-holes into 734 mirror theorems.** The quoting comment, the nullary
+  predicate and an `Internals` hole cited `proof of <Lean name> unread` moved to the file the cite named; consumers needing the same lemma share
+  one theorem (995 against 734).
+- **Wrong paths corrected:** `lib/weil/{hyperbolic-space,zero-term}` to `mixed-model`, `{pair-splitting,theta-integral-laws}` to `dual-pair`,
+  `shear-invariance` to `gauss-sum`, `lib/weil/model` to `construction`, `lib/adelic/space-defs` to `unitary`, `IsCompact.preimage_val` to
+  `lib/general/groups.b4m`, `new/real-place`, `new/discrete-series`, `new/siegel-weil` to `new/realplace`, `new/discreteseries`, `new/siegelweil`
+  (the spelling of the existing `new/` directories), and three `auto` cites in `lib/weil/construction.b4m` to the module that owns the lemma
+  (`lib/adelic/adele-topology`, `lib/general/analysis`, `lib/general/number-theory`; their `@auto` comments now say the statement is not quoted).
+- **Unified:** twelve twin theorems forward to the surviving statement (`theory(<survivor file>)`, pred aliased, twin Internals hole dropped);
+  `exists_rat_norm_le_height` and `strongIntegral_apply` (each stated twice in its home), and the `theLemma…Fact` bridges of
+  `dataInner_omega_left`, `rho_integrated_realCoord`, `denseRange_polyVector`, are gone; `LEAVES.md` lost the three removed entries. No std cite moved,
+  so `GAPS.md` Part 2 is unchanged (1049 std cites before and after).
+
+Remaining consumer need-holes (45):
+
+- 36 cite a mirror that does not exist yet: `lib/discrete-series/theta` (9), `lib/general/topology` (3), `lib/adelic/maximal-compact`,
+  `lib/cohomology/point-class`, `lib/discrete-series/joint-harmonic-unique`, `new/core/class-count-bound`, `new/curve/{conjugates-of-jets (4),
+  depth-pairs, integral-vacuum (2)}`, `new/discreteseries/{bessel-existence (5), restriction-lemma}`, `new/realplace/{complex-gauge, complex-shells (4)}`,
+  `new/siegelweil/aux-pair-vanishing`, `new/weil/fock-coeff-decay`. They wait for the mirror.
+- 9 cite an existing mirror whose statement has parameters or whose need is not a nullary `…Holds()`: the six `mathlib-d7.b4m` holes marked
+  "stated as <theorem>" (`span_piGBar`, `card_neg_signsW`, `auxLift_injective`, `fitsParams_auxPair`, `conjHolWeight_eq_add_kernelWeight`,
+  `two_mul_card_detIndex_add_le`; the mirror theorems quantify over `D: Data`), `new/exchange/crude-modular-data.b4m` (`isConjApart_chosen`,
+  `isChosen_iff`, same shape) and `mathlib-f6.b4m` `IsComplexConj.mul_self` (`local-duality` imports `places`).
+  Repointing these restates the consumer's antecedent in the mirror's parameterised form.
+- Statements with parameters in a mirror (29 candidates, for example `theIntegralAdelesAreOpenInTheFiniteAdeles` with `F: NumberField`) were not
+  matched to nullary needs by the pass; their consumers were relocated by Lean name only where the mirror lacked the lemma, so a few lemmas are
+  stated once nullary (consumer shape) and once with parameters (mirror shape), listed by `grep` on the shared Lean name.

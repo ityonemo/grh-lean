@@ -3,6 +3,7 @@
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory class_mean <<< "../adelic/class-mean.b4m"
 theory dual_pair <<< "dual-pair.b4m"
+theory schur_module <<< "../gln/schur-module.b4m"
 
 pred theLemmaIntegralCompMulRightHolds = mathlib_d7.theLemmaIntegralCompMulRightHolds
 pred theClassIntegralCommutesWithALinearMapAndATranslationHolds = class_mean.theClassIntegralCommutesWithALinearMapAndATranslationHolds
@@ -10,8 +11,16 @@ pred theClassIntegralCommutesWithALinearMapAndATranslationHolds = class_mean.the
 sort CMField = dual_pair.CMField
 
 pred theThetaFunctionalIsInvariantUnderRationalLeftTranslation = dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation
-pred theLemmaDotProductSchurJetMulVecHolds = mathlib_d7.theLemmaDotProductSchurJetMulVecHolds
-pred theLemmaEvalSchurCoeffPolyHolds = mathlib_d7.theLemmaEvalSchurCoeffPolyHolds
+
+// `dotProduct_schurJet_mulVec`: [Lean: lemma dotProduct_schurJet_mulVec F : A ⬝ᵥ schurJet κ F *ᵥ ξ = jet ℂ (schurCoeffPoly A ξ) F]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theLemmaDotProductSchurJetMulVecHolds()
+
+// `eval_schurCoeffPoly`: [Lean: lemma eval_schurCoeffPoly z (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) : eval z (schurCoeffPoly A ξ) = A ⬝ᵥ schur κ (fun τ ↦ of (z ⟨τ, ·, ·⟩)) *ᵥ ξ]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theLemmaEvalSchurCoeffPolyHolds()
 
 // lemma Kernel.lift_equivariant a b Φ φ : k.lift (k.ω (a, b) Φ) (algFormRep κ e a φ) = algFormRep _ _ b (k.lift Φ φ)
 // opaque: k.lift, Kernel.lift_equivariant
@@ -62,10 +71,16 @@ qed
 // `map_schur`: lemma map_schur i j : φ (schur κ z i j) = schur κ (fun τ ↦ of (φ <| z τ · ·)) i j
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theMapSchurFactHolds()
+pred theMapSchurFactHolds = schur_module.theMapSchurFactHolds
 
-hole theMapSchurFactNeed cites "grh-2b4m still needs lib/gln/schur-module.b4m: map_schur":
-  theMapSchurFactHolds()
+intheory theMapSchurFactNeed
+
+theorem theMapSchurFactNeed: theMapSchurFactHolds()
+proof
+  @conclusion |
+    theMapSchurFactHolds()
+    [using theory(schur_module) theMapSchurFact]
+qed
 
 intheory theLemmaEvalSchurCoeffPolyFact
 
@@ -82,4 +97,38 @@ proof
   @conclusion |
     theLemmaEvalSchurCoeffPolyHolds()
     [using specialize theLemmaEvalSchurCoeffPolyFactInternals the-map-schur-fact]
+qed
+
+// `integral_eq_zero_of_lift_eq_zero`: Let S, T have ranks n, m with 2n < m, φ = v ⊗ F with F sharp for J, and y, y' automorphic and rapidly decreasing, y fixed by J with zero lift by φ. With Ω = `realPairWeil` γ γ', ∫⟨v, Ω(x)v⟩⟨y', R(x)y⟩ dx = 0, x over real points. Known result: Non-vanishing of theta lifts in large rank. [Lean: lemma integral_eq_zero_of_lift_eq_zero γ {y'} (hy' : y' ∈ S.rapidFunctions) : ∫ x, realInner v (realPairWeil γ γ' (x, 1) v) * S.petersson y' (y <| · * (x, 1)) = 0]
+// opaque: the Bochner integral, S.petersson, S.rapidFunctions
+
+pred theLemmaIntegralEqZeroOfLiftEqZeroHolds()
+
+hole theLemmaIntegralEqZeroOfLiftEqZeroInternals cites "grh-2b4m still needs lib/weil/compact-lift.b4m: proof of integral_eq_zero_of_lift_eq_zero unread":
+  theLemmaIntegralEqZeroOfLiftEqZeroHolds()
+
+intheory theLemmaIntegralEqZeroOfLiftEqZero
+
+theorem theLemmaIntegralEqZeroOfLiftEqZero: theLemmaIntegralEqZeroOfLiftEqZeroHolds()
+proof
+  @conclusion |
+    theLemmaIntegralEqZeroOfLiftEqZeroHolds()
+    [by cite theLemmaIntegralEqZeroOfLiftEqZeroInternals]
+qed
+
+// `exists_lift_ofAlgForm_eq_smul` (`lib/weil/compact-lift.b4m`): `lemma exists_lift_ofAlgForm_eq_smul [CMType E] [Fintype n] [Fintype n'] {κ l l' ea eb ec} [WeilData E] (h : IsHCParam κ ec l) (h' : IsHCParam κ ea l') (hκ : IsLiftWeight n n' κ eb ec) {c} (hc : c ≠ 0) : ∃ β : ℂ, ∀ {a b : AutChar E} {ψ ψ'} {ha : a.HasWeight ea ψ} {hb : b.HasWeight eb ψ'} K [IsLevel K] k, thetaKernel hκ c ha hb K = k → ∀ f φ, lift (pairThetaKer (stdSpace ..) _ a b) (integrated _ (jointHarmonic ea eb l l' 1 1) f.1) (ofAlgForm l 1 φ) = (β / stdLevelIndex K) • ofAlgForm l' 1 (k.lift f φ)`
+// opaque: Fintype, a.HasWeight, b.HasWeight, k.lift, instance [CMType E], instance [Fintype n], instance [Fintype n'], instance [WeilData E], instance [IsLevel K]
+
+pred theExistsLiftOfAlgFormEqSmulResultHolds()
+
+hole theExistsLiftOfAlgFormEqSmulResultInternals cites "grh-2b4m still needs lib/weil/compact-lift.b4m: proof of exists_lift_ofAlgForm_eq_smul unread":
+  theExistsLiftOfAlgFormEqSmulResultHolds()
+
+intheory theExistsLiftOfAlgFormEqSmulResult
+
+theorem theExistsLiftOfAlgFormEqSmulResult: theExistsLiftOfAlgFormEqSmulResultHolds()
+proof
+  @conclusion |
+    theExistsLiftOfAlgFormEqSmulResultHolds()
+    [by cite theExistsLiftOfAlgFormEqSmulResultInternals]
 qed
