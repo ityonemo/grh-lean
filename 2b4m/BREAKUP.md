@@ -138,6 +138,6 @@ is specialised.
 ## State after the reconciliation wave
 
 191 files, green. Every prerequisite is a `[using theory(...)]` reference to a stated theorem, or a hole citing a std need
-(`cites "std/<path>.b4m:<name>"`, 7) or a GRH need (`cites "grh-2b4m still needs <path>"`, 208, all naming the file that holds the
-hole). `WAVES.md` states the standard. Verified leaves (`LEAVES.md`) stay bare. Holes that list some antecedents but whose Lean
+(`cites "std/<path>.b4m:<name>"`, 7) or a GRH need (`cites "grh-2b4m still needs <path>"`, 208; 207 name the file that holds the hole, and one, in
+`new/filling/degree-bounds.b4m`, names `new/seesaw/seesaw-theorem.b4m`, where its antecedents belong). `WAVES.md` states the standard. Verified leaves (`LEAVES.md`) stay bare. Holes that list some antecedents but whose Lean
 proofs also use unstated items are marked expanded-partial in `LEAVES.md`; they are not yet annotated.
