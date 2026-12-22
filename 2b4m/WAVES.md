@@ -98,3 +98,18 @@ Every prerequisite an `Internals` hole lists, and every branch of the breakup, i
 Nothing else is allowed. In particular there are no local stand-in holes for statements owned by another file, no `// stated in
 <path> once requested` placeholders, and no bare frontier holes: a frontier `Internals` hole carries a GRH-need citation naming the
 file its missing antecedents belong in, and a verified leaf carries none (it is listed in `LEAVES.md`).
+
+### Holes whose Lean proof uses an unstated theorem
+
+An `Internals` hole lists every cross-file theorem its Lean proof uses. When the proof uses one that no mirror states yet, that
+prerequisite is still an antecedent: it is written as a hole citing `"grh-2b4m still needs <path of the mirror where it belongs>"`, stated
+from its Lean declaration, and the hole's step takes it like any other. A hole is never left expanded with an acknowledged gap, and
+`LEAVES.md` never records "expanded, partial".
+
+### The checker
+
+`perl holes.pl` (run in this directory; `-v` lists every hole) classifies each hole by how its proof cites it: expanded (`specialize`),
+or bare (`by cite`). A bare hole must be a verified leaf (an entry `file :: hole :: leaf …` in `LEAVES.md`, or a `leaf` row in the
+`BREAKUP.md` ledger), or cite a std need or a GRH need. It reports every violation: an unmarked bare hole, a `LEAVES.md` entry whose
+hole does not exist, a hole recorded as a leaf that also cites a need, an expanded hole recorded as partial. Every pass ends with zero
+violations, and `LEAVES.md` entries are keyed by the b4m path and hole name.
