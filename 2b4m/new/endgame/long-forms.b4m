@@ -5,6 +5,8 @@
 // (1 − 4/b²)·rowDim ≤ n is written b²·rowDim ≤ b²·n + 4·rowDim, which says the same since b > 0.
 
 theory peano <<< "std/peano.b4m"
+theory rational <<< "std/rational.b4m"
+theory setup <<< "../filling/setup.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
@@ -18,6 +20,12 @@ theory row_volume <<< "../rows/row-volume.b4m"
 theory lift_volume_height <<< "../rows/lift-volume-height.b4m"
 
 sort Nat = peano.Nat
+sort Rat = rational.Rat
+sort Place = admissible_data.Place
+sort GroupElement = short_and_enough.GroupElement
+sort GroupSet = short_and_enough.GroupSet
+sort RamifiedColumn = short_and_enough.RamifiedColumn
+sort RamifiedColumnSet = short_and_enough.RamifiedColumnSet
 sort Real = real.Real
 sort Data = admissible_data.Data
 sort RowFamily = good_idempotent.RowFamily
@@ -25,6 +33,8 @@ sort TwistFamily = fit_twists.TwistFamily
 sort ComplexFamily = heights.ComplexFamily
 
 const ONE_NAT = numerals.ONE_NAT
+const ZERO_NAT = peano.ZERO
+const ZERO_RAT = rational.ZERO
 const ZERO_REAL = real.ZERO
 const ONE_REAL = real.ONE
 const TWO_REAL = real.TWO
@@ -37,6 +47,12 @@ oper addReal = real.add
 oper subReal = real.sub
 oper mulReal = real.mul
 oper log = real.log
+oper exp = real.exp
+oper groupSetCard = short_and_enough.groupSetCard
+oper scaledPoincare = short_and_enough.scaledPoincare
+oper thetaNormSqAt = short_and_enough.thetaNormSqAt
+oper translatesSpanDimension = short_and_enough.translatesSpanDimension
+oper columnDim = setup.columnDim
 oper toReal = real.toReal
 oper power = analytic.power
 oper logB = admissible_data.logB
@@ -62,6 +78,12 @@ pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
 pred isLinearlyIndependent = good_idempotent.isLinearlyIndependent
 pred indexAtMost = short_and_enough.indexAtMost
+pred isInColumnSet = short_and_enough.isInColumnSet
+pred isIntegralRamifiedSet = short_and_enough.isIntegralRamifiedSet
+pred spansRamifiedColumns = short_and_enough.spansRamifiedColumns
+pred liesInIntegralTranslates = short_and_enough.liesInIntegralTranslates
+pred lessThanNat = peano.lessThan
+pred lessThanRat = rational.lessThan
 pred isFitFamily = fit_twists.isFitFamily
 pred heightLe = heights.heightLe
 pred normDominated = heights.normDominated
@@ -74,19 +96,6 @@ pred covolumeAtMost(D: Data, y: RowFamily, volume: Real)
 // The forms Θ₁(y_i) all have squared norm at most e^β at every infinite place σ
 
 pred formsAreShort(D: Data, y: RowFamily, beta: Real)
-
-// `Data.short_forms`, as it enters here: some rational multiple B of the projected Poincaré
-// series, and a set S spanning the integral ramified columns, give short forms (a) and give,
-// on every family drawn from the translates of the columns by a set t of the group, index at
-// most #t·dim(columns)·budget (b). Stated for `Data.short_forms` in `short-and-enough.b4m`.
-
-pred shortFormsExist(D: Data)
-
-// `Data.enough_forms`, as it enters here: the columns and the rows are nonzero, and some set t
-// of the group, with #t·dim(columns) ≤ 5·rowDim·log(1 + b²), has translates spanning dimension
-// at least (1 − 4/b²)·rowDim. Stated for `Data.enough_forms` in `short-and-enough.b4m`.
-
-pred enoughFormsExist(D: Data)
 
 // the cost of the m² squares of the scalar `c` is within the budget: the numerical comparison
 // of `Data.CostsSquares (D.m * D.m)` with 2·log b·budget
@@ -123,12 +132,6 @@ proof
       squaresCostIsWithinBudget(D)
     [by cite theMagnitudesOfDataAreBoundedInternals]
 qed
-
-// `Data.short_forms` (`New/Endgame/ShortAndEnough`), awaiting its statement there.
-hole theShortFormsAreShortAndHaveSmallIndex: forall D: Data; shortFormsExist(D)
-
-// `Data.enough_forms` (`New/Endgame/ShortAndEnough`), awaiting its statement there.
-hole enoughTranslatesOfTheShortFormsSpan: forall D: Data; enoughFormsExist(D)
 
 // `covolumeSq_le` (`Lib/Adelic/CuspForms/LevelForms`).
 hole theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals:
@@ -276,8 +279,33 @@ qed
 
 // `Data.exists_family_covolumeSq_le`.
 hole aLargeFamilyOfRowsHasSmallIndexAndCovolumeInternals:
-  (forall D: Data; shortFormsExist(D)) ->
-  (forall D: Data; enoughFormsExist(D)) ->
+  (forall D: Data; exists q: Rat;
+     lessThanRat(ZERO_RAT, q) and
+     (exists columns: RamifiedColumnSet;
+        isIntegralRamifiedSet(D, columns) and
+        spansRamifiedColumns(D, columns) and
+        (forall phi: RamifiedColumn; forall s: GroupElement; forall sigma: Place;
+           isInColumnSet(phi, columns) ->
+           lessOrEqualReal(thetaNormSqAt(D, scaledPoincare(D, q, s, phi), sigma),
+             exp(
+               addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+                 mulReal(logB(D), budget(D))))))) and
+     (forall t: GroupSet; forall y: RowFamily;
+        liesInIntegralTranslates(D, q, t, y) ->
+        indexAtMost(D, y,
+          mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))) ->
+  (forall D: Data;
+     lessThanNat(ZERO_NAT, columnDim(D)) and
+     lessThanNat(ZERO_NAT, rowDim(D)) and
+     lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+     (exists t: GroupSet;
+        lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+          mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+            log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))))) and
+        lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+          addReal(
+            mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
+            mulReal(numerals.FOUR, toReal(rowDim(D))))))) ->
   (forall D: Data; forall y: RowFamily; forall beta: Real;
      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))) ->
   (forall D: Data;
@@ -325,11 +353,37 @@ theorem aLargeFamilyOfRowsHasSmallIndexAndCovolume:
              mulReal(logB(D), budget(D))))))
 proof
   @short |
-    forall D: Data; shortFormsExist(D)
-    [by cite theShortFormsAreShortAndHaveSmallIndex]
+    forall D: Data; exists q: Rat;
+      lessThanRat(ZERO_RAT, q) and
+      (exists columns: RamifiedColumnSet;
+         isIntegralRamifiedSet(D, columns) and
+         spansRamifiedColumns(D, columns) and
+         (forall phi: RamifiedColumn; forall s: GroupElement; forall sigma: Place;
+            isInColumnSet(phi, columns) ->
+            lessOrEqualReal(thetaNormSqAt(D, scaledPoincare(D, q, s, phi), sigma),
+              exp(
+                addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+                  mulReal(logB(D), budget(D))))))) and
+      (forall t: GroupSet; forall y: RowFamily;
+         liesInIntegralTranslates(D, q, t, y) ->
+         indexAtMost(D, y,
+           mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))
+    [using theory(short_and_enough)
+      aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndex]
   @enough |
-    forall D: Data; enoughFormsExist(D)
-    [by cite enoughTranslatesOfTheShortFormsSpan]
+    forall D: Data;
+      lessThanNat(ZERO_NAT, columnDim(D)) and
+      lessThanNat(ZERO_NAT, rowDim(D)) and
+      lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+      (exists t: GroupSet;
+         lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+           mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+             log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))))) and
+         lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+           addReal(
+             mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
+             mulReal(numerals.FOUR, toReal(rowDim(D))))))
+    [using theory(short_and_enough) fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRows]
   @cov |
     forall D: Data; forall y: RowFamily; forall beta: Real;
       formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))

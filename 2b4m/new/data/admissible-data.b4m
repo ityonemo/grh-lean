@@ -10,6 +10,11 @@ theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory different <<< "different.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory real_sqrt <<< "std/real/sqrt.b4m"
+theory prime_error <<< "../endgame/prime-error.b4m"
+theory quad_field <<< "../../lib/general/quad-field.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -18,6 +23,8 @@ sort Parameters = different.Parameters
 const ZERO_REAL = real.ZERO
 
 oper mulReal = real.mul
+oper abs = real.abs
+oper chowlaSelbergConst = prime_error.chowlaSelbergConst
 oper exp = real.exp
 oper log = real.log
 oper toReal = real.toReal
@@ -111,3 +118,317 @@ hole aDataWithAnotherSecondScaleExists:
        longOrder(D2) = longOrder(D) and
        infinitePlaceCount(D2) = infinitePlaceCount(D) and
        thickCount(D2) = thickCount(D))
+
+// `Data.Φ`: the infinite places of the field E of the data, a group identified with (ℤ/N₁)^×
+// and with Gal(E/K). The reference's `D.Φ` depends on D; here one sort serves every Data.
+
+sort Place
+
+// `D.thick`: the thick places of D, a set of infinite places
+
+pred isThickPlace(D: Data, sigma: Place)
+
+// `Data.nominalWeight D σ`: a/x at a thick place σ, a/x₁ at any other
+
+oper nominalWeight(D: Data, sigma: Place) => Real
+
+// Vocabulary of the fields of a record, and the record's constructor below.
+
+macro divides(d, n) = peano.divides(d, n)
+macro isPrime(n) = mathlib.isPrime(n)
+
+sort InfinitePlace = different.InfinitePlace
+sort PlaceSet = different.PlaceSet
+sort RingInteger = mathlib_dataexist.RingInteger
+
+const ELEVEN_NAT = numerals.ELEVEN_NAT
+const FIVE = numerals.FIVE
+const FIVE_NAT = numerals.FIVE_NAT
+const HUNDRED = numerals.HUNDRED
+const MILLION = numerals.MILLION
+const ONE_NAT = numerals.ONE_NAT
+const SIX = numerals.SIX
+const TEN_NAT = numerals.TEN_NAT
+const THREE = numerals.THREE
+const THREE_NAT = numerals.THREE_NAT
+const TRILLION = numerals.TRILLION
+const TWO_NAT = numerals.TWO_NAT
+const TWO_REAL = real.TWO
+const ZERO_NAT = peano.ZERO
+
+oper sqrt = real_sqrt.sqrt
+oper addNat = peano.add
+oper addReal = real.add
+oper divPlace = different.divPlace
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper identityUnit = different.identityUnit
+oper levelOf = different.levelOf
+oper levelOmega = different.levelOmega
+oper levelTower = different.levelTower
+oper minusOneUnit = different.minusOneUnit
+oper mulInteger = mathlib_dataexist.mulInteger
+oper mulNat = peano.mul
+oper natCastInteger = mathlib_dataexist.natCastInteger
+oper natLog = mathlib_dataexist.natLog
+oper placeClass = different.placeClass
+oper powerNat = peano.power
+oper primeOf = different.primeOf
+oper quadField = quad_field.quadField
+oper starInteger = mathlib_dataexist.starInteger
+oper succ = peano.succ
+oper unitPower = different.unitPower
+
+pred congruentMod = mathlib_dataexist.congruentMod
+pred inPlaceSet = different.inPlaceSet
+pred lessOrEqualNat = peano.lessOrEqual
+pred lessThanNat = peano.lessThan
+
+const FOUR_NAT = numerals.FOUR_NAT
+const TWENTY_TWO_NAT: Nat = mulNat(TWO_NAT, ELEVEN_NAT)
+const THIRTY_TWO: Real = toReal(powerNat(TWO_NAT, FIVE_NAT))
+const THREE_HUNDRED_TWENTY_FOUR_NAT: Nat = mulNat(FOUR_NAT, powerNat(THREE_NAT, FOUR_NAT))
+
+// The record `Data P` stores more than its scales: the rank r, the thick places, the primes g₀, g₁
+
+oper rankOf(D: Data) => Nat
+oper thickPlaces(D: Data) => PlaceSet
+oper primeAt(D: Data, i: Nat) => Nat
+oper conjugateGeneratorOf(D: Data) => RingInteger
+
+// What this file proves:
+
+intheory aDataExistsWithAnyFieldsThatSatisfyItsConditions
+intheory theChowlaSelbergConstantIsBoundedByTheSizeConstant
+
+// `Data.mk`.
+hole aDataExistsWithAnyFieldsThatSatisfyItsConditionsInternals:
+  forall P: Parameters; forall logXValue, logBValue, logX1Value: Real; forall s, m, r, g0, g1: Nat;
+  forall T: PlaceSet; forall piG: RingInteger;
+    lessThanReal(ZERO_REAL, logX1Value) ->
+    lessThanReal(ZERO_REAL, logBValue) ->
+    lessOrEqualReal(toReal(s), mulReal(THIRTY_TWO, logXValue)) ->
+    lessOrEqualReal(mulReal(TRILLION, toReal(sizeConstant(P))), log(logBValue)) ->
+    lessOrEqualReal(mulReal(HUNDRED, log(logBValue)), logXValue) ->
+    lessOrEqualReal(mulReal(MILLION, logXValue), logX1Value) ->
+    lessOrEqualReal(mulReal(MILLION, logX1Value), logBValue) ->
+    lessOrEqualReal(mulReal(SIX, log(logX1Value)), log(logBValue)) ->
+    (forall half: Real;
+       mulReal(TWO_REAL, half) = logXValue ->
+       (lessOrEqualReal(exp(half), toReal(m)) and
+        lessOrEqualReal(toReal(m), mulReal(TWO_REAL, exp(half))))) ->
+    lessOrEqualReal(exp(mulReal(FIVE, logXValue)), toReal(r)) ->
+    lessOrEqualReal(toReal(r), mulReal(THREE, exp(mulReal(FIVE, logXValue)))) ->
+    (exists e: Nat; m = powerNat(TWO_NAT, succ(e)) and s = mulNat(succ(e), TWENTY_TWO_NAT)) ->
+    (exists e: Nat; r = powerNat(THREE_NAT, succ(e))) ->
+    (forall divisor: Nat;
+       divides(divisor, levelTower(P, s)) ->
+       divides(divisor,
+         mulNat(levelOf(P), powerNat(THREE_NAT, addNat(natLog(THREE_NAT, s), FIVE_NAT)))) ->
+       forall sigma: InfinitePlace;
+         inPlaceSet(sigma, T) -> placeClass(P, s, divisor, sigma) = minusOneUnit(divisor)) ->
+    (forall i, j: Nat; forall sigma, tau, rho: InfinitePlace;
+       lessThanNat(ZERO_NAT, i) ->
+       lessThanNat(i, j) ->
+       lessOrEqualNat(j, mulNat(THREE_HUNDRED_TWENTY_FOUR_NAT, s)) ->
+       inPlaceSet(sigma, T) ->
+       inPlaceSet(tau, T) ->
+       inPlaceSet(rho, T) ->
+       unitPower(placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, tau, sigma)), j) =
+         unitPower(placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, rho, sigma)), i) ->
+       placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, tau, sigma)) =
+         identityUnit(powerNat(TWO_NAT, succ(s)))) ->
+    isPrime(g0) ->
+    isPrime(g1) ->
+    congruentMod(g0, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    congruentMod(g1, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    congruentMod(g0, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) ->
+    congruentMod(g1, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) ->
+    g0 != g1 ->
+    lessOrEqualReal(power(exp(logBValue), TEN_NAT), toReal(g0)) ->
+    lessOrEqualReal(toReal(g0), power(exp(logBValue), ELEVEN_NAT)) ->
+    lessOrEqualReal(power(exp(logBValue), TEN_NAT), toReal(g1)) ->
+    lessOrEqualReal(toReal(g1), power(exp(logBValue), ELEVEN_NAT)) ->
+    fieldOfInteger(piG) = quadField(primeOf(P)) ->
+    mulInteger(piG, starInteger(piG)) = natCastInteger(quadField(primeOf(P)), mulNat(g0, g1)) ->
+    (forall U: Real;
+       lessOrEqualReal(mulReal(HUNDRED, logBValue), U) ->
+       lessOrEqualReal(U, toReal(powerNat(TWO_NAT, s))) ->
+       (exists p: Nat;
+          isPrime(p) and
+          congruentMod(p, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) and
+          lessOrEqualReal(U, log(toReal(p))) and
+          lessOrEqualReal(log(toReal(p)), addReal(U, sqrt(logBValue))))) ->
+    (exists D: Data;
+       parametersOf(D) = P and
+       logX(D) = logXValue and
+       logB(D) = logBValue and
+       logX1(D) = logX1Value and
+       towerExponent(D) = s and
+       liftCount(D) = m and
+       rankOf(D) = r and
+       thickPlaces(D) = T and
+       primeAt(D, ZERO_NAT) = g0 and
+       primeAt(D, ONE_NAT) = g1 and
+       conjugateGeneratorOf(D) = piG)
+
+// The record `Data P`: its fields, with every condition on them, are the data of the record. The
+// numbers m, r, the places thick, the primes g₀, g₁ and the integer π of norm g₀g₁ are its
+// accessors `liftCount`, `rankOf`, `thickPlaces`, `primeAt` and `conjugateGeneratorOf`.
+theorem aDataExistsWithAnyFieldsThatSatisfyItsConditions:
+  forall P: Parameters; forall logXValue, logBValue, logX1Value: Real; forall s, m, r, g0, g1: Nat;
+  forall T: PlaceSet; forall piG: RingInteger;
+    lessThanReal(ZERO_REAL, logX1Value) ->
+    lessThanReal(ZERO_REAL, logBValue) ->
+    lessOrEqualReal(toReal(s), mulReal(THIRTY_TWO, logXValue)) ->
+    lessOrEqualReal(mulReal(TRILLION, toReal(sizeConstant(P))), log(logBValue)) ->
+    lessOrEqualReal(mulReal(HUNDRED, log(logBValue)), logXValue) ->
+    lessOrEqualReal(mulReal(MILLION, logXValue), logX1Value) ->
+    lessOrEqualReal(mulReal(MILLION, logX1Value), logBValue) ->
+    lessOrEqualReal(mulReal(SIX, log(logX1Value)), log(logBValue)) ->
+    (forall half: Real;
+       mulReal(TWO_REAL, half) = logXValue ->
+       (lessOrEqualReal(exp(half), toReal(m)) and
+        lessOrEqualReal(toReal(m), mulReal(TWO_REAL, exp(half))))) ->
+    lessOrEqualReal(exp(mulReal(FIVE, logXValue)), toReal(r)) ->
+    lessOrEqualReal(toReal(r), mulReal(THREE, exp(mulReal(FIVE, logXValue)))) ->
+    (exists e: Nat; m = powerNat(TWO_NAT, succ(e)) and s = mulNat(succ(e), TWENTY_TWO_NAT)) ->
+    (exists e: Nat; r = powerNat(THREE_NAT, succ(e))) ->
+    (forall divisor: Nat;
+       divides(divisor, levelTower(P, s)) ->
+       divides(divisor,
+         mulNat(levelOf(P), powerNat(THREE_NAT, addNat(natLog(THREE_NAT, s), FIVE_NAT)))) ->
+       forall sigma: InfinitePlace;
+         inPlaceSet(sigma, T) -> placeClass(P, s, divisor, sigma) = minusOneUnit(divisor)) ->
+    (forall i, j: Nat; forall sigma, tau, rho: InfinitePlace;
+       lessThanNat(ZERO_NAT, i) ->
+       lessThanNat(i, j) ->
+       lessOrEqualNat(j, mulNat(THREE_HUNDRED_TWENTY_FOUR_NAT, s)) ->
+       inPlaceSet(sigma, T) ->
+       inPlaceSet(tau, T) ->
+       inPlaceSet(rho, T) ->
+       unitPower(placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, tau, sigma)), j) =
+         unitPower(placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, rho, sigma)), i) ->
+       placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, tau, sigma)) =
+         identityUnit(powerNat(TWO_NAT, succ(s)))) ->
+    isPrime(g0) ->
+    isPrime(g1) ->
+    congruentMod(g0, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    congruentMod(g1, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    congruentMod(g0, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) ->
+    congruentMod(g1, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) ->
+    g0 != g1 ->
+    lessOrEqualReal(power(exp(logBValue), TEN_NAT), toReal(g0)) ->
+    lessOrEqualReal(toReal(g0), power(exp(logBValue), ELEVEN_NAT)) ->
+    lessOrEqualReal(power(exp(logBValue), TEN_NAT), toReal(g1)) ->
+    lessOrEqualReal(toReal(g1), power(exp(logBValue), ELEVEN_NAT)) ->
+    fieldOfInteger(piG) = quadField(primeOf(P)) ->
+    mulInteger(piG, starInteger(piG)) = natCastInteger(quadField(primeOf(P)), mulNat(g0, g1)) ->
+    (forall U: Real;
+       lessOrEqualReal(mulReal(HUNDRED, logBValue), U) ->
+       lessOrEqualReal(U, toReal(powerNat(TWO_NAT, s))) ->
+       (exists p: Nat;
+          isPrime(p) and
+          congruentMod(p, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) and
+          lessOrEqualReal(U, log(toReal(p))) and
+          lessOrEqualReal(log(toReal(p)), addReal(U, sqrt(logBValue))))) ->
+    (exists D: Data;
+       parametersOf(D) = P and
+       logX(D) = logXValue and
+       logB(D) = logBValue and
+       logX1(D) = logX1Value and
+       towerExponent(D) = s and
+       liftCount(D) = m and
+       rankOf(D) = r and
+       thickPlaces(D) = T and
+       primeAt(D, ZERO_NAT) = g0 and
+       primeAt(D, ONE_NAT) = g1 and
+       conjugateGeneratorOf(D) = piG)
+proof
+  @conclusion |
+    forall P: Parameters; forall logXValue, logBValue, logX1Value: Real;
+    forall s, m, r, g0, g1: Nat; forall T: PlaceSet; forall piG: RingInteger;
+      lessThanReal(ZERO_REAL, logX1Value) ->
+      lessThanReal(ZERO_REAL, logBValue) ->
+      lessOrEqualReal(toReal(s), mulReal(THIRTY_TWO, logXValue)) ->
+      lessOrEqualReal(mulReal(TRILLION, toReal(sizeConstant(P))), log(logBValue)) ->
+      lessOrEqualReal(mulReal(HUNDRED, log(logBValue)), logXValue) ->
+      lessOrEqualReal(mulReal(MILLION, logXValue), logX1Value) ->
+      lessOrEqualReal(mulReal(MILLION, logX1Value), logBValue) ->
+      lessOrEqualReal(mulReal(SIX, log(logX1Value)), log(logBValue)) ->
+      (forall half: Real;
+         mulReal(TWO_REAL, half) = logXValue ->
+         (lessOrEqualReal(exp(half), toReal(m)) and
+          lessOrEqualReal(toReal(m), mulReal(TWO_REAL, exp(half))))) ->
+      lessOrEqualReal(exp(mulReal(FIVE, logXValue)), toReal(r)) ->
+      lessOrEqualReal(toReal(r), mulReal(THREE, exp(mulReal(FIVE, logXValue)))) ->
+      (exists e: Nat; m = powerNat(TWO_NAT, succ(e)) and s = mulNat(succ(e), TWENTY_TWO_NAT)) ->
+      (exists e: Nat; r = powerNat(THREE_NAT, succ(e))) ->
+      (forall divisor: Nat;
+         divides(divisor, levelTower(P, s)) ->
+         divides(divisor,
+           mulNat(levelOf(P), powerNat(THREE_NAT, addNat(natLog(THREE_NAT, s), FIVE_NAT)))) ->
+         forall sigma: InfinitePlace;
+           inPlaceSet(sigma, T) -> placeClass(P, s, divisor, sigma) = minusOneUnit(divisor)) ->
+      (forall i, j: Nat; forall sigma, tau, rho: InfinitePlace;
+         lessThanNat(ZERO_NAT, i) ->
+         lessThanNat(i, j) ->
+         lessOrEqualNat(j, mulNat(THREE_HUNDRED_TWENTY_FOUR_NAT, s)) ->
+         inPlaceSet(sigma, T) ->
+         inPlaceSet(tau, T) ->
+         inPlaceSet(rho, T) ->
+         unitPower(placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, tau, sigma)), j) =
+           unitPower(placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, rho, sigma)), i) ->
+         placeClass(P, s, powerNat(TWO_NAT, succ(s)), divPlace(P, s, tau, sigma)) =
+           identityUnit(powerNat(TWO_NAT, succ(s)))) ->
+      isPrime(g0) ->
+      isPrime(g1) ->
+      congruentMod(g0, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      congruentMod(g1, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      congruentMod(g0, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) ->
+      congruentMod(g1, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) ->
+      g0 != g1 ->
+      lessOrEqualReal(power(exp(logBValue), TEN_NAT), toReal(g0)) ->
+      lessOrEqualReal(toReal(g0), power(exp(logBValue), ELEVEN_NAT)) ->
+      lessOrEqualReal(power(exp(logBValue), TEN_NAT), toReal(g1)) ->
+      lessOrEqualReal(toReal(g1), power(exp(logBValue), ELEVEN_NAT)) ->
+      fieldOfInteger(piG) = quadField(primeOf(P)) ->
+      mulInteger(piG, starInteger(piG)) = natCastInteger(quadField(primeOf(P)), mulNat(g0, g1)) ->
+      (forall U: Real;
+         lessOrEqualReal(mulReal(HUNDRED, logBValue), U) ->
+         lessOrEqualReal(U, toReal(powerNat(TWO_NAT, s))) ->
+         (exists p: Nat;
+            isPrime(p) and
+            congruentMod(p, ONE_NAT, powerNat(levelOmega(P, s), TWO_NAT)) and
+            lessOrEqualReal(U, log(toReal(p))) and
+            lessOrEqualReal(log(toReal(p)), addReal(U, sqrt(logBValue))))) ->
+      (exists D: Data;
+         parametersOf(D) = P and
+         logX(D) = logXValue and
+         logB(D) = logBValue and
+         logX1(D) = logX1Value and
+         towerExponent(D) = s and
+         liftCount(D) = m and
+         rankOf(D) = r and
+         thickPlaces(D) = T and
+         primeAt(D, ZERO_NAT) = g0 and
+         primeAt(D, ONE_NAT) = g1 and
+         conjugateGeneratorOf(D) = piG)
+    [by cite aDataExistsWithAnyFieldsThatSatisfyItsConditionsInternals]
+qed
+
+// `Parameters.c` bounds `|chowlaSelbergConst d|`: it is the sum of that absolute value with
+// nonnegative terms.
+hole theChowlaSelbergConstantIsBoundedByTheSizeConstantInternals:
+  forall P: Parameters;
+    lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
+
+// The constant ℓ of the mean logarithmic derivative is at most the size constant in absolute value.
+theorem theChowlaSelbergConstantIsBoundedByTheSizeConstant:
+  forall P: Parameters;
+    lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
+proof
+  @conclusion |
+    forall P: Parameters;
+      lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
+    [by cite theChowlaSelbergConstantIsBoundedByTheSizeConstantInternals]
+qed

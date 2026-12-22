@@ -14,17 +14,22 @@ theory weights <<< "../data/weights.b4m"
 theory index_types <<< "../seesaw/index-types.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory prime_error <<< "prime-error.b4m"
+theory setup <<< "../filling/setup.b4m"
+theory peano <<< "std/peano.b4m"
+theory rational <<< "std/rational.b4m"
 
 sort Nat = different.Nat
 sort Real = real.Real
 sort Data = admissible_data.Data
 sort Parameters = different.Parameters
 sort RowFamily = good_idempotent.RowFamily
-sort Place = magnitudes.Place
+sort Place = admissible_data.Place
+sort Rat = rational.Rat
 
 const ONE_REAL = real.ONE
 const ONE_NAT = numerals.ONE_NAT
 const ZERO_NAT = different.ZERO_NAT
+const ZERO_RAT = rational.ZERO
 const ONE = complex.ONE
 const TWO_REAL = real.TWO
 const ZERO_REAL = real.ZERO
@@ -46,6 +51,7 @@ oper power = analytic.power
 oper levelOf = different.levelOf
 oper primeOf = different.primeOf
 oper towerDeg = different.towerDeg
+oper infinitePlaceNumber = different.infinitePlaceNumber
 oper topPlaceCount = different.topPlaceCount
 oper totient = prime_error.totient
 oper chowlaSelbergConst = prime_error.chowlaSelbergConst
@@ -62,18 +68,23 @@ oper logX = admissible_data.logX
 oper logB = admissible_data.logB
 oper logX1 = admissible_data.logX1
 oper primeError = prime_error.primeError
-oper nominalWeight = weights.nominalWeight
+oper nominalWeight = admissible_data.nominalWeight
 oper placeClassOf = magnitudes.placeClassOf
 oper negativeOneClass = magnitudes.negativeOneClass
 oper bigOmega = index_types.bigOmega
 oper exp = real.exp
+oper budget = admissible_data.budget
+oper rowDim = good_idempotent.rowDim
+oper columnDim = setup.columnDim
 oper towerExponent = admissible_data.towerExponent
 
 macro isPrime(n) = mathlib.isPrime(n)
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
-pred isThickPlace = magnitudes.isThickPlace
+pred isThickPlace = admissible_data.isThickPlace
+pred lessThanNat = peano.lessThan
+pred lessThanRat = rational.lessThan
 
 // `Data.remainder`
 
@@ -87,26 +98,10 @@ oper mainHeight(D: Data) => Real
 
 pred indexAtMost(D: Data, y: RowFamily, delta: Real)
 
-// `numInfPlaces (P.E s)`: the number of infinite places of E = K(ζ_{N₁}), as a function of the
-// parameters and the exponent s
-
-oper infinitePlaceNumber(P: Parameters, s: Nat) => Nat
-
 // What this file proves:
 
 intheory theRemainderIsTheWeightedPrimeErrorDifference
 intheory theMainHeightAndTheRemainderAreCrudelyBounded
-
-// `Parameters.card_infinitePlace_E`: E has 3^c 2^s φ(N₀) infinite places.
-hole theInfinitePlacesNumberTheTowerDegreeTimesTheTotient:
-  forall P: Parameters; forall s: Nat;
-    infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
-
-// `Parameters.c` bounds `|chowlaSelbergConst d|`: it is the sum of that absolute value with
-// nonnegative terms.
-hole theChowlaSelbergConstantIsBoundedByTheSizeConstant:
-  forall P: Parameters;
-    lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
 
 // `Data.remainder_eq`.
 hole theRemainderIsTheWeightedPrimeErrorDifferenceInternals:
@@ -185,7 +180,7 @@ proof
   @the-number-of-infinite-places |
     forall P: Parameters; forall s: Nat;
       infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
-    [by cite theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
+    [using theory(different) theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
   @the-number-of-top-places |
     forall P: Parameters; forall s: Nat; topPlaceCount(P, s) = towerDeg(s)
     [using theory(different) theTopPlacesNumberTheTowerDegree]
@@ -263,11 +258,11 @@ proof
   @the-constant-bounds-the-chowla-selberg-constant |
     forall P: Parameters;
       lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
-    [by cite theChowlaSelbergConstantIsBoundedByTheSizeConstant]
+    [using theory(admissible_data) theChowlaSelbergConstantIsBoundedByTheSizeConstant]
   @the-number-of-infinite-places |
     forall P: Parameters; forall s: Nat;
       infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
-    [by cite theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
+    [using theory(different) theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
   @the-big-omega-is-bounded |
     forall D: Data;
       (lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
@@ -294,4 +289,164 @@ proof
     [using specialize theMainHeightAndTheRemainderAreCrudelyBoundedInternals the-weight-is-bounded
       the-nominal-weight-is-nonnegative the-constant-bounds-the-chowla-selberg-constant
       the-number-of-infinite-places the-big-omega-is-bounded the-scales-are-separated]
+qed
+
+// Short forms and enough forms:
+
+intheory aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndex
+intheory fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRows
+
+// `D.G`: the finite level group, and `Finset D.G`
+
+sort GroupElement
+sort GroupSet
+
+// `#t`
+
+oper groupSetCard(t: GroupSet) => Nat
+
+// `D.ramifiedColumns`: the ramified columns, their elements φ, and sets S of them
+
+sort RamifiedColumn
+sort RamifiedColumnSet
+
+// `φ ∈ S`
+
+pred isInColumnSet(phi: RamifiedColumn, columns: RamifiedColumnSet)
+
+// `S ⊆ D.integralRamified`: every φ in S is integral at every place of every prime
+
+pred isIntegralRamifiedSet(D: Data, columns: RamifiedColumnSet)
+
+// `span ℂ S = ⊤`: S spans the ramified columns
+
+pred spansRamifiedColumns(D: Data, columns: RamifiedColumnSet)
+
+// `D.rows`: the rows; an element, as opposed to a family `Fin n → D.rows`
+
+sort Row
+
+// `B s φ` for `B = (q : ℂ) • D.projectedPoincare`: q times the projected Poincaré series of φ
+// translated by s
+
+oper scaledPoincare(D: Data, q: Rat, s: GroupElement, phi: RamifiedColumn) => Row
+
+// `(D.Θ 1 y).normSqAt σ`: the squared norm of the form Θ₁(y) at the infinite place σ
+
+oper thetaNormSqAt(D: Data, y: Row, sigma: Place) => Real
+
+// `∀ i, y i ∈ Set.image2 (B ·) t D.integralRamified`: the family y lies in the union, over s in
+// t, of the images of the integral ramified columns under B s
+
+pred liesInIntegralTranslates(D: Data, q: Rat, t: GroupSet, y: RowFamily)
+
+// `finrank ℂ ↥(⨆ s ∈ t, (D.projectedPoincare s).range)`: the dimension spanned by the translates
+
+oper translatesSpanDimension(D: Data, t: GroupSet) => Nat
+
+// `Data.short_forms`.
+hole aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndexInternals:
+  forall D: Data; exists q: Rat;
+    lessThanRat(ZERO_RAT, q) and
+    (exists columns: RamifiedColumnSet;
+       isIntegralRamifiedSet(D, columns) and
+       spansRamifiedColumns(D, columns) and
+       (forall phi: RamifiedColumn; forall s: GroupElement; forall sigma: Place;
+          isInColumnSet(phi, columns) ->
+          lessOrEqualReal(thetaNormSqAt(D, scaledPoincare(D, q, s, phi), sigma),
+            exp(
+              addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+                mulReal(logB(D), budget(D))))))) and
+    (forall t: GroupSet; forall y: RowFamily;
+       liesInIntegralTranslates(D, q, t, y) ->
+       indexAtMost(D, y,
+         mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))
+
+// For some rational q > 0, the integral ramified columns whose forms Θ₁(B_s φ) have squared norm
+// at most exp(main height − m·remainder + log b·budget) at every place span the ramified columns,
+// and every finite family in the translates by t of the integral ramified columns has index at
+// most #t·dim(columns)·budget.
+theorem aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndex:
+  forall D: Data; exists q: Rat;
+    lessThanRat(ZERO_RAT, q) and
+    (exists columns: RamifiedColumnSet;
+       isIntegralRamifiedSet(D, columns) and
+       spansRamifiedColumns(D, columns) and
+       (forall phi: RamifiedColumn; forall s: GroupElement; forall sigma: Place;
+          isInColumnSet(phi, columns) ->
+          lessOrEqualReal(thetaNormSqAt(D, scaledPoincare(D, q, s, phi), sigma),
+            exp(
+              addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+                mulReal(logB(D), budget(D))))))) and
+    (forall t: GroupSet; forall y: RowFamily;
+       liesInIntegralTranslates(D, q, t, y) ->
+       indexAtMost(D, y,
+         mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))
+proof
+  @conclusion |
+    forall D: Data; exists q: Rat;
+      lessThanRat(ZERO_RAT, q) and
+      (exists columns: RamifiedColumnSet;
+         isIntegralRamifiedSet(D, columns) and
+         spansRamifiedColumns(D, columns) and
+         (forall phi: RamifiedColumn; forall s: GroupElement; forall sigma: Place;
+            isInColumnSet(phi, columns) ->
+            lessOrEqualReal(thetaNormSqAt(D, scaledPoincare(D, q, s, phi), sigma),
+              exp(
+                addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+                  mulReal(logB(D), budget(D))))))) and
+      (forall t: GroupSet; forall y: RowFamily;
+         liesInIntegralTranslates(D, q, t, y) ->
+         indexAtMost(D, y,
+           mulReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))), budget(D))))
+    [by cite aRationalMultipleOfTheProjectedPoincareSeriesGivesShortFormsOfSmallIndexInternals]
+qed
+
+// `Data.enough_forms`: (1 − 4/b²)·rowDim ≤ n is written b²·rowDim ≤ b²·n + 4·rowDim, which says
+// the same since b > 0.
+hole fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRowsInternals:
+  forall D: Data;
+    lessThanNat(ZERO_NAT, columnDim(D)) and
+    lessThanNat(ZERO_NAT, rowDim(D)) and
+    lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+    (exists t: GroupSet;
+       lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+         mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+           log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))))) and
+       lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+         addReal(
+           mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
+           mulReal(numerals.FOUR, toReal(rowDim(D))))))
+
+// The columns and the rows are nonzero, and some set t of the group, with
+// #t·dim(columns) ≤ 5·rowDim·log(1 + b²), has translates spanning dimension at least
+// (1 − 4/b²)·rowDim.
+theorem fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRows:
+  forall D: Data;
+    lessThanNat(ZERO_NAT, columnDim(D)) and
+    lessThanNat(ZERO_NAT, rowDim(D)) and
+    lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+    (exists t: GroupSet;
+       lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+         mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+           log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))))) and
+       lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+         addReal(
+           mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
+           mulReal(numerals.FOUR, toReal(rowDim(D))))))
+proof
+  @conclusion |
+    forall D: Data;
+      lessThanNat(ZERO_NAT, columnDim(D)) and
+      lessThanNat(ZERO_NAT, rowDim(D)) and
+      lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+      (exists t: GroupSet;
+         lessOrEqualReal(mulReal(toReal(groupSetCard(t)), toReal(columnDim(D))),
+           mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+             log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))))) and
+         lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+           addReal(
+             mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(translatesSpanDimension(D, t))),
+             mulReal(numerals.FOUR, toReal(rowDim(D))))))
+    [by cite fewTranslatesOfTheProjectedPoincareSeriesNearlySpanTheRowsInternals]
 qed

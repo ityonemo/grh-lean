@@ -21,12 +21,21 @@ theory poincare_series <<< "poincare-series.b4m"
 theory row_dimension <<< "row-dimension.b4m"
 theory filling_admissible <<< "filling-admissible.b4m"
 theory bessel_generic <<< "../seesaw/bessel-generic.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
+theory green <<< "../../lib/local-gl/green.b4m"
+theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
+theory unramified <<< "../../lib/weil/unramified.b4m"
+theory groups <<< "../../lib/general/groups.b4m"
+theory bad_share <<< "../trace/bad-share.b4m"
+theory chain_valuation <<< "../columns/chain-valuation.b4m"
+theory column_defs <<< "../columns/column-defs.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
 sort Complex = complex.Complex
 sort Data = admissible_data.Data
 sort Filling = setup.Filling
+sort ColumnSubspace = chain_valuation.ColumnSubspace
 
 const ZERO_NAT = peano.ZERO
 const ZERO_REAL = real.ZERO
@@ -44,6 +53,12 @@ oper bigScale = admissible_data.bigScale
 oper infinitePlaceCount = admissible_data.infinitePlaceCount
 oper fillingOf = setup.fillingOf
 oper principalRepOf = setup.principalRepOf
+oper rowIndexCount = index_types.rowIndexCount
+oper rankOf = admissible_data.rankOf
+oper piPlaceCount = column_defs.piPlaceCount
+oper ramifyingPrime = chain_valuation.ramifyingPrime
+oper columnSubspaceDim = chain_valuation.columnSubspaceDim
+oper ramifiedPreimageDim = chain_valuation.ramifiedPreimageDim
 oper goodTupleFamilyOf = setup.goodTupleFamilyOf
 oper levelVolume = setup.levelVolume
 oper columnDim = setup.columnDim
@@ -57,6 +72,7 @@ oper log = real.log
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
 pred isUnitary = setup.isUnitary
+pred tupleIdempotentsMultiplyToTheRowProjection = setup.tupleIdempotentsMultiplyToTheRowProjection
 pred isCentralProjectionFamily = setup.isCentralProjectionFamily
 pred leavesOutLittle = setup.leavesOutLittle
 pred reductionOfLiftedResiduesIsTheFamily = setup.reductionOfLiftedResiduesIsTheFamily
@@ -92,92 +108,11 @@ sort Translate
 
 oper columnPreimageDim(D: Data, c: Complex, s: Translate, F: RowSubspace) => Nat
 
-// The subspaces p of `D.Column`
-
-sort ColumnSubspace
-
-// `finrank ℂ p`
-
-oper columnSubspaceDim(p: ColumnSubspace) => Nat
-
-// `finrank ℂ (comap (D.ramifyingOp .univ) p)`: the preimage of p under the ramifying operator of
-// all the infinite places
-
-oper ramifiedPreimageDim(D: Data, p: ColumnSubspace) => Nat
-
-// `Data.N`: the prime at which the columns are ramified
-
-oper ramifyingPrime(D: Data) => Nat
-
-// `#D.piPlaces`: the number of places the idempotents are taken at
-
-oper piPlaceCount(D: Data) => Nat
-
-// `Fintype.card D.RowIndex`, and `Data.r`
-
-oper rowIndexCount(D: Data) => Nat
-oper rankParameter(D: Data) => Nat
-
-// `ρ(piTensorElem g) = ρ(e₀)`: the product of the tuple idempotents acts as the projection to the
-// rows
-
-pred tupleIdempotentsMultiplyToTheRowProjection(D: Data)
-
 // the square of the big scale, b²
 
 macro bigSquare(D) = power(bigScale(D), numerals.TWO_NAT)
 
 // What this file proves:
-
-// Results of other reference files, stated where they are used.
-
-// `isCentralProj_sum_tupleIdem` (`Lib/LocalGL/Green/LabelIdempotents`).
-hole theSumOfTheTupleIdempotentsIsACentralProjection:
-  forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
-
-// `Data.inner_formRep` (`Lib/Adelic/CuspForms/Petersson`): the principal representation on forms
-// preserves the Petersson inner product.
-hole thePrincipalRepresentationIsUnitary: forall D: Data; isUnitary(principalRepOf(D))
-
-// `measureReal_pos_of_isLevel` (`Lib/Adelic/CuspForms/RealConvolution`), for `D.chosenLevel`.
-hole theStandardPrincipalLevelHasPositiveVolume:
-  forall D: Data; lessThanReal(ZERO_REAL, levelVolume(D))
-
-// `reduceFamily_liftResidue` (`Lib/Weil/Unramified/SphericalHecke`).
-hole theReductionOfALiftedResidueFamilyIsTheFamily:
-  forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
-
-// `bad_share_le` (`New/Trace/BadShare`), at the residue fields of the chosen places: each tuple
-// idempotent leaves out at most b⁻⁸/2.
-hole theTupleIdempotentsLeaveOutLittle:
-  forall D: Data;
-    chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
-    leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
-
-// `asAlgebraHom_eq_sum` and `reindex_equiv` (`Lib/General/Groups/CentralProjections`,
-// `Lib/General/Groups/ValuationPair`), with `Data.e₀` and `goodTupleFamilies`: the image of the
-// product of the tuple idempotents in the principal representation is the projection `D.e₀` to
-// the rows.
-hole theTupleIdempotentsMultiplyToTheRowProjection:
-  forall D: Data; tupleIdempotentsMultiplyToTheRowProjection(D)
-
-// `Data.ramifyingOp_finrank_comap_and_short` (`New/Columns/ChainValuation`), at all places: the
-// preimage of p under the ramifying operator has dimension at most dim p + f·(N − 1)⁻¹·dim Col,
-// written as (N − 1)·dim ≤ (N − 1)·dim p + f·dim Col with 1 < N.
-hole theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension:
-  forall D: Data; forall p: ColumnSubspace;
-    lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
-    lessOrEqualReal(
-      mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
-      addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
-        mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
-
-// `Data.card_piPlaces` (`New/Columns/ColumnDefs`).
-hole theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces:
-  forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
-
-// `Data.card_rowIndex` (`New/Seesaw/IndexTypes`).
-hole theRowIndexHasTheRankParameterManyElements: forall D: Data; rowIndexCount(D) = rankParameter(D)
 
 intheory theTranslatesOfTheColumnsFillTheRows
 intheory theSpaceOfRowsIsNonzero
@@ -218,7 +153,7 @@ hole theTranslatesOfTheColumnsFillTheRowsInternals:
        addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
          mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))) ->
   (forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)) ->
-  (forall D: Data; rowIndexCount(D) = rankParameter(D)) ->
+  (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
   (forall D: Data; isAdmissibleFilling(fillingOf(D))) ->
   (forall D: Data;
      lessThanReal(ZERO_REAL, logX1(D)) and
@@ -285,27 +220,27 @@ proof
     [using theory(poincare_series) thePoincareSeriesHasTheAmplitudeSumsAsItsGram]
   @central |
     forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
-    [by cite theSumOfTheTupleIdempotentsIsACentralProjection]
+    [using theory(green) theSumOfTheTupleIdempotentsIsACentralProjection]
   @unitary |
     forall D: Data; isUnitary(principalRepOf(D))
-    [by cite thePrincipalRepresentationIsUnitary]
+    [using theory(cusp_forms) thePrincipalRepresentationIsUnitary]
   @volume |
     forall D: Data; lessThanReal(ZERO_REAL, levelVolume(D))
-    [by cite theStandardPrincipalLevelHasPositiveVolume]
+    [using theory(cusp_forms) theStandardPrincipalLevelHasPositiveVolume]
   @reduction |
     forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
-    [by cite theReductionOfALiftedResidueFamilyIsTheFamily]
+    [using theory(unramified) theReductionOfALiftedResidueFamilyIsTheFamily]
   @badshare |
     forall D: Data;
       chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
       leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
-    [by cite theTupleIdempotentsLeaveOutLittle]
+    [using theory(bad_share) theTupleIdempotentsLeaveOutLittle]
   @chosen |
     forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)
     [using theory(lattice_chart) theChosenResidueFieldsHaveTheLevelPrimeSize]
   @rowproj |
     forall D: Data; tupleIdempotentsMultiplyToTheRowProjection(D)
-    [by cite theTupleIdempotentsMultiplyToTheRowProjection]
+    [using theory(groups) theTupleIdempotentsMultiplyToTheRowProjection]
   @rowdim |
     forall D: Data;
       lessOrEqualReal(toReal(rowDim(D)),
@@ -319,13 +254,13 @@ proof
         mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
         addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
           mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
-    [by cite theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension]
+    [using theory(chain_valuation) theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension]
   @places |
     forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
-    [by cite theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces]
+    [using theory(column_defs) theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces]
   @rowindex |
-    forall D: Data; rowIndexCount(D) = rankParameter(D)
-    [by cite theRowIndexHasTheRankParameterManyElements]
+    forall D: Data; rowIndexCount(D) = rankOf(D)
+    [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
   @admissible |
     forall D: Data; isAdmissibleFilling(fillingOf(D))
     [using theory(filling_admissible) theFillingOfAnyDataIsAdmissible]
