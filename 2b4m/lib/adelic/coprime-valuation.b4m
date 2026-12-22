@@ -13,6 +13,7 @@ pred theValuationOfAnExtensionOfANumberFieldPlaceIsAPowerOfTheValuationBelowHold
 // `Lib/Adelic/Adeles/CoprimeValuation`: complex conjugation on the finite places of a CM field.
 
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory peano <<< "std/peano.b4m"
 theory mathlib_l1 <<< "../../mathlib-l1.b4m"
 
@@ -23,6 +24,16 @@ sort Nat = peano.Nat
 sort NumberField = mathlib_dataexist.NumberField
 sort FinitePlace = mathlib_dataexist.FinitePlace
 sort RingInteger = mathlib_dataexist.RingInteger
+sort CMField = mathlib_lib.CMField
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+
+pred isCMField = mathlib_lib.isCMField
+
+// `StablyUnram E` for a CM field E: E contains a primitive 5040th root of unity
+
+pred isStablyUnramified(E: CMField)
 
 oper starPlace = mathlib_dataexist.starPlace
 oper starInteger = mathlib_dataexist.starInteger
@@ -41,34 +52,43 @@ intheory theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace
 // `mem_star_place`.
 hole anIntegerLiesInTheConjugatePlaceExactlyWhenItsConjugateLiesInThePlaceInternals:
   forall w: FinitePlace; forall y: RingInteger;
-    placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y))
+    isCMField(fieldOfPlace(w)) ->
+    fieldOfInteger(y) = fieldOfPlace(w) ->
+    (placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y)))
 
 // An integer lies in the complex conjugate of a finite place exactly when its conjugate lies in
 // the place.
 theorem anIntegerLiesInTheConjugatePlaceExactlyWhenItsConjugateLiesInThePlace:
   forall w: FinitePlace; forall y: RingInteger;
-    placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y))
+    isCMField(fieldOfPlace(w)) ->
+    fieldOfInteger(y) = fieldOfPlace(w) ->
+    (placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y)))
 proof
   @conclusion |
     forall w: FinitePlace; forall y: RingInteger;
-      placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y))
+      isCMField(fieldOfPlace(w)) ->
+      fieldOfInteger(y) = fieldOfPlace(w) ->
+      (placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y)))
     [by cite anIntegerLiesInTheConjugatePlaceExactlyWhenItsConjugateLiesInThePlaceInternals]
 qed
 
 // Mathlib's `star_natCast`.
 hole theConjugateOfANaturalNumberIsItselfInternals:
   conjugationFixesNaturalNumbersHolds() ->
-  forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
+  forall F: NumberField;
+    isCMField(F) -> forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
 
 // Complex conjugation fixes the natural numbers.
 theorem theConjugateOfANaturalNumberIsItself:
-  forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
+  forall F: NumberField;
+    isCMField(F) -> forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
 proof
   @conjugation-fixes-natural-numbers |
     conjugationFixesNaturalNumbersHolds()
     [using theory(mathlib_l1) conjugationFixesNaturalNumbers]
   @conclusion |
-    forall F: NumberField; forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
+    forall F: NumberField;
+      isCMField(F) -> forall n: Nat; starInteger(natCastInteger(F, n)) = natCastInteger(F, n)
     [using specialize theConjugateOfANaturalNumberIsItselfInternals
       conjugation-fixes-natural-numbers]
 qed

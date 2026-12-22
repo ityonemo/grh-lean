@@ -33,6 +33,7 @@ sort Twist = fit_twists.Twist
 sort GroupElement = column_defs.GroupElement
 sort LevelForm = cusp_forms.LevelForm
 sort PadicEmbedding = cusp_forms.PadicEmbedding
+sort Place = admissible_data.Place
 
 oper addReal = real.add
 oper power = analytic.power
@@ -52,15 +53,15 @@ oper goodProjTranslate(D: Data, s: GroupElement, z: LevelForm) => LevelForm
 
 pred scaledLiftIsIntegral(D: Data, a: Complex, vartheta: Twist, z: LevelForm, j: PadicEmbedding)
 
-// `∀ g, weylNormSq (σ ∘ (D.ι .one z).1 g) ≤ exp B`: every conjugate of every value of the untwisted
-// lift of z has squared norm at most e^β
+// `∀ g, weylNormSq (σ ∘ (D.ι .one z).1 g) ≤ exp B`: every value of the untwisted lift of z, conjugated
+// by the automorphism σ of ℂ (the place sigma), has squared norm at most e^β
 
-pred conjugateValuesHaveSquaredNormAtMost(D: Data, z: LevelForm, beta: Real)
+pred conjugateValuesHaveSquaredNormAtMost(D: Data, z: LevelForm, sigma: Place, beta: Real)
 
-// `(D.iotaAtLevel .one z).normSqAt σ ≤ exp B`: every conjugate of the untwisted lift of z, summed
-// over the classes, has squared norm at most e^β
+// `(D.iotaAtLevel .one z).normSqAt σ ≤ exp B`: the conjugate by σ (the place sigma) of the untwisted
+// lift of z, summed over the classes, has squared norm at most e^β
 
-pred conjugateClassSumHasSquaredNormAtMost(D: Data, z: LevelForm, beta: Real)
+pred conjugateClassSumHasSquaredNormAtMost(D: Data, z: LevelForm, sigma: Place, beta: Real)
 
 // What this file proves:
 
@@ -116,17 +117,19 @@ hole theGoodPartOfAFormHasABoundedNormInternals:
   (forall D: Data;
      theNumberOfStandardClassesOfALevelBetweenThePrincipalLevelAndTheLevelOfTheChainIsExponentiallyBounded(
        D)) ->
-  forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
-    conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
-    conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+  forall D: Data; forall z: LevelForm; forall s: GroupElement; forall sigma: Place;
+  forall beta: Real;
+    conjugateValuesHaveSquaredNormAtMost(D, z, sigma, beta) ->
+    conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z), sigma,
       addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
 
-// If all values of every conjugate of the untwisted lift of z have squared norm at most e^B, the
-// untwisted lift of |𝖦|e₀sz has squared class-sum norm at most exp(x⁹⁹ + B).
+// For an automorphism σ: if all values of the σ-conjugate of the untwisted lift of z have squared norm
+// at most e^B, the σ-conjugate of the untwisted lift of |𝖦|e₀sz has squared class-sum norm at most exp(x⁹⁹ + B).
 theorem theGoodPartOfAFormHasABoundedNorm:
-  forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
-    conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
-    conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+  forall D: Data; forall z: LevelForm; forall s: GroupElement; forall sigma: Place;
+  forall beta: Real;
+    conjugateValuesHaveSquaredNormAtMost(D, z, sigma, beta) ->
+    conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z), sigma,
       addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
 proof
   @blocks |
@@ -151,9 +154,10 @@ proof
     [using theory(size_estimates)
       theNumberOfStandardClassesOfALargeEnoughLevelIsBoundedByTheExponentialOfTheGroupOrder]
   @conclusion |
-    forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
-      conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
-      conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
+    forall D: Data; forall z: LevelForm; forall s: GroupElement; forall sigma: Place;
+    forall beta: Real;
+      conjugateValuesHaveSquaredNormAtMost(D, z, sigma, beta) ->
+      conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z), sigma,
         addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
     [using specialize theGoodPartOfAFormHasABoundedNormInternals blocks sqrt classsum conv classes]
 qed

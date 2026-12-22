@@ -2,6 +2,7 @@
 // `New/Selmer/DenominatorBound`: the denominator of the projection to lifts, from short Selmer
 // groups.
 
+theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory fit_twists <<< "fit-twists.b4m"
 theory twist_for_rows <<< "twist-for-rows.b4m"
@@ -15,6 +16,7 @@ theory hecke_stable_subspaces <<< "hecke-stable-subspaces.b4m"
 sort Data = admissible_data.Data
 sort Twist = fit_twists.Twist
 sort PrimePadicIso = twist_for_rows.PrimePadicIso
+sort Nat = peano.Nat
 
 pred hasShortSelmerGroups = twist_for_rows.hasShortSelmerGroups
 pred aPrimeTriangleOfAuxiliaryTwistsGivesTheRibetColumnsOfARowSystem = ribet_element.aPrimeTriangleOfAuxiliaryTwistsGivesTheRibetColumnsOfARowSystem
@@ -26,6 +28,11 @@ pred aMatrixRepresentationScaledAlongAGeometricSequenceHasNoEigenvalueOneNearSom
 pred everyEntryOfTheRootStringOfAHeckePolynomialIsARootAtAFrobeniusValueTimesANormPower = hecke_string.everyEntryOfTheRootStringOfAHeckePolynomialIsARootAtAFrobeniusValueTimesANormPower
 pred aHeckeStableSubspaceIsSpannedByItsIsotypicVectors = hecke_stable_subspaces.aHeckeStableSubspaceIsSpannedByItsIsotypicVectors
 pred theOrthogonalComplementOfAHeckeStableSubspaceOfTheFormsIsStableUnderTheHeckePolynomials = hecke_stable_subspaces.theOrthogonalComplementOfAHeckeStableSubspaceOfTheFormsIsStableUnderTheHeckePolynomials
+
+// `⌊D.r * rowBudget D ℓ⌋₊ + 1`: the modulus exponent at which the Selmer lengths of the rows are
+// bounded in `denominatorLe_rowBudget`, for the prime l of kappa
+
+oper rowBudgetExponent(D: Data, kappa: PrimePadicIso) => Nat
 
 // a cut of the good forms spanned by lifts of rows with short Selmer groups has denominator at
 // most r·β·log l, β the row budget (`DenominatorLe`)
@@ -53,12 +60,14 @@ hole shortSelmerGroupsBoundTheDenominatorsInternals:
   (forall D: Data;
      theOrthogonalComplementOfAHeckeStableSubspaceOfTheFormsIsStableUnderTheHeckePolynomials(D)) ->
   forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
-    hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)
+    hasShortSelmerGroups(D, kappa, rowBudgetExponent(D, kappa), tau) ->
+    hasDenominatorAtMostTheRowBudget(D, kappa, tau)
 
 // A twist with short Selmer groups gives the projection to lifts a denominator at most r·β·log l.
 theorem shortSelmerGroupsBoundTheDenominators:
   forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
-    hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)
+    hasShortSelmerGroups(D, kappa, rowBudgetExponent(D, kappa), tau) ->
+    hasDenominatorAtMostTheRowBudget(D, kappa, tau)
 proof
   @ribet |
     forall D: Data; aPrimeTriangleOfAuxiliaryTwistsGivesTheRibetColumnsOfARowSystem(D)
@@ -101,7 +110,8 @@ proof
       theOrthogonalComplementOfAHeckeStableSubspaceIsHeckeStable]
   @conclusion |
     forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
-      hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)
+      hasShortSelmerGroups(D, kappa, rowBudgetExponent(D, kappa), tau) ->
+      hasDenominatorAtMostTheRowBudget(D, kappa, tau)
     [using specialize shortSelmerGroupsBoundTheDenominatorsInternals ribet baselevel triangles
       determinant string eigenvalue root isotypic orthogonal]
 qed
