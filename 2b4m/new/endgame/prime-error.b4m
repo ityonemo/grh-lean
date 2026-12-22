@@ -8,21 +8,73 @@ theory real_function <<< "std/real/function.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory landau <<< "../../lib/analytic/landau.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+theory complex_sequence <<< "std/complex/sequence.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory integer <<< "std/integer.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
 sort RealFn = real_function.Fn
+sort Complex = complex.Complex
+sort ComplexSeq = complex_sequence.Seq
+sort DirichletCharacter = mathlib.DirichletCharacter
+sort RealToComplexFn = mathlib.RealToComplexFn
+sort Int = integer.Int
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
+const ONE = complex.ONE
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const ZERO_REAL = real.ZERO
+const TWO_NAT = numerals.TWO_NAT
+const ZERO = complex.ZERO
 
 oper addNat = peano.add
 oper mulNat = peano.mul
 oper gcd = peano.gcd
 oper exp = real.exp
 oper applyReal = real_function.apply
+oper apply = complex.apply
+oper at = complex_sequence.at
+oper characterValue = mathlib.characterValue
+oper div = complex.div
+oper entireL = number_theory.entireL
+oper fromReal = complex.fromReal
+oper logDerivative = mathlib.logDerivative
+oper modulus = mathlib.modulus
+oper mul = complex.mul
+oper neg = complex.neg
+oper re = complex.re
+oper sub = complex.sub
+oper toInt = embedding.toInt
+oper vonMangoldt = mathlib.vonMangoldt
+oper abs = real.abs
+oper applyRealToComplex = mathlib.applyRealToComplex
+oper expComplex = complex.exp
+oper mulReal = real.mul
+oper factorial = peano.factorial
+oper integralOverPositiveReals = mathlib.integralOverPositiveReals
+oper powerAtNatural = complex.powerAtNatural
+oper succ = peano.succ
+oper toReal = real.toReal
+oper intToReal = mathlib.intToReal
+oper legendreSymbol = mathlib.legendreSymbol
+oper quadTwist = number_theory.quadTwist
+oper analyticOrderAt = mathlib.analyticOrderAt
+oper chiKValue = number_theory.chiKValue
 
 pred isPolar = landau.isPolar
+pred isPrincipal = mathlib.isPrincipal
+pred lessThanReal = real.lessThan
+pred lSeriesHasSum = mathlib.lSeriesHasSum
+pred nonzero = complex.nonzero
+pred isIntegrableOnPositiveReals = mathlib.isIntegrableOnPositiveReals
+pred isMeasurable = mathlib.isMeasurable
+pred lessOrEqualReal = analytic.lessOrEqual
+pred hasResidue = mathlib.hasResidue
 
 macro isPrime(n) = mathlib.isPrime(n)
 
@@ -52,6 +104,52 @@ hole primeErrorAtExpIsThePrimeErrorAtTheExponential:
 
 // `isPolar_primeError`.
 hole theLaplaceTransformOfThePrimeErrorIsPolarInternals:
+  (forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+     modulus(chi) != ZERO_NAT ->
+     lessThanReal(ONE_REAL, re(s)) ->
+     nonzero(sub(s, ONE)) ->
+     (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+     ((isPrincipal(chi) ->
+       lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+      ((not isPrincipal(chi)) ->
+       lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))) ->
+  (forall signal: RealFn; forall bound: Real; forall s: Complex; forall f: RealToComplexFn;
+     isMeasurable(signal) ->
+     (forall v: Real;
+        lessOrEqualReal(ZERO_REAL, v) ->
+        lessOrEqualReal(abs(applyReal(signal, v)), mulReal(bound, exp(v)))) ->
+     lessThanReal(TWO_REAL, re(s)) ->
+     (forall v: Real;
+        applyRealToComplex(f, v) =
+          mul(fromReal(applyReal(signal, v)), expComplex(mul(sub(ONE, s), fromReal(v))))) ->
+     isIntegrableOnPositiveReals(f)) ->
+  (forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+     lessThanReal(ZERO_REAL, re(s)) ->
+     (forall t: Real;
+        applyRealToComplex(f, t) =
+          mul(powerAtNatural(fromReal(t), k), expComplex(mul(neg(s), fromReal(t))))) ->
+     mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) =
+       fromReal(toReal(factorial(k)))) ->
+  (forall chi: DirichletCharacter; forall d: Nat; forall n: Int;
+     isPrime(d) ->
+     characterValue(quadTwist(chi, d), n) =
+       mul(characterValue(chi, n), fromReal(intToReal(legendreSymbol(d, n))))) ->
+  (forall chi: DirichletCharacter; forall d: Nat;
+     isPrime(d) ->
+     d != TWO_NAT ->
+     gcd(modulus(chi), d) = ONE_NAT ->
+     (not isPrincipal(quadTwist(chi, d)))) ->
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     lessOrEqualReal(ONE_REAL, re(s)) ->
+     apply(entireL(chi), s) != ZERO) ->
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+      hasResidue(logDerivative(entireL(chi)), s,
+        fromReal(toReal(analyticOrderAt(entireL(chi), s)))))) ->
+  (forall d, n: Nat;
+     isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))) ->
   forall d, level: Nat;
     isPrime(d) ->
     level != ZERO_NAT ->
@@ -69,6 +167,63 @@ theorem theLaplaceTransformOfThePrimeErrorIsPolar:
     gcd(level, d) = ONE_NAT ->
     isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
 proof
+  @the-log-derivative-of-entire-l-is-an-l-series |
+    forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+      modulus(chi) != ZERO_NAT ->
+      lessThanReal(ONE_REAL, re(s)) ->
+      nonzero(sub(s, ONE)) ->
+      (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+      ((isPrincipal(chi) ->
+        lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+       ((not isPrincipal(chi)) -> lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))
+    [using theory(landau) theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunction]
+  @a-laplace-integrand-of-exponential-growth-is-integrable |
+    forall signal: RealFn; forall bound: Real; forall s: Complex; forall f: RealToComplexFn;
+      isMeasurable(signal) ->
+      (forall v: Real;
+         lessOrEqualReal(ZERO_REAL, v) ->
+         lessOrEqualReal(abs(applyReal(signal, v)), mulReal(bound, exp(v)))) ->
+      lessThanReal(TWO_REAL, re(s)) ->
+      (forall v: Real;
+         applyRealToComplex(f, v) =
+           mul(fromReal(applyReal(signal, v)), expComplex(mul(sub(ONE, s), fromReal(v))))) ->
+      isIntegrableOnPositiveReals(f)
+    [using theory(landau) aLaplaceIntegrandOfExponentialGrowthIsIntegrable]
+  @the-laplace-transform-of-a-power |
+    forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+      lessThanReal(ZERO_REAL, re(s)) ->
+      (forall t: Real;
+         applyRealToComplex(f, t) =
+           mul(powerAtNatural(fromReal(t), k), expComplex(mul(neg(s), fromReal(t))))) ->
+      mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) = fromReal(toReal(factorial(k)))
+    [using theory(landau) theLaplaceTransformOfAPowerIsAFactorialOverAPower]
+  @a-quadratic-twist-multiplies-by-the-legendre-symbol |
+    forall chi: DirichletCharacter; forall d: Nat; forall n: Int;
+      isPrime(d) ->
+      characterValue(quadTwist(chi, d), n) =
+        mul(characterValue(chi, n), fromReal(intToReal(legendreSymbol(d, n))))
+    [using theory(landau) aQuadraticTwistMultipliesByTheLegendreSymbol]
+  @a-quadratic-twist-is-not-principal |
+    forall chi: DirichletCharacter; forall d: Nat;
+      isPrime(d) ->
+      d != TWO_NAT ->
+      gcd(modulus(chi), d) = ONE_NAT ->
+      (not isPrincipal(quadTwist(chi, d)))
+    [using theory(landau) aQuadraticTwistIsNotPrincipal]
+  @entire-l-has-no-zero-on-or-right-of-one |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
+    [using theory(landau) entireLHasNoZeroOnOrRightOfOne]
+  @the-order-is-the-residue-of-the-log-derivative |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT ->
+      ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+       hasResidue(logDerivative(entireL(chi)), s,
+         fromReal(toReal(analyticOrderAt(entireL(chi), s)))))
+    [using theory(landau) theOrderOfEntireLIsTheResidueOfItsLogDerivative]
+  @chi-k-is-the-legendre-symbol |
+    forall d, n: Nat; isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))
+    [using theory(number_theory) chiKIsTheLegendreSymbol]
   @conclusion |
     forall d, level: Nat;
       isPrime(d) ->
@@ -76,5 +231,10 @@ proof
       (exists k: Nat; d = addNat(mulNat(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
       gcd(level, d) = ONE_NAT ->
       isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
-    [by cite theLaplaceTransformOfThePrimeErrorIsPolarInternals]
+    [using specialize theLaplaceTransformOfThePrimeErrorIsPolarInternals
+      the-log-derivative-of-entire-l-is-an-l-series
+      a-laplace-integrand-of-exponential-growth-is-integrable the-laplace-transform-of-a-power
+      a-quadratic-twist-multiplies-by-the-legendre-symbol a-quadratic-twist-is-not-principal
+      entire-l-has-no-zero-on-or-right-of-one the-order-is-the-residue-of-the-log-derivative
+      chi-k-is-the-legendre-symbol]
 qed

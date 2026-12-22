@@ -22,6 +22,7 @@ sort Complex = complex.Complex
 sort Fn = complex.Fn
 sort RealFn = real_function.Fn
 sort DirichletCharacter = mathlib.DirichletCharacter
+sort RealToComplexFn = mathlib.RealToComplexFn
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
@@ -54,6 +55,14 @@ oper quadTwist = number_theory.quadTwist
 oper primeError = prime_error.primeError
 oper primeErrorAtExp = prime_error.primeErrorAtExp
 oper primeErrorResidue = prime_error.primeErrorResidue
+oper applyRealToComplex = mathlib.applyRealToComplex
+oper expComplex = complex.exp
+oper factorial = peano.factorial
+oper integralOverPositiveReals = mathlib.integralOverPositiveReals
+oper mul = complex.mul
+oper neg = complex.neg
+oper powerAtNatural = complex.powerAtNatural
+oper succ = peano.succ
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
@@ -239,6 +248,13 @@ qed
 
 // `IsPolar.exists_window_sub_mul_le`.
 hole twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOtherInternals:
+  (forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+     lessThanReal(ZERO_REAL, re(s)) ->
+     (forall t: Real;
+        applyRealToComplex(f, t) =
+          mul(powerAtNatural(fromReal(t), k), expComplex(mul(neg(s), fromReal(t))))) ->
+     mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) =
+       fromReal(toReal(factorial(k)))) ->
   forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
     isPolar(signal1, residue1) ->
     isPolar(signal2, residue2) ->
@@ -254,7 +270,8 @@ hole twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOtherInternals:
                exp(negReal(t))))))
 
 // For polar E and E′ and every large t: whatever 0 ≤ X ≤ eᵗ, some u in [t, t²] has
-// E(u) − X·E′(u) ≤ e^(−t).
+// E(u) − X·E′(u) ≤ e^(−t). Otherwise E − X·E′ would stay above e^(−t) on the window, and the
+// Laplace transform of a power against the window bounds its transform away from the residues.
 theorem twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther:
   forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
     isPolar(signal1, residue1) ->
@@ -270,6 +287,14 @@ theorem twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther:
              lessOrEqualReal(subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
                exp(negReal(t))))))
 proof
+  @the-laplace-transform-of-a-power |
+    forall s: Complex; forall k: Nat; forall f: RealToComplexFn;
+      lessThanReal(ZERO_REAL, re(s)) ->
+      (forall t: Real;
+         applyRealToComplex(f, t) =
+           mul(powerAtNatural(fromReal(t), k), expComplex(mul(neg(s), fromReal(t))))) ->
+      mul(integralOverPositiveReals(f), powerAtNatural(s, succ(k))) = fromReal(toReal(factorial(k)))
+    [using theory(landau) theLaplaceTransformOfAPowerIsAFactorialOverAPower]
   @conclusion |
     forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
       isPolar(signal1, residue1) ->
@@ -285,5 +310,6 @@ proof
                lessOrEqualReal(
                  subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
                  exp(negReal(t))))))
-    [by cite twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOtherInternals]
+    [using specialize twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOtherInternals
+      the-laplace-transform-of-a-power]
 qed

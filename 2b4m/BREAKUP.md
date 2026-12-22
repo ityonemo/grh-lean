@@ -34,11 +34,24 @@ the scales, `theScalesOfDataAreSeparated`, which is.
 | `lib/analytic/landau.b4m` | `theOrderOfEntireLIsTheResidueOfItsLogDerivative` | `tendsto_sub_mul_logDeriv_entireL` | leaf | |
 | `lib/analytic/quadratic-twist.b4m` | `aCoprimeClassHasAPrimeWithZeroFreeTwists` | `exists_entireL_quadTwist_ne_zero` | leaf | |
 | `new/endgame/one-sided-criterion.b4m` | `entireLHasNoZeroWhereThePrimeErrorIsSmall` | `entireL_ne_zero_of_primeError_le` | expanded | |
-| `new/endgame/one-sided-criterion.b4m` | `twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther` | `IsPolar.exists_window_sub_mul_le` | frontier | `laplace_pow` |
-| `new/endgame/prime-error.b4m` | `theLaplaceTransformOfThePrimeErrorIsPolar` | `isPolar_primeError` | frontier | `LSeriesHasSum_mul_vonMangoldt`, `integrableOn_laplace_of_abs_le`, `laplace_pow`, `quadTwist_apply`, `quadTwist_ne_one`, `entireL_ne_zero`, `tendsto_sub_mul_logDeriv_entireL`, `chiK_eq_legendreSym` |
+| `new/endgame/one-sided-criterion.b4m` | `twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther` | `IsPolar.exists_window_sub_mul_le` | expanded | |
+| `new/endgame/prime-error.b4m` | `theLaplaceTransformOfThePrimeErrorIsPolar` | `isPolar_primeError` | expanded | |
 | `new/endgame/short-and-enough.b4m` | `theRemainderIsTheWeightedPrimeErrorDifference` | `Data.remainder_eq` | frontier | `primeError_eq_sum`, `re_logDerivMean_one`, `card_infinitePlace_E`, `placeClass_of_thick`, `BlockIndex.card`, `seesaw` |
 | `new/endgame/short-and-enough.b4m` | `theMainHeightAndTheRemainderAreCrudelyBounded` | `Data.abs_mainHeight_add_remainder_le` | frontier | `nominalWeight_nonneg`, `lambdaClass_nonneg_and_abs_le` |
 | `new/endgame/long-forms.b4m` | `aLargeFamilyOfRowsHasSmallIndexAndCovolume` | `Data.exists_family_covolumeSq_le` | frontier | `covolumeSq_le`, `Data.enough_forms`, `Data.short_forms` |
 | `new/endgame/long-forms.b4m` | `theIntegralFormsBoundTheCovolumeBelow` | `Data.integral_forms_long` | frontier | `HeightLe.nonneg`, `Data.volume_iota_eq_prod_liftVolume`, `exists_isFitFamily` |
 | `new/data/data-exist.b4m` | `dataExistAtEveryLargeScale` | `exists_data` | frontier | `exists_prime_modEq_one_log_mem`, `absNorm_span_eq_mul_star`, `FinPlace.exists_natCast_mem`, `QuadField.prime_inert_or_eq_mul`, `QuadField.q_eq_iff_legendreSym_ne_neg_one`, `two_pow_le_of_pow_eq_one`, `placeClass_placeOfInt`, `two_pow_dvd_N₁`, `lt_d`, `chiK_eq_one_of_modEq_one` |
 | `new/filling/filling-theorem.b4m` | `theSpaceOfRowsIsNonzero` | `Data.finrank_rows_ne_zero` | frontier | (the filling theorem itself: read the file) |
+| `lib/analytic/landau.b4m` | `theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunction` | `LSeriesHasSum_mul_vonMangoldt` | leaf | |
+| `lib/analytic/landau.b4m` | `theLaplaceTransformOfAPowerIsAFactorialOverAPower` | `laplace_pow` | leaf | |
+| `lib/analytic/landau.b4m` | `aLaplaceIntegrandOfExponentialGrowthIsIntegrable` | `integrableOn_laplace_of_abs_le` | leaf | |
+| `lib/analytic/landau.b4m` | `aQuadraticTwistMultipliesByTheLegendreSymbol` | `quadTwist_apply` | leaf | |
+| `lib/analytic/landau.b4m` | `aQuadraticTwistIsNotPrincipal` | `quadTwist_ne_one` | leaf | |
+| `lib/general/number-theory.b4m` | `chiKIsTheLegendreSymbol` | `chiK_eq_legendreSym` | leaf | |
+
+## Naming across files
+
+Every file aliases ℕ's operations with the suffix `Nat` (`addNat`, `mulNat`) and ℝ's with
+`Real` (`addReal`, `lessThanReal`), and leaves ℂ's bare (`add`, `mul`, `apply`). ℝ's `exp`,
+`log`, `abs`, `pow` and `power` are bare, ℂ's take `Complex` (`expComplex`). A statement copied
+into another file's Internals hole then reads the same there.
