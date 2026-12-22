@@ -3,10 +3,78 @@
 
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory real_function <<< "std/real/function.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory landau <<< "../../lib/analytic/landau.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
+sort RealFn = real_function.Fn
 
-// `primeError d M x`: the weighted count of non-split primes ≡ 1 mod M up to x, less that of all
-// primes, less its expected value log x / φ(M) and a constant.
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+
+oper add = peano.add
+oper mul = peano.mul
+oper gcd = peano.gcd
+oper exp = real.exp
+oper applyReal = real_function.apply
+
+pred isPolar = landau.isPolar
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+// `primeError d M x`: R_M(x) = ∑_{ν≤x} λ(ν)(1/ν − 1/x) − log x / φ(M) − Re `logDerivMean`(1),
+// where λ(ν) = Λ(ν)(1 − (ν/d)) for ν ≡ 1 mod M and 0 otherwise.
+
 oper primeError(d: Nat, modulus: Nat, x: Real) => Real
+
+// `primeError d M ·.exp`: v ↦ R_M(eᵛ)
+
+oper primeErrorAtExp(d: Nat, modulus: Nat) => RealFn
+
+// the residue function of `isPolar_primeError`:
+// s ↦ φ(M)⁻¹ ∑_ξ (ord_s L̃(ξ) − ord_s L̃(ξ·(·/d))) / (s(1 − s)), over the characters ξ mod M,
+// where L̃ is `entireL` and ord_s the order of vanishing at s
+
+oper primeErrorResidue(d: Nat, modulus: Nat) => complex.Fn
+
+// What this file proves:
+
+intheory theLaplaceTransformOfThePrimeErrorIsPolar
+
+// The definition of `primeError d M ·.exp`.
+hole primeErrorAtExpIsThePrimeErrorAtTheExponential:
+  forall d, level: Nat; forall v: Real;
+    applyReal(primeErrorAtExp(d, level), v) = primeError(d, level, exp(v))
+
+// `isPolar_primeError`.
+hole theLaplaceTransformOfThePrimeErrorIsPolarInternals:
+  forall d, level: Nat;
+    isPrime(d) ->
+    level != ZERO_NAT ->
+    (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+    gcd(level, d) = ONE_NAT ->
+    isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
+
+// For a prime d ≡ 7 mod 8 prime to M, v ↦ R_M(eᵛ) is polar, its residue at s being the excess
+// of the zeros of the L̃(ξ) over those of their twists by (·/d), averaged and divided by s(1 − s).
+theorem theLaplaceTransformOfThePrimeErrorIsPolar:
+  forall d, level: Nat;
+    isPrime(d) ->
+    level != ZERO_NAT ->
+    (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+    gcd(level, d) = ONE_NAT ->
+    isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
+proof
+  @conclusion |
+    forall d, level: Nat;
+      isPrime(d) ->
+      level != ZERO_NAT ->
+      (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+      gcd(level, d) = ONE_NAT ->
+      isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
+    [by cite theLaplaceTransformOfThePrimeErrorIsPolarInternals]
+qed

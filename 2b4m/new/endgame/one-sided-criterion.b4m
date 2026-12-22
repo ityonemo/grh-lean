@@ -1,19 +1,26 @@
 // examples/grh-lean/2b4m/new/endgame/one-sided-criterion.b4m — the reference's
 // `New/Endgame/OneSidedCriterion`: Landau's lemma in the form the endgame uses. A one-sided
-// bound on the prime error in a residue class rules out zeros of `entireL` to the right of it.
+// bound on the prime error in a residue class rules out zeros of `entireL` to the right of it;
+// and two polar functions have, at every large t, a point of [t, t²] where one is nearly below
+// any bounded multiple of the other.
 
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
+theory real_function <<< "std/real/function.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory landau <<< "../../lib/analytic/landau.b4m"
+theory quadratic_twist <<< "../../lib/analytic/quadratic-twist.b4m"
 theory prime_error <<< "prime-error.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
 sort Complex = complex.Complex
+sort Fn = complex.Fn
+sort RealFn = real_function.Fn
 sort DirichletCharacter = mathlib.DirichletCharacter
 
 const ZERO_NAT = peano.ZERO
@@ -28,24 +35,83 @@ oper mod = peano.mod
 oper gcd = peano.gcd
 oper addReal = real.add
 oper subReal = real.sub
+oper mulReal = real.mul
+oper negReal = real.neg
+oper abs = real.abs
+oper exp = real.exp
+oper toReal = real.toReal
 oper pow = analytic.pow
 oper re = complex.re
+oper im = complex.im
+oper fromReal = complex.fromReal
 oper apply = complex.apply
+oper applyReal = real_function.apply
 oper modulus = mathlib.modulus
+oper analyticOrderAt = mathlib.analyticOrderAt
+oper logDerivative = mathlib.logDerivative
 oper entireL = number_theory.entireL
+oper quadTwist = number_theory.quadTwist
 oper primeError = prime_error.primeError
+oper primeErrorAtExp = prime_error.primeErrorAtExp
+oper primeErrorResidue = prime_error.primeErrorResidue
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
+pred hasResidue = mathlib.hasResidue
+pred isPolar = landau.isPolar
 
 macro isPrime(n) = mathlib.isPrime(n)
 
 // What this file proves:
 
 intheory entireLHasNoZeroWhereThePrimeErrorIsSmall
+intheory twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther
 
 // `entireL_ne_zero_of_primeError_le`.
 hole entireLHasNoZeroWhereThePrimeErrorIsSmallInternals:
+  (forall signal: RealFn; forall residue: Fn; forall beta: Real;
+     isPolar(signal, residue) ->
+     lessThanReal(ZERO_REAL, beta) ->
+     (forall x: Real;
+        lessThanReal(beta, x) -> lessOrEqualReal(ZERO_REAL, re(apply(residue, fromReal(x))))) ->
+     (exists threshold: Real; forall v: Real;
+        lessOrEqualReal(threshold, v) ->
+        lessOrEqualReal(applyReal(signal, v), exp(mulReal(subReal(beta, ONE_REAL), v)))) ->
+     (forall rho: Complex; lessThanReal(beta, re(rho)) -> apply(residue, rho) = ZERO)) ->
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     lessOrEqualReal(ONE_REAL, re(s)) ->
+     apply(entireL(chi), s) != ZERO) ->
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+      hasResidue(logDerivative(entireL(chi)), s,
+        fromReal(toReal(analyticOrderAt(entireL(chi), s)))))) ->
+  (forall level: Nat; forall residue: Nat; forall beta, height: Real;
+     level != ZERO_NAT ->
+     lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+     gcd(residue, level) = ONE_NAT ->
+     (forall d: Nat;
+        isPrime(d) ->
+        mod(d, level) = mod(residue, level) ->
+        ((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+         gcd(level, d) = ONE_NAT)) ->
+     (exists d: Nat;
+        isPrime(d) and
+        mod(d, level) = mod(residue, level) and
+        (forall chi: DirichletCharacter; forall s: Complex;
+           modulus(chi) = level ->
+           lessOrEqualReal(beta, re(s)) ->
+           lessOrEqualReal(abs(im(s)), height) ->
+           apply(entireL(quadTwist(chi, d)), s) != ZERO))) ->
+  (forall d, level: Nat;
+     isPrime(d) ->
+     level != ZERO_NAT ->
+     (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+     gcd(level, d) = ONE_NAT ->
+     isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))) ->
+  (forall d, level: Nat; forall v: Real;
+     applyReal(primeErrorAtExp(d, level), v) = primeError(d, level, exp(v))) ->
   forall level: Nat;
     level != ZERO_NAT ->
     (forall residue: Nat;
@@ -63,11 +129,13 @@ hole entireLHasNoZeroWhereThePrimeErrorIsSmallInternals:
                  lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
           (forall rho: Complex;
              lessThanReal(beta, re(rho)) ->
-             (forall chi: DirichletCharacter; modulus(chi) = level -> apply(entireL(chi), rho) != ZERO))))
+             (forall chi: DirichletCharacter;
+                modulus(chi) = level -> apply(entireL(chi), rho) != ZERO))))
 
 // If every prime d of a coprime class mod N is 7 mod 8, coprime to N, and has prime error
 // eventually at most x^(β − 1), with β > 1/2, then no character mod N has `entireL` vanishing
-// at any ρ with Re ρ > β.
+// at any ρ with Re ρ > β: pick d with zero-free twists up to height |Im ρ|, and apply Landau to
+// the polar function v ↦ R_N(eᵛ), whose residue at ρ would be positive.
 theorem entireLHasNoZeroWhereThePrimeErrorIsSmall:
   forall level: Nat;
     level != ZERO_NAT ->
@@ -86,8 +154,62 @@ theorem entireLHasNoZeroWhereThePrimeErrorIsSmall:
                  lessOrEqualReal(primeError(d, level, x), pow(x, subReal(beta, ONE_REAL)))))) ->
           (forall rho: Complex;
              lessThanReal(beta, re(rho)) ->
-             (forall chi: DirichletCharacter; modulus(chi) = level -> apply(entireL(chi), rho) != ZERO))))
+             (forall chi: DirichletCharacter;
+                modulus(chi) = level -> apply(entireL(chi), rho) != ZERO))))
 proof
+  @a-polar-function-bounded-above-has-no-residue-beyond-the-bound |
+    forall signal: RealFn; forall residue: Fn; forall beta: Real;
+      isPolar(signal, residue) ->
+      lessThanReal(ZERO_REAL, beta) ->
+      (forall x: Real;
+         lessThanReal(beta, x) -> lessOrEqualReal(ZERO_REAL, re(apply(residue, fromReal(x))))) ->
+      (exists threshold: Real; forall v: Real;
+         lessOrEqualReal(threshold, v) ->
+         lessOrEqualReal(applyReal(signal, v), exp(mulReal(subReal(beta, ONE_REAL), v)))) ->
+      (forall rho: Complex; lessThanReal(beta, re(rho)) -> apply(residue, rho) = ZERO)
+    [using theory(landau) aPolarFunctionBoundedAboveHasNoResidueBeyondTheBound]
+  @entire-l-has-no-zero-on-or-right-of-one |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
+    [using theory(landau) entireLHasNoZeroOnOrRightOfOne]
+  @the-order-is-the-residue-of-the-log-derivative |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT ->
+      ((analyticOrderAt(entireL(chi), s) = ZERO_NAT iff apply(entireL(chi), s) != ZERO) and
+       hasResidue(logDerivative(entireL(chi)), s,
+         fromReal(toReal(analyticOrderAt(entireL(chi), s)))))
+    [using theory(landau) theOrderOfEntireLIsTheResidueOfItsLogDerivative]
+  @a-coprime-class-has-a-prime-with-zero-free-twists |
+    forall level: Nat; forall residue: Nat; forall beta, height: Real;
+      level != ZERO_NAT ->
+      lessThanReal(ONE_REAL, addReal(beta, beta)) ->
+      gcd(residue, level) = ONE_NAT ->
+      (forall d: Nat;
+         isPrime(d) ->
+         mod(d, level) = mod(residue, level) ->
+         ((exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+          gcd(level, d) = ONE_NAT)) ->
+      (exists d: Nat;
+         isPrime(d) and
+         mod(d, level) = mod(residue, level) and
+         (forall chi: DirichletCharacter; forall s: Complex;
+            modulus(chi) = level ->
+            lessOrEqualReal(beta, re(s)) ->
+            lessOrEqualReal(abs(im(s)), height) ->
+            apply(entireL(quadTwist(chi, d)), s) != ZERO))
+    [using theory(quadratic_twist) aCoprimeClassHasAPrimeWithZeroFreeTwists]
+  @the-laplace-transform-of-the-prime-error-is-polar |
+    forall d, level: Nat;
+      isPrime(d) ->
+      level != ZERO_NAT ->
+      (exists k: Nat; d = add(mul(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) ->
+      gcd(level, d) = ONE_NAT ->
+      isPolar(primeErrorAtExp(d, level), primeErrorResidue(d, level))
+    [using theory(prime_error) theLaplaceTransformOfThePrimeErrorIsPolar]
+  @the-prime-error-at-the-exponential |
+    forall d, level: Nat; forall v: Real;
+      applyReal(primeErrorAtExp(d, level), v) = primeError(d, level, exp(v))
+    [using theory(prime_error) primeErrorAtExpIsThePrimeErrorAtTheExponential]
   @conclusion |
     forall level: Nat;
       level != ZERO_NAT ->
@@ -108,5 +230,60 @@ proof
                lessThanReal(beta, re(rho)) ->
                (forall chi: DirichletCharacter;
                   modulus(chi) = level -> apply(entireL(chi), rho) != ZERO))))
-    [by cite entireLHasNoZeroWhereThePrimeErrorIsSmallInternals]
+    [using specialize entireLHasNoZeroWhereThePrimeErrorIsSmallInternals
+      a-polar-function-bounded-above-has-no-residue-beyond-the-bound
+      entire-l-has-no-zero-on-or-right-of-one the-order-is-the-residue-of-the-log-derivative
+      a-coprime-class-has-a-prime-with-zero-free-twists
+      the-laplace-transform-of-the-prime-error-is-polar the-prime-error-at-the-exponential]
+qed
+
+// `IsPolar.exists_window_sub_mul_le`.
+hole twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOtherInternals:
+  forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
+    isPolar(signal1, residue1) ->
+    isPolar(signal2, residue2) ->
+    (exists threshold: Real; forall t: Real;
+       lessOrEqualReal(threshold, t) ->
+       (forall ratio: Real;
+          lessOrEqualReal(ZERO_REAL, ratio) ->
+          lessOrEqualReal(ratio, exp(t)) ->
+          (exists u: Real;
+             lessOrEqualReal(t, u) and
+             lessOrEqualReal(u, mulReal(t, t)) and
+             lessOrEqualReal(subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
+               exp(negReal(t))))))
+
+// For polar E and E′ and every large t: whatever 0 ≤ X ≤ eᵗ, some u in [t, t²] has
+// E(u) − X·E′(u) ≤ e^(−t).
+theorem twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther:
+  forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
+    isPolar(signal1, residue1) ->
+    isPolar(signal2, residue2) ->
+    (exists threshold: Real; forall t: Real;
+       lessOrEqualReal(threshold, t) ->
+       (forall ratio: Real;
+          lessOrEqualReal(ZERO_REAL, ratio) ->
+          lessOrEqualReal(ratio, exp(t)) ->
+          (exists u: Real;
+             lessOrEqualReal(t, u) and
+             lessOrEqualReal(u, mulReal(t, t)) and
+             lessOrEqualReal(subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
+               exp(negReal(t))))))
+proof
+  @conclusion |
+    forall signal1: RealFn; forall residue1: Fn; forall signal2: RealFn; forall residue2: Fn;
+      isPolar(signal1, residue1) ->
+      isPolar(signal2, residue2) ->
+      (exists threshold: Real; forall t: Real;
+         lessOrEqualReal(threshold, t) ->
+         (forall ratio: Real;
+            lessOrEqualReal(ZERO_REAL, ratio) ->
+            lessOrEqualReal(ratio, exp(t)) ->
+            (exists u: Real;
+               lessOrEqualReal(t, u) and
+               lessOrEqualReal(u, mulReal(t, t)) and
+               lessOrEqualReal(
+                 subReal(applyReal(signal1, u), mulReal(ratio, applyReal(signal2, u))),
+                 exp(negReal(t))))))
+    [by cite twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOtherInternals]
 qed
