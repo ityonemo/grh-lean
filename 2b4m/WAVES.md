@@ -15,7 +15,7 @@ One cycle: a relocation pass and a descent wave, then an audit wave, then a repa
 4. **Repair pass (one agent, owns the tree).** Fixes the statements the audit found weaker than Lean, which touch many
    call sites, and appends each repair to `AUDIT.md`.
 
-Each step ends with `2b4m check --draft` green on every file except `attempt-statement.b4m`, then a commit.
+Each step ends with `2b4m check --draft` green on every `.b4m` in the directory, `attempt-statement.b4m` included, then a commit.
 
 ## Audit strategy
 
