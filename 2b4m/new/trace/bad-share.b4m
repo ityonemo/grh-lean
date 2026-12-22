@@ -8,6 +8,8 @@ theory numerals <<< "../../numerals.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory peano <<< "std/peano.b4m"
+theory mathlib_d5 <<< "../../mathlib-d5.b4m"
+theory mathlib_l3 <<< "../../mathlib-l3.b4m"
 
 sort Data = setup.Data
 sort Nat = peano.Nat
@@ -35,6 +37,11 @@ pred lessOrEqualReal = analytic.lessOrEqual
 pred leavesOutLittle = setup.leavesOutLittle
 pred chosenResidueFieldsHaveTheLevelPrimeSize = lattice_chart.chosenResidueFieldsHaveTheLevelPrimeSize
 pred labelCharactersHaveTheGreenDegreeBounds = label_degree.labelCharactersHaveTheGreenDegreeBounds
+pred thePolynomialWithScaledRootsHasTheScaledRootsAsRootsHolds = mathlib_d5.thePolynomialWithScaledRootsHasTheScaledRootsAsRootsHolds
+pred aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds = mathlib_d5.aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds
+pred killedIffOrderDividesHolds = mathlib_l3.killedIffOrderDividesHolds
+pred aPrimitiveRootHasTheOrderOfItsOrderFormulationHolds = mathlib_d5.aPrimitiveRootHasTheOrderOfItsOrderFormulationHolds
+pred oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds = mathlib_d5.oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds
 
 // for f finite fields k_w of order q, M ≥ 1, r = |n| with 1 < r < q, and e the sum of `tupleIdem`
 // over `goodTuples M r` in the group algebra of the product of the GL_n(k_w): the coefficient at 1
@@ -168,8 +175,21 @@ pred aPrimitiveLabelStaysPrimitiveWhenItsRootsAreScaledByARootOfUnityOfSquareOrd
 
 intheory scalingTheRootsOfAPrimitiveLabelByARootOfUnityKeepsItPrimitive
 
+// `root_pow_card_pow_pred_eq_one` (`lib/local-gl/green-functions.b4m`): `lemma root_pow_card_pow_pred_eq_one : x ^ (.card k ^ P.natDegree - 1) = 1 ∧ 2 ≤ .card k ^ P.natDegree`
+
+pred theRootPowCardPowPredEqOneResultHolds()
+
+hole theRootPowCardPowPredEqOneResult cites "grh-2b4m still needs lib/local-gl/green-functions.b4m: proof of root_pow_card_pow_pred_eq_one unread":
+  theRootPowCardPowPredEqOneResultHolds()
+
 // `IsPrimitiveLabel.scaleRoots`.
-hole scalingTheRootsOfAPrimitiveLabelByARootOfUnityKeepsItPrimitiveInternals cites "grh-2b4m still needs new/trace/bad-share.b4m: proof of IsPrimitiveLabel.scaleRoots unread":
+hole scalingTheRootsOfAPrimitiveLabelByARootOfUnityKeepsItPrimitiveInternals:
+  theRootPowCardPowPredEqOneResultHolds() ->
+  thePolynomialWithScaledRootsHasTheScaledRootsAsRootsHolds() ->
+  aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds() ->
+  killedIffOrderDividesHolds() ->
+  aPrimitiveRootHasTheOrderOfItsOrderFormulationHolds() ->
+  oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds() ->
   forall D: Data;
     aPrimitiveLabelStaysPrimitiveWhenItsRootsAreScaledByARootOfUnityOfSquareOrderDividingTheCardinalityMinusOne(
       D)
@@ -180,9 +200,33 @@ theorem scalingTheRootsOfAPrimitiveLabelByARootOfUnityKeepsItPrimitive:
     aPrimitiveLabelStaysPrimitiveWhenItsRootsAreScaledByARootOfUnityOfSquareOrderDividingTheCardinalityMinusOne(
       D)
 proof
+  @the-root-pow-card-pow-pred-eq-one-result |
+    theRootPowCardPowPredEqOneResultHolds()
+    [by cite theRootPowCardPowPredEqOneResult]
+  @the-polynomial-with-scaled-roots-has-the-scaled-roots-as-roots |
+    thePolynomialWithScaledRootsHasTheScaledRootsAsRootsHolds()
+    [using theory(mathlib_d5) thePolynomialWithScaledRootsHasTheScaledRootsAsRoots]
+  @a-commuting-product-of-an-element-with-a-prime-power-order-element-has-the-larger-order |
+    aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds()
+    [using theory(mathlib_d5)
+      aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrder]
+  @killed-iff-order-divides |
+    killedIffOrderDividesHolds()
+    [using theory(mathlib_l3) killedIffOrderDivides]
+  @a-primitive-root-has-the-order-of-its-order-formulation |
+    aPrimitiveRootHasTheOrderOfItsOrderFormulationHolds()
+    [using theory(mathlib_d5) aPrimitiveRootHasTheOrderOfItsOrderFormulation]
+  @one-less-than-an-integer-divides-the-difference-of-its-powers |
+    oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds()
+    [using theory(mathlib_d5) oneLessThanAnIntegerDividesTheDifferenceOfItsPowers]
   @conclusion |
     forall D: Data;
       aPrimitiveLabelStaysPrimitiveWhenItsRootsAreScaledByARootOfUnityOfSquareOrderDividingTheCardinalityMinusOne(
         D)
-    [by cite scalingTheRootsOfAPrimitiveLabelByARootOfUnityKeepsItPrimitiveInternals]
+    [using specialize scalingTheRootsOfAPrimitiveLabelByARootOfUnityKeepsItPrimitiveInternals
+      the-root-pow-card-pow-pred-eq-one-result
+      the-polynomial-with-scaled-roots-has-the-scaled-roots-as-roots
+      a-commuting-product-of-an-element-with-a-prime-power-order-element-has-the-larger-order
+      killed-iff-order-divides a-primitive-root-has-the-order-of-its-order-formulation
+      one-less-than-an-integer-divides-the-difference-of-its-powers]
 qed

@@ -20,6 +20,8 @@ theory primes <<< "std/primes.b4m"
 theory column_defs <<< "../columns/column-defs.b4m"
 theory pair_tensor_data <<< "pair-tensor-data.b4m"
 theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
+theory construction <<< "../../lib/weil/construction.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
 
 pred theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds = mixed_model.theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds
 pred theChosenIdeleHasTheValuationOfThePiGeneratorHolds = pair_tensor_data.theChosenIdeleHasTheValuationOfThePiGeneratorHolds
@@ -184,16 +186,129 @@ pred theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaHold
 
 intheory theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacua
 
-hole theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaInternals cites "grh-2b4m still needs new/seesaw/good-datum-exists.b4m: proof of Data.isAdmissibleComb_reducedVacuum unread":
+// `isOfFinOrder_ψf` (`Lib/Adelic/Adeles/AdditiveCharBasic`): Lean signature: lemma isOfFinOrder_ψf x : IsOfFinOrder (ψf E x : ℂ)
+
+pred leanIsOfFinOrderFHolds()
+
+// `isOfFinOrder_ψf`.
+hole leanIsOfFinOrderF cites "grh-2b4m still needs lib/adelic/additive-char-basic.b4m: proof of isOfFinOrder_ψf unread":
+  leanIsOfFinOrderFHolds()
+
+sort IndexFinset = admissible_comb.IndexFinset
+sort CoefficientFamily = admissible_comb.CoefficientFamily
+
+oper indexSetOfFinset = admissible_comb.indexSetOfFinset
+oper combinationOver = admissible_comb.combinationOver
+oper coefficientAt = admissible_comb.coefficientAt
+oper scaleNatComplex = admissible_comb.scaleNatComplex
+
+pred isInIndexFinset = admissible_comb.isInIndexFinset
+pred hasSmallConjugatesTotalOver = admissible_comb.hasSmallConjugatesTotalOver
+
+oper piPlaceCount = column_defs.piPlaceCount
+oper infinitePlaceCount = column_defs.infinitePlaceCount
+
+pred aBlockOfTheColumnChainHasAsManyIndicesAsItsRank = column_defs.aBlockOfTheColumnChainHasAsManyIndicesAsItsRank
+pred theFiniteHeisenbergActionComposesHolds = construction.theFiniteHeisenbergActionComposesHolds
+pred theLogBoundsCompareTheRealsTheyBoundHolds = magnitudes.theLogBoundsCompareTheRealsTheyBoundHolds
+pred theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds = magnitudes.theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds
+
+hole theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaInternals:
+  (forall vs: ChainOfFamilies; forall as: ChainOfIndexSets; forall fs: ChainOfVectors;
+   forall n, d, m: Nat; forall p: Condition; forall b: Real;
+     (forall i: Nat;
+        lessThanNat(i, m) ->
+        isAdmissibleComb(factorFamilyAt(vs, i), factorIndexSetAt(as, i), n, d, p, b,
+          factorVectorAt(fs, i))) ->
+     isAdmissibleComb(pureFamily(vs, m), pureIndexSet(as, m), n, powerNat(d, m), p,
+       real.power(abs(b), m), pureVector(fs, m))) ->
+  (forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+   forall b: Real; forall z: Vector;
+     isAdmissibleComb(v, a, n, d, p, b, z) ->
+     (forall x: Index;
+        isInIndexSet(x, a) ->
+        exists zeta: Complex; exists y: Index;
+          isARootOfUnity(zeta) and
+          isInIndexSet(y, a2) and
+          valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+     isAdmissibleComb(w, a2, n, d, p, b, z)) ->
+  (forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+   forall p: Condition; forall b: Real;
+     (forall i: Index;
+        isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+     (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+     isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))) ->
+  (forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)) ->
+  (forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)) ->
+  theFiniteHeisenbergActionComposesHolds() ->
+  theLogBoundsCompareTheRealsTheyBoundHolds() ->
+  theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds() ->
+  leanIsOfFinOrderFHolds() ->
   theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaHolds()
 
 // The statement of `Data.isAdmissibleComb_reducedVacuum`, as quoted above.
 theorem theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacua:
   theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaHolds()
 proof
+  @a-pure-tensor-of-combinations-is-a-combination-of-the-pure-tensors |
+    forall vs: ChainOfFamilies; forall as: ChainOfIndexSets; forall fs: ChainOfVectors;
+    forall n, d, m: Nat; forall p: Condition; forall b: Real;
+      (forall i: Nat;
+         lessThanNat(i, m) ->
+         isAdmissibleComb(factorFamilyAt(vs, i), factorIndexSetAt(as, i), n, d, p, b,
+           factorVectorAt(fs, i))) ->
+      isAdmissibleComb(pureFamily(vs, m), pureIndexSet(as, m), n, powerNat(d, m), p,
+        real.power(abs(b), m), pureVector(fs, m))
+    [using theory(admissible_comb) aPureTensorOfCombinationsIsACombinationOfThePureTensors]
+  @a-combination-whose-members-are-roots-of-unity-multiples-of-another-family-is-a-combination-of-it |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d: Nat; forall p: Condition;
+    forall b: Real; forall z: Vector;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      (forall x: Index;
+         isInIndexSet(x, a) ->
+         exists zeta: Complex; exists y: Index;
+           isARootOfUnity(zeta) and
+           isInIndexSet(y, a2) and
+           valueAt(v, x) = scaleVector(zeta, valueAt(w, y))) ->
+      isAdmissibleComb(w, a2, n, d, p, b, z)
+    [using theory(admissible_comb)
+      aCombinationWhoseMembersAreRootsOfUnityMultiplesOfAnotherFamilyIsACombinationOfIt]
+  @a-finite-sum-of-members-is-a-combination-when-its-coefficients-are-integral |
+    forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
+    forall p: Condition; forall b: Real;
+      (forall i: Index;
+         isInIndexFinset(i, s) -> isIntegralAwayFrom(scaleNatComplex(d, coefficientAt(c, i)), n)) ->
+      (holds(p) -> hasSmallConjugatesTotalOver(c, s, b)) ->
+      isAdmissibleComb(v, indexSetOfFinset(s), n, d, p, b, combinationOver(c, s, v))
+    [using theory(admissible_comb) aFiniteSumOfMembersIsACombinationWhenItsCoefficientsAreIntegral]
+  @the-column-blocks-have-as-many-indices-as-their-rank |
+    forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+    [using theory(column_defs) theColumnBlocksHaveAsManyIndicesAsTheirRank]
+  @the-number-of-idempotent-places-is-the-number-of-infinite-places |
+    forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
+    [using theory(column_defs) theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces]
+  @the-finite-heisenberg-action-composes |
+    theFiniteHeisenbergActionComposesHolds()
+    [using theory(construction) theFiniteHeisenbergActionComposes]
+  @the-log-bounds-compare-the-reals-they-bound |
+    theLogBoundsCompareTheRealsTheyBoundHolds()
+    [using theory(magnitudes) theLogBoundsCompareTheRealsTheyBound]
+  @the-number-of-indices-of-a-level-is-monotone-in-the-level |
+    theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds()
+    [using theory(magnitudes) theNumberOfIndicesOfALevelIsMonotoneInTheLevel]
+  @lean-is-of-fin-order-f |
+    leanIsOfFinOrderFHolds()
+    [by cite leanIsOfFinOrderF]
   @conclusion |
     theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaHolds()
-    [by cite theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaInternals]
+    [using specialize theReducedVacuumIsAnAdmissibleCombinationOfPureTensorsOfTranslatedVacuaInternals
+      a-pure-tensor-of-combinations-is-a-combination-of-the-pure-tensors
+      a-combination-whose-members-are-roots-of-unity-multiples-of-another-family-is-a-combination-of-it
+      a-finite-sum-of-members-is-a-combination-when-its-coefficients-are-integral
+      the-column-blocks-have-as-many-indices-as-their-rank
+      the-number-of-idempotent-places-is-the-number-of-infinite-places
+      the-finite-heisenberg-action-composes the-log-bounds-compare-the-reals-they-bound
+      the-number-of-indices-of-a-level-is-monotone-in-the-level lean-is-of-fin-order-f]
 qed
 
 intheory anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatum

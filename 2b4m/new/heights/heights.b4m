@@ -6,6 +6,10 @@ theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory mathlib_l3 <<< "../../mathlib-l3.b4m"
+theory genus <<< "../../lib/cm/genus.b4m"
+theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+theory mathlib_d7 <<< "../../mathlib-d7.b4m"
+theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
 
 pred aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds = mathlib_l3.aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds
 pred aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds = mathlib_l3.aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds
@@ -128,14 +132,88 @@ proof
 qed
 
 // `HeightLe.nonneg`.
-hole theProductFormulaMakesTheHeightOfOneNonnegativeInternals cites "grh-2b4m still needs new/heights/heights.b4m: proof of HeightLe.nonneg unread":
+hole theProductFormulaMakesTheHeightOfOneNonnegativeInternals:
+  (forall K, L: linear_algebra.RingStructure; forall f, g: linear_algebra.RingHomomorphism;
+     linear_algebra.isCountableRing(K) ->
+     linear_algebra.isAlgebraicallyClosedField(L) ->
+     linear_algebra.hasTheCardinalityOfTheComplexNumbers(L) ->
+     linear_algebra.sourceOfHomomorphism(f) = K ->
+     linear_algebra.targetOfHomomorphism(f) = linear_algebra.COMPLEX_RING ->
+     linear_algebra.sourceOfHomomorphism(g) = K ->
+     linear_algebra.targetOfHomomorphism(g) = L ->
+     linear_algebra.isInjectiveHomomorphism(f) ->
+     linear_algebra.isInjectiveHomomorphism(g) ->
+     (exists sigma: linear_algebra.RingHomomorphism;
+        linear_algebra.isIsomorphism(sigma) and
+        linear_algebra.sourceOfHomomorphism(sigma) = linear_algebra.COMPLEX_RING and
+        linear_algebra.targetOfHomomorphism(sigma) = L and
+        linear_algebra.composeHomomorphisms(sigma, f) = g)) ->
+  (forall x: genus.Complex; forall c: genus.Real;
+     (forall iota: genus.PadicEmbedding;
+        genus.primeOfEmbedding(iota) = genus.TWO_NAT ->
+        genus.lessOrEqualReal(genus.embeddedNorm(iota, x), c)) ->
+     genus.isAlgebraicOverTheRationals(x)) ->
+  (forall p: period_rings.Nat;
+     period_rings.isPrime(p) ->
+     period_rings.hasTheCardinalityOfTheComplexNumbers(period_rings.padicAlgebraicClosure(p))) ->
+  mathlib_d7.theNormOfAnElementOfANumberFieldIsTheProductOfItsEmbeddingsHolds() ->
+  mathlib_d7.theNormOnTheAlgebraicClosureOfThePadicsExtendsThePadicNormOfTheRationalsHolds() ->
+  mathlib_d7.aNaturalNumberBelowTheBoundIsTheProductOfTheSuitablePowersOfItsPrimesAndTheLogarithmOfAProductIsTheSumOfLogarithmsHolds() ->
   forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
 
 // Product formula: a bound for the height of the constant family 1 is nonnegative.
 theorem theProductFormulaMakesTheHeightOfOneNonnegative:
   forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
 proof
+  @a-countable-ring-extends-to-an-isomorphism-of-the-complex-numbers-with-any-algebraically-closed-field-of-the-same-cardinality |
+    forall K, L: linear_algebra.RingStructure; forall f, g: linear_algebra.RingHomomorphism;
+      linear_algebra.isCountableRing(K) ->
+      linear_algebra.isAlgebraicallyClosedField(L) ->
+      linear_algebra.hasTheCardinalityOfTheComplexNumbers(L) ->
+      linear_algebra.sourceOfHomomorphism(f) = K ->
+      linear_algebra.targetOfHomomorphism(f) = linear_algebra.COMPLEX_RING ->
+      linear_algebra.sourceOfHomomorphism(g) = K ->
+      linear_algebra.targetOfHomomorphism(g) = L ->
+      linear_algebra.isInjectiveHomomorphism(f) ->
+      linear_algebra.isInjectiveHomomorphism(g) ->
+      (exists sigma: linear_algebra.RingHomomorphism;
+         linear_algebra.isIsomorphism(sigma) and
+         linear_algebra.sourceOfHomomorphism(sigma) = linear_algebra.COMPLEX_RING and
+         linear_algebra.targetOfHomomorphism(sigma) = L and
+         linear_algebra.composeHomomorphisms(sigma, f) = g)
+    [using theory(linear_algebra)
+      aCountableRingExtendsToAnIsomorphismOfTheComplexNumbersWithAnyAlgebraicallyClosedFieldOfTheSameCardinality]
+  @a-complex-number-bounded-under-all-two-adic-identifications-is-algebraic |
+    forall x: genus.Complex; forall c: genus.Real;
+      (forall iota: genus.PadicEmbedding;
+         genus.primeOfEmbedding(iota) = genus.TWO_NAT ->
+         genus.lessOrEqualReal(genus.embeddedNorm(iota, x), c)) ->
+      genus.isAlgebraicOverTheRationals(x)
+    [using theory(genus) aComplexNumberBoundedUnderAllTwoAdicIdentificationsIsAlgebraic]
+  @the-algebraic-closure-of-the-padic-numbers-has-the-cardinality-of-the-complex-numbers |
+    forall p: period_rings.Nat;
+      period_rings.isPrime(p) ->
+      period_rings.hasTheCardinalityOfTheComplexNumbers(period_rings.padicAlgebraicClosure(p))
+    [using theory(period_rings)
+      theAlgebraicClosureOfThePadicNumbersHasTheCardinalityOfTheComplexNumbers]
+  @the-norm-of-an-element-of-a-number-field-is-the-product-of-its-embeddings |
+    mathlib_d7.theNormOfAnElementOfANumberFieldIsTheProductOfItsEmbeddingsHolds()
+    [using theory(mathlib_d7) theNormOfAnElementOfANumberFieldIsTheProductOfItsEmbeddings]
+  @the-norm-on-the-algebraic-closure-of-the-padics-extends-the-padic-norm-of-the-rationals |
+    mathlib_d7.theNormOnTheAlgebraicClosureOfThePadicsExtendsThePadicNormOfTheRationalsHolds()
+    [using theory(mathlib_d7)
+      theNormOnTheAlgebraicClosureOfThePadicsExtendsThePadicNormOfTheRationals]
+  @a-natural-number-below-the-bound-is-the-product-of-the-suitable-powers-of-its-primes-and-the-logarithm-of-a-product-is-the-sum-of-logarithms |
+    mathlib_d7.aNaturalNumberBelowTheBoundIsTheProductOfTheSuitablePowersOfItsPrimesAndTheLogarithmOfAProductIsTheSumOfLogarithmsHolds()
+    [using theory(mathlib_d7)
+      aNaturalNumberBelowTheBoundIsTheProductOfTheSuitablePowersOfItsPrimesAndTheLogarithmOfAProductIsTheSumOfLogarithms]
   @conclusion |
     forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
-    [by cite theProductFormulaMakesTheHeightOfOneNonnegativeInternals]
+    [using specialize theProductFormulaMakesTheHeightOfOneNonnegativeInternals
+      a-countable-ring-extends-to-an-isomorphism-of-the-complex-numbers-with-any-algebraically-closed-field-of-the-same-cardinality
+      a-complex-number-bounded-under-all-two-adic-identifications-is-algebraic
+      the-algebraic-closure-of-the-padic-numbers-has-the-cardinality-of-the-complex-numbers
+      the-norm-of-an-element-of-a-number-field-is-the-product-of-its-embeddings
+      the-norm-on-the-algebraic-closure-of-the-padics-extends-the-padic-norm-of-the-rationals
+      a-natural-number-below-the-bound-is-the-product-of-the-suitable-powers-of-its-primes-and-the-logarithm-of-a-product-is-the-sum-of-logarithms]
 qed
