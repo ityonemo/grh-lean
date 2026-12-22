@@ -62,8 +62,9 @@ leaf directory; the descent runs from `New/Main` down, by what the Lean proofs u
   the theorems from other files that the Lean proof of T uses (read the proof), and its conclusion is T. Each prerequisite is a
   step `[using theory(<import>) <fact>]`, and the concluding step is `[using specialize TInternals <steps…>]`. A zero-antecedent
   hole takes no parentheses.
-- **Hole states.** Expanded (antecedents written), leaf (the Lean proof uses only definitions, Mathlib and same-file lemmas),
-  frontier (not yet read). `LEAVES.md` holds the verified leaves; `BREAKUP.md` the ledger.
+- **Hole states.** Expanded (antecedents written), frontier (not yet read). A leaf is an `Internals` hole whose Lean proof uses no theorem of the
+  reference's other files and no Mathlib result or Lib lemma: only definitions and same-file lemmas. A proof that uses a Mathlib result or a Lib
+  lemma lists each as an antecedent (see "Where a branch of the breakup ends"), so that no hole is bare by omission. `LEAVES.md` holds the verified leaves; `BREAKUP.md` the ledger.
 - **Mathlib items** std lacks are undefined symbols, or `hole X cites "std/<file>:<name>"`, in `mathlib.b4m` or a per-agent
   `mathlib-<name>.b4m`, and each is recorded in `GAPS.md` Part 2.
 - **Statements keep Lean's hypotheses.** `[NeZero N]` is `N != ZERO`, `Fact p.Prime` is `isPrime`, "eventually in x" is
@@ -113,3 +114,11 @@ or bare (`by cite`). A bare hole must be a verified leaf (an entry `file :: hole
 `BREAKUP.md` ledger), or cite a std need or a GRH need. It reports every violation: an unmarked bare hole, a `LEAVES.md` entry whose
 hole does not exist, a hole recorded as a leaf that also cites a need, an expanded hole recorded as partial. Every pass ends with zero
 violations, and `LEAVES.md` entries are keyed by the b4m path and hole name.
+
+### Leaves cite what they use
+
+A hole stays a hole at the leaves: it is filled in phase 3. What a leaf proof uses is part of the hole. Every Mathlib result its Lean proof uses is
+an antecedent, a hole citing `"std/<path>.b4m:<name>"` (a std need, recorded in `GAPS.md` Part 2). Every Lib lemma it uses is an antecedent, a
+`theory(...)` reference to the Lib mirror's theorem, or a hole citing `"grh-2b4m still needs lib/<dir>/<leaf>.b4m"`. Only definitions, same-file
+lemmas and Lean's own tactic and instance machinery are free. A verified leaf with no such use is the one kind of hole that has no antecedents; its
+entry in `LEAVES.md` records the Lean lines read and that it uses no Mathlib result or Lib lemma.
