@@ -134,3 +134,10 @@ Filling, where Lean is generic); an extra `isAdmissibleFilling` antecedent on ab
 (near-terms, global-to-local, link-pairing); `sizeConstant` typed Nat where Lean's is real;
 `isCMField` where Lean assumes `IsTotallyComplex`; `bmuForm` lacks the datum Psi; the bad-share bound
 is specialised.
+
+## State after the reconciliation wave
+
+191 files, green. Every prerequisite is a `[using theory(...)]` reference to a stated theorem, or a hole citing a std need
+(`cites "std/<path>.b4m:<name>"`, 7) or a GRH need (`cites "grh-2b4m still needs <path>"`, 208, all naming the file that holds the
+hole). `WAVES.md` states the standard. Verified leaves (`LEAVES.md`) stay bare. Holes that list some antecedents but whose Lean
+proofs also use unstated items are marked expanded-partial in `LEAVES.md`; they are not yet annotated.

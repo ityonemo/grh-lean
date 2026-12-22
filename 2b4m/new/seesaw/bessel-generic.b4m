@@ -6,10 +6,17 @@ theory complex <<< "std/complex.b4m"
 theory setup <<< "../filling/setup.b4m"
 theory column_coords <<< "../filling/column-coords.b4m"
 theory filling_admissible <<< "../filling/filling-admissible.b4m"
+theory filling_data <<< "../filling/filling-data.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
 
 sort Data = setup.Data
 sort Complex = complex.Complex
 sort Filling = setup.Filling
+sort BesselSystem = filling_data.BesselSystem
+sort Place = filling_data.Place
+sort Nat = peano.Nat
+sort Signs = good_idempotent.Signs
+sort InfinitePlace = good_idempotent.InfinitePlace
 
 const ZERO_NAT = setup.ZERO_NAT
 
@@ -19,6 +26,10 @@ oper classCount = setup.classCount
 oper besselCoordCount = setup.besselCoordCount
 oper columnDim = setup.columnDim
 
+pred isBesselSystemOfTheParameter = filling_data.isBesselSystemOfTheParameter
+pred hasTheGapOfTheDataAtTheInfinitePlace = good_idempotent.hasTheGapOfTheDataAtTheInfinitePlace
+pred theTypeKernelOfTheParameterIsACuspKernelOfTheSecondGap = good_idempotent.theTypeKernelOfTheParameterIsACuspKernelOfTheSecondGap
+pred thereIsASpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrame = good_idempotent.thereIsASpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrame
 pred isAdmissibleFilling = setup.isAdmissibleFilling
 
 // What this file proves:
@@ -62,15 +73,36 @@ pred theFillingDataOfTheDataFitTheSpaceYZero(D: Data)
 
 // `Data.filling_fits`.
 hole theFillingOfTheDataFitsTheSpaceYZeroInternals:
+  (forall D: Data; forall v: Place; exists B: BesselSystem;
+     isBesselSystemOfTheParameter(D, v, B)) ->
+  (forall D: Data; forall s: Signs;
+     (forall v: InfinitePlace; hasTheGapOfTheDataAtTheInfinitePlace(D, s, v)) ->
+     theTypeKernelOfTheParameterIsACuspKernelOfTheSecondGap(D, s)) ->
+  (forall D: Data; forall j: Nat;
+     thereIsASpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrame(D, j)) ->
   forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)
 
 // The filling data of D fit the space Y₀ with its lattice.
 theorem theFillingOfTheDataFitsTheSpaceYZero:
   forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)
 proof
+  @the-bessel-system |
+    forall D: Data; forall v: Place; exists B: BesselSystem; isBesselSystemOfTheParameter(D, v, B)
+    [using theory(filling_data) theBesselSystemOfAnInfinitePlaceHasTheParameterOfTheDatum]
+  @the-cusp-kernel |
+    forall D: Data; forall s: Signs;
+      (forall v: InfinitePlace; hasTheGapOfTheDataAtTheInfinitePlace(D, s, v)) ->
+      theTypeKernelOfTheParameterIsACuspKernelOfTheSecondGap(D, s)
+    [using theory(good_idempotent)
+      theTypeKernelOfTheParameterIsACuspKernelOfTheSecondGapForSignsWithTheGap]
+  @the-space |
+    forall D: Data; forall j: Nat;
+      thereIsASpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrame(D, j)
+    [using theory(good_idempotent) aSpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrameExists]
   @conclusion |
     forall D: Data; theFillingDataOfTheDataFitTheSpaceYZero(D)
-    [by cite theFillingOfTheDataFitsTheSpaceYZeroInternals]
+    [using specialize theFillingOfTheDataFitsTheSpaceYZeroInternals the-bessel-system
+      the-cusp-kernel the-space]
 qed
 
 // A column ψ on X₀, a point g of the adelic unitary group of Y₀ (with finite part `g.2`), and a

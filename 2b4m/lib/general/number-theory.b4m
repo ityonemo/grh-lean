@@ -6,6 +6,9 @@ theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory embedding <<< "std/integer/embedding.b4m"
+theory period_lattice <<< "../shimura/period-lattice.b4m"
+theory adelic_modulus <<< "../adelic/adelic-modulus.b4m"
+theory minkowski_second <<< "../adelic/minkowski-second.b4m"
 
 sort Nat = peano.Nat
 sort Complex = complex.Complex
@@ -47,6 +50,7 @@ oper entireL(chi: DirichletCharacter) => complex.Fn
 
 // What this file proves:
 
+intheory entireLVanishesWhereTheLFunctionDoes
 intheory lFunctionZerosAreSymmetric
 intheory chiKIsTheLegendreSymbol
 intheory theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume
@@ -54,12 +58,27 @@ intheory theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBox
 intheory everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulus
 intheory theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegree
 
-// The definition of `entireL`, away from the pole: it vanishes where the L-function does.
-hole entireLVanishesWhereTheLFunctionDoes:
+// `entireL` unfolded (QuadField.lean, `def entireL`): away from the pole it vanishes where the L-function does.
+hole entireLVanishesWhereTheLFunctionDoesInternals:
   forall chi: DirichletCharacter; forall s: Complex;
     ((not isPrincipal(chi)) or s != ONE) ->
     lFunction(chi, s) = ZERO ->
     apply(entireL(chi), s) = ZERO
+
+// Away from the pole, `entireL` vanishes where the L-function does.
+theorem entireLVanishesWhereTheLFunctionDoes:
+  forall chi: DirichletCharacter; forall s: Complex;
+    ((not isPrincipal(chi)) or s != ONE) ->
+    lFunction(chi, s) = ZERO ->
+    apply(entireL(chi), s) = ZERO
+proof
+  @conclusion |
+    forall chi: DirichletCharacter; forall s: Complex;
+      ((not isPrincipal(chi)) or s != ONE) ->
+      lFunction(chi, s) = ZERO ->
+      apply(entireL(chi), s) = ZERO
+    [by cite entireLVanishesWhereTheLFunctionDoesInternals]
+qed
 
 // `LFunction_one_sub_eq_zero` (NumberTheory/ZeroSymmetry).
 hole lFunctionZerosAreSymmetricInternals:
@@ -110,34 +129,9 @@ qed
 // domain of volume |(∏_j t_j, det m)|_𝔸 divided by the n-th power of `volÔ`
 
 pred theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
-
-// `frameTorsionClass_surjective`, `toRealVectors_injective` and `mem_classLattice`
-// (`Lib/Shimura/Uniformisation/PeriodLattice`): the class lattice of an invertible finite adelic
-// matrix consists of the vectors whose frame torsion class lies in the given set
-
-pred theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
-
-// `genIndex_eq_inv_finIdeleAbs` (`Lib/Adelic/Adeles/AdelicModulus`): the general index of a finite
-// idele is the inverse of its absolute value
-
-pred theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue()
-
-// `ideleAbs_det_mkAdelicGL` and `lintegral_encard_rat_points` (`Lib/Adelic/Reduction/
-// MinkowskiSecond`): the rational points of an adelic lattice are counted by the idele absolute
-// value of its determinant
-
-pred theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
-
-// stated in `lib/shimura/period-lattice.b4m`, `lib/adelic/adelic-modulus.b4m` and
-// `lib/adelic/minkowski-second.b4m` once requested
-hole theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrixInternals:
-  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
-
-hole theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValueInternals:
-  theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue()
-
-hole theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminantInternals:
-  theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
+pred theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix = period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix
+pred theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue = adelic_modulus.theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue
+pred theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant = minkowski_second.theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant
 
 // `exists_fundamental_domain_classLattice`.
 hole theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals:
@@ -153,14 +147,14 @@ theorem theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume:
 proof
   @described |
     theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
-    [by cite theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrixInternals]
+    [using theory(period_lattice)
+      aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @index |
     theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue()
-    [by cite theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValueInternals]
+    [using theory(adelic_modulus) theGeneralIndexOfAFiniteIdeleEqualsTheInverseOfItsAbsoluteValue]
   @counted |
     theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
-    [by cite
-      theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminantInternals]
+    [using theory(minkowski_second) theRationalPointsOfAnAdelicLatticeAreCountedByItsDeterminant]
   @conclusion |
     theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
     [using specialize theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals
@@ -175,7 +169,7 @@ qed
 pred aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
 
 // `Filling.existsUnique_mul_mem_box`.
-hole theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBoxInternals:
+hole theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBoxInternals cites "grh-2b4m still needs lib/general/number-theory.b4m: proof of Filling.existsUnique_mul_mem_box unread":
   aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
 
 // Suppose the graded coordinates c on G are injective, each γ in Γ vanishing below degree i
@@ -191,7 +185,7 @@ proof
 qed
 
 // `exists_isPrimitive_changeLevel_eq`.
-hole everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulusInternals:
+hole everyDirichletCharacterIsInducedByAPrimitiveCharacterOfADivisorOfItsModulusInternals cites "grh-2b4m still needs lib/general/number-theory.b4m: proof of exists_isPrimitive_changeLevel_eq unread":
   forall chi: DirichletCharacter;
     modulus(chi) != ZERO_NAT ->
     (exists psi: DirichletCharacter; exists factor: Nat;
@@ -228,7 +222,7 @@ qed
 pred theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
 
 // `classNumber_le`.
-hole theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInternals:
+hole theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInternals cites "grh-2b4m still needs lib/general/number-theory.b4m: proof of classNumber_le unread":
   theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
 
 // The class number of a number field is at most (2ⁿ |disc F|)^(n+1) for the degree n.
