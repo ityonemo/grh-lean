@@ -1,0 +1,44 @@
+# The GRH breakup: where the descent stands
+
+Each `.b4m` here mirrors a module of `grh-compact/src` (a `New/` file one-for-one, a `Lib/` leaf
+directory as one file). A theorem the reference exports across files is stated in its mirror
+and proved by citing a hole `<name>Internals`, whose antecedents are the theorems from OTHER
+files that the Lean proof uses, and whose conclusion is the theorem. Filling an Internals hole is
+phase 3, and needs only the file's own reasoning.
+
+An Internals hole is in one of three states:
+
+- **expanded**: its antecedents list every cross-file theorem the Lean proof uses.
+- **leaf**: the Lean proof uses no theorem of the reference's other files, only definitions
+  and Mathlib.
+- **frontier**: its antecedents are not yet written; the column lists the Lean theorems still to
+  state.
+
+The descent works the frontier top-down, one layer at a time. Mathlib placeholders are recorded
+in the main repo's `MATHLIB_NEEDS.md`. Typeclass bookkeeping (`New/Data/Magnitudes`'s
+`HasLogBound` instances) is not stated as a prerequisite: what it compares is the separation of
+the scales, `theScalesOfDataAreSeparated`, which is.
+
+| file | Internals of | Lean | state | still to state |
+|---|---|---|---|---|
+| `new/main.b4m` | `starInequality` | `star_inequality` | expanded | |
+| `new/main.b4m` | `thePrimeErrorIsEventuallySmall` | `eventually_primeError_le_rpow` | expanded | |
+| `new/main.b4m` | `generalizedRiemannHypothesis` | `New.grh` | expanded | |
+| `new/main.b4m` | `nonvanishingPutsTheZerosOnTheLine` | `New.zeros_on_line` | expanded | |
+| `new/main.b4m` | `nonvanishingPutsTheZetaZerosOnTheLine` | `New.zeta_zeros_on_line` | expanded | |
+| `lib/general/number-theory.b4m` | `lFunctionZerosAreSymmetric` | `LFunction_one_sub_eq_zero` | leaf | |
+| `new/data/different.b4m` | `theParameterPrimeIsSevenModEightAndCoprimeToTheLevel` | `instHeegD`, `coprime_N₁_d` | leaf | |
+| `new/data/different.b4m` | `theTopPlacesNumberTheTowerDegree` | `Parameters.card_placeClass_eq` | leaf | |
+| `lib/analytic/landau.b4m` | `aPolarFunctionBoundedAboveHasNoResidueBeyondTheBound` | `IsPolar.landau` | leaf | |
+| `lib/analytic/landau.b4m` | `entireLHasNoZeroOnOrRightOfOne` | `entireL_ne_zero` | leaf | |
+| `lib/analytic/landau.b4m` | `theOrderOfEntireLIsTheResidueOfItsLogDerivative` | `tendsto_sub_mul_logDeriv_entireL` | leaf | |
+| `lib/analytic/quadratic-twist.b4m` | `aCoprimeClassHasAPrimeWithZeroFreeTwists` | `exists_entireL_quadTwist_ne_zero` | leaf | |
+| `new/endgame/one-sided-criterion.b4m` | `entireLHasNoZeroWhereThePrimeErrorIsSmall` | `entireL_ne_zero_of_primeError_le` | expanded | |
+| `new/endgame/one-sided-criterion.b4m` | `twoPolarFunctionsHaveAWindowWhereOneIsNearlyBelowTheOther` | `IsPolar.exists_window_sub_mul_le` | frontier | `laplace_pow` |
+| `new/endgame/prime-error.b4m` | `theLaplaceTransformOfThePrimeErrorIsPolar` | `isPolar_primeError` | frontier | `LSeriesHasSum_mul_vonMangoldt`, `integrableOn_laplace_of_abs_le`, `laplace_pow`, `quadTwist_apply`, `quadTwist_ne_one`, `entireL_ne_zero`, `tendsto_sub_mul_logDeriv_entireL`, `chiK_eq_legendreSym` |
+| `new/endgame/short-and-enough.b4m` | `theRemainderIsTheWeightedPrimeErrorDifference` | `Data.remainder_eq` | frontier | `primeError_eq_sum`, `re_logDerivMean_one`, `card_infinitePlace_E`, `placeClass_of_thick`, `BlockIndex.card`, `seesaw` |
+| `new/endgame/short-and-enough.b4m` | `theMainHeightAndTheRemainderAreCrudelyBounded` | `Data.abs_mainHeight_add_remainder_le` | frontier | `nominalWeight_nonneg`, `lambdaClass_nonneg_and_abs_le` |
+| `new/endgame/long-forms.b4m` | `aLargeFamilyOfRowsHasSmallIndexAndCovolume` | `Data.exists_family_covolumeSq_le` | frontier | `covolumeSq_le`, `Data.enough_forms`, `Data.short_forms` |
+| `new/endgame/long-forms.b4m` | `theIntegralFormsBoundTheCovolumeBelow` | `Data.integral_forms_long` | frontier | `HeightLe.nonneg`, `Data.volume_iota_eq_prod_liftVolume`, `exists_isFitFamily` |
+| `new/data/data-exist.b4m` | `dataExistAtEveryLargeScale` | `exists_data` | frontier | `exists_prime_modEq_one_log_mem`, `absNorm_span_eq_mul_star`, `FinPlace.exists_natCast_mem`, `QuadField.prime_inert_or_eq_mul`, `QuadField.q_eq_iff_legendreSym_ne_neg_one`, `two_pow_le_of_pow_eq_one`, `placeClass_placeOfInt`, `two_pow_dvd_N₁`, `lt_d`, `chiK_eq_one_of_modEq_one` |
+| `new/filling/filling-theorem.b4m` | `theSpaceOfRowsIsNonzero` | `Data.finrank_rows_ne_zero` | frontier | (the filling theorem itself: read the file) |
