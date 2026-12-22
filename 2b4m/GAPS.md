@@ -27,10 +27,16 @@ a predicate argument. That is the hardest foundation for any limit notion, and i
 | 3 | Infinite sum | `tsum`, `Summable` | **DESIGN** | **DONE** — `std/real/sequence/series.b4m`: `Series` as its own sort, `summableTo`/`summable`/guarded `sum`. `series/convergence.b4m` has the comparison test, the sum and negation rules, and absolute convergence; `series/geometric.b4m` the geometric series |
 | 4 | Functions between TWO sorts | Lean's `→` | **DESIGN** | **DONE** — `std/function.b4m` is a PRIMITIVE two-sorted theory: `Fn` is a sort, `apply` total, `Left`/`Right` independent, so (ℤ/N)ˣ → ℂˣ is an ordinary function |
 | 5 | Dirichlet character | `DirichletCharacter ℂ N` | LIBRARY | **DONE** — `std/theories/dirichlet/character.b4m`: χ a homomorphism (ℤ/N)ˣ → ℂˣ, three axioms, eight theorems transferred from `std/group/homomorphism.b4m` |
-| 6 | L-series | `LFunction` | LIBRARY | every prerequisite is BUILT — χ extended by zero (`std/theories/dirichlet/extended.b4m`), n^s (`std/{real,complex}/exp.b4m`), and a COMPLEX series layer (`std/complex/sequence/series.b4m`). The L-function is now DEFINABLE; proving it converges for Re(s) > 1 additionally wants absolute convergence |
-| 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | the hard one; the statement is about the CONTINUED function |
-| 8 | `riemannZeta` | `riemannZeta` | LIBRARY | needs 6, 7 |
-| 9 | Character primitivity | `IsPrimitive` | LIBRARY | **unblocked** by 5 |
+| 6 | L-series | `LFunction` | LIBRARY | **DONE** (one modulus, Re s > 1) — `std/theories/dirichlet/lseries.b4m`: `lSeries`, guarded `lFunction`, `theLSeriesConvergesAboveTheCriticalLine`, `theLSeriesIsSummableAboveTheCriticalLine`, `theLSeriesSumsToTheLFunction`; built from `extended.b4m` (χ extended by zero), `std/{real,complex}/exp.b4m` (n^s) and `std/complex/sequence/series.b4m`. Every modulus at once is open (Part 2 `DirichletCharacter`) |
+| 7 | Analytic continuation | `LFunction` IS the continuation | **DESIGN** | open — no `std/theories/dirichlet/lfunction.b4m`; `lFunction` in `lseries.b4m` stops at Re s > 1; the `mathlib.b4m` placeholder `lFunction` is the continued function (Part 2) |
+| 8 | `riemannZeta` | `riemannZeta` | LIBRARY | open — no `std/complex/zeta.b4m`; needs 7 (Part 2 `riemannZeta`, `zetaZerosAreSymmetric`) |
+| 9 | Character primitivity | `IsPrimitive` | LIBRARY | open — `std/theories/dirichlet/character.b4m` has the kernel (`inKernelOfCharacter`) at one modulus but no `isPrimitive`, `isPrincipal`, `changeLevel` or `inverseCharacter` (Part 2) |
+| 9b | Analytic order, log-derivative, residue | `analyticOrderNatAt`, `logDeriv`, tendsto at a punctured neighbourhood | LIBRARY | open — `std/complex/exp/derivative.b4m` is the derivative of exp only; no general complex derivative (Part 2 `analyticOrderAt`, `logDerivative`, `hasResidue`) |
+| 9c | Number fields, places, ideals | `NumberField`, `FinitePlace`, `𝓞 F` | LIBRARY | open — no `std/field/number-field.b4m` (Part 2 `mathlib-dataexist.b4m` and `mathlib-lib.b4m` tables) |
+| 9d | Legendre symbol, von Mangoldt | `legendreSym`, `vonMangoldt` | LIBRARY | open — `std/primes.b4m` has primes and classes only (Part 2) |
+| 9e | Complex matrices, ordered by `PosSemidef` | `Matrix`, `det`, `‖·‖` | LIBRARY | open — no `std/matrix` (Part 2) |
+| 9f | p-adic numbers, `PadicAlgCl` | `ℚ_[p]`, `ℂ_[p]` | LIBRARY | open — no `std/padic.b4m` (Part 2) |
+| 9g | Linear independence of a family | `LinearIndependent` | LIBRARY | open — `std/ring/module.b4m` has modules, no `isLinearlyIndependent` (Part 2) |
 
 ## The open design questions, stated precisely
 
@@ -393,15 +399,14 @@ one in std, its placeholder becomes an alias and its entry here is deleted.
 | `DirichletCharacter.LFunction` | `lFunction` | the analytic continuation of the L-series | `std/theories/dirichlet/lfunction.b4m` | `statements.b4m` |
 | `DirichletCharacter.gammaFactor` | `gammaFactor` | the gamma factor of the functional equation | `std/theories/dirichlet/lfunction.b4m` | `lib/general/number-theory.b4m` |
 | `riemannZeta` | `riemannZeta` | ζ, continued | `std/complex/zeta.b4m` | `statements.b4m` |
-| `Nat.Prime` | `isPrime` (a macro over std's ℤ primes) | | already expressible; listed for an ℕ form in std | `new/endgame/one-sided-criterion.b4m` |
 | `analyticOrderNatAt` | `analyticOrderAt` | the order of vanishing of an analytic function at a point | `std/complex/analytic.b4m` | `lib/analytic/landau.b4m` |
 | `logDeriv` | `logDerivative` | f′/f | `std/complex/derivative.b4m` | `lib/analytic/landau.b4m` |
 | `Tendsto (fun z ↦ (z - s) * g z) (𝓝[≠] s) (𝓝 v)` | `hasResidue` | g has at most a simple pole at s, with residue v | `std/complex/residue.b4m` | `lib/analytic/landau.b4m` |
 | `Int.cast : ℤ → ℝ` | `intToReal` | | `std/real.b4m` (an embedding of ℤ, beside `toReal` for ℕ) | `lib/analytic/landau.b4m` |
-| `χ n` | `characterValue` | a character's value at an integer | `std/theories/dirichlet/character.b4m` | `lib/analytic/landau.b4m` |
+| `χ n` | `characterValue` | a character's value at an integer | `std/theories/dirichlet/character.b4m` (`chi` and `extended.b4m`'s `extendedChi` exist at one modulus) | `lib/analytic/landau.b4m` |
 | `legendreSym` | `legendreSymbol` | the Legendre symbol (n/d), d prime | `std/integer/legendre.b4m` | `lib/analytic/landau.b4m`, `lib/general/number-theory.b4m` |
 | `ArithmeticFunction.vonMangoldt` | `vonMangoldt` | Λ | `std/primes/von-mangoldt.b4m` | `lib/analytic/landau.b4m` |
-| `LSeriesHasSum` | `lSeriesHasSum` | ∑ f(n) n^(−s) converges to a value | `std/theories/dirichlet/lseries.b4m` | `lib/analytic/landau.b4m` |
+| `LSeriesHasSum` | `lSeriesHasSum` | ∑ f(n) n^(−s) converges to a value | `std/theories/dirichlet/lseries.b4m` (`lSeries`, `lFunction` at one modulus and Re s > 1 exist there; the predicate over an arbitrary coefficient sequence is absent, `std/complex/sequence/series.b4m` has `summableTo`) | `lib/analytic/landau.b4m` |
 | functions ℝ → ℂ | `sort RealToComplexFn`, `applyRealToComplex` | | `std/function.b4m` modelled at ℝ → ℂ | `lib/analytic/landau.b4m` |
 | `∫ t in Ioi 0, f t` | `integralOverPositiveReals` | the integral over (0, ∞) | `std/real/integral.b4m` (a measure integral) | `lib/analytic/landau.b4m` |
 | `IntegrableOn f (Ioi 0)` | `isIntegrableOnPositiveReals` | | `std/real/integral.b4m` | `lib/analytic/landau.b4m` |
@@ -447,7 +452,7 @@ Undefined symbols, no std target yet. Std target for all of them is a file under
 | ideals of `𝓞 F`, different ideal | `IntegerIdeal`, `fieldOfIdeal`, `natInIdealSquare`, `idealDividesDifferent`, `spanDividesDifferent`, `differentIsSpanOf`, `adjoinIsAll`, `generatesOverRationals` |
 | ℤ[X] and `aeval` | `IntPolynomial`, `aevalInteger`, `aevalDerivative`, `zeroInteger` |
 | Gaussian theta series | `gaussianMonomial`, `gaussianTheta`, `gaussianThetaChar`, `gaussianThetaMobius`, `gaussianThetaIsSummable`, `thetaTailIntegral`, `thetaTailIntegralChar` |
-| Mellin transforms, `LSeries` | `gaussianMellin`, `mellinOfGaussianTheta`, `mellinOfGaussianThetaChar`, `mellinTransform`, `lSeries`, and their differentiability and measurability predicates |
+| Mellin transforms, `LSeries` | `gaussianMellin`, `mellinOfGaussianTheta`, `mellinOfGaussianThetaChar`, `mellinTransform`, `lSeries`, `gaussianMellinIsDifferentiableOnRightHalfPlane`, `mellinIsDifferentiableOnRightHalfPlane`, `isAEStronglyMeasurable` |
 | Gauss sums | `gaussSumNorm`, `partialCharacterSumNorm` |
 | compact sets in ℂ | `ComplexSet`, `isCompactSet`, `inComplexSet` |
 
