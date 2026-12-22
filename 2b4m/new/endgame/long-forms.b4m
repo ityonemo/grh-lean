@@ -1,0 +1,157 @@
+// examples/grh-lean/2b4m/new/endgame/long-forms.b4m — the reference's `New/Endgame/LongForms`:
+// a large family of rows with small index and small covolume, and the lower bound the integral
+// forms give for any such family.
+
+// (1 − 4/b²)·rowDim ≤ n is written b²·rowDim ≤ b²·n + 4·rowDim, which says the same since b > 0.
+
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
+theory short_and_enough <<< "short-and-enough.b4m"
+
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort RowFamily = good_idempotent.RowFamily
+
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper log = real.log
+oper toReal = real.toReal
+oper power = analytic.power
+oper logB = admissible_data.logB
+oper liftCount = admissible_data.liftCount
+oper bigScale = admissible_data.bigScale
+oper budget = admissible_data.budget
+oper familySize = good_idempotent.familySize
+oper rowDim = good_idempotent.rowDim
+oper remainder = short_and_enough.remainder
+oper mainHeight = short_and_enough.mainHeight
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred isLinearlyIndependent = good_idempotent.isLinearlyIndependent
+pred indexAtMost = short_and_enough.indexAtMost
+
+// `∀ σ, covolumeSq (D.Θ 1 ∘ y) σ ≤ exp V`: at every infinite place σ, the squared covolume of the
+// forms Θ₁(y) is at most e^V
+
+pred covolumeAtMost(D: Data, y: RowFamily, volume: Real)
+
+// What this file proves:
+
+intheory aLargeFamilyOfRowsHasSmallIndexAndCovolume
+intheory theIntegralFormsBoundTheCovolumeBelow
+
+// `Data.exists_family_covolumeSq_le`.
+hole aLargeFamilyOfRowsHasSmallIndexAndCovolumeInternals:
+  forall D: Data;
+    lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+    (exists y: RowFamily;
+       isLinearlyIndependent(y) and
+       lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+         addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+           mulReal(numerals.FOUR, toReal(rowDim(D))))) and
+       (exists delta: Real;
+          lessOrEqualReal(delta,
+            mulReal(
+              mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+                log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT)))), budget(D))) and
+          indexAtMost(D, y, delta)) and
+       covolumeAtMost(D, y,
+         mulReal(toReal(familySize(y)),
+           addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+             mulReal(logB(D), budget(D))))))
+
+// There are n ≥ (1 − 4/b²)·rowDim linearly independent rows, of index at most
+// 5·rowDim·log(1 + b²)·budget, whose forms have squared covolume at most
+// exp(n·(main height − m·remainder + log b·budget)) at every place: short forms that are enough.
+theorem aLargeFamilyOfRowsHasSmallIndexAndCovolume:
+  forall D: Data;
+    lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+    (exists y: RowFamily;
+       isLinearlyIndependent(y) and
+       lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+         addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+           mulReal(numerals.FOUR, toReal(rowDim(D))))) and
+       (exists delta: Real;
+          lessOrEqualReal(delta,
+            mulReal(
+              mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+                log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT)))), budget(D))) and
+          indexAtMost(D, y, delta)) and
+       covolumeAtMost(D, y,
+         mulReal(toReal(familySize(y)),
+           addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+             mulReal(logB(D), budget(D))))))
+proof
+  @conclusion |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
+      (exists y: RowFamily;
+         isLinearlyIndependent(y) and
+         lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+           addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+             mulReal(numerals.FOUR, toReal(rowDim(D))))) and
+         (exists delta: Real;
+            lessOrEqualReal(delta,
+              mulReal(
+                mulReal(mulReal(numerals.FIVE, toReal(rowDim(D))),
+                  log(addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT)))), budget(D))) and
+            indexAtMost(D, y, delta)) and
+         covolumeAtMost(D, y,
+           mulReal(toReal(familySize(y)),
+             addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
+               mulReal(logB(D), budget(D))))))
+    [by cite aLargeFamilyOfRowsHasSmallIndexAndCovolumeInternals]
+qed
+
+// `Data.integral_forms_long`.
+hole theIntegralFormsBoundTheCovolumeBelowInternals:
+  forall D: Data; forall y: RowFamily; forall delta, volume: Real;
+    isLinearlyIndependent(y) ->
+    lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+      addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+        mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+    indexAtMost(D, y, delta) ->
+    covolumeAtMost(D, y, volume) ->
+    lessOrEqualReal(
+      mulReal(toReal(rowDim(D)),
+        subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
+      addReal(volume, mulReal(TWO_REAL, delta)))
+
+// For such a family the long integral forms give rowDim·(main height − 3·log b·budget) ≤ V + 2δ:
+// their heights are bounded below by the lift volumes.
+theorem theIntegralFormsBoundTheCovolumeBelow:
+  forall D: Data; forall y: RowFamily; forall delta, volume: Real;
+    isLinearlyIndependent(y) ->
+    lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+      addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+        mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+    indexAtMost(D, y, delta) ->
+    covolumeAtMost(D, y, volume) ->
+    lessOrEqualReal(
+      mulReal(toReal(rowDim(D)),
+        subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
+      addReal(volume, mulReal(TWO_REAL, delta)))
+proof
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall delta, volume: Real;
+      isLinearlyIndependent(y) ->
+      lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+        addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+          mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+      indexAtMost(D, y, delta) ->
+      covolumeAtMost(D, y, volume) ->
+      lessOrEqualReal(
+        mulReal(toReal(rowDim(D)),
+          subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
+        addReal(volume, mulReal(TWO_REAL, delta)))
+    [by cite theIntegralFormsBoundTheCovolumeBelowInternals]
+qed

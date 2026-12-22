@@ -1,0 +1,113 @@
+// examples/grh-lean/2b4m/new/endgame/short-and-enough.b4m — the reference's
+// `New/Endgame/ShortAndEnough`: the main height and the remainder of a `Data`, the index bound for
+// a family of rows, and the crude bounds on both.
+
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory different <<< "../data/different.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
+theory prime_error <<< "prime-error.b4m"
+
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort RowFamily = good_idempotent.RowFamily
+
+const ONE_NAT = numerals.ONE_NAT
+
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper abs = real.abs
+oper toReal = real.toReal
+oper power = analytic.power
+oper levelOf = different.levelOf
+oper primeOf = different.primeOf
+oper parametersOf = admissible_data.parametersOf
+oper liftCount = admissible_data.liftCount
+oper longOrder = admissible_data.longOrder
+oper thickCount = admissible_data.thickCount
+oper topsCount = admissible_data.topsCount
+oper mainScale = admissible_data.mainScale
+oper secondScale = admissible_data.secondScale
+oper bigScale = admissible_data.bigScale
+oper primeError = prime_error.primeError
+
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// `Data.remainder`
+
+oper remainder(D: Data) => Real
+
+// `Data.mainHeight`
+
+oper mainHeight(D: Data) => Real
+
+// `Data.IndexLe y δ`: the family y of rows has index at most δ
+
+pred indexAtMost(D: Data, y: RowFamily, delta: Real)
+
+// What this file proves:
+
+intheory theRemainderIsTheWeightedPrimeErrorDifference
+intheory theMainHeightAndTheRemainderAreCrudelyBounded
+
+// `Data.remainder_eq`.
+hole theRemainderIsTheWeightedPrimeErrorDifferenceInternals:
+  forall D: Data;
+    remainder(D) =
+      mulReal(toReal(longOrder(D)),
+        addReal(
+          mulReal(toReal(thickCount(D)),
+            subReal(primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), mainScale(D)),
+              primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), secondScale(D)))),
+          mulReal(toReal(topsCount(D)),
+            primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))
+
+// The remainder is a·(#thick·(R_{N₀}(x) − R_{N₀}(x₁)) + #tops·R₁(x₁)): the prime sums of the
+// main height against its expected value.
+theorem theRemainderIsTheWeightedPrimeErrorDifference:
+  forall D: Data;
+    remainder(D) =
+      mulReal(toReal(longOrder(D)),
+        addReal(
+          mulReal(toReal(thickCount(D)),
+            subReal(primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), mainScale(D)),
+              primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), secondScale(D)))),
+          mulReal(toReal(topsCount(D)),
+            primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))
+proof
+  @conclusion |
+    forall D: Data;
+      remainder(D) =
+        mulReal(toReal(longOrder(D)),
+          addReal(
+            mulReal(toReal(thickCount(D)),
+              subReal(primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), mainScale(D)),
+                primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), secondScale(D)))),
+            mulReal(toReal(topsCount(D)),
+              primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))
+    [by cite theRemainderIsTheWeightedPrimeErrorDifferenceInternals]
+qed
+
+// `Data.abs_mainHeight_add_remainder_le`.
+hole theMainHeightAndTheRemainderAreCrudelyBoundedInternals:
+  forall D: Data;
+    lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
+      mulReal(power(bigScale(D), numerals.TWO_NAT), power(mainScale(D), numerals.NINETY_NINE_NAT)))
+
+// |main height| + m·|remainder| ≤ b²·x⁹⁹: every term is a sum of at most b² summands of size
+// at most x⁹⁹.
+theorem theMainHeightAndTheRemainderAreCrudelyBounded:
+  forall D: Data;
+    lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
+      mulReal(power(bigScale(D), numerals.TWO_NAT), power(mainScale(D), numerals.NINETY_NINE_NAT)))
+proof
+  @conclusion |
+    forall D: Data;
+      lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
+        mulReal(power(bigScale(D), numerals.TWO_NAT),
+          power(mainScale(D), numerals.NINETY_NINE_NAT)))
+    [by cite theMainHeightAndTheRemainderAreCrudelyBoundedInternals]
+qed
