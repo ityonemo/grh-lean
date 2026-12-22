@@ -118,3 +118,14 @@ LatticeAndTorsionDefs; in `New/Rows`: Carrier, LineCoordinates, RealMatching, St
 NaturalFormNear, SparseThetaSum; New/Curve ConjugatesOfJets; New/Lift; New/Selmer RibetCramer;
 New/Patching, TwistedHecke, Core, Weil, GaloisRep, Forms, SiegelWeil, DiscreteSeries (no hole
 reaches them yet). The three endgame files have only verified-leaf holes.
+
+## State after the audit wave
+
+183 files, green. `AUDIT.md` records every audited theorem's verdict. Most statements about adelic,
+Weil, Siegel-Weil, Harish-Chandra, Hilbert-space and Haar-measure objects are opaque predicates whose
+comments quote the Lean statement; their hypotheses are not expressed until std has the vocabulary.
+Known weaker-than-Lean statements, not yet fixed: the six `new/filling/top-floor` theorems (wrapped in a
+Filling, where Lean is generic); an extra `isAdmissibleFilling` antecedent on about ten filling theorems
+(near-terms, global-to-local, link-pairing); `sizeConstant` typed Nat where Lean's is real;
+`isCMField` where Lean assumes `IsTotallyComplex`; `bmuForm` lacks the datum Psi; the bad-share bound
+is specialised.

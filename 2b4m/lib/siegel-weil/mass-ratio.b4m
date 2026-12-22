@@ -2,26 +2,51 @@
 // `Lib/SiegelWeil/Mass/MassRatio`: the ratio of successive masses.
 
 theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
-theory admissible_data <<< "../../new/data/admissible-data.b4m"
 theory one_vector <<< "one-vector.b4m"
 theory torus_majorant <<< "torus-majorant.b4m"
 theory mass <<< "../adelic/mass.b4m"
 theory adele_self_dual <<< "../adelic/adele-self-dual.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib_auditA <<< "../../mathlib-auditA.b4m"
 theory analysis <<< "../general/analysis.b4m"
 
-sort Data = admissible_data.Data
 sort CMField = mathlib_lib.CMField
-sort Nat = admissible_data.Nat
+sort Nat = peano.Nat
 sort NumberField = mathlib_lib.NumberField
 
 const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const EIGHT_NAT = numerals.EIGHT_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const TWO_NAT = numerals.TWO_NAT
+const TWELVE_NAT: Nat = addNat(EIGHT_NAT, FOUR_NAT)
 
 oper massOfField = mass.massOfField
+oper infinitePlaceCountOfField = mathlib_auditA.infinitePlaceCountOfField
+oper abs = real.abs
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper divReal = real.div
+oper log = real.log
+oper pi = real.pi
+oper toReal = real.toReal
+oper factorial = peano.factorial
+oper succ = peano.succ
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper powerNat = peano.power
 oper numberFieldOf = mathlib_lib.numberFieldOf
 oper rootDiscriminant = mathlib_lib.rootDiscriminant
 
 pred lessThanReal = real.lessThan
+pred nonzero = real.nonzero
+pred lessOrEqualReal = analytic.lessOrEqual
+pred lessOrEqualNat = peano.lessOrEqual
 pred siegelsFormulaHolds = one_vector.siegelsFormulaHolds
 pred gaussSumIntegralIsBounded = torus_majorant.gaussSumIntegralIsBounded
 pred idealZetaPowerIsBounded = torus_majorant.idealZetaPowerIsBounded
@@ -31,11 +56,6 @@ pred theAdditiveCharacterIsInvariantUnderTheHalfTrace = adele_self_dual.theAddit
 pred isCMField = mathlib_lib.isCMField
 pred absoluteDiscriminantIsAPowerOfTheRootDiscriminant = analysis.absoluteDiscriminantIsAPowerOfTheRootDiscriminant
 pred degreeIsTwiceTheInfinitePlaceCount = analysis.degreeIsTwiceTheInfinitePlaceCount
-
-// `|log (mass E (j+1)) - log (mass E j) - numInfPlaces E * (...)| ≤ 2 / 2 ^ u`: the successive
-// masses have the asymptotic log ratio
-
-pred logMassRatiosAreAsymptotic(D: Data)
 
 // What this file proves:
 
@@ -53,10 +73,51 @@ hole theLogMassRatiosAreAsymptoticInternals:
   (forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))) ->
   (forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)) ->
   (forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)) ->
-  forall D: Data; logMassRatiosAreAsymptotic(D)
+  forall E: CMField; forall j: Nat; forall u: Nat;
+    lessThanReal(ZERO_REAL, massOfField(E, succ(j))) ->
+    lessThanReal(ZERO_REAL, massOfField(E, j)) ->
+    lessThanReal(ZERO_REAL, rootDiscriminant(numberFieldOf(E))) ->
+    lessThanReal(ZERO_REAL, toReal(factorial(j))) ->
+    lessThanReal(ZERO_REAL, mulReal(TWO_REAL, pi)) ->
+    nonzero(TWO_REAL) ->
+    nonzero(toReal(powerNat(TWO_NAT, u))) ->
+    lessOrEqualNat(mulNat(EIGHT_NAT, infinitePlaceCountOfField(E)), powerNat(TWO_NAT, u)) ->
+    lessOrEqualNat(addNat(mulNat(FOUR_NAT, u), TWELVE_NAT), j) ->
+    lessOrEqualReal(
+      abs(
+        subReal(subReal(log(massOfField(E, succ(j))), log(massOfField(E, j))),
+          mulReal(toReal(infinitePlaceCountOfField(E)),
+            subReal(
+              addReal(
+                mulReal(addReal(toReal(j), divReal(ONE_REAL, TWO_REAL)),
+                  log(rootDiscriminant(numberFieldOf(E)))), log(toReal(factorial(j)))),
+              mulReal(toReal(succ(j)), log(mulReal(TWO_REAL, pi))))))),
+      divReal(TWO_REAL, toReal(powerNat(TWO_NAT, u))))
 
-// The log of the ratio of successive masses is asymptotic to its main term.
-theorem theLogMassRatiosAreAsymptotic: forall D: Data; logMassRatiosAreAsymptotic(D)
+// For a CM field E with f infinite places and root discriminant rd, if 8f <= 2^u and 4u + 12 <= j,
+// then log(mass(j+1) / mass(j)) differs from f * log(rd^(j+1/2) * j! / (2π)^(j+1)) by at most
+// 2 / 2^u. The logarithms are of positive numbers, stated as hypotheses.
+theorem theLogMassRatiosAreAsymptotic:
+  forall E: CMField; forall j: Nat; forall u: Nat;
+    lessThanReal(ZERO_REAL, massOfField(E, succ(j))) ->
+    lessThanReal(ZERO_REAL, massOfField(E, j)) ->
+    lessThanReal(ZERO_REAL, rootDiscriminant(numberFieldOf(E))) ->
+    lessThanReal(ZERO_REAL, toReal(factorial(j))) ->
+    lessThanReal(ZERO_REAL, mulReal(TWO_REAL, pi)) ->
+    nonzero(TWO_REAL) ->
+    nonzero(toReal(powerNat(TWO_NAT, u))) ->
+    lessOrEqualNat(mulNat(EIGHT_NAT, infinitePlaceCountOfField(E)), powerNat(TWO_NAT, u)) ->
+    lessOrEqualNat(addNat(mulNat(FOUR_NAT, u), TWELVE_NAT), j) ->
+    lessOrEqualReal(
+      abs(
+        subReal(subReal(log(massOfField(E, succ(j))), log(massOfField(E, j))),
+          mulReal(toReal(infinitePlaceCountOfField(E)),
+            subReal(
+              addReal(
+                mulReal(addReal(toReal(j), divReal(ONE_REAL, TWO_REAL)),
+                  log(rootDiscriminant(numberFieldOf(E)))), log(toReal(factorial(j)))),
+              mulReal(toReal(succ(j)), log(mulReal(TWO_REAL, pi))))))),
+      divReal(TWO_REAL, toReal(powerNat(TWO_NAT, u))))
 proof
   @siegel |
     forall E: CMField; siegelsFormulaHolds(E)
@@ -89,7 +150,26 @@ proof
     forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
     [using theory(analysis) theDegreeOfACMFieldIsTwiceItsInfinitePlaceCount]
   @conclusion |
-    forall D: Data; logMassRatiosAreAsymptotic(D)
+    forall E: CMField; forall j: Nat; forall u: Nat;
+      lessThanReal(ZERO_REAL, massOfField(E, succ(j))) ->
+      lessThanReal(ZERO_REAL, massOfField(E, j)) ->
+      lessThanReal(ZERO_REAL, rootDiscriminant(numberFieldOf(E))) ->
+      lessThanReal(ZERO_REAL, toReal(factorial(j))) ->
+      lessThanReal(ZERO_REAL, mulReal(TWO_REAL, pi)) ->
+      nonzero(TWO_REAL) ->
+      nonzero(toReal(powerNat(TWO_NAT, u))) ->
+      lessOrEqualNat(mulNat(EIGHT_NAT, infinitePlaceCountOfField(E)), powerNat(TWO_NAT, u)) ->
+      lessOrEqualNat(addNat(mulNat(FOUR_NAT, u), TWELVE_NAT), j) ->
+      lessOrEqualReal(
+        abs(
+          subReal(subReal(log(massOfField(E, succ(j))), log(massOfField(E, j))),
+            mulReal(toReal(infinitePlaceCountOfField(E)),
+              subReal(
+                addReal(
+                  mulReal(addReal(toReal(j), divReal(ONE_REAL, TWO_REAL)),
+                    log(rootDiscriminant(numberFieldOf(E)))), log(toReal(factorial(j)))),
+                mulReal(toReal(succ(j)), log(mulReal(TWO_REAL, pi))))))),
+        divReal(TWO_REAL, toReal(powerNat(TWO_NAT, u))))
     [using specialize theLogMassRatiosAreAsymptoticInternals siegel gauss zeta norm-one
       standard-level mass-is-positive half-trace root-discriminant-is-positive
       discriminant-is-a-power degree-is-twice-the-places]
