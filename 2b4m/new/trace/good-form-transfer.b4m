@@ -3,6 +3,10 @@
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory peano <<< "std/peano.b4m"
 theory good_idempotent <<< "good-idempotent.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+
+pred theEigenspacesSpanTheSpace = fit_twists.theEigenspacesSpanTheSpace
+pred theHeckeAlgebraHasAProjectionOntoTheEigenspaceOfAnEigensystemThatVanishesOnTheOthers = fit_twists.theHeckeAlgebraHasAProjectionOntoTheEigenspaceOfAnEigensystemThatVanishesOnTheOthers
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
@@ -17,31 +21,73 @@ oper goodFormDim(D: Data) => Nat
 
 pred goodFormsHaveACommonHeckeRallisDeterminant(D: Data)
 
+// for two spaces V, V′ with rigid labels and finite-dimensional forms of principal level g,
+// each element of the Hecke algebra has the same trace on the good forms of V and of V′
+
+pred theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D: Data)
+
 // What this file proves:
 
 intheory theGoodFormsTransferToTheRowsWithACommonHeckeRallisDeterminant
 intheory theRowsAreTheGoodFormsOfTheSpaceW
+intheory theTraceOfAHeckeOperatorOnTheGoodFormsIsTheSameOnTwoSpacesWithRigidLabels
 
-// `exists_common_hecke_rallis, det_heckeOnGood_eq, finrank_rows_eq_finrank_goodForms`.
+// `exists_common_hecke_rallis, det_heckeOnGood_eq`.
 hole theGoodFormsTransferToTheRowsWithACommonHeckeRallisDeterminantInternals:
+  (forall D: Data;
+     theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)) ->
   forall D: Data; goodFormsHaveACommonHeckeRallisDeterminant(D)
 
 // The good forms transfer to the rows through a common Hecke–Rallis relation, with matching dimensions.
 theorem theGoodFormsTransferToTheRowsWithACommonHeckeRallisDeterminant:
   forall D: Data; goodFormsHaveACommonHeckeRallisDeterminant(D)
 proof
+  @trace |
+    forall D: Data; theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)
+    [by cite theTraceOfAHeckeOperatorOnTheGoodFormsIsTheSameOnTwoSpacesWithRigidLabels]
   @conclusion |
     forall D: Data; goodFormsHaveACommonHeckeRallisDeterminant(D)
-    [by cite theGoodFormsTransferToTheRowsWithACommonHeckeRallisDeterminantInternals]
+    [using specialize theGoodFormsTransferToTheRowsWithACommonHeckeRallisDeterminantInternals trace]
 qed
 
 // `finrank_rows_eq_finrank_goodForms`.
-hole theRowsAreTheGoodFormsOfTheSpaceWInternals: forall D: Data; rowDim(D) = goodFormDim(D)
+hole theRowsAreTheGoodFormsOfTheSpaceWInternals:
+  (forall D: Data;
+     theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)) ->
+  forall D: Data; rowDim(D) = goodFormDim(D)
 
 // The space of rows has the dimension of the good forms of the space W.
 theorem theRowsAreTheGoodFormsOfTheSpaceW: forall D: Data; rowDim(D) = goodFormDim(D)
 proof
+  @trace |
+    forall D: Data; theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)
+    [by cite theTraceOfAHeckeOperatorOnTheGoodFormsIsTheSameOnTwoSpacesWithRigidLabels]
   @conclusion |
     forall D: Data; rowDim(D) = goodFormDim(D)
-    [by cite theRowsAreTheGoodFormsOfTheSpaceWInternals]
+    [using specialize theRowsAreTheGoodFormsOfTheSpaceWInternals trace]
+qed
+
+// `trace_heckeOnGood_eq`.
+hole theTraceOfAHeckeOperatorOnTheGoodFormsIsTheSameOnTwoSpacesWithRigidLabelsInternals:
+  (forall D: Data; theEigenspacesSpanTheSpace(D)) ->
+  (forall D: Data;
+     theHeckeAlgebraHasAProjectionOntoTheEigenspaceOfAnEigensystemThatVanishesOnTheOthers(D)) ->
+  forall D: Data; theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)
+
+// Good forms on different unitary groups have equal traces under every Hecke operator.
+theorem theTraceOfAHeckeOperatorOnTheGoodFormsIsTheSameOnTwoSpacesWithRigidLabels:
+  forall D: Data; theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)
+proof
+  @eigenspaces |
+    forall D: Data; theEigenspacesSpanTheSpace(D)
+    [using theory(fit_twists) theEigenspacesOfTheHeckeOperatorsSpanTheSpace]
+  @projection |
+    forall D: Data;
+      theHeckeAlgebraHasAProjectionOntoTheEigenspaceOfAnEigensystemThatVanishesOnTheOthers(D)
+    [using theory(fit_twists)
+      everyEigensystemAndFiniteSetOfEigensystemsHaveAHeckeProjectionOntoTheirEigenspaces]
+  @conclusion |
+    forall D: Data; theTraceOfAHeckeOperatorOnTheGoodFormsIsIndependentOfTheSpaceWithRigidLabels(D)
+    [using specialize theTraceOfAHeckeOperatorOnTheGoodFormsIsTheSameOnTwoSpacesWithRigidLabelsInternals
+      eigenspaces projection]
 qed

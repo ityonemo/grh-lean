@@ -3,25 +3,58 @@
 
 theory real <<< "std/real.b4m"
 theory setup <<< "../../new/filling/setup.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory galois_base_change <<< "../galois-rep/base-change.b4m"
+theory unitary <<< "unitary.b4m"
+theory groups <<< "../general/groups.b4m"
 
 sort Filling = setup.Filling
 sort Data = setup.Data
+sort CMField = mathlib_lib.CMField
+sort Nat = setup.Nat
+sort Real = real.Real
 
 const ZERO_REAL = real.ZERO
 
 oper massOfFilling = setup.massOfFilling
 
 pred lessThanReal = real.lessThan
+pred aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser = galois_base_change.aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser
+pred theRelativeIndexOfALevelIsTheIndexOfItsSubgroup = unitary.theRelativeIndexOfALevelIsTheIndexOfItsSubgroup
+pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
 
 // `(Nat.card (DoubleCosets Γ K) : ℝ) = classSum Γ K 1` and `classSum stdRatPoints (Kf E₁ κ) 1 =
 // mass E₁ (card κ)`: the class count at the level of the rows is the mass
 
 pred classCountAtTheRowLevelIsTheMass(D: Data)
 
+// `mass E l`, the mass of the genus of the standard lattice of rank l over the CM field E
+
+oper massOfField(E: CMField, l: Nat) => Real
+
+// `classSum stdRatPoints (Kf E (Fin j ⊕ Unit)) (fun g ↦ #{y | y*y = 1 ∧ g⁻¹y integral}) = mass E j`
+// for E stably unramified
+
+pred theNormOneVectorClassSumIsTheMass(E: CMField)
+
+// `classSum stdRatPoints (Kf E κ) 1 = mass E (card κ)`
+
+pred theClassSumAtTheStandardLevelIsTheMass(E: CMField)
+
+// `classIntegral Γ K f = (K'.relIndex K)⁻¹ • classSum Γ K' f`: the integral of a left-invariant
+// function over the quotient is the class sum at a smaller level on which it is right invariant,
+// scaled by the inverse of the relative index
+
+pred theClassIntegralIsTheScaledClassSumAtASmallerLevel()
+
 // What this file proves:
 
 intheory theMassOfAFillingIsPositive
+intheory theMassOfAFieldIsPositive
 intheory theClassCountAtTheRowLevelIsTheMass
+intheory theClassSumAtTheStandardLevelOfAFieldIsTheMass
+intheory theNormOneVectorClassSumOfAFieldIsTheMass
+intheory theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevel
 
 // `mass_pos` (`Lib/Adelic/Transference/MassBasic`).
 hole theMassOfAFillingIsPositiveInternals:
@@ -35,14 +68,90 @@ proof
     [by cite theMassOfAFillingIsPositiveInternals]
 qed
 
+// `mass_pos`.
+hole theMassOfAFieldIsPositiveInternals:
+  forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
+
+// The mass of the genus of the standard lattice of rank l over a CM field is positive.
+theorem theMassOfAFieldIsPositive:
+  forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
+proof
+  @conclusion |
+    forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
+    [by cite theMassOfAFieldIsPositiveInternals]
+qed
+
+// `classIntegral_eq_of_le`.
+hole theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevelInternals:
+  theClassIntegralIsTheScaledClassSumAtASmallerLevel()
+
+// The integral of a left-invariant function over the quotient is the class sum at a smaller level
+// on which it is right invariant, scaled by the inverse of the relative index.
+theorem theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevel:
+  theClassIntegralIsTheScaledClassSumAtASmallerLevel()
+proof
+  @conclusion |
+    theClassIntegralIsTheScaledClassSumAtASmallerLevel()
+    [by cite theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevelInternals]
+qed
+
+// `classSum_stdRatPoints_eq_mass` (`Lib/Adelic/Transference/MassBasic`), whose proof uses
+// `classSum_card_orbit` and `reindex_equiv`.
+hole theClassSumAtTheStandardLevelOfAFieldIsTheMassInternals:
+  aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser() ->
+  quantifyingOverAnEquivalentTypeIsTheSame() ->
+  forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)
+
+// The class sum of 1 at the standard level of rank |κ| is the mass of the genus.
+theorem theClassSumAtTheStandardLevelOfAFieldIsTheMass:
+  forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)
+proof
+  @orbit |
+    aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser()
+    [using theory(galois_base_change) theClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser]
+  @reindex |
+    quantifyingOverAnEquivalentTypeIsTheSame()
+    [using theory(groups) quantifyingOverTheImageOfAnEquivalenceIsQuantifyingOverTheSource]
+  @conclusion |
+    forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)
+    [using specialize theClassSumAtTheStandardLevelOfAFieldIsTheMassInternals orbit reindex]
+qed
+
+// `classSum_card_norm_one_eq_mass` (`Lib/Adelic/Transference/MassBasic`), whose proof uses
+// `classSum_card_orbit`.
+hole theNormOneVectorClassSumOfAFieldIsTheMassInternals:
+  aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser() ->
+  forall E: CMField; theNormOneVectorClassSumIsTheMass(E)
+
+// For a stably unramified CM field, the class sum of the number of norm-one vectors with integral
+// translate, at the standard level of rank j + 1, is the mass at rank j.
+theorem theNormOneVectorClassSumOfAFieldIsTheMass:
+  forall E: CMField; theNormOneVectorClassSumIsTheMass(E)
+proof
+  @orbit |
+    aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser()
+    [using theory(galois_base_change) theClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser]
+  @conclusion |
+    forall E: CMField; theNormOneVectorClassSumIsTheMass(E)
+    [using specialize theNormOneVectorClassSumOfAFieldIsTheMassInternals orbit]
+qed
+
 // `card_classes_eq_classSum, classSum_one_of_le, relIndex_levelOf, classSum_stdRatPoints_eq_mass`.
 hole theClassCountAtTheRowLevelIsTheMassInternals:
+  theRelativeIndexOfALevelIsTheIndexOfItsSubgroup() ->
+  (forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)) ->
   forall D: Data; classCountAtTheRowLevelIsTheMass(D)
 
 // The class count at the level of the rows is the mass.
 theorem theClassCountAtTheRowLevelIsTheMass: forall D: Data; classCountAtTheRowLevelIsTheMass(D)
 proof
+  @index |
+    theRelativeIndexOfALevelIsTheIndexOfItsSubgroup()
+    [using theory(unitary) theRelativeIndexOfALevelIsTheIndexOfItsReductionSubgroup]
+  @standard |
+    forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)
+    [by cite theClassSumAtTheStandardLevelOfAFieldIsTheMass]
   @conclusion |
     forall D: Data; classCountAtTheRowLevelIsTheMass(D)
-    [by cite theClassCountAtTheRowLevelIsTheMassInternals]
+    [using specialize theClassCountAtTheRowLevelIsTheMassInternals index standard]
 qed

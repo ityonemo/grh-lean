@@ -5,20 +5,46 @@
 theory peano <<< "std/peano.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "admissible-data.b4m"
+theory integral_model <<< "../../lib/shimura/integral-model.b4m"
+theory different <<< "different.b4m"
+theory analysis <<< "../../lib/general/analysis.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory real <<< "std/real.b4m"
+
+pred hasAtLeastTwoInfinitePlaces = integral_model.hasAtLeastTwoInfinitePlaces
+pred isBelowTheLevelOfTheFamily = integral_model.isBelowTheLevelOfTheFamily
+pred isInjectiveFamily = integral_model.isInjectiveFamily
+pred normProductExceedsTheDegreePower = integral_model.normProductExceedsTheDegreePower
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
 
 oper chainRank = admissible_data.chainRank
 oper mulNat = peano.mul
+oper log = real.log
+oper logB = admissible_data.logB
+oper logX = admissible_data.logX
+oper logX1 = admissible_data.logX1
+oper mulReal = real.mul
+oper parametersOf = admissible_data.parametersOf
+oper sizeConstant = admissible_data.sizeConstant
+oper toReal = real.toReal
+oper cyclotomicField = different.cyclotomicField
 
 const TWO_NAT = numerals.TWO_NAT
+const ZERO_REAL = real.ZERO
 
 macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
 // A subgroup K of the finite adelic general linear group of an index type of `cardinality` indices
 
-sort LevelSubgroup
+sort LevelSubgroup = integral_model.LevelSubgroup
+sort CMField = mathlib_lib.CMField
+sort PlaceFamily = mathlib_dataexist.PlaceFamily
+sort NumberField = mathlib_dataexist.NumberField
+sort Parameters = different.Parameters
 
 // `K ≤ D.chosenLevel`: K lies inside the level at the chosen places
 
@@ -27,14 +53,37 @@ pred isBelowChosenLevel(D: Data, k: LevelSubgroup, cardinality: Nat)
 // `∀ g, classAut stdRatPoints K g = ⊥`: the stabiliser of each point gK in the rational unitary
 // group is trivial
 
+pred stabilisersAreTrivialOverField = integral_model.stabilisersAreTrivial
+pred lessOrEqualReal = analytic.lessOrEqual
+pred lessThanReal = real.lessThan
+pred degreeIsTwiceTheInfinitePlaceCount = analysis.degreeIsTwiceTheInfinitePlaceCount
+pred isCMField = mathlib_lib.isCMField
 pred stabilisersAreTrivial(D: Data, k: LevelSubgroup, cardinality: Nat)
 
 // What this file proves:
 
 intheory everySubgroupOfTheChosenLevelLeavesTrivialStabilisers
 
-// `classAut_eq_bot_of_le_chosenLevel`.
+// `classAut_eq_bot_of_le_chosenLevel`: the chosen places are distinct, with norm product g^f above
+// (2·2n_m)^[E:ℚ] by the separation of the scales, and [E:ℚ] = 2f.
 hole everySubgroupOfTheChosenLevelLeavesTrivialStabilisersInternals:
+  (forall E: CMField; forall n: Nat; forall w: PlaceFamily; forall k: LevelSubgroup;
+     hasAtLeastTwoInfinitePlaces(E) ->
+     isInjectiveFamily(w) ->
+     normProductExceedsTheDegreePower(E, n, w) ->
+     isBelowTheLevelOfTheFamily(E, n, w, k) ->
+     stabilisersAreTrivialOverField(E, n, k)) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  (forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)) ->
+  (forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))) ->
   forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
     isBelowChosenLevel(D, k, cardinality) ->
     lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
@@ -48,10 +97,36 @@ theorem everySubgroupOfTheChosenLevelLeavesTrivialStabilisers:
     lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
     stabilisersAreTrivial(D, k, cardinality)
 proof
+  @neatness |
+    forall E: CMField; forall n: Nat; forall w: PlaceFamily; forall k: LevelSubgroup;
+      hasAtLeastTwoInfinitePlaces(E) ->
+      isInjectiveFamily(w) ->
+      normProductExceedsTheDegreePower(E, n, w) ->
+      isBelowTheLevelOfTheFamily(E, n, w, k) ->
+      stabilisersAreTrivialOverField(E, n, k)
+    [using theory(integral_model) aSubgroupBelowTheLevelOfManyPlacesHasTrivialStabilisers]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @the-degree-is-twice-the-infinite-places |
+    forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
+    [using theory(analysis) theDegreeOfACMFieldIsTwiceItsInfinitePlaceCount]
+  @the-field-is-cm |
+    forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))
+    [using theory(different) theCyclotomicFieldOverTheQuadraticFieldIsCM]
   @conclusion |
     forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
       isBelowChosenLevel(D, k, cardinality) ->
       lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
       stabilisersAreTrivial(D, k, cardinality)
-    [by cite everySubgroupOfTheChosenLevelLeavesTrivialStabilisersInternals]
+    [using specialize everySubgroupOfTheChosenLevelLeavesTrivialStabilisersInternals neatness
+      the-scales-are-separated the-degree-is-twice-the-infinite-places the-field-is-cm]
 qed

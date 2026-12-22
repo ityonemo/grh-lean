@@ -1,9 +1,36 @@
 // examples/grh-lean/2b4m/lib/siegel-weil/mass-ratio.b4m — the reference's
 // `Lib/SiegelWeil/Mass/MassRatio`: the ratio of successive masses.
 
+theory real <<< "std/real.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory admissible_data <<< "../../new/data/admissible-data.b4m"
+theory one_vector <<< "one-vector.b4m"
+theory torus_majorant <<< "torus-majorant.b4m"
+theory mass <<< "../adelic/mass.b4m"
+theory adele_self_dual <<< "../adelic/adele-self-dual.b4m"
+theory analysis <<< "../general/analysis.b4m"
 
 sort Data = admissible_data.Data
+sort CMField = mathlib_lib.CMField
+sort Nat = admissible_data.Nat
+sort NumberField = mathlib_lib.NumberField
+
+const ZERO_REAL = real.ZERO
+
+oper massOfField = mass.massOfField
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper rootDiscriminant = mathlib_lib.rootDiscriminant
+
+pred lessThanReal = real.lessThan
+pred siegelsFormulaHolds = one_vector.siegelsFormulaHolds
+pred gaussSumIntegralIsBounded = torus_majorant.gaussSumIntegralIsBounded
+pred idealZetaPowerIsBounded = torus_majorant.idealZetaPowerIsBounded
+pred theNormOneVectorClassSumIsTheMass = mass.theNormOneVectorClassSumIsTheMass
+pred theClassSumAtTheStandardLevelIsTheMass = mass.theClassSumAtTheStandardLevelIsTheMass
+pred theAdditiveCharacterIsInvariantUnderTheHalfTrace = adele_self_dual.theAdditiveCharacterIsInvariantUnderTheHalfTrace
+pred isCMField = mathlib_lib.isCMField
+pred absoluteDiscriminantIsAPowerOfTheRootDiscriminant = analysis.absoluteDiscriminantIsAPowerOfTheRootDiscriminant
+pred degreeIsTwiceTheInfinitePlaceCount = analysis.degreeIsTwiceTheInfinitePlaceCount
 
 // `|log (mass E (j+1)) - log (mass E j) - numInfPlaces E * (...)| ≤ 2 / 2 ^ u`: the successive
 // masses have the asymptotic log ratio
@@ -15,12 +42,55 @@ pred logMassRatiosAreAsymptotic(D: Data)
 intheory theLogMassRatiosAreAsymptotic
 
 // `abs_log_mass_ratio_sub_le`.
-hole theLogMassRatiosAreAsymptoticInternals: forall D: Data; logMassRatiosAreAsymptotic(D)
+hole theLogMassRatiosAreAsymptoticInternals:
+  (forall E: CMField; siegelsFormulaHolds(E)) ->
+  (forall E: CMField; gaussSumIntegralIsBounded(E)) ->
+  (forall E: CMField; idealZetaPowerIsBounded(E)) ->
+  (forall E: CMField; theNormOneVectorClassSumIsTheMass(E)) ->
+  (forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)) ->
+  (forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))) ->
+  (forall E: CMField; theAdditiveCharacterIsInvariantUnderTheHalfTrace(E)) ->
+  (forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))) ->
+  (forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)) ->
+  (forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)) ->
+  forall D: Data; logMassRatiosAreAsymptotic(D)
 
 // The log of the ratio of successive masses is asymptotic to its main term.
 theorem theLogMassRatiosAreAsymptotic: forall D: Data; logMassRatiosAreAsymptotic(D)
 proof
+  @siegel |
+    forall E: CMField; siegelsFormulaHolds(E)
+    [using theory(one_vector) siegelsFormulaGivesTheClassSumOfTheVectorsOfAGivenNorm]
+  @gauss |
+    forall E: CMField; gaussSumIntegralIsBounded(E)
+    [using theory(torus_majorant) theGaussSumIntegralIsBoundedByTheIdealZeta]
+  @zeta |
+    forall E: CMField; idealZetaPowerIsBounded(E)
+    [using theory(torus_majorant) thePowerOfTheIdealZetaSumIsBounded]
+  @norm-one |
+    forall E: CMField; theNormOneVectorClassSumIsTheMass(E)
+    [using theory(mass) theNormOneVectorClassSumOfAFieldIsTheMass]
+  @standard-level |
+    forall E: CMField; theClassSumAtTheStandardLevelIsTheMass(E)
+    [using theory(mass) theClassSumAtTheStandardLevelOfAFieldIsTheMass]
+  @mass-is-positive |
+    forall E: CMField; forall l: Nat; lessThanReal(ZERO_REAL, massOfField(E, l))
+    [using theory(mass) theMassOfAFieldIsPositive]
+  @half-trace |
+    forall E: CMField; theAdditiveCharacterIsInvariantUnderTheHalfTrace(E)
+    [using theory(adele_self_dual) theAdditiveCharacterOfAnAdeleIsThatOfItsHalfTrace]
+  @root-discriminant-is-positive |
+    forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))
+    [using theory(analysis) theRootDiscriminantOfAFieldIsPositive]
+  @discriminant-is-a-power |
+    forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)
+    [using theory(analysis) theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminant]
+  @degree-is-twice-the-places |
+    forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
+    [using theory(analysis) theDegreeOfACMFieldIsTwiceItsInfinitePlaceCount]
   @conclusion |
     forall D: Data; logMassRatiosAreAsymptotic(D)
-    [by cite theLogMassRatiosAreAsymptoticInternals]
+    [using specialize theLogMassRatiosAreAsymptoticInternals siegel gauss zeta norm-one
+      standard-level mass-is-positive half-trace root-discriminant-is-positive
+      discriminant-is-a-power degree-is-twice-the-places]
 qed

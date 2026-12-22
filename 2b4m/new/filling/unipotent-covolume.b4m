@@ -2,10 +2,21 @@
 // the integral of a class cutoff over the unipotent group is the unipotent covolume.
 
 theory setup <<< "setup.b4m"
+theory level_bridge <<< "level-bridge.b4m"
+theory box_partition <<< "box-partition.b4m"
 
 sort Filling = setup.Filling
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred principalLevelIsTheUnitaryLevel = level_bridge.principalLevelIsTheUnitaryLevel
+pred termPositionIsTheConjugateByTheClassBases = level_bridge.termPositionIsTheConjugateByTheClassBases
+pred classCutoffsSumToOne = box_partition.classCutoffsSumToOne
+pred eichlerTransformationsGiveClassUnipotents = box_partition.eichlerTransformationsGiveClassUnipotents
+pred lessThanReal = setup.lessThanReal
+
+oper unipCovolume = setup.unipCovolume
+
+const ZERO_REAL = setup.ZERO_REAL
 
 // `∫⁻ u, S.classCutoff c (fun v ↦ u v * y v) ∂(.pi fun _ ↦ 𝔰.besselHaar) = .ofReal S.unipCovolume`:
 // the class cutoff integrates to the unipotent covolume over the Bessel Haar measure
@@ -18,13 +29,34 @@ intheory theClassCutoffIntegratesToTheUnipotentCovolume
 
 // `Filling.lintegral_classCutoff_eq_unipCovolume`.
 hole theClassCutoffIntegratesToTheUnipotentCovolumeInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)) ->
+  (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
+  (forall S: Filling; termPositionIsTheConjugateByTheClassBases(S)) ->
+  (forall S: Filling; lessThanReal(ZERO_REAL, unipCovolume(S))) ->
   forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)
 
 // For an admissible filling, the class cutoff integrates over the Bessel unipotents to the unipotent covolume.
 theorem theClassCutoffIntegratesToTheUnipotentCovolume:
   forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)
 proof
+  @cutoffs |
+    forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
+    [using theory(box_partition) theClassCutoffsSumToOne]
+  @eichler |
+    forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)
+    [using theory(box_partition) theEichlerTransformationsGiveClassUnipotents]
+  @level |
+    forall S: Filling; principalLevelIsTheUnitaryLevel(S)
+    [using theory(level_bridge) thePrincipalLevelIsTheUnitaryLevel]
+  @position |
+    forall S: Filling; termPositionIsTheConjugateByTheClassBases(S)
+    [using theory(level_bridge) theTermPositionIsTheConjugateByTheClassBases]
+  @positive |
+    forall S: Filling; lessThanReal(ZERO_REAL, unipCovolume(S))
+    [using theory(setup) theUnipotentCovolumeOfAFillingIsPositive]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> classCutoffIntegratesToTheUnipotentCovolume(S)
-    [by cite theClassCutoffIntegratesToTheUnipotentCovolumeInternals]
+    [using specialize theClassCutoffIntegratesToTheUnipotentCovolumeInternals cutoffs eichler level
+      position positive]
 qed

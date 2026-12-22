@@ -12,6 +12,9 @@ theory column_defs <<< "../columns/column-defs.b4m"
 theory fit_twists <<< "../selmer/fit-twists.b4m"
 theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
 theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+theory size_estimates <<< "../columns/size-estimates.b4m"
+
+pred theNumberOfStandardClassesOfALevelBetweenThePrincipalLevelAndTheLevelOfTheChainIsExponentiallyBounded = size_estimates.theNumberOfStandardClassesOfALevelBetweenThePrincipalLevelAndTheLevelOfTheChainIsExponentiallyBounded
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -50,13 +53,57 @@ pred conjugateValuesHaveSquaredNormAtMost(D: Data, z: LevelForm, beta: Real)
 
 pred conjugateClassSumHasSquaredNormAtMost(D: Data, z: LevelForm, beta: Real)
 
+// weylGauge κ e g (c • ξ) = ‖ιₚ c‖ · weylGauge κ e g ξ for every scalar c
+
+pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+
+// weylGauge κ e (g · k) ξ = weylGauge κ e g ξ when k lies in the integral elements above the
+// level
+
+pred theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+
+// for C ≥ 0 and weylGauge κ e g (f a) ≤ C for every a in a finite set s, weylGauge κ e g
+// (∑ f a) ≤ C
+
+pred theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+
+// Kf E n ≤ localLevel n S for every set S of places
+
+pred theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+
+// for a finite family f of functions, √(weylNormSq (σ ∘ ∑ f a)) ≤ ∑ √(weylNormSq (σ
+// ∘ f a))
+
+pred theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+
+// for a function f with √f ≤ M the class sum of f over the double cosets Γ\K is at most
+// #(Γ\K) · M²
+
+pred theClassSumOfAFunctionWhoseSquareRootIsBoundedIsAtMostTheNumberOfDoubleCosetsTimesTheSquareOfTheBound()
+
+// for a central projection e of a finite group and a hom φ onto H, ∑_s ‖∑_t coeff(t)
+// f(φ(t)⁻¹ s)‖² ≤ ∑_s ‖f s‖²
+
+pred theSumOfSquaredNormsOfTheConvolutionByACentralProjectionIsAtMostThatOfTheFunction()
+
 // What this file proves:
 
 intheory theGoodPartOfAFormKeepsItsLiftIntegral
 intheory theGoodPartOfAFormHasABoundedNorm
+intheory theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar
+intheory theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove
+intheory theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms
+intheory theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySet
+intheory theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTerms
+intheory theClassSumOfAFunctionWithBoundedSquareRootIsBoundedByTheNumberOfDoubleCosetsTimesTheSquare
+intheory theConvolutionByACentralProjectionDoesNotIncreaseTheSumOfSquaredNorms
 
 // `Data.goodProjTranslate_mem_integralForms`.
 hole theGoodPartOfAFormKeepsItsLiftIntegralInternals:
+  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar() ->
+  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel() ->
+  theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms() ->
+  theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces() ->
   forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
   forall j: PadicEmbedding; forall s: GroupElement;
     scaledLiftIsIntegral(D, a, vartheta, z, j) ->
@@ -70,18 +117,36 @@ theorem theGoodPartOfAFormKeepsItsLiftIntegral:
     scaledLiftIsIntegral(D, a, vartheta, z, j) ->
     scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)
 proof
+  @smul |
+    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    [by cite theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar]
+  @mul |
+    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+    [by cite theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove]
+  @sum |
+    theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+    [by cite theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms]
+  @level |
+    theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+    [by cite theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySet]
   @conclusion |
     forall D: Data; forall a: Complex; forall vartheta: Twist; forall z: LevelForm;
     forall j: PadicEmbedding; forall s: GroupElement;
       scaledLiftIsIntegral(D, a, vartheta, z, j) ->
       scaledLiftIsIntegral(D, a, vartheta, goodProjTranslate(D, s, z), j)
-    [by cite theGoodPartOfAFormKeepsItsLiftIntegralInternals]
+    [using specialize theGoodPartOfAFormKeepsItsLiftIntegralInternals smul mul sum level]
 qed
 
 // `Data.normSqAt_goodProjTranslate_le`.
 hole theGoodPartOfAFormHasABoundedNormInternals:
   (forall D: Data; forall j: Nat;
      lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))) ->
+  theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots() ->
+  theClassSumOfAFunctionWhoseSquareRootIsBoundedIsAtMostTheNumberOfDoubleCosetsTimesTheSquareOfTheBound() ->
+  theSumOfSquaredNormsOfTheConvolutionByACentralProjectionIsAtMostThatOfTheFunction() ->
+  (forall D: Data;
+     theNumberOfStandardClassesOfALevelBetweenThePrincipalLevelAndTheLevelOfTheChainIsExponentiallyBounded(
+       D)) ->
   forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
     conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
     conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
@@ -99,10 +164,128 @@ proof
     forall D: Data; forall j: Nat;
       lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))
     [using theory(algebraic_part_defs) everyBlockOfTheChainFitsInTheFinalRank]
+  @sqrt |
+    theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+    [by cite theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTerms]
+  @classsum |
+    theClassSumOfAFunctionWhoseSquareRootIsBoundedIsAtMostTheNumberOfDoubleCosetsTimesTheSquareOfTheBound()
+    [by cite
+      theClassSumOfAFunctionWithBoundedSquareRootIsBoundedByTheNumberOfDoubleCosetsTimesTheSquare]
+  @conv |
+    theSumOfSquaredNormsOfTheConvolutionByACentralProjectionIsAtMostThatOfTheFunction()
+    [by cite theConvolutionByACentralProjectionDoesNotIncreaseTheSumOfSquaredNorms]
+  @classes |
+    forall D: Data;
+      theNumberOfStandardClassesOfALevelBetweenThePrincipalLevelAndTheLevelOfTheChainIsExponentiallyBounded(
+        D)
+    [using theory(size_estimates)
+      theNumberOfStandardClassesOfALargeEnoughLevelIsBoundedByTheExponentialOfTheGroupOrder]
   @conclusion |
     forall D: Data; forall z: LevelForm; forall s: GroupElement; forall beta: Real;
       conjugateValuesHaveSquaredNormAtMost(D, z, beta) ->
       conjugateClassSumHasSquaredNormAtMost(D, goodProjTranslate(D, s, z),
         addReal(power(mainScale(D), numerals.NINETY_NINE_NAT), beta))
-    [using specialize theGoodPartOfAFormHasABoundedNormInternals blocks]
+    [using specialize theGoodPartOfAFormHasABoundedNormInternals blocks sqrt classsum conv classes]
+qed
+
+// to relocate to lib/adelic/cusp-forms.b4m
+// `weylGauge_smul`.
+hole theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalarInternals:
+  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+
+// The Weyl gauge of a scalar multiple of a form is the local norm of the scalar times the gauge
+// of the form.
+theorem theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar:
+  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+proof
+  @conclusion |
+    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    [by cite theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalarInternals]
+qed
+
+// to relocate to lib/adelic/cusp-forms.b4m
+// `weylGauge_mul`.
+hole theGaugeIsUnchangedByTranslatingByAnIntegralElementAboveInternals:
+  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+
+// The Weyl gauge at g·k equals the gauge at g for k integral above the level.
+theorem theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove:
+  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+proof
+  @conclusion |
+    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+    [by cite theGaugeIsUnchangedByTranslatingByAnIntegralElementAboveInternals]
+qed
+
+// to relocate to lib/adelic/cusp-forms.b4m
+// `weylGauge_sum_le`.
+hole theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTermsInternals:
+  theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+
+// The Weyl gauge of a finite sum is at most a common bound of the gauges of its terms.
+theorem theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms:
+  theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+proof
+  @conclusion |
+    theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+    [by cite theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTermsInternals]
+qed
+
+// to relocate to lib/adelic/cusp-forms.b4m
+// `Kf_le_localLevel`.
+hole theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals:
+  theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+
+// The standard compact subgroup lies in the local level of every set of places.
+theorem theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySet:
+  theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+proof
+  @conclusion |
+    theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+    [by cite theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals]
+qed
+
+// to relocate to lib/adelic/cusp-forms.b4m
+// `sqrt_weylNormSq_sum_le`.
+hole theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals:
+  theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+
+// The Weyl norm of a finite sum is at most the sum of the norms of its terms.
+theorem theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTerms:
+  theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+proof
+  @conclusion |
+    theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+    [by cite
+      theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals]
+qed
+
+// to relocate to lib/gln/dual.b4m
+// `classSum_le_card_mul_sq`.
+hole theClassSumOfAFunctionWithBoundedSquareRootIsBoundedByTheNumberOfDoubleCosetsTimesTheSquareInternals:
+  theClassSumOfAFunctionWhoseSquareRootIsBoundedIsAtMostTheNumberOfDoubleCosetsTimesTheSquareOfTheBound()
+
+// The class sum of a function whose square root is bounded by M is at most the number of double
+// cosets times M squared.
+theorem theClassSumOfAFunctionWithBoundedSquareRootIsBoundedByTheNumberOfDoubleCosetsTimesTheSquare:
+  theClassSumOfAFunctionWhoseSquareRootIsBoundedIsAtMostTheNumberOfDoubleCosetsTimesTheSquareOfTheBound()
+proof
+  @conclusion |
+    theClassSumOfAFunctionWhoseSquareRootIsBoundedIsAtMostTheNumberOfDoubleCosetsTimesTheSquareOfTheBound()
+    [by cite
+      theClassSumOfAFunctionWithBoundedSquareRootIsBoundedByTheNumberOfDoubleCosetsTimesTheSquareInternals]
+qed
+
+// to relocate to lib/general/groups.b4m
+// `IsCentralProj.sum_norm_conv_le`.
+hole theConvolutionByACentralProjectionDoesNotIncreaseTheSumOfSquaredNormsInternals:
+  theSumOfSquaredNormsOfTheConvolutionByACentralProjectionIsAtMostThatOfTheFunction()
+
+// Convolving by a central projection does not increase the sum of squared norms.
+theorem theConvolutionByACentralProjectionDoesNotIncreaseTheSumOfSquaredNorms:
+  theSumOfSquaredNormsOfTheConvolutionByACentralProjectionIsAtMostThatOfTheFunction()
+proof
+  @conclusion |
+    theSumOfSquaredNormsOfTheConvolutionByACentralProjectionIsAtMostThatOfTheFunction()
+    [by cite theConvolutionByACentralProjectionDoesNotIncreaseTheSumOfSquaredNormsInternals]
 qed

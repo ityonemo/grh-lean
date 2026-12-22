@@ -13,6 +13,8 @@ theory prime_error <<< "../endgame/prime-error.b4m"
 theory primes <<< "../../lib/analytic/primes.b4m"
 theory different <<< "../data/different.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
+theory lift_volume_height <<< "../rows/lift-volume-height.b4m"
 
 sort Nat = different.Nat
 sort Real = real.Real
@@ -20,12 +22,17 @@ sort Parameters = different.Parameters
 sort Data = admissible_data.Data
 sort InfinitePlace = different.InfinitePlace
 
+// `Data.Twist`: a tame character of the data with non-trivial tame part at every place of its set Q
+
+sort DataTwist
+
 const ONE_REAL = real.ONE
 const ZERO_REAL = real.ZERO
 const TWO_REAL = real.TWO
 const ZERO_NAT = different.ZERO_NAT
 const ONE_NAT = numerals.ONE_NAT
 const FOUR_NAT = numerals.FOUR_NAT
+const TWO_NAT = numerals.TWO_NAT
 
 oper addNat = different.addNat
 oper mulNat = different.mulNat
@@ -56,6 +63,7 @@ oper differentGeneratorProduct = different.differentGeneratorProduct
 oper infinitePlaceNumber = different.infinitePlaceNumber
 oper logX1 = admissible_data.logX1
 oper sizeConstant = admissible_data.sizeConstant
+oper chainLength = lift_volume_height.chainLength
 
 pred lessOrEqualReal = analytic.lessOrEqual
 pred lessThanReal = real.lessThan
@@ -433,14 +441,24 @@ proof
       the-prime-window the-target-is-bounded the-scales-are-separated]
 qed
 
-// `Data.card_rowIndex`.
+// `Data.card_rowIndex`: the index type has ϱ + (k + 1) + ϱ elements, with ϱ = m/2 − 1 and m even,
+// and r + 1 = k + m.
 hole theRowIndexHasTheRankParameterManyElementsInternals:
+  (forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))) ->
+  (forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)) ->
   forall D: Data; rowIndexCount(D) = rankOf(D)
 
 // The index type of the rows has r elements, r the rank parameter of the data.
 theorem theRowIndexHasTheRankParameterManyElements: forall D: Data; rowIndexCount(D) = rankOf(D)
 proof
+  @the-rank-is-the-chain-length-and-the-lift-count |
+    forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))
+    [using theory(magnitudes) theRankIsOneLessThanTheChainLengthAndTheLiftCount]
+  @the-lift-count-is-even |
+    forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)
+    [using theory(magnitudes) theLiftCountIsEven]
   @conclusion |
     forall D: Data; rowIndexCount(D) = rankOf(D)
-    [by cite theRowIndexHasTheRankParameterManyElementsInternals]
+    [using specialize theRowIndexHasTheRankParameterManyElementsInternals
+      the-rank-is-the-chain-length-and-the-lift-count the-lift-count-is-even]
 qed

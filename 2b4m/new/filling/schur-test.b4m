@@ -4,20 +4,35 @@
 
 theory setup <<< "setup.b4m"
 theory amplitude_sums <<< "amplitude-sums.b4m"
+theory lattice_chart <<< "lattice-chart.b4m"
 
 sort Filling = setup.Filling
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
 pred amplitudesOverTheTermsAreSummable = amplitude_sums.amplitudesOverTheTermsAreSummable
+pred amplitudesConvergeAbsolutelyAndTheCutIsSmall = amplitude_sums.amplitudesConvergeAbsolutelyAndTheCutIsSmall
+pred chosenResidueFieldsHaveTheLevelPrimeSize = lattice_chart.chosenResidueFieldsHaveTheLevelPrimeSize
 
 // `S.amplitudeSum T = S.amplitudeSum (T ∩ Uᶜ) + S.amplitudeSum (T ∩ U)`: the amplitude sum over
 // a set is the sum over its parts
 
 pred amplitudeSumSplitsOverAComplementPair(S: Filling)
 
+// `energy_add_le`: the energy of a sum of two families is at most (1 + ε) times the energy of the
+// first plus (1 + 1/ε) times the energy of the second
+
+pred energyOfASumIsBoundedByTheEnergiesOfTheSummands()
+
+// `energy_sub_cut_le`: the family of differences between the amplitude sums for the Bessel
+// functions and for their cuts has energy at most b⁻³⁰ times the Bessel energy
+
+pred energyOfTheDifferenceFromTheCutIsSmall(S: Filling)
+
 // What this file proves:
 
 intheory theAmplitudeSumSplitsOverAComplementPair
+intheory theEnergyOfASumIsBoundedByTheEnergiesOfTheSummands
+intheory theEnergyOfTheDifferenceFromTheCutIsSmall
 
 // `Filling.amplitudeSum_split`.
 hole theAmplitudeSumSplitsOverAComplementPairInternals:
@@ -34,4 +49,42 @@ proof
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumSplitsOverAComplementPair(S)
     [using specialize theAmplitudeSumSplitsOverAComplementPairInternals summable]
+qed
+
+// `Filling.energy_add_le`.
+hole theEnergyOfASumIsBoundedByTheEnergiesOfTheSummandsInternals:
+  energyOfASumIsBoundedByTheEnergiesOfTheSummands()
+
+// The energy of a sum of two families is at most (1 + ε) times the energy of the first plus (1 + 1/ε) times the energy of the second.
+theorem theEnergyOfASumIsBoundedByTheEnergiesOfTheSummands:
+  energyOfASumIsBoundedByTheEnergiesOfTheSummands()
+proof
+  @conclusion |
+    energyOfASumIsBoundedByTheEnergiesOfTheSummands()
+    [by cite theEnergyOfASumIsBoundedByTheEnergiesOfTheSummandsInternals]
+qed
+
+// `Filling.energy_sub_cut_le`.
+hole theEnergyOfTheDifferenceFromTheCutIsSmallInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)) ->
+  (forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> energyOfTheDifferenceFromTheCutIsSmall(S)
+
+// For an admissible filling, the amplitude sums for the full and the cut Bessel functions differ by a family of small energy.
+theorem theEnergyOfTheDifferenceFromTheCutIsSmall:
+  forall S: Filling; isAdmissibleFilling(S) -> energyOfTheDifferenceFromTheCutIsSmall(S)
+proof
+  @absolute |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesConvergeAbsolutelyAndTheCutIsSmall(S)
+    [using theory(amplitude_sums) theAmplitudesConvergeAbsolutelyAndTheCutIsSmall]
+  @summable |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)
+    [using theory(amplitude_sums) theAmplitudesOverTheTermsAreSummable]
+  @residue |
+    forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)
+    [using theory(lattice_chart) theChosenResidueFieldsHaveTheLevelPrimeSize]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> energyOfTheDifferenceFromTheCutIsSmall(S)
+    [using specialize theEnergyOfTheDifferenceFromTheCutIsSmallInternals absolute summable residue]
 qed

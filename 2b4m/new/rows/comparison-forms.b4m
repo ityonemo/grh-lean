@@ -3,11 +3,22 @@
 
 theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory filling_theorem <<< "../filling/filling-theorem.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
+theory good_form_transfer <<< "../trace/good-form-transfer.b4m"
+theory separation <<< "separation.b4m"
+
+pred theNaturalFormOfALineIsTheCosetKernelSumUpToAScalarWhoseSquareIsAConstantOverTheHeckeValues = separation.theNaturalFormOfALineIsTheCosetKernelSumUpToAScalarWhoseSquareIsAConstantOverTheHeckeValues
+pred aGoodFormOnTheSpaceWWhoseIntegralsAgainstTheNaturalFormsAndTableThetasVanishIsZero = separation.aGoodFormOnTheSpaceWWhoseIntegralsAgainstTheNaturalFormsAndTableThetasVanishIsZero
+
+const ZERO_NAT = peano.ZERO
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
 
 oper liftCount = admissible_data.liftCount
+oper rowDim = good_idempotent.rowDim
+oper goodFormDim = good_form_transfer.goodFormDim
 
 macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
@@ -23,6 +34,13 @@ intheory everyLiftHasComparisonForms
 
 // `exists_comparison_forms`.
 hole everyLiftHasComparisonFormsInternals:
+  (forall D: Data; rowDim(D) != ZERO_NAT) ->
+  (forall D: Data; rowDim(D) = goodFormDim(D)) ->
+  (forall D: Data;
+     theNaturalFormOfALineIsTheCosetKernelSumUpToAScalarWhoseSquareIsAConstantOverTheHeckeValues(
+       D)) ->
+  (forall D: Data;
+     aGoodFormOnTheSpaceWWhoseIntegralsAgainstTheNaturalFormsAndTableThetasVanishIsZero(D)) ->
   forall D: Data; forall j: Nat;
     lessOrEqualNat(peano.succ(peano.ZERO), j) ->
     lessOrEqualNat(j, liftCount(D)) ->
@@ -36,10 +54,25 @@ theorem everyLiftHasComparisonForms:
     lessOrEqualNat(j, liftCount(D)) ->
     hasComparisonForms(D, j)
 proof
+  @nonzero |
+    forall D: Data; rowDim(D) != ZERO_NAT
+    [using theory(filling_theorem) theSpaceOfRowsIsNonzero]
+  @dimension |
+    forall D: Data; rowDim(D) = goodFormDim(D)
+    [using theory(good_form_transfer) theRowsAreTheGoodFormsOfTheSpaceW]
+  @coset |
+    forall D: Data;
+      theNaturalFormOfALineIsTheCosetKernelSumUpToAScalarWhoseSquareIsAConstantOverTheHeckeValues(D)
+    [using theory(separation)
+      theCosetKernelSumOfAChainOfLiftsIsTheNaturalFormUpToAScalarOfTheHeckeValueNorm]
+  @vanishes |
+    forall D: Data;
+      aGoodFormOnTheSpaceWWhoseIntegralsAgainstTheNaturalFormsAndTableThetasVanishIsZero(D)
+    [using theory(separation) aGoodFormOrthogonalToTheNaturalFormsAtEveryTableThetaVanishes]
   @conclusion |
     forall D: Data; forall j: Nat;
       lessOrEqualNat(peano.succ(peano.ZERO), j) ->
       lessOrEqualNat(j, liftCount(D)) ->
       hasComparisonForms(D, j)
-    [by cite everyLiftHasComparisonFormsInternals]
+    [using specialize everyLiftHasComparisonFormsInternals nonzero dimension coset vanishes]
 qed

@@ -6,17 +6,26 @@ theory fit_twists <<< "fit-twists.b4m"
 theory rows_exist <<< "rows-exist.b4m"
 theory twist_for_rows <<< "twist-for-rows.b4m"
 theory denominator_bound <<< "denominator-bound.b4m"
+theory hecke_stable_subspaces <<< "hecke-stable-subspaces.b4m"
+theory value_families <<< "value-families.b4m"
+theory peano <<< "std/peano.b4m"
+theory row_volume <<< "../rows/row-volume.b4m"
+theory odd_sha <<< "../../lib/cyclotomic/odd-sha.b4m"
 
 sort Data = admissible_data.Data
 sort TwistFamily = fit_twists.TwistFamily
+sort PrimePadicIso = twist_for_rows.PrimePadicIso
+sort Twist = fit_twists.Twist
+sort Nat = peano.Nat
 
 pred isFitFamily = fit_twists.isFitFamily
 pred everyEigensystemHasARowServingAllTwists = rows_exist.everyEigensystemHasARowServingAllTwists
 pred hasShortSelmerGroups = twist_for_rows.hasShortSelmerGroups
 pred hasDenominatorAtMostTheRowBudget = denominator_bound.hasDenominatorAtMostTheRowBudget
-
-sort Twist = fit_twists.Twist
-sort PrimePadicIso = twist_for_rows.PrimePadicIso
+pred theLabelsXMinusOneAreAptForTheAuxiliaryPairOfARankOnePair = hecke_stable_subspaces.theLabelsXMinusOneAreAptForTheAuxiliaryPairOfARankOnePair
+pred theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel = value_families.theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel
+pred aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts = row_volume.aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts
+pred shaOddLengthIsBounded = odd_sha.shaOddLengthIsBounded
 
 // What this file proves:
 
@@ -30,6 +39,12 @@ hole aFitFamilyOfTwistsExistsInternals:
      exists tau: Twist; hasShortSelmerGroups(D, kappa, tau)) ->
   (forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
      hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)) ->
+  (forall D: Data; theLabelsXMinusOneAreAptForTheAuxiliaryPairOfARankOnePair(D)) ->
+  (forall D: Data;
+     theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)) ->
+  (forall D: Data;
+     aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts(D)) ->
+  (forall N, t: Nat; N != peano.ZERO -> shaOddLengthIsBounded(N, t)) ->
   forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)
 
 // For each prime l and each isomorphism of ℂ with the algebraic closure of ℚ_l there is a twist
@@ -48,7 +63,24 @@ proof
     forall D: Data; forall kappa: PrimePadicIso; forall tau: Twist;
       hasShortSelmerGroups(D, kappa, tau) -> hasDenominatorAtMostTheRowBudget(D, kappa, tau)
     [using theory(denominator_bound) shortSelmerGroupsBoundTheDenominators]
+  @aptrankone |
+    forall D: Data; theLabelsXMinusOneAreAptForTheAuxiliaryPairOfARankOnePair(D)
+    [using theory(hecke_stable_subspaces) theLabelsXMinusOneAreAptForTheLiftOfAPairOfRankOne]
+  @coprime |
+    forall D: Data;
+      theNormsOfAnAuxiliarySetOfPlacesAreCoprimeToTheResidueCharacteristicAndTheLevel(D)
+    [using theory(value_families)
+      aSetOfAuxiliaryPlacesHasNormsPrimeToTheResidueCharacteristicAndToTheLevel]
+  @goodlift |
+    forall D: Data;
+      aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts(D)
+    [using theory(row_volume)
+      theGoodLiftsLieInASubspaceThatContainsTheLiftsOfTheEigenformsOfEachGoodIdempotent]
+  @odd |
+    forall N, t: Nat; N != peano.ZERO -> shaOddLengthIsBounded(N, t)
+    [using theory(odd_sha) theLengthOfTheOddShaOfACmFieldInACyclotomicFieldIsBounded]
   @conclusion |
     forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)
-    [using specialize aFitFamilyOfTwistsExistsInternals rows twist denominator]
+    [using specialize aFitFamilyOfTwistsExistsInternals rows twist denominator aptrankone coprime
+      goodlift odd]
 qed

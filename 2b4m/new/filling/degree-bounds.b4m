@@ -2,8 +2,17 @@
 // the bounds on the number of Bessel coordinates and on the logarithm of the degree.
 
 theory setup <<< "setup.b4m"
+theory filling_data <<< "filling-data.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
 
 sort Data = setup.Data
+
+pred columnIndexSetHasKElements = filling_data.columnIndexSetHasKElements
+pred countsAreWithinTheirLogBounds = magnitudes.countsAreWithinTheirLogBounds
+
+oper rowIndexCount = index_types.rowIndexCount
+oper rankOf = index_types.rankOf
 
 // `Fintype.card D.filling.BesselCoord * (D.k - 1)! ^ D.f ≤ ((√√D.b ^ 5) ^ D.k) ^ D.f`: the
 // number of Bessel coordinates, times the factorial power, is bounded by a power of b
@@ -22,24 +31,41 @@ intheory theLogOfTheBesselDegreeIsInItsWindow
 
 // `Data.card_besselCoord_mul_factorial_le`.
 hole theBesselCoordinatesAreBoundedByAPowerOfBInternals:
+  (forall D: Data; columnIndexSetHasKElements(D)) ->
+  (forall D: Data; countsAreWithinTheirLogBounds(D)) ->
   forall D: Data; besselCoordinatesAreBoundedByAPowerOfB(D)
 
 // The number of Bessel coordinates, times the factorial power, is at most a power of the big scale.
 theorem theBesselCoordinatesAreBoundedByAPowerOfB:
   forall D: Data; besselCoordinatesAreBoundedByAPowerOfB(D)
 proof
+  @columns |
+    forall D: Data; columnIndexSetHasKElements(D)
+    [using theory(filling_data) theColumnIndexSetHasKElements]
+  @counts |
+    forall D: Data; countsAreWithinTheirLogBounds(D)
+    [using theory(magnitudes) theCountsOfDataAreWithinTheirLogBounds]
   @conclusion |
     forall D: Data; besselCoordinatesAreBoundedByAPowerOfB(D)
-    [by cite theBesselCoordinatesAreBoundedByAPowerOfBInternals]
+    [using specialize theBesselCoordinatesAreBoundedByAPowerOfBInternals columns counts]
 qed
 
 // `Data.log_filling_besselDegree_mem_Icc`.
-hole theLogOfTheBesselDegreeIsInItsWindowInternals: forall D: Data; logBesselDegreeIsInItsWindow(D)
+hole theLogOfTheBesselDegreeIsInItsWindowInternals:
+  (forall D: Data; countsAreWithinTheirLogBounds(D)) ->
+  (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
+  forall D: Data; logBesselDegreeIsInItsWindow(D)
 
 // The log of the Bessel degree, shifted by the log factorials, lies in the window given by the nominal weights.
 theorem theLogOfTheBesselDegreeIsInItsWindow: forall D: Data; logBesselDegreeIsInItsWindow(D)
 proof
+  @counts |
+    forall D: Data; countsAreWithinTheirLogBounds(D)
+    [using theory(magnitudes) theCountsOfDataAreWithinTheirLogBounds]
+  @rows |
+    forall D: Data; rowIndexCount(D) = rankOf(D)
+    [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
   @conclusion |
     forall D: Data; logBesselDegreeIsInItsWindow(D)
-    [by cite theLogOfTheBesselDegreeIsInItsWindowInternals]
+    [using specialize theLogOfTheBesselDegreeIsInItsWindowInternals counts rows]
 qed

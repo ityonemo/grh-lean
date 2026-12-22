@@ -90,3 +90,10 @@ vocabulary moved down (`column-defs`, `one-determinant`, `admissible-data`). Eac
 theorem; consumers cite it by `[using theory(...)]`.
 Mathlib placeholders are in `mathlib.b4m`, `mathlib-dataexist.b4m`, `mathlib-lib.b4m`,
 `mathlib-seesaw.b4m`; each is in the main repo's `MATHLIB_NEEDS.md`.
+
+## State after wave 3
+
+128 files, 329 theorems, 324 Internals holes, all green under `check --draft`. `LEAVES.md` holds
+each agent's verdict for every hole it examined (leaf, expanded, blocked), with the Lean lines
+read. A hole listed there as a leaf has no antecedents because its Lean proof uses no theorem of
+another reference file; a bare hole absent from `LEAVES.md` is unread frontier.

@@ -1,6 +1,16 @@
 // examples/grh-lean/2b4m/new/exchange/character-lift-norm.b4m — the reference's `New/Exchange/CharacterLiftNorm`.
 
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory algebraic_part_defs <<< "algebraic-part-defs.b4m"
+theory grid_moduli <<< "grid-moduli.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
+
+oper rankOf = admissible_data.rankOf
+oper rowIndexCount = index_types.rowIndexCount
+
+pred theIndexTypeOfTheRowsPlusTheTorusHasAsManyElementsAsTheRankPlusTheTorusDimension = algebraic_part_defs.theIndexTypeOfTheRowsPlusTheTorusHasAsManyElementsAsTheRankPlusTheTorusDimension
+pred theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct = algebraic_part_defs.theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct
+pred theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack = grid_moduli.theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack
 
 sort Data = admissible_data.Data
 
@@ -14,13 +24,38 @@ intheory theAuxiliaryLiftsAreInjectiveWithSummableInnerProducts
 
 // `auxLift_injective_and_hasSum_inner`.
 hole theAuxiliaryLiftsAreInjectiveWithSummableInnerProductsInternals:
+  (forall D: Data;
+     theIndexTypeOfTheRowsPlusTheTorusHasAsManyElementsAsTheRankPlusTheTorusDimension(D)) ->
+  (forall D: Data;
+     theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct(
+       D)) ->
+  (forall D: Data; theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack(D)) ->
+  (forall D: Data; rowIndexCount(D) = rankOf(D)) ->
   forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
 
 // The auxiliary lift of each stage is injective and its inner products sum.
 theorem theAuxiliaryLiftsAreInjectiveWithSummableInnerProducts:
   forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
 proof
+  @cardv |
+    forall D: Data;
+      theIndexTypeOfTheRowsPlusTheTorusHasAsManyElementsAsTheRankPlusTheTorusDimension(D)
+    [using theory(algebraic_part_defs)
+      theIndexSetOfTheChainPlusTheTorusHasTheRankPlusTheTorusDimensionManyElements]
+  @inner |
+    forall D: Data;
+      theInnerProductOfTwoLevelFormsIsTheRelativeIndexTimesTheWeylDimensionTimesThePeterssonProduct(
+        D)
+    [using theory(algebraic_part_defs)
+      theInnerProductOfLevelFormsIsTheIndexTimesTheDimensionTimesThePeterssonProduct]
+  @fits |
+    forall D: Data; theAuxiliaryPairOfAnLValueDatumFitsTheParametersWithNoSlack(D)
+    [using theory(grid_moduli) theAuxiliaryPairOfAnLValueDatumFitsTheParametersOfTheGrid]
+  @rowcount |
+    forall D: Data; rowIndexCount(D) = rankOf(D)
+    [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
   @conclusion |
     forall D: Data; auxiliaryLiftsAreInjectiveWithSummableInnerProducts(D)
-    [by cite theAuxiliaryLiftsAreInjectiveWithSummableInnerProductsInternals]
+    [using specialize theAuxiliaryLiftsAreInjectiveWithSummableInnerProductsInternals cardv inner
+      fits rowcount]
 qed

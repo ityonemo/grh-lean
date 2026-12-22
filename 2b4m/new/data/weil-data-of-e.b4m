@@ -8,10 +8,20 @@ theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory number_theory <<< "../../lib/general/number-theory.b4m"
 theory different <<< "different.b4m"
 theory admissible_data <<< "admissible-data.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+theory primes <<< "std/primes.b4m"
+theory quad_field <<< "../../lib/general/quad-field.b4m"
+theory analysis <<< "../../lib/general/analysis.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+macro isPrime(n) = primes.isPrime(embedding.toInt(n))
 
 sort Nat = peano.Nat
 sort Parameters = different.Parameters
 sort Data = admissible_data.Data
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort NumberField = mathlib_dataexist.NumberField
+sort IntegerIdeal = mathlib_lib.IntegerIdeal
 
 const ONE_NAT = numerals.ONE_NAT
 const ONE_INT = mathlib_dataexist.ONE_INT
@@ -20,8 +30,13 @@ oper mulNat = peano.mul
 oper levelTower = different.levelTower
 oper primeOf = different.primeOf
 oper chiKValue = number_theory.chiKValue
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
 
 pred congruentMod = mathlib_dataexist.congruentMod
+pred placeContainsNat = mathlib_dataexist.placeContainsNat
+pred idealDividesDifferent = mathlib_lib.idealDividesDifferent
+pred natInIdealSquare = mathlib_lib.natInIdealSquare
+pred conductorTimesThePrimeLiesInTheDifferent = different.conductorTimesThePrimeLiesInTheDifferent
 
 // `Parameters.nonempty_infinitePlace_equiv_finPlace`: for a prime p ≡ 1 mod N₁d and a ∈ O_E with
 // aā = pc, c prime to p, the infinite places of E are in bijection with the finite places
@@ -55,13 +70,31 @@ qed
 
 // `Parameters.nonempty_infinitePlace_equiv_finPlace`.
 hole theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals:
+  (forall F: NumberField; forall p: Nat;
+     isPrime(p) -> (exists w: FinitePlace; fieldOfPlace(w) = F and placeContainsNat(w, p))) ->
+  (forall P: IntegerIdeal; forall p: Nat;
+     isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
+  (forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)) ->
   forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
 
 // The infinite places of E are in bijection with the finite places dividing π.
 theorem theInfinitePlacesAreInBijectionWithThePlacesDividingThePi:
   forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
 proof
+  @the-prime-lies-under-a-place |
+    forall F: NumberField; forall p: Nat;
+      isPrime(p) -> (exists w: FinitePlace; fieldOfPlace(w) = F and placeContainsNat(w, p))
+    [using theory(quad_field) everyRationalPrimeLiesUnderAFinitePlace]
+  @the-square-ideal-divides-the-different |
+    forall P: IntegerIdeal; forall p: Nat;
+      isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)
+    [using theory(analysis) anIdealWhoseSquareContainsAPrimeDividesTheDifferent]
+  @the-conductor-is-in-the-different |
+    forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)
+    [using theory(different) theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicField]
   @conclusion |
     forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
-    [by cite theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals]
+    [using specialize theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals
+      the-prime-lies-under-a-place the-square-ideal-divides-the-different
+      the-conductor-is-in-the-different]
 qed

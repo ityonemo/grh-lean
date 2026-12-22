@@ -34,6 +34,7 @@ oper sizeConstant = admissible_data.sizeConstant
 oper parametersOf = admissible_data.parametersOf
 oper budget = admissible_data.budget
 oper columnNormSqAt = column_defs.columnNormSqAt
+oper piPlaceCount = column_defs.piPlaceCount
 
 pred lessThanReal = real.lessThan
 pred piPlacesAreASplitLevel = column_defs.piPlacesAreASplitLevel
@@ -41,6 +42,8 @@ pred lessOrEqualReal = analytic.lessOrEqual
 pred isInColumnSet = column_defs.isInColumnSet
 pred isIntegralRamifiedSet = column_defs.isIntegralRamifiedSet
 pred spansRamifiedColumns = column_defs.spansRamifiedColumns
+pred aBlockOfTheColumnChainHasAsManyIndicesAsItsRank = column_defs.aBlockOfTheColumnChainHasAsManyIndicesAsItsRank
+pred theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial = column_defs.theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial
 
 // The subspaces p of `D.Column`
 
@@ -59,10 +62,24 @@ oper ramifiedPreimageDim(D: Data, p: ColumnSubspace) => Nat
 
 oper ramifyingPrime(D: Data) => Nat
 
+// for a jointly invariant datum and a column φ with every value of norm at most B, the chain of
+// lifts of φ at g is a sum, over the product of the class numbers of the column levels, of lifts
+// of norm at most the product of the ratios r_j times B
+
+pred aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D: Data)
+
+// for a level K with trivial class automorphisms, N in the different, M at least the rank times
+// the number of infinite places plus the boxes of the weight, and B at least the short basis
+// constant to the power 6M, the forms of level K with `IsShort B` span the space of forms
+
+pred theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+
 // What this file proves:
 
 intheory theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension
 intheory theRamifiedColumnsAreSpannedByTheShortOnes
+intheory aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentatives
+intheory theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnes
 
 // `Data.ramifyingOp_finrank_comap_and_short`.
 hole theRamifyingOperatorPullsASubspaceBackToAlmostItsDimensionInternals:
@@ -107,6 +124,9 @@ hole theRamifiedColumnsAreSpannedByTheShortOnesInternals:
      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  (forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)) ->
+  (forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)) ->
+  (forall D: Data; theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial(D)) ->
   forall D: Data; exists columns: RamifiedColumnSet;
     isIntegralRamifiedSet(D, columns) and
     spansRamifiedColumns(D, columns) and
@@ -135,6 +155,15 @@ proof
       lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
       lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
     [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @places |
+    forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
+    [using theory(column_defs) theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces]
+  @cardx |
+    forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+    [using theory(column_defs) theColumnBlocksHaveAsManyIndicesAsTheirRank]
+  @stabilisers |
+    forall D: Data; theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial(D)
+    [using theory(column_defs) theColumnLevelOfStageZeroHasTrivialClassStabilisers]
   @conclusion |
     forall D: Data; exists columns: RamifiedColumnSet;
       isIntegralRamifiedSet(D, columns) and
@@ -142,5 +171,34 @@ proof
       (forall phi: RamifiedColumn; forall sigma: Place;
          isInColumnSet(phi, columns) ->
          lessOrEqualReal(columnNormSqAt(D, phi, sigma), exp(budget(D))))
-    [using specialize theRamifiedColumnsAreSpannedByTheShortOnesInternals the-scales-are-separated]
+    [using specialize theRamifiedColumnsAreSpannedByTheShortOnesInternals the-scales-are-separated
+      places cardx stabilisers]
+qed
+
+// `exists_chain_eq_sum`.
+hole aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentativesInternals:
+  forall D: Data; aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D)
+
+// The chain of lifts of a column from a jointly invariant datum is a sum of chains of bounded
+// norm.
+theorem aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentatives:
+  forall D: Data; aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D)
+proof
+  @conclusion |
+    forall D: Data; aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D)
+    [by cite aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentativesInternals]
+qed
+
+// `span_isShort_eq_top`.
+hole theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnesInternals:
+  theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+
+// The short forms of a level with trivial class stabilisers span the space of forms of that
+// level.
+theorem theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnes:
+  theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+proof
+  @conclusion |
+    theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+    [by cite theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnesInternals]
 qed

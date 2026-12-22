@@ -5,12 +5,22 @@
 
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 theory setup <<< "../../new/filling/setup.b4m"
 theory good_idempotent <<< "../../new/trace/good-idempotent.b4m"
 theory one_determinant <<< "../../new/heights/one-determinant.b4m"
 theory chosen_place_levels <<< "../../new/data/chosen-place-levels.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory linear_algebra <<< "../general/linear-algebra.b4m"
+theory quotient_measure <<< "quotient-measure.b4m"
+theory reduction <<< "reduction.b4m"
+theory unitary <<< "unitary.b4m"
+theory mass <<< "mass.b4m"
+theory dual <<< "../gln/dual.b4m"
+theory schur_module <<< "../gln/schur-module.b4m"
 
 sort Nat = peano.Nat
+sort ComplexMatrix = mathlib_lib.ComplexMatrix
 sort Real = real.Real
 sort Data = setup.Data
 sort RowFamily = good_idempotent.RowFamily
@@ -24,8 +34,20 @@ oper addReal = real.add
 oper mulReal = real.mul
 oper toReal = real.toReal
 oper familySize = good_idempotent.familySize
+oper determinantNorm = mathlib_lib.determinantNorm
+oper diagonalNormProduct = mathlib_lib.diagonalNormProduct
+oper diagonalBlocksNormProduct = mathlib_lib.diagonalBlocksNormProduct
+oper offDiagonalBlockNormSquared = mathlib_lib.offDiagonalBlockNormSquared
 
 pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred isPositiveSemidefinite = mathlib_lib.isPositiveSemidefinite
+pred orbitMeasureIsDistributedAsItsRightTranslate = quotient_measure.orbitMeasureIsDistributedAsItsRightTranslate
+pred rightTranslatesOfFormsAreForms = reduction.rightTranslatesOfFormsAreForms
+pred aLevelIsInTheMaximalCompactSubgroup = unitary.aLevelIsInTheMaximalCompactSubgroup
+pred theClassIntegralIsTheScaledClassSumAtASmallerLevel = mass.theClassIntegralIsTheScaledClassSumAtASmallerLevel
+pred aMultipleOfAClassSumLiesInASubmonoid = dual.aMultipleOfAClassSumLiesInASubmonoid
+pred theGramFormIsInvariantUnderTheWeightRepresentation = schur_module.theGramFormIsInvariantUnderTheWeightRepresentation
 pred isUnitary = setup.isUnitary
 pred gramConjugatesAtMost = one_determinant.gramConjugatesAtMost
 pred stabilisersAreTrivial = chosen_place_levels.stabilisersAreTrivial
@@ -86,14 +108,23 @@ intheory theScaledPairingOfIntegralFormsIsIntegral
 
 // `Data.inner_formRep` (`Lib/Adelic/CuspForms/Petersson`): the principal representation on forms
 // preserves the Petersson inner product.
-hole thePrincipalRepresentationIsUnitaryInternals: forall D: Data; isUnitary(principalRepOf(D))
+hole thePrincipalRepresentationIsUnitaryInternals:
+  orbitMeasureIsDistributedAsItsRightTranslate() ->
+  rightTranslatesOfFormsAreForms() ->
+  forall D: Data; isUnitary(principalRepOf(D))
 
 // The principal representation on forms is unitary.
 theorem thePrincipalRepresentationIsUnitary: forall D: Data; isUnitary(principalRepOf(D))
 proof
+  @distribution |
+    orbitMeasureIsDistributedAsItsRightTranslate()
+    [using theory(quotient_measure) theOrbitMeasureIsDistributedAsItsRightTranslate]
+  @translate |
+    rightTranslatesOfFormsAreForms()
+    [using theory(reduction) aRightTranslateOfAFormIsAForm]
   @conclusion |
     forall D: Data; isUnitary(principalRepOf(D))
-    [by cite thePrincipalRepresentationIsUnitaryInternals]
+    [using specialize thePrincipalRepresentationIsUnitaryInternals distribution translate]
 qed
 
 // `measureReal_pos_of_isLevel` (`Lib/Adelic/CuspForms/RealConvolution`), for `D.chosenLevel`.
@@ -111,6 +142,8 @@ qed
 
 // `covolumeSq_le`.
 hole theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals:
+  (forall z: ComplexMatrix;
+     isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalNormProduct(z))) ->
   forall D: Data; forall y: RowFamily; forall beta: Real;
     formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
 
@@ -120,14 +153,22 @@ theorem theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm
   forall D: Data; forall y: RowFamily; forall beta: Real;
     formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
 proof
+  @hadamard |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalNormProduct(z))
+    [using theory(linear_algebra) hadamardsInequalityBoundsTheDeterminantByTheDiagonal]
   @conclusion |
     forall D: Data; forall y: RowFamily; forall beta: Real;
       formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
-    [by cite theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals]
+    [using specialize theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals
+      hadamard]
 qed
 
 // `covolumeSq_elim_le`.
 hole theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSumInternals:
+  (forall z: ComplexMatrix;
+     isPositiveSemidefinite(z) ->
+     lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))) ->
   (forall D: Data; forall y: RowFamily; forall beta: Real;
      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))) ->
   forall D: Data; forall y, z: RowFamily; forall volume, beta: Real;
@@ -143,6 +184,10 @@ theorem theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSum:
     formsAreShort(D, z, beta) ->
     covolumeAtMost(D, appendFamily(y, z), addReal(volume, mulReal(toReal(familySize(z)), beta)))
 proof
+  @fischer |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))
+    [using theory(linear_algebra) fischersInequalityBoundsTheDeterminantByTheDiagonalBlocks]
   @hadamard |
     forall D: Data; forall y: RowFamily; forall beta: Real;
       formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
@@ -152,11 +197,15 @@ proof
       covolumeAtMost(D, y, volume) ->
       formsAreShort(D, z, beta) ->
       covolumeAtMost(D, appendFamily(y, z), addReal(volume, mulReal(toReal(familySize(z)), beta)))
-    [using specialize theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSumInternals hadamard]
+    [using specialize theCovolumeOfAnAdjoinedFamilyIsAtMostTheExponentialOfTheSumInternals fischer
+      hadamard]
 qed
 
 // `norm_map_det_gram_le`.
 hole theGramDeterminantIsBoundedByTheCovolumeInternals:
+  (forall z: ComplexMatrix;
+     isPositiveSemidefinite(z) ->
+     lessOrEqualReal(offDiagonalBlockNormSquared(z), diagonalBlocksNormProduct(z))) ->
   forall D: Data; forall y: RowFamily; forall volume: Real;
     covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
 
@@ -166,14 +215,24 @@ theorem theGramDeterminantIsBoundedByTheCovolume:
   forall D: Data; forall y: RowFamily; forall volume: Real;
     covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
 proof
+  @cauchy |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) ->
+      lessOrEqualReal(offDiagonalBlockNormSquared(z), diagonalBlocksNormProduct(z))
+    [using theory(linear_algebra)
+      theOffDiagonalBlockOfAPositiveSemidefiniteMatrixSatisfiesCauchySchwarz]
   @conclusion |
     forall D: Data; forall y: RowFamily; forall volume: Real;
       covolumeAtMost(D, y, volume) -> gramConjugatesAtMost(D, y, volume)
-    [by cite theGramDeterminantIsBoundedByTheCovolumeInternals]
+    [using specialize theGramDeterminantIsBoundedByTheCovolumeInternals cauchy]
 qed
 
 // `norm_inner_le_one`.
 hole theScaledPairingOfIntegralFormsIsIntegralInternals:
+  aMultipleOfAClassSumLiesInASubmonoid() ->
+  theGramFormIsInvariantUnderTheWeightRepresentation() ->
+  theClassIntegralIsTheScaledClassSumAtASmallerLevel() ->
+  aLevelIsInTheMaximalCompactSubgroup() ->
   forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
     stabilisersDivide(D, a) ->
     isIntegralAt(phi, conjugateEmbedding(j)) ->
@@ -189,13 +248,26 @@ theorem theScaledPairingOfIntegralFormsIsIntegral:
     isIntegralAt(phiOther, j) ->
     scaledPairingHasNormAtMostOne(a, phi, phiOther, j)
 proof
+  @multiple |
+    aMultipleOfAClassSumLiesInASubmonoid()
+    [using theory(dual) aMultipleOfAClassSumOfElementsOfASubmonoidLiesInTheSubmonoid]
+  @gram |
+    theGramFormIsInvariantUnderTheWeightRepresentation()
+    [using theory(schur_module) theGramFormOfWeightVectorsIsInvariantUnderTheWeightRepresentation]
+  @integral |
+    theClassIntegralIsTheScaledClassSumAtASmallerLevel()
+    [using theory(mass) theClassIntegralOfALeftInvariantFunctionIsTheScaledClassSumAtASmallerLevel]
+  @level |
+    aLevelIsInTheMaximalCompactSubgroup()
+    [using theory(unitary) aLevelIsContainedInTheMaximalCompactSubgroup]
   @conclusion |
     forall D: Data; forall a: Nat; forall phi, phiOther: LevelForm; forall j: PadicEmbedding;
       stabilisersDivide(D, a) ->
       isIntegralAt(phi, conjugateEmbedding(j)) ->
       isIntegralAt(phiOther, j) ->
       scaledPairingHasNormAtMostOne(a, phi, phiOther, j)
-    [by cite theScaledPairingOfIntegralFormsIsIntegralInternals]
+    [using specialize theScaledPairingOfIntegralFormsIsIntegralInternals multiple gram integral
+      level]
 qed
 
 // `finrank_levelSpace_smoothFormRep` (`Lib/Adelic/CuspForms/DeltaForms`).

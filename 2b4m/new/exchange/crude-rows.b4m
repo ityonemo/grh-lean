@@ -6,14 +6,35 @@ theory peano <<< "std/peano.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory cost_of_squares <<< "cost-of-squares.b4m"
+theory chain_valuation <<< "../columns/chain-valuation.b4m"
+theory algebraic_part_defs <<< "algebraic-part-defs.b4m"
+theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
+theory grid_moduli <<< "grid-moduli.b4m"
+theory grid_first_columns <<< "grid-first-columns.b4m"
+theory grid_move <<< "grid-move.b4m"
+
+const TWO_NAT = numerals.TWO_NAT
 
 sort Data = admissible_data.Data
 sort TwistScalar = cost_of_squares.TwistScalar
+sort LevelSubgroup = chosen_place_levels.LevelSubgroup
+sort Nat = peano.Nat
 
 oper mulNat = peano.mul
 oper liftCount = admissible_data.liftCount
+oper chainRank = algebraic_part_defs.chainRank
+oper blockIndexCount = algebraic_part_defs.blockIndexCount
 
 pred costsSquares = cost_of_squares.costsSquares
+pred theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel = chain_valuation.theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel
+pred isBelowChosenLevel = chosen_place_levels.isBelowChosenLevel
+pred lessOrEqualNat = peano.lessOrEqual
+pred stabilisersAreTrivial = chosen_place_levels.stabilisersAreTrivial
+pred theLastBlockOfTheChainCarriesAHarishChandraParameterOfTheDoubledParameterOfY = algebraic_part_defs.theLastBlockOfTheChainCarriesAHarishChandraParameterOfTheDoubledParameterOfY
+pred thePiGBarDividesTheGeneratorOfTheGridLevel = grid_moduli.thePiGBarDividesTheGeneratorOfTheGridLevel
+pred theGridPeriodOfAFormAgreesWithTheEndPeriodUpToAScalarIndependentOfTheIndex = grid_first_columns.theGridPeriodOfAFormAgreesWithTheEndPeriodUpToAScalarIndependentOfTheIndex
+pred theEndIndexSetOfTheGridHasBoundedSizeBoxesAndDeterminantExponents = grid_move.theEndIndexSetOfTheGridHasBoundedSizeBoxesAndDeterminantExponents
+pred theEndLevelLiesInThePrincipalLevelOfTheGridLevelGenerator = grid_move.theEndLevelLiesInThePrincipalLevelOfTheGridLevelGenerator
 
 // the span of the crude rows is the space of rows: the forms y with `(c ϑ / c 1) • ι_ϑ y` integral
 // above every prime l prime to the norms of the twist, and all conjugates of all values of `ι₁ y`
@@ -27,6 +48,19 @@ intheory theRowsAreSpannedByCrudeRows
 
 // `Data.crude_rows`.
 hole theRowsAreSpannedByCrudeRowsInternals:
+  theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel() ->
+  (forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+     isBelowChosenLevel(D, k, cardinality) ->
+     lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+     stabilisersAreTrivial(D, k, cardinality)) ->
+  (forall D: Data; forall j: Nat;
+     lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))) ->
+  (forall D: Data;
+     theLastBlockOfTheChainCarriesAHarishChandraParameterOfTheDoubledParameterOfY(D)) ->
+  (forall D: Data; thePiGBarDividesTheGeneratorOfTheGridLevel(D)) ->
+  (forall D: Data; theGridPeriodOfAFormAgreesWithTheEndPeriodUpToAScalarIndependentOfTheIndex(D)) ->
+  (forall D: Data; theEndIndexSetOfTheGridHasBoundedSizeBoxesAndDeterminantExponents(D)) ->
+  (forall D: Data; theEndLevelLiesInThePrincipalLevelOfTheGridLevelGenerator(D)) ->
   forall D: Data; exists c: TwistScalar;
     costsSquares(D, c, mulNat(mulNat(numerals.TWO_NAT, liftCount(D)), liftCount(D))) and
     crudeRowsSpanTheRows(D, c)
@@ -38,9 +72,39 @@ theorem theRowsAreSpannedByCrudeRows:
     costsSquares(D, c, mulNat(mulNat(numerals.TWO_NAT, liftCount(D)), liftCount(D))) and
     crudeRowsSpanTheRows(D, c)
 proof
+  @short |
+    theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+    [using theory(chain_valuation)
+      theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnes]
+  @stabilisers |
+    forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+      isBelowChosenLevel(D, k, cardinality) ->
+      lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+      stabilisersAreTrivial(D, k, cardinality)
+    [using theory(chosen_place_levels) everySubgroupOfTheChosenLevelLeavesTrivialStabilisers]
+  @blocks |
+    forall D: Data; forall j: Nat;
+      lessOrEqualNat(j, liftCount(D)) -> lessOrEqualNat(blockIndexCount(D, j), chainRank(D))
+    [using theory(algebraic_part_defs) everyBlockOfTheChainFitsInTheFinalRank]
+  @parameter |
+    forall D: Data; theLastBlockOfTheChainCarriesAHarishChandraParameterOfTheDoubledParameterOfY(D)
+    [using theory(algebraic_part_defs) theWeightOfTheLastBlockOfTheChainIsAHarishChandraParameter]
+  @divides |
+    forall D: Data; thePiGBarDividesTheGeneratorOfTheGridLevel(D)
+    [using theory(grid_moduli) thePiTimesItsConjugateDividesTheGridLevelGenerator]
+  @period |
+    forall D: Data; theGridPeriodOfAFormAgreesWithTheEndPeriodUpToAScalarIndependentOfTheIndex(D)
+    [using theory(grid_first_columns) theGridPeriodOfAFormIsAScalarTimesItsEndPeriod]
+  @endindices |
+    forall D: Data; theEndIndexSetOfTheGridHasBoundedSizeBoxesAndDeterminantExponents(D)
+    [using theory(grid_move) theEndIndicesOfTheGridAreFewAndTheirWeightsAreBounded]
+  @endlevel |
+    forall D: Data; theEndLevelLiesInThePrincipalLevelOfTheGridLevelGenerator(D)
+    [using theory(grid_move) theEndLevelOfAFormIsContainedInThePrincipalLevelOfTheGridGenerator]
   @conclusion |
     forall D: Data; exists c: TwistScalar;
       costsSquares(D, c, mulNat(mulNat(numerals.TWO_NAT, liftCount(D)), liftCount(D))) and
       crudeRowsSpanTheRows(D, c)
-    [by cite theRowsAreSpannedByCrudeRowsInternals]
+    [using specialize theRowsAreSpannedByCrudeRowsInternals short stabilisers blocks parameter
+      divides period endindices endlevel]
 qed

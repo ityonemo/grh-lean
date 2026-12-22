@@ -10,11 +10,16 @@ theory embedding <<< "std/integer/embedding.b4m"
 theory prime_error <<< "../endgame/prime-error.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory analysis <<< "../../lib/general/analysis.b4m"
 theory real_sqrt <<< "std/real/sqrt.b4m"
 
 sort Nat = peano.Nat
 sort Int = mathlib_dataexist.Int
 sort Real = real.Real
+sort NumberField = mathlib_dataexist.NumberField
+sort IntPolynomial = mathlib_lib.IntPolynomial
+sort RingInteger = mathlib_dataexist.RingInteger
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
@@ -29,10 +34,18 @@ oper mulReal = real.mul
 oper toReal = real.toReal
 oper sqrt = real_sqrt.sqrt
 oper power = analytic.power
+oper rootDiscriminantOfField = mathlib_lib.rootDiscriminant
 oper succ = peano.succ
 
 pred lessThanNat = peano.lessThan
 pred isCoprimeToNat = mathlib_dataexist.isCoprimeToNat
+pred isCMField = mathlib_lib.isCMField
+pred lessThanReal = real.lessThan
+pred absoluteDiscriminantIsAPowerOfTheRootDiscriminant = analysis.absoluteDiscriminantIsAPowerOfTheRootDiscriminant
+pred adjoinIsAll = mathlib_lib.adjoinIsAll
+pred differentIsSpanOf = mathlib_lib.differentIsSpanOf
+pred generatesOverRationals = mathlib_lib.generatesOverRationals
+pred spanDividesDifferent = mathlib_lib.spanDividesDifferent
 
 oper mulNat = peano.mul
 oper totient = prime_error.totient
@@ -40,6 +53,10 @@ oper gcd = peano.gcd
 oper powerNat = peano.power
 oper chiKValue = number_theory.chiKValue
 oper residueOfInt = mathlib_dataexist.residueOfInt
+oper aevalDerivative = mathlib_lib.aevalDerivative
+oper aevalInteger = mathlib_lib.aevalInteger
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper zeroInteger = mathlib_lib.zeroInteger
 
 macro divides(d, n) = peano.divides(d, n)
 macro isPrime(n) = mathlib.isPrime(n)
@@ -91,6 +108,7 @@ oper unitValue(u: ModUnit) => Nat
 
 const SIXTY_FOUR_NAT: Nat = powerNat(TWO_NAT, SIX_NAT)
 const ONE_INT = mathlib_dataexist.ONE_INT
+const ZERO_REAL = real.ZERO
 
 // The group structure of the infinite places Φ s, and the finite sets of them
 
@@ -319,9 +337,14 @@ proof
     [by cite theInfinitePlacesNumberTheTowerDegreeTimesTheTotientInternals]
 qed
 
+// `P.E s`: the field E = K(ζ_{N₁}) as a number field
+
+oper cyclotomicField(P: Parameters, s: Nat) => NumberField
+
 // `rootDiscr (P.E s)`: the root discriminant of E, the |discriminant|^(1/[E:ℚ]) of the field E
 
-oper rootDiscriminant(P: Parameters, s: Nat) => Real
+oper rootDiscriminant(P: Parameters, s: Nat) => Real = rootDiscriminantOfField(
+    cyclotomicField(P, s))
 
 // `v (P.ϖ s)`: the absolute value, at the infinite place v of E, of the purely imaginary generator
 // ϖ of the different of E
@@ -340,6 +363,7 @@ oper differentGeneratorProduct(P: Parameters, s: Nat) => Real
 // What this section proves:
 
 intheory theDifferentGeneratorAtAPlaceIsTheRelativeDifferentGeneratorTimesTheRootOfTheParameterPrime
+intheory theCyclotomicFieldOverTheQuadraticFieldIsCM
 intheory theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscriminant
 
 // `Parameters.infinitePlace_apply_varpi`.
@@ -362,8 +386,27 @@ proof
       theDifferentGeneratorAtAPlaceIsTheRelativeDifferentGeneratorTimesTheRootOfTheParameterPrimeInternals]
 qed
 
-// `Parameters.prod_varpi_eq_rootDiscr_pow`.
+// `instance : IsTotallyComplex (P.E s)`: E is a totally complex field, an extension of the
+// imaginary quadratic field K.
+hole theCyclotomicFieldOverTheQuadraticFieldIsCMInternals:
+  forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))
+
+// The field E = K(ζ_{N₁}) is a CM field.
+theorem theCyclotomicFieldOverTheQuadraticFieldIsCM:
+  forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))
+proof
+  @conclusion |
+    forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))
+    [by cite theCyclotomicFieldOverTheQuadraticFieldIsCMInternals]
+qed
+
+// `Parameters.prod_varpi_eq_rootDiscr_pow`: the product of the |v(ϖ)| is the absolute norm of the
+// different, which is |discr E| = (rd_E ^ n)^2, so the product is rd_E ^ n. The statement
+// `absoluteDiscriminantIsAPowerOfTheRootDiscriminant` is the equation |discr E| = (rd_E ^ n)².
 hole theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscriminantInternals:
+  (forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminantOfField(F))) ->
+  (forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)) ->
+  (forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))) ->
   forall P: Parameters; forall s: Nat;
     differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))
 
@@ -373,8 +416,54 @@ theorem theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscrim
   forall P: Parameters; forall s: Nat;
     differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))
 proof
+  @the-root-discriminant-is-positive |
+    forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminantOfField(F))
+    [using theory(analysis) theRootDiscriminantOfAFieldIsPositive]
+  @the-absolute-discriminant-is-a-power |
+    forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)
+    [using theory(analysis) theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminant]
+  @the-field-is-cm |
+    forall P: Parameters; forall s: Nat; isCMField(cyclotomicField(P, s))
+    [by cite theCyclotomicFieldOverTheQuadraticFieldIsCM]
   @conclusion |
     forall P: Parameters; forall s: Nat;
       differentGeneratorProduct(P, s) = power(rootDiscriminant(P, s), infinitePlaceNumber(P, s))
-    [by cite theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscriminantInternals]
+    [using specialize theProductOfTheDifferentGeneratorOverThePlacesIsThePowerOfTheRootDiscriminantInternals
+      the-root-discriminant-is-positive the-absolute-discriminant-is-a-power the-field-is-cm]
+qed
+
+// `↑(P.N₁ s * P.d) ∈ differentIdeal ℤ (𝓞 (P.E s))`: the integer N₁d lies in the different of E
+
+pred conductorTimesThePrimeLiesInTheDifferent(P: Parameters, s: Nat)
+
+intheory theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicField
+
+// `Parameters.cycloConductor_mem_different`.
+hole theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicFieldInternals:
+  (forall x, y: RingInteger; forall f: IntPolynomial;
+     fieldOfInteger(y) = fieldOfInteger(x) ->
+     generatesOverRationals(x) ->
+     aevalInteger(f, x) = zeroInteger(fieldOfInteger(x)) ->
+     aevalDerivative(f, x) = y ->
+     spanDividesDifferent(y) ->
+     (differentIsSpanOf(y) and adjoinIsAll(x))) ->
+  forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)
+
+// The integer N₁d lies in the different of E over ℚ.
+theorem theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicField:
+  forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)
+proof
+  @the-generator |
+    forall x, y: RingInteger; forall f: IntPolynomial;
+      fieldOfInteger(y) = fieldOfInteger(x) ->
+      generatesOverRationals(x) ->
+      aevalInteger(f, x) = zeroInteger(fieldOfInteger(x)) ->
+      aevalDerivative(f, x) = y ->
+      spanDividesDifferent(y) ->
+      (differentIsSpanOf(y) and adjoinIsAll(x))
+    [using theory(analysis) aGeneratorWhoseDerivativeDividesTheDifferentGeneratesIt]
+  @conclusion |
+    forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)
+    [using specialize theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicFieldInternals
+      the-generator]
 qed

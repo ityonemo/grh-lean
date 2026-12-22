@@ -1,0 +1,73 @@
+// examples/grh-lean/2b4m/new/filling/crude-energy.b4m — the reference's `New/Filling/CrudeEnergy`:
+// the energy of a stable set of terms, bounded through the energy of its links.
+
+theory setup <<< "setup.b4m"
+theory near_terms <<< "near-terms.b4m"
+theory amplitude_sums <<< "amplitude-sums.b4m"
+theory schur_test <<< "schur-test.b4m"
+theory stable_cells <<< "stable-cells.b4m"
+theory block_bound <<< "block-bound.b4m"
+
+sort Filling = setup.Filling
+
+pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred amplitudesOverTheTermsAreSummable = amplitude_sums.amplitudesOverTheTermsAreSummable
+pred amplitudeSumSplitsOverAComplementPair = schur_test.amplitudeSumSplitsOverAComplementPair
+pred energyOfASumIsBoundedByTheEnergiesOfTheSummands = schur_test.energyOfASumIsBoundedByTheEnergiesOfTheSummands
+pred energyOfTheDifferenceFromTheCutIsSmall = schur_test.energyOfTheDifferenceFromTheCutIsSmall
+pred frameDiscriminantIsInvariantUnderUnipotentTranslation = stable_cells.frameDiscriminantIsInvariantUnderUnipotentTranslation
+pred aBlockOfAStableLevelSetIsBoundedByTheClassSizes = block_bound.aBlockOfAStableLevelSetIsBoundedByTheClassSizes
+pred termsOfNonzeroDiscriminantHaveTheLastLevel = near_terms.termsOfNonzeroDiscriminantHaveTheLastLevel
+
+// `energy_le_of_linkEnergy_le`: if the link energy of the terms of nonzero discriminant over the
+// set of blocks is at most w ν², the energy of the amplitude sums is at most
+// (1 + b⁻⁴)² w + b⁻¹² C, where C bounds the main energy scaled by the tail scale
+
+pred energyOfAStableSetIsBoundedByItsLinkEnergy(S: Filling)
+
+// What this file proves:
+
+intheory theEnergyOfAStableSetIsBoundedByItsLinkEnergy
+
+// `Filling.energy_le_of_linkEnergy_le` (with `energy_le_of_level_pairs`, `energy_le_of_level_lt`).
+hole theEnergyOfAStableSetIsBoundedByItsLinkEnergyInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumSplitsOverAComplementPair(S)) ->
+  energyOfASumIsBoundedByTheEnergiesOfTheSummands() ->
+  (forall S: Filling; isAdmissibleFilling(S) -> energyOfTheDifferenceFromTheCutIsSmall(S)) ->
+  (forall S: Filling; frameDiscriminantIsInvariantUnderUnipotentTranslation(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> aBlockOfAStableLevelSetIsBoundedByTheClassSizes(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> termsOfNonzeroDiscriminantHaveTheLastLevel(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> energyOfAStableSetIsBoundedByItsLinkEnergy(S)
+
+// For an admissible filling, the energy of the amplitude sums of a stable set is at most the link energy of its terms of nonzero discriminant, up to a small relative error and a tail term.
+theorem theEnergyOfAStableSetIsBoundedByItsLinkEnergy:
+  forall S: Filling; isAdmissibleFilling(S) -> energyOfAStableSetIsBoundedByItsLinkEnergy(S)
+proof
+  @summable |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudesOverTheTermsAreSummable(S)
+    [using theory(amplitude_sums) theAmplitudesOverTheTermsAreSummable]
+  @split |
+    forall S: Filling; isAdmissibleFilling(S) -> amplitudeSumSplitsOverAComplementPair(S)
+    [using theory(schur_test) theAmplitudeSumSplitsOverAComplementPair]
+  @additive |
+    energyOfASumIsBoundedByTheEnergiesOfTheSummands()
+    [using theory(schur_test) theEnergyOfASumIsBoundedByTheEnergiesOfTheSummands]
+  @cut |
+    forall S: Filling; isAdmissibleFilling(S) -> energyOfTheDifferenceFromTheCutIsSmall(S)
+    [using theory(schur_test) theEnergyOfTheDifferenceFromTheCutIsSmall]
+  @discriminant |
+    forall S: Filling; frameDiscriminantIsInvariantUnderUnipotentTranslation(S)
+    [using theory(stable_cells) theFrameDiscriminantIsInvariantUnderUnipotentTranslation]
+  @block |
+    forall S: Filling; isAdmissibleFilling(S) -> aBlockOfAStableLevelSetIsBoundedByTheClassSizes(S)
+    [using theory(block_bound) theBlockOfAStableLevelSetIsBoundedByTheClassSizes]
+  @last |
+    forall S: Filling; isAdmissibleFilling(S) -> termsOfNonzeroDiscriminantHaveTheLastLevel(S)
+    [using theory(near_terms) theTermsOfNonzeroDiscriminantHaveTheLastLevel]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> energyOfAStableSetIsBoundedByItsLinkEnergy(S)
+    [using specialize theEnergyOfAStableSetIsBoundedByItsLinkEnergyInternals summable split additive
+      cut discriminant block last]
+qed

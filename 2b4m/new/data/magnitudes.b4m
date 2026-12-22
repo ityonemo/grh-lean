@@ -4,9 +4,45 @@
 // The size calculus (`HasLogBound` and its instances) is typeclass bookkeeping; what it compares is
 // the separation of the scales, `theScalesOfDataAreSeparated` in `admissible-data.b4m`.
 
+theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "admissible-data.b4m"
+theory different <<< "different.b4m"
+theory hecke_value_height <<< "../rows/hecke-value-height.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 
 sort Data = admissible_data.Data
+sort Parameters = different.Parameters
+sort Nat = peano.Nat
+
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const SIXTY_FOUR_NAT = different.SIXTY_FOUR_NAT
+const ZERO_REAL = real.ZERO
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper log = analytic.log
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
+oper parametersOf = admissible_data.parametersOf
+oper rankOf = admissible_data.rankOf
+oper liftCount = admissible_data.liftCount
+oper chainLength = hecke_value_height.chainLength
+oper totient = different.totient
+oper levelOf = different.levelOf
+oper primeOf = different.primeOf
+oper towerDeg = different.towerDeg
+oper infinitePlaceNumber = different.infinitePlaceNumber
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred lessThanNat = peano.lessThan
 
 // `Data.Φ` and `D.thick`: the sort of infinite places and the thick places (`admissible-data.b4m`).
 
@@ -37,6 +73,8 @@ pred countsAreWithinTheirLogBounds(D: Data)
 
 intheory theCountsOfDataAreWithinTheirLogBounds
 intheory everyThickPlaceHasClassMinusOne
+intheory theRankIsOneLessThanTheChainLengthAndTheLiftCount
+intheory theLiftCountIsEven
 
 // `placeClass_of_thick`.
 hole everyThickPlaceHasClassMinusOneInternals:
@@ -54,14 +92,94 @@ proof
     [by cite everyThickPlaceHasClassMinusOneInternals]
 qed
 
-// `Data.hasLogBound_f` and the instances for `Data.m`, `Data.t`, `Data.a`.
+// `Data.hasLogBound_f` and the instances for `Data.m`, `Data.t`, `Data.a`; the bound on f is
+// `Parameters.card_infinitePlace_E`, and `Data.c_ge` uses `Parameters.lt_d`.
 hole theCountsOfDataAreWithinTheirLogBoundsInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  (forall P: Parameters; forall s: Nat;
+     infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))) ->
+  (forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))) ->
   forall D: Data; countsAreWithinTheirLogBounds(D)
 
 // The counts of the data lie within the logarithmic bounds the scales give them.
 theorem theCountsOfDataAreWithinTheirLogBounds: forall D: Data; countsAreWithinTheirLogBounds(D)
 proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @the-number-of-infinite-places |
+    forall P: Parameters; forall s: Nat;
+      infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
+    [using theory(different) theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
+  @the-prime-exceeds-sixty-four |
+    forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))
+    [using theory(different) theParameterPrimeExceedsSixtyFour]
   @conclusion |
     forall D: Data; countsAreWithinTheirLogBounds(D)
-    [by cite theCountsOfDataAreWithinTheirLogBoundsInternals]
+    [using specialize theCountsOfDataAreWithinTheirLogBoundsInternals the-scales-are-separated
+      the-number-of-infinite-places the-prime-exceeds-sixty-four]
+qed
+
+// `Data.r_add`: r + 1 = k + m, with k = r + 1 − m truncated; it holds because m ≤ r + 1, which the
+// size calculus derives from the separation of the scales.
+hole theRankIsOneLessThanTheChainLengthAndTheLiftCountInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))
+
+// The rank r of the data satisfies r + 1 = k + m, with k the length of the chain and m the number
+// of lifts.
+theorem theRankIsOneLessThanTheChainLengthAndTheLiftCount:
+  forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))
+    [using specialize theRankIsOneLessThanTheChainLengthAndTheLiftCountInternals
+      the-scales-are-separated]
+qed
+
+// `Data.m_even`, from `m_pow`: m is a positive power of two.
+hole theLiftCountIsEvenInternals:
+  forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)
+
+// The number m of lifts of the data is even.
+theorem theLiftCountIsEven: forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)
+proof
+  @conclusion |
+    forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)
+    [by cite theLiftCountIsEvenInternals]
 qed

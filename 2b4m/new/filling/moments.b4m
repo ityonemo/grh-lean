@@ -9,6 +9,11 @@ theory schur_test <<< "schur-test.b4m"
 theory one_determinant <<< "../heights/one-determinant.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
 theory mass <<< "../../lib/adelic/mass.b4m"
+theory crude_energy <<< "crude-energy.b4m"
+theory fixed_lines <<< "fixed-lines.b4m"
+theory top_floor <<< "top-floor.b4m"
+theory finite_system <<< "finite-system.b4m"
+theory bessel_system <<< "bessel-system.b4m"
 
 sort Real = real.Real
 sort Filling = setup.Filling
@@ -38,6 +43,13 @@ pred amplitudeSumMovesByTheUnipotentCharacters = amplitude_sums.amplitudeSumMove
 pred amplitudeSumSplitsOverAComplementPair = schur_test.amplitudeSumSplitsOverAComplementPair
 pred dimensionOfASubspaceIsBoundedByTheDyadSum = one_determinant.dimensionOfASubspaceIsBoundedByTheDyadSum
 pred innerProductOfTranslateSumsIsTheCardinalityTimesTheSum = one_determinant.innerProductOfTranslateSumsIsTheCardinalityTimesTheSum
+pred energyOfAStableSetIsBoundedByItsLinkEnergy = crude_energy.energyOfAStableSetIsBoundedByItsLinkEnergy
+pred anElementCongruentToOneAtTheChosenPlacesIsOne = near_terms.anElementCongruentToOneAtTheChosenPlacesIsOne
+pred nonunitsAtTheChosenPlacesHaveSmallVolume = fixed_lines.nonunitsAtTheChosenPlacesHaveSmallVolume
+pred integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf = top_floor.integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf
+pred bottomValueOfTheFloorFormIsBoundedByTheMainTerm = top_floor.bottomValueOfTheFloorFormIsBoundedByTheMainTerm
+pred phaseSumsAreDominatedByTheLocalBesselKernels = finite_system.phaseSumsAreDominatedByTheLocalBesselKernels
+pred openCellConstantIsPositive = bessel_system.openCellConstantIsPositive
 pred actsSelfAdjointly = groups.actsSelfAdjointly
 pred complementIsACentralProjectionFamily = groups.complementIsACentralProjectionFamily
 pred algebraHomomorphismIsTheSumOfTranslates = groups.algebraHomomorphismIsTheSumOfTranslates
@@ -64,6 +76,15 @@ hole theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpreadInternals:
   (forall g: CentralFamily;
      isCentralProjectionFamily(g) -> complementIsACentralProjectionFamily(g)) ->
   (forall rho: UnitaryRepresentation; algebraHomomorphismIsTheSumOfTranslates(rho)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> energyOfAStableSetIsBoundedByItsLinkEnergy(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)) ->
+  (forall S: Filling; nonunitsAtTheChosenPlacesHaveSmallVolume(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> bottomValueOfTheFloorFormIsBoundedByTheMainTerm(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> phaseSumsAreDominatedByTheLocalBesselKernels(S)) ->
+  openCellConstantIsPositive() ->
   forall S: Filling; forall rho: UnitaryRepresentation; forall q: ColumnEmbedding;
   forall g: CentralFamily; forall scale: Real;
     isAdmissibleFilling(S) ->
@@ -131,6 +152,28 @@ proof
   @homomorphism |
     forall rho: UnitaryRepresentation; algebraHomomorphismIsTheSumOfTranslates(rho)
     [using theory(groups) theAlgebraHomomorphismIsTheSumOfTranslates]
+  @energy |
+    forall S: Filling; isAdmissibleFilling(S) -> energyOfAStableSetIsBoundedByItsLinkEnergy(S)
+    [using theory(crude_energy) theEnergyOfAStableSetIsBoundedByItsLinkEnergy]
+  @congruent |
+    forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
+    [using theory(near_terms) theElementCongruentToOneAtTheChosenPlacesIsOne]
+  @nonunits |
+    forall S: Filling; nonunitsAtTheChosenPlacesHaveSmallVolume(S)
+    [using theory(fixed_lines) theNonunitsAtTheChosenPlacesHaveSmallVolume]
+  @measure |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> integralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf(S)
+    [using theory(top_floor) theIntegralGroupOfAStandardLevelHasMeasureAtLeastAPowerOfOneHalf]
+  @floor |
+    forall S: Filling; isAdmissibleFilling(S) -> bottomValueOfTheFloorFormIsBoundedByTheMainTerm(S)
+    [using theory(top_floor) theBottomValueOfTheFloorFormIsBoundedByTheMainTerm]
+  @phases |
+    forall S: Filling; isAdmissibleFilling(S) -> phaseSumsAreDominatedByTheLocalBesselKernels(S)
+    [using theory(finite_system) thePhaseSumsAreDominatedByTheLocalBesselKernels]
+  @opencell |
+    openCellConstantIsPositive()
+    [using theory(bessel_system) theOpenCellConstantIsPositiveHolds]
   @conclusion |
     forall S: Filling; forall rho: UnitaryRepresentation; forall q: ColumnEmbedding;
     forall g: CentralFamily; forall scale: Real;
@@ -144,5 +187,5 @@ proof
       isSpreadAfterCuttingDown(S, rho, q, g)
     [using specialize theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpreadInternals
       bounds split diagonal stable moves degree covolume mass dyad translates adjoint complement
-      homomorphism]
+      homomorphism energy congruent nonunits measure floor phases opencell]
 qed

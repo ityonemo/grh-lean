@@ -1,0 +1,101 @@
+// examples/grh-lean/2b4m/new/seesaw/unfolding-stages.b4m — the reference's
+// `New/Seesaw/UnfoldingStages`: the stages of the unfolding of the period of the Poincaré series.
+
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory index_types <<< "index-types.b4m"
+theory good_datum_exists <<< "good-datum-exists.b4m"
+theory edge_pair <<< "edge-pair.b4m"
+
+sort Nat = peano.Nat
+sort Data = admissible_data.Data
+sort DataTwist = index_types.DataTwist
+sort LevelPoint = good_datum_exists.LevelPoint
+sort ArrowPair = edge_pair.ArrowPair
+
+const TWO_NAT = numerals.TWO_NAT
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper varrho = good_datum_exists.varrho
+
+pred lessThanNat = peano.lessThan
+
+// A real point ξ or x of the unipotent part, and a linear form t on the coefficients
+
+sort RealPoint
+sort LinearForm
+
+// `D.pairEvalY i = R.finEval`: the evaluation of the ith pair of steps is that of the arrow pair R
+
+pred pairEvaluationAgrees(D: Data, i: Nat, r: ArrowPair)
+
+// `∀ ϑ φ y, y 0 ∈ chosenLevel → ∀ g, unfoldStage ϑ φ ξ y (2i + 2) Y (Y.inclX g * (x, y _)) =
+// algFormCoeff 1 t (chain₂ (liftKernel ϑ) (evaluatedDatum ϑ y) (i + 1) φ) (R.embX g)`: stage 2i + 2
+// of the unfolding is the matrix coefficient at t of i + 1 paired lifts with datum the evaluated
+// datum
+
+pred stageValueIsAMatrixCoefficient(
+  D: Data,
+  i: Nat,
+  r: ArrowPair,
+  xi: RealPoint,
+  x: RealPoint,
+  t: LinearForm)
+
+// `evaluatedDatum ϑ y`: the datum evaluated at the point y of the levels
+
+sort EvaluatedDatum
+
+oper evaluatedDatumOf(D: Data, theta: DataTwist, y: LevelPoint) => EvaluatedDatum
+
+// `fun k ↦ (y k : _ ⧸ levelY ϑ k).out`: the chosen representatives of the cosets of y
+
+oper representativesOf(D: Data, theta: DataTwist, y: LevelPoint) => LevelPoint
+
+// What this file proves:
+
+intheory theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLifts
+intheory theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatum
+
+// `Data.unfoldStage_even`.
+hole theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLiftsInternals:
+  forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
+    lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
+    pairEvaluationAgrees(D, i, r) ->
+    exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)
+
+// Let i ≤ ϱ, R a pair of steps with evaluation `Data.pairEvalY` i, and ξ, x real points. Some
+// linear form t gives, for all twists, columns and points y with y₀ in K(g), stage 2i + 2 of the
+// unfolding as the matrix coefficient at t of i + 1 paired lifts of the column with the evaluated
+// datum.
+theorem theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLifts:
+  forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
+    lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
+    pairEvaluationAgrees(D, i, r) ->
+    exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)
+proof
+  @conclusion |
+    forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
+      lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
+      pairEvaluationAgrees(D, i, r) ->
+      exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)
+    [by cite theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLiftsInternals]
+qed
+
+// `Data.evaluatedDatum_out`.
+hole theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatumInternals:
+  forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
+    evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
+
+// The evaluated datum depends only on the cosets of the point y, not on their representatives.
+theorem theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatum:
+  forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
+    evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
+proof
+  @conclusion |
+    forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
+      evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
+    [by cite theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatumInternals]
+qed

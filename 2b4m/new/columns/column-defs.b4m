@@ -5,15 +5,26 @@ theory admissible_data <<< "../data/admissible-data.b4m"
 theory real <<< "std/real.b4m"
 theory peano <<< "std/peano.b4m"
 theory weil_data_of_e <<< "../data/weil-data-of-e.b4m"
+theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+const TWO_NAT = numerals.TWO_NAT
 
 sort Nat = peano.Nat
 sort Real = real.Real
 sort Data = admissible_data.Data
 sort Place = admissible_data.Place
+sort LevelSubgroup = chosen_place_levels.LevelSubgroup
 
 oper infinitePlaceCount = admissible_data.infinitePlaceCount
+oper chainRank = algebraic_part_defs.chainRank
+oper mulNat = peano.mul
 
 pred infinitePlacesAreInBijectionWithThePlacesDividingThePi = weil_data_of_e.infinitePlacesAreInBijectionWithThePlacesDividingThePi
+pred isBelowChosenLevel = chosen_place_levels.isBelowChosenLevel
+pred lessOrEqualNat = peano.lessOrEqual
+pred stabilisersAreTrivial = chosen_place_levels.stabilisersAreTrivial
 
 // `D.G`: the finite level group, and `Finset D.G`
 
@@ -61,10 +72,37 @@ oper bmuForm(D: Data, phi: RamifiedColumn) => Row
 
 oper piPlaceCount(D: Data) => Nat
 
+// D.N ≡ 1 [MOD D.cycloConductor]: the level prime is congruent to one modulo the conductor of
+// the cyclotomic field
+
+pred theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D: Data)
+
+// the index type X_j of the jth block of the column chain has n_j elements
+
+pred aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D: Data)
+
+// at each infinite place τ, κ_τ(1) − 2b ≤ the branching exponent
+
+pred theBranchingExponentIsBoundedBelowByTheWeightLessTwiceTheScale(D: Data)
+
+// the principal level at π̄·π is contained in the level of each stage j of the column chain
+
+pred thePrincipalLevelAtThePiTimesItsConjugateLiesInEveryColumnLevel(D: Data)
+
+// every class automorphism of the standard rational points at the column level of stage 0 is
+// trivial
+
+pred theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial(D: Data)
+
 // What this file proves:
 
 intheory theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces
 intheory thePlacesDividingThePiAreASplitLevelForTheLevelPrime
+intheory theLevelPrimeIsOneModuloTheCyclotomicConductor
+intheory theColumnBlocksHaveAsManyIndicesAsTheirRank
+intheory theBranchingExponentIsAtLeastTheWeightMinusTwiceTheScale
+intheory theColumnLevelContainsThePrincipalLevelAtThePiTimesItsConjugate
+intheory theColumnLevelOfStageZeroHasTrivialClassStabilisers
 
 // `D.isSplitLevel_piPlaces`: `IsSplitLevel D.piPlaces D.N`, the places dividing π form a split
 // level for the prime N
@@ -73,21 +111,26 @@ pred piPlacesAreASplitLevel(D: Data)
 
 // `Data.isSplitLevel_piPlaces`.
 hole thePlacesDividingThePiAreASplitLevelForTheLevelPrimeInternals:
+  (forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)) ->
   forall D: Data; piPlacesAreASplitLevel(D)
 
 // The places dividing π are a split level for the prime N.
 theorem thePlacesDividingThePiAreASplitLevelForTheLevelPrime:
   forall D: Data; piPlacesAreASplitLevel(D)
 proof
+  @congruence |
+    forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+    [by cite theLevelPrimeIsOneModuloTheCyclotomicConductor]
   @conclusion |
     forall D: Data; piPlacesAreASplitLevel(D)
-    [by cite thePlacesDividingThePiAreASplitLevelForTheLevelPrimeInternals]
+    [using specialize thePlacesDividingThePiAreASplitLevelForTheLevelPrimeInternals congruence]
 qed
 
 // `Data.card_piPlaces`.
 hole theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlacesInternals:
   (forall D: Data; piPlacesAreASplitLevel(D)) ->
   (forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)) ->
+  (forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)) ->
   forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
 
 // The idempotents are taken at as many places as there are infinite places.
@@ -100,8 +143,92 @@ proof
   @bijection |
     forall D: Data; infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
     [using theory(weil_data_of_e) theInfinitePlacesAreInBijectionWithThePlacesDividingThePi]
+  @congruence |
+    forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+    [by cite theLevelPrimeIsOneModuloTheCyclotomicConductor]
   @conclusion |
     forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
     [using specialize theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlacesInternals split
-      bijection]
+      bijection congruence]
+qed
+
+// to relocate to new/seesaw/index-types.b4m
+// `Data.N_modEq_one`.
+hole theLevelPrimeIsOneModuloTheCyclotomicConductorInternals:
+  forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+
+// The level prime is congruent to one modulo the conductor of the cyclotomic field.
+theorem theLevelPrimeIsOneModuloTheCyclotomicConductor:
+  forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+proof
+  @conclusion |
+    forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
+    [by cite theLevelPrimeIsOneModuloTheCyclotomicConductorInternals]
+qed
+
+// `card_X`.
+hole theColumnBlocksHaveAsManyIndicesAsTheirRankInternals:
+  forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+
+// The jth block of the column chain has n_j indices.
+theorem theColumnBlocksHaveAsManyIndicesAsTheirRank:
+  forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+proof
+  @conclusion |
+    forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+    [by cite theColumnBlocksHaveAsManyIndicesAsTheirRankInternals]
+qed
+
+// `le_branchExp`.
+hole theBranchingExponentIsAtLeastTheWeightMinusTwiceTheScaleInternals:
+  forall D: Data; theBranchingExponentIsBoundedBelowByTheWeightLessTwiceTheScale(D)
+
+// The branching exponent at an infinite place is at least the first weight less twice the scale.
+theorem theBranchingExponentIsAtLeastTheWeightMinusTwiceTheScale:
+  forall D: Data; theBranchingExponentIsBoundedBelowByTheWeightLessTwiceTheScale(D)
+proof
+  @conclusion |
+    forall D: Data; theBranchingExponentIsBoundedBelowByTheWeightLessTwiceTheScale(D)
+    [by cite theBranchingExponentIsAtLeastTheWeightMinusTwiceTheScaleInternals]
+qed
+
+// `principalLevel_le_columnLevel`.
+hole theColumnLevelContainsThePrincipalLevelAtThePiTimesItsConjugateInternals:
+  forall D: Data; thePrincipalLevelAtThePiTimesItsConjugateLiesInEveryColumnLevel(D)
+
+// The principal level at the product of π and its conjugate lies in every column level.
+theorem theColumnLevelContainsThePrincipalLevelAtThePiTimesItsConjugate:
+  forall D: Data; thePrincipalLevelAtThePiTimesItsConjugateLiesInEveryColumnLevel(D)
+proof
+  @conclusion |
+    forall D: Data; thePrincipalLevelAtThePiTimesItsConjugateLiesInEveryColumnLevel(D)
+    [by cite theColumnLevelContainsThePrincipalLevelAtThePiTimesItsConjugateInternals]
+qed
+
+// `classAut_columnLevel_eq_bot`.
+hole theColumnLevelOfStageZeroHasTrivialClassStabilisersInternals:
+  (forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)) ->
+  (forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+     isBelowChosenLevel(D, k, cardinality) ->
+     lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+     stabilisersAreTrivial(D, k, cardinality)) ->
+  forall D: Data; theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial(D)
+
+// The class automorphism groups at the column level of stage zero are trivial.
+theorem theColumnLevelOfStageZeroHasTrivialClassStabilisers:
+  forall D: Data; theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial(D)
+proof
+  @cardx |
+    forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
+    [by cite theColumnBlocksHaveAsManyIndicesAsTheirRank]
+  @stabilisers |
+    forall D: Data; forall k: LevelSubgroup; forall cardinality: Nat;
+      isBelowChosenLevel(D, k, cardinality) ->
+      lessOrEqualNat(cardinality, mulNat(TWO_NAT, chainRank(D))) ->
+      stabilisersAreTrivial(D, k, cardinality)
+    [using theory(chosen_place_levels) everySubgroupOfTheChosenLevelLeavesTrivialStabilisers]
+  @conclusion |
+    forall D: Data; theClassAutomorphismsOfTheColumnLevelOfStageZeroAreTrivial(D)
+    [using specialize theColumnLevelOfStageZeroHasTrivialClassStabilisersInternals cardx
+      stabilisers]
 qed

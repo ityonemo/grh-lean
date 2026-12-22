@@ -8,8 +8,12 @@ theory peano <<< "std/peano.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 
 sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort ComplexMatrix = mathlib_lib.ComplexMatrix
 sort RingInteger = mathlib_dataexist.RingInteger
 sort IntegerIdeal = mathlib_lib.IntegerIdeal
 sort IntPolynomial = mathlib_lib.IntPolynomial
@@ -25,6 +29,25 @@ pred generatesOverRationals = mathlib_lib.generatesOverRationals
 pred spanDividesDifferent = mathlib_lib.spanDividesDifferent
 pred differentIsSpanOf = mathlib_lib.differentIsSpanOf
 pred adjoinIsAll = mathlib_lib.adjoinIsAll
+pred isPositiveSemidefinite = mathlib_lib.isPositiveSemidefinite
+pred isCMField = mathlib_lib.isCMField
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+oper hermitianDefect = mathlib_lib.hermitianDefect
+oper determinantNorm = mathlib_lib.determinantNorm
+oper twoPowerSizeTimesDeterminantNorm = mathlib_lib.twoPowerSizeTimesDeterminantNorm
+oper rootDiscriminant = mathlib_lib.rootDiscriminant
+
+const ZERO_REAL = real.ZERO
+
+// `|discr K| = (rootDiscr K ^ numInfPlaces K) ^ 2` for a CM field K
+
+pred absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F: NumberField)
+
+// `finrank ℚ K = 2 * card (InfinitePlace K)` for a CM field K
+
+pred degreeIsTwiceTheInfinitePlaceCount(F: NumberField)
 
 macro isPrime(n) = mathlib.isPrime(n)
 
@@ -32,6 +55,10 @@ macro isPrime(n) = mathlib.isPrime(n)
 
 intheory anIdealWhoseSquareContainsAPrimeDividesTheDifferent
 intheory aGeneratorWhoseDerivativeDividesTheDifferentGeneratesIt
+intheory theOstrowskiTausskyInequalityBoundsTheDeterminant
+intheory theRootDiscriminantOfAFieldIsPositive
+intheory theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminant
+intheory theDegreeOfACMFieldIsTwiceItsInfinitePlaceCount
 
 // `dvd_differentIdeal_of_mem_sq`.
 hole anIdealWhoseSquareContainsAPrimeDividesTheDifferentInternals:
@@ -81,4 +108,65 @@ proof
       spanDividesDifferent(y) ->
       (differentIsSpanOf(y) and adjoinIsAll(x))
     [by cite aGeneratorWhoseDerivativeDividesTheDifferentGeneratesItInternals]
+qed
+
+// `ostrowski_taussky`.
+hole theOstrowskiTausskyInequalityBoundsTheDeterminantInternals:
+  forall theta, h: ComplexMatrix;
+    isPositiveSemidefinite(h) ->
+    isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+    lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))
+
+// If H is a positive semidefinite complex matrix and Θ + Θ* − H is positive semidefinite, then |det H| ≤ 2^n |det Θ|.
+theorem theOstrowskiTausskyInequalityBoundsTheDeterminant:
+  forall theta, h: ComplexMatrix;
+    isPositiveSemidefinite(h) ->
+    isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+    lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))
+proof
+  @conclusion |
+    forall theta, h: ComplexMatrix;
+      isPositiveSemidefinite(h) ->
+      isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+      lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))
+    [by cite theOstrowskiTausskyInequalityBoundsTheDeterminantInternals]
+qed
+
+// `rootDiscr_pos`.
+hole theRootDiscriminantOfAFieldIsPositiveInternals:
+  forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))
+
+// The root discriminant of a number field is positive.
+theorem theRootDiscriminantOfAFieldIsPositive:
+  forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))
+proof
+  @conclusion |
+    forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))
+    [by cite theRootDiscriminantOfAFieldIsPositiveInternals]
+qed
+
+// `abs_discr_eq_rootDiscr_pow`.
+hole theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminantInternals:
+  forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)
+
+// The absolute discriminant of a CM field is the square of the root discriminant to the power of the number of infinite places.
+theorem theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminant:
+  forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)
+proof
+  @conclusion |
+    forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)
+    [by cite theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminantInternals]
+qed
+
+// `finrank_eq_two_mul_card_infinitePlace`.
+hole theDegreeOfACMFieldIsTwiceItsInfinitePlaceCountInternals:
+  forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
+
+// The degree of a CM field over the rationals is twice its number of infinite places.
+theorem theDegreeOfACMFieldIsTwiceItsInfinitePlaceCount:
+  forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
+proof
+  @conclusion |
+    forall F: NumberField; isCMField(F) -> degreeIsTwiceTheInfinitePlaceCount(F)
+    [by cite theDegreeOfACMFieldIsTwiceItsInfinitePlaceCountInternals]
 qed

@@ -1,0 +1,127 @@
+// examples/grh-lean/2b4m/new/seesaw/admissible-comb.b4m — the reference's `New/Seesaw/AdmissibleComb`:
+// the calculus of finite combinations tracking support, denominator and size.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper abs = real.abs
+oper mulNat = peano.mul
+
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// A family v of vectors of a complex vector space, indexed by a type, a set A of indices, an index
+// x, a vector z, and a proposition p (a condition under which the size bound B is required)
+
+sort Family
+sort IndexSet
+sort Index
+sort Vector
+sort Condition
+
+// `v x`: the member of the family at the index x
+
+oper valueAt(v: Family, x: Index) => Vector
+
+// `x ∈ A`
+
+pred isInIndexSet(x: Index, a: IndexSet)
+
+// `C • v ·`, the family scaled by C, and `c • z`, the vector scaled by c
+
+oper scaleFamily(c: Complex, v: Family) => Family
+oper scaleVector(c: Complex, z: Vector) => Vector
+
+// `(normUnit (a * C / d)).1`: the unit complex number of the same direction as aC/d
+
+oper normalizingUnit(a: Complex, c: Complex, d: Nat) => Complex
+
+// `p`: the condition holds
+
+pred holds(p: Condition)
+
+// `IsAdmissibleComb v A n d p B z`: z = ∑ r(x) v(x) for some finitely supported r with support in
+// A, coefficients integral away from n up to the denominator d, and, if p holds, conjugates of
+// total size at most B
+
+pred isAdmissibleComb(v: Family, a: IndexSet, n: Nat, d: Nat, p: Condition, b: Real, z: Vector)
+
+// What this file proves:
+
+intheory aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombination
+intheory aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombination
+
+// `IsAdmissibleComb.bind`.
+hole aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombinationInternals:
+  forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+  forall b, b2, c: Real; forall z: Vector;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    (forall x: Index; isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+    peano.divides(mulNat(d, d2), e) ->
+    (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+    isAdmissibleComb(w, a2, n, e, p, c, z)
+
+// If z is an admissible combination of the v x, x ∈ A (denominator d, size B), and each such v x is
+// an admissible combination of the w (d', B'), then so is z, with any denominator e divisible by
+// dd' and, under p, any size C ≥ B|B'|.
+theorem aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombination:
+  forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+  forall b, b2, c: Real; forall z: Vector;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    (forall x: Index; isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+    peano.divides(mulNat(d, d2), e) ->
+    (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+    isAdmissibleComb(w, a2, n, e, p, c, z)
+proof
+  @conclusion |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+    forall b, b2, c: Real; forall z: Vector;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      (forall x: Index;
+         isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+      peano.divides(mulNat(d, d2), e) ->
+      (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+      isAdmissibleComb(w, a2, n, e, p, c, z)
+    [by cite aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombinationInternals]
+qed
+
+// `IsAdmissibleComb.normUnit_smul`.
+hole aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombinationInternals:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall c, s: Complex;
+    d != ZERO_NAT ->
+    isAdmissibleComb(scaleFamily(c, v), a, n, d, p, b, z) ->
+    isAdmissibleComb(v, a, n, ONE_NAT, p, mulReal(toReal(d), b),
+      scaleVector(normalizingUnit(s, c, d), scaleVector(s, z)))
+
+// If z is an admissible combination of the C·v x (denominator d ≠ 0, size B), then the multiple of
+// z by a and by the unit normalising aC/d is an admissible combination of the v x with
+// denominator 1 and size dB.
+theorem aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombination:
+  forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall c, s: Complex;
+    d != ZERO_NAT ->
+    isAdmissibleComb(scaleFamily(c, v), a, n, d, p, b, z) ->
+    isAdmissibleComb(v, a, n, ONE_NAT, p, mulReal(toReal(d), b),
+      scaleVector(normalizingUnit(s, c, d), scaleVector(s, z)))
+proof
+  @conclusion |
+    forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+    forall z: Vector; forall c, s: Complex;
+      d != ZERO_NAT ->
+      isAdmissibleComb(scaleFamily(c, v), a, n, d, p, b, z) ->
+      isAdmissibleComb(v, a, n, ONE_NAT, p, mulReal(toReal(d), b),
+        scaleVector(normalizingUnit(s, c, d), scaleVector(s, z)))
+    [by cite aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombinationInternals]
+qed

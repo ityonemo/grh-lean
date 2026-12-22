@@ -2,39 +2,321 @@
 // the seesaw identity between the Poincaré series and the chain of lifts of a column.
 
 theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory column_defs <<< "../columns/column-defs.b4m"
+theory index_types <<< "index-types.b4m"
+theory good_datum_exists <<< "good-datum-exists.b4m"
+theory admissible_comb <<< "admissible-comb.b4m"
+theory real <<< "std/real.b4m"
+theory edge_pair <<< "edge-pair.b4m"
+theory unfolding_stages <<< "unfolding-stages.b4m"
 
+sort Nat = peano.Nat
 sort Complex = complex.Complex
 sort Data = admissible_data.Data
 sort RamifiedColumn = column_defs.RamifiedColumn
 sort Row = column_defs.Row
+sort DataTwist = index_types.DataTwist
+sort Datum = good_datum_exists.Datum
+sort LevelPoint = good_datum_exists.LevelPoint
+sort Vector = admissible_comb.Vector
+sort Condition = admissible_comb.Condition
+sort Family = admissible_comb.Family
+sort IndexSet = admissible_comb.IndexSet
+sort Real = real.Real
+sort ArrowPair = edge_pair.ArrowPair
+sort LinearForm = unfolding_stages.LinearForm
+sort RealPoint = unfolding_stages.RealPoint
+sort FinitePoint = edge_pair.FinitePoint
 
 const ZERO = complex.ZERO
+const TWO_NAT = numerals.TWO_NAT
+const ONE_REAL = real.ONE
+const ONE_NAT = numerals.ONE_NAT
+const ZERO_NAT = peano.ZERO
 
 oper bmuForm = column_defs.bmuForm
+oper addNat = peano.add
+oper liftCount = admissible_data.liftCount
+oper mulNat = peano.mul
+oper varrho = good_datum_exists.varrho
+oper admissibleTranslations = good_datum_exists.admissibleTranslations
+oper cutBound = good_datum_exists.cutBound
+oper evaluatedDatumTensor = good_datum_exists.evaluatedDatumTensor
+oper hasNoTamePlaces = good_datum_exists.hasNoTamePlaces
+oper levelNormOf = good_datum_exists.levelNormOf
+oper powerNat = peano.power
+oper reducedVacuumFamily = good_datum_exists.reducedVacuumFamily
+oper scaleFamily = admissible_comb.scaleFamily
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper normalizingUnit = admissible_comb.normalizingUnit
+oper scaleVector = admissible_comb.scaleVector
+oper evaluatedDatumOf = unfolding_stages.evaluatedDatumOf
+oper representativesOf = unfolding_stages.representativesOf
+
+pred isGoodDatum = good_datum_exists.isGoodDatum
+pred isAdmissibleComb = admissible_comb.isAdmissibleComb
+pred isIntegralAwayFromTheLevelNorm = good_datum_exists.isIntegralAwayFromTheLevelNorm
+pred isInvariantUnderTheColumnLevels = good_datum_exists.isInvariantUnderTheColumnLevels
+pred pairedLiftsOfTheCombinationAreTheChainOfTheDatum = good_datum_exists.pairedLiftsOfTheCombinationAreTheChainOfTheDatum
+pred lessThanNat = peano.lessThan
+pred pairEvaluationAgrees = unfolding_stages.pairEvaluationAgrees
+pred stageValueIsAMatrixCoefficient = unfolding_stages.stageValueIsAMatrixCoefficient
+pred finiteEvaluationCommutesWithTheFinitePoints = edge_pair.finiteEvaluationCommutesWithTheFinitePoints
+pred isTheEmbeddingOfTheLastPoint = edge_pair.isTheEmbeddingOfTheLastPoint
+pred isTheInclusionOfTheLastPoint = edge_pair.isTheInclusionOfTheLastPoint
 
 // `ι .one (D.poincare (c • φ))`: the chain of theta lifts of the Poincaré series of c·φ, as a row
 
 oper poincareForm(D: Data, c: Complex, phi: RamifiedColumn) => Row
 
+// `ι ϑ (D.poincare (c • φ))`: the chain of theta lifts, with twist ϑ, of the Poincaré series of
+// c·φ, restricted to the last space Y_m
+
+oper liftChainOfPoincare(D: Data, theta: DataTwist, c: Complex, phi: RamifiedColumn) => Row
+
+// `Bμ ϑ Ψ φ`: the chain of theta lifts through the definite spaces with twist ϑ and finite datum
+// Ψ, applied to the column φ
+
+oper chainThroughDefiniteSpaces(D: Data, theta: DataTwist, psi: Datum, phi: RamifiedColumn) => Row
+
+// A linear map R from the last stage of the chain to the rows
+
+sort StageMap
+
+// `∀ {ϑ Ψ y φ}, liftChainY ϑ M y = R (chainComb ϑ Ψ D.translateDatum M φ) → ι ϑ y = Bμ ϑ Ψ φ`:
+// equality of the chains through R gives ι = B^Ψ
+
+pred equalityThroughTheMapGivesTheSeesawIdentity(D: Data, r: StageMap)
+
+// `∀ t, ∃ C, ∀ x ψ F, (∀ k, F (inclX k) = algFormCoeff 1 t ψ (blockEmb … (k, 1))) →
+// (lastGrading e).ratBessel.qms[F * star x.1] = C * inner ℂ x (R ψ)`: each matrix coefficient of ψ,
+// paired with a form x on Y_m, is a constant times ⟨x, Rψ⟩
+
+pred matrixCoefficientsArePairingsThroughTheMap(D: Data, r: StageMap)
+
+// `Data.exists_isAdmissibleComb_unfolding k l …`: the integral of z against the chain of lifts of the
+// Poincaré series, at the stage k, is a constant κ times a linear form of an admissible combination
+// of the values of the stage-k function, if the integrable periods of the unfolded stages equal
+// a(ξ) times that linear form of the values at y
+
+sort StageCoefficients
+
+pred unfoldingOfTheStageIsAnAdmissibleCombination(D: Data, k: Nat, a: StageCoefficients)
+
 // What this file proves:
 
+intheory theLastStageMapGivesTheSeesawIdentity
+intheory theSeesawIdentityHoldsForEveryTwist
 intheory theSeesawIdentityHolds
+intheory theUnfoldingOfAStageIsAnAdmissibleCombination
+
+// to relocate to new/filling/degree-bounds.b4m: the last step of the seesaw
+
+// `Data.exists_last_stage_map`.
+hole theLastStageMapGivesTheSeesawIdentityInternals:
+  forall D: Data; exists r: StageMap;
+    equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+    matrixCoefficientsArePairingsThroughTheMap(D, r)
+
+// Last step of the seesaw: a linear map R (restriction to Y_m) such that equality of the chains
+// through R gives ι = B^Ψ, and each matrix coefficient of ψ, paired with a form x on Y_m, is a
+// constant times ⟨x, Rψ⟩.
+theorem theLastStageMapGivesTheSeesawIdentity:
+  forall D: Data; exists r: StageMap;
+    equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+    matrixCoefficientsArePairingsThroughTheMap(D, r)
+proof
+  @conclusion |
+    forall D: Data; exists r: StageMap;
+      equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+      matrixCoefficientsArePairingsThroughTheMap(D, r)
+    [by cite theLastStageMapGivesTheSeesawIdentityInternals]
+qed
+
+// `Data.exists_isAdmissibleComb_unfolding`; the prerequisites of its proof (the cut of a stage, the
+// unfolding of a Bessel integral over the cosets of a cut, the near lines of a stage) are not yet
+// stated.
+hole theUnfoldingOfAStageIsAnAdmissibleCombinationInternals:
+  forall D: Data; forall k: Nat; forall a: StageCoefficients;
+    unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+
+// Given the coefficients a, some κ works for all twists and all values S: an admissible combination
+// of the values of S, fixed by the linear maps inducing the level action on S, has integral of z
+// against the k-fold lift of the Poincaré series of a ramified column equal to κ times a linear
+// form of the combination, if the integrable periods of the unfolded stages equal a(ξ) times that
+// linear form at y.
+theorem theUnfoldingOfAStageIsAnAdmissibleCombination:
+  forall D: Data; forall k: Nat; forall a: StageCoefficients;
+    unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+proof
+  @conclusion |
+    forall D: Data; forall k: Nat; forall a: StageCoefficients;
+      unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+    [by cite theUnfoldingOfAStageIsAnAdmissibleCombinationInternals]
+qed
 
 // `Data.seesaw`.
+hole theSeesawIdentityHoldsForEveryTwistInternals:
+  (forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)) ->
+  (forall D: Data; exists c: Complex; forall theta: DataTwist; forall y: LevelPoint;
+     isIntegralAwayFromTheLevelNorm(D, theta, y) ->
+     isAdmissibleComb(scaleFamily(c, reducedVacuumFamily(D)),
+       admissibleTranslations(D, levelNormOf(theta)), levelNormOf(theta),
+       powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D))), hasNoTamePlaces(theta), ONE_REAL,
+       evaluatedDatumTensor(D, theta, y))) ->
+  (forall D: Data; forall theta: DataTwist; forall w: Vector;
+     isAdmissibleComb(reducedVacuumFamily(D), admissibleTranslations(D, levelNormOf(theta)),
+       levelNormOf(theta), ONE_NAT, hasNoTamePlaces(theta),
+       mulReal(toReal(powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D)))),
+         toReal(powerNat(cutBound(D), addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)))), w) ->
+     isInvariantUnderTheColumnLevels(D, theta, w) ->
+     exists psi: Datum;
+       isGoodDatum(D, theta, psi) and
+       pairedLiftsOfTheCombinationAreTheChainOfTheDatum(D, theta, w, psi)) ->
+  (forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+   forall z: Vector; forall c, s: Complex;
+     d != ZERO_NAT ->
+     isAdmissibleComb(scaleFamily(c, v), a, n, d, p, b, z) ->
+     isAdmissibleComb(v, a, n, ONE_NAT, p, mulReal(toReal(d), b),
+       scaleVector(normalizingUnit(s, c, d), scaleVector(s, z)))) ->
+  (forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
+     lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
+     pairEvaluationAgrees(D, i, r) ->
+     exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)) ->
+  (forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
+     evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)) ->
+  (forall r: ArrowPair; forall g, g2, k, k2, x: FinitePoint;
+     isTheInclusionOfTheLastPoint(r, k, x) ->
+     isTheEmbeddingOfTheLastPoint(r, k, k2) ->
+     finiteEvaluationCommutesWithTheFinitePoints(r, g, g2, k, k2, x)) ->
+  (forall D: Data; forall k: Nat; forall a: StageCoefficients;
+     unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)) ->
+  (forall D: Data; exists r: StageMap;
+     equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+     matrixCoefficientsArePairingsThroughTheMap(D, r)) ->
+  forall D: Data; exists c: Complex;
+    c != ZERO and
+    (forall theta: DataTwist; exists psi: Datum;
+       isGoodDatum(D, theta, psi) and
+       (forall phi: RamifiedColumn;
+          liftChainOfPoincare(D, theta, c, phi) = chainThroughDefiniteSpaces(D, theta, psi, phi)))
+
+// The seesaw identity: there is a non-zero complex number c such that for every twist ϑ some good
+// datum Ψ has ι(𝒫(cφ)) = B^Ψ φ for all ramified columns φ; 𝒫 is the Poincaré series, ι the chain of
+// m theta lifts through the spaces Y_j, and B^Ψ the chain through the definite spaces X_j with
+// finite datum Ψ, restricted to Y_m.
+theorem theSeesawIdentityHoldsForEveryTwist:
+  forall D: Data; exists c: Complex;
+    c != ZERO and
+    (forall theta: DataTwist; exists psi: Datum;
+       isGoodDatum(D, theta, psi) and
+       (forall phi: RamifiedColumn;
+          liftChainOfPoincare(D, theta, c, phi) = chainThroughDefiniteSpaces(D, theta, psi, phi)))
+proof
+  @the-lift-count |
+    forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
+    [using theory(good_datum_exists) theLiftCountIsTwiceTheNumberOfPlanesPlusTwo]
+  @the-reduced-vacua |
+    forall D: Data; exists c: Complex; forall theta: DataTwist; forall y: LevelPoint;
+      isIntegralAwayFromTheLevelNorm(D, theta, y) ->
+      isAdmissibleComb(scaleFamily(c, reducedVacuumFamily(D)),
+        admissibleTranslations(D, levelNormOf(theta)), levelNormOf(theta),
+        powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D))), hasNoTamePlaces(theta), ONE_REAL,
+        evaluatedDatumTensor(D, theta, y))
+    [using theory(good_datum_exists) theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacua]
+  @the-good-datum |
+    forall D: Data; forall theta: DataTwist; forall w: Vector;
+      isAdmissibleComb(reducedVacuumFamily(D), admissibleTranslations(D, levelNormOf(theta)),
+        levelNormOf(theta), ONE_NAT, hasNoTamePlaces(theta),
+        mulReal(toReal(powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D)))),
+          toReal(powerNat(cutBound(D), addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)))), w) ->
+      isInvariantUnderTheColumnLevels(D, theta, w) ->
+      exists psi: Datum;
+        isGoodDatum(D, theta, psi) and
+        pairedLiftsOfTheCombinationAreTheChainOfTheDatum(D, theta, w, psi)
+    [using theory(good_datum_exists)
+      anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatum]
+  @the-normalised-unit |
+    forall v: Family; forall a: IndexSet; forall n, d: Nat; forall p: Condition; forall b: Real;
+    forall z: Vector; forall c, s: Complex;
+      d != ZERO_NAT ->
+      isAdmissibleComb(scaleFamily(c, v), a, n, d, p, b, z) ->
+      isAdmissibleComb(v, a, n, ONE_NAT, p, mulReal(toReal(d), b),
+        scaleVector(normalizingUnit(s, c, d), scaleVector(s, z)))
+    [using theory(admissible_comb)
+      aScaledFamilyCombinationHasTheNormalisedUnitMultipleOfAnAdmissibleCombination]
+  @the-even-stage |
+    forall D: Data; forall i: Nat; forall r: ArrowPair; forall xi, x: RealPoint;
+      lessThanNat(mulNat(TWO_NAT, i), addNat(mulNat(TWO_NAT, varrho(D)), numerals.ONE_NAT)) ->
+      pairEvaluationAgrees(D, i, r) ->
+      exists t: LinearForm; stageValueIsAMatrixCoefficient(D, i, r, xi, x, t)
+    [using theory(unfolding_stages)
+      theStageOfTheUnfoldingAtAnEvenIndexIsAMatrixCoefficientOfThePairedLifts]
+  @the-representatives |
+    forall D: Data; forall theta: DataTwist; forall y: LevelPoint;
+      evaluatedDatumOf(D, theta, representativesOf(D, theta, y)) = evaluatedDatumOf(D, theta, y)
+    [using theory(unfolding_stages) theEvaluatedDatumAtTheRepresentativesIsTheEvaluatedDatum]
+  @the-finite-evaluation |
+    forall r: ArrowPair; forall g, g2, k, k2, x: FinitePoint;
+      isTheInclusionOfTheLastPoint(r, k, x) ->
+      isTheEmbeddingOfTheLastPoint(r, k, k2) ->
+      finiteEvaluationCommutesWithTheFinitePoints(r, g, g2, k, k2, x)
+    [using theory(edge_pair)
+      theFiniteEvaluationOfAPairCommutesWithTheFinitePointsOfTheUnitaryGroups]
+  @the-unfolding |
+    forall D: Data; forall k: Nat; forall a: StageCoefficients;
+      unfoldingOfTheStageIsAnAdmissibleCombination(D, k, a)
+    [by cite theUnfoldingOfAStageIsAnAdmissibleCombination]
+  @the-last-stage-map |
+    forall D: Data; exists r: StageMap;
+      equalityThroughTheMapGivesTheSeesawIdentity(D, r) and
+      matrixCoefficientsArePairingsThroughTheMap(D, r)
+    [by cite theLastStageMapGivesTheSeesawIdentity]
+  @conclusion |
+    forall D: Data; exists c: Complex;
+      c != ZERO and
+      (forall theta: DataTwist; exists psi: Datum;
+         isGoodDatum(D, theta, psi) and
+         (forall phi: RamifiedColumn;
+            liftChainOfPoincare(D, theta, c, phi) = chainThroughDefiniteSpaces(D, theta, psi, phi)))
+    [using specialize theSeesawIdentityHoldsForEveryTwistInternals the-lift-count the-reduced-vacua
+      the-good-datum the-normalised-unit the-even-stage the-representatives the-finite-evaluation
+      the-unfolding the-last-stage-map]
+qed
+
+// `Data.seesaw at ϑ = 1`.
 hole theSeesawIdentityHoldsInternals:
+  (forall D: Data; exists c: Complex;
+     c != ZERO and
+     (forall theta: DataTwist; exists psi: Datum;
+        isGoodDatum(D, theta, psi) and
+        (forall phi: RamifiedColumn;
+           liftChainOfPoincare(D, theta, c, phi) =
+             chainThroughDefiniteSpaces(D, theta, psi, phi)))) ->
   forall D: Data; exists c: Complex;
     c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
 
-// The seesaw identity: for some nonzero constant c, the chain of theta lifts of the Poincaré
-// series of c·φ equals the chain B_μ φ through the definite spaces.
+// The seesaw identity at the trivial twist: for some nonzero constant c, the chain of theta lifts
+// of the Poincaré series of c·φ equals the chain B_μ φ through the definite spaces, for the good
+// datum the identity supplies.
 theorem theSeesawIdentityHolds:
   forall D: Data; exists c: Complex;
     c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
 proof
+  @the-seesaw-for-every-twist |
+    forall D: Data; exists c: Complex;
+      c != ZERO and
+      (forall theta: DataTwist; exists psi: Datum;
+         isGoodDatum(D, theta, psi) and
+         (forall phi: RamifiedColumn;
+            liftChainOfPoincare(D, theta, c, phi) = chainThroughDefiniteSpaces(D, theta, psi, phi)))
+    [by cite theSeesawIdentityHoldsForEveryTwist]
   @conclusion |
     forall D: Data; exists c: Complex;
       c != ZERO and (forall phi: RamifiedColumn; poincareForm(D, c, phi) = bmuForm(D, phi))
-    [by cite theSeesawIdentityHoldsInternals]
+    [using specialize theSeesawIdentityHoldsInternals the-seesaw-for-every-twist]
 qed

@@ -2,10 +2,33 @@
 // the partition of the points of a cutoff into boxes, and the count of the terms in each box.
 
 theory setup <<< "setup.b4m"
+theory near_terms <<< "near-terms.b4m"
+theory level_bridge <<< "level-bridge.b4m"
+theory frame_norm <<< "../realplace/frame-norm.b4m"
 
 sort Filling = setup.Filling
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred classUnipotentsMeetACompactSetInFinitelyManyPoints = setup.classUnipotentsMeetACompactSetInFinitelyManyPoints
+pred subgroupsOfClassUnipotentsHaveCutoffs = setup.subgroupsOfClassUnipotentsHaveCutoffs
+pred hasTheSizeBounds = near_terms.hasTheSizeBounds
+pred termsWithTheSameFrameDifferByAFrameFixingClassUnipotent = near_terms.termsWithTheSameFrameDifferByAFrameFixingClassUnipotent
+pred termPositionsAreIntegral = near_terms.termPositionsAreIntegral
+pred frameProductsAreIntegral = near_terms.frameProductsAreIntegral
+pred aVectorOnWhichTheMiddleFormVanishesIsZero = near_terms.aVectorOnWhichTheMiddleFormVanishesIsZero
+pred classCoordinatesCarryTheLatticeFormToTheRationalForm = near_terms.classCoordinatesCarryTheLatticeFormToTheRationalForm
+pred principalLevelIsTheUnitaryLevel = level_bridge.principalLevelIsTheUnitaryLevel
+pred middleLatticeFormIsUnimodular = level_bridge.middleLatticeFormIsUnimodular
+pred termPositionIsTheConjugateByTheClassBases = level_bridge.termPositionIsTheConjugateByTheClassBases
+pred besselSizeIsInvariantUnderTheBesselSubgroup = frame_norm.besselSizeIsInvariantUnderTheBesselSubgroup
+pred aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm = frame_norm.aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm
+pred aFrameCombinationIsBoundedByTheNormAndTheFrameVectors = frame_norm.aFrameCombinationIsBoundedByTheNormAndTheFrameVectors
+
+// `∀ c a l, (∀ j, ¬IsFreeEntry (a, j) → l j = 0) → ... → ∃ γ : S.classUnip c, ∀ b j, ...`: an
+// integral vector on a row, with an integral skew-hermitian entry, is the free entries of a class
+// unipotent (an integral Eichler transformation)
+
+pred eichlerTransformationsGiveClassUnipotents(S: Filling)
 
 // `∀ c y, ∑' u : S.classUnip c, S.classCutoff c (S.ratToInf u * y) = 1`: the cutoffs of the
 // class unipotents sum to one at every point
@@ -24,43 +47,148 @@ pred cutPointsAreCarriedIntoTheBoxByAClassUnipotent(S: Filling)
 
 // What this file proves:
 
+intheory theEichlerTransformationsGiveClassUnipotents
 intheory theClassCutoffsSumToOne
 intheory theCutoffSumsOverABoxAreBounded
 intheory theCutPointsAreCarriedIntoTheBoxByAClassUnipotent
 
-// `Filling.tsum_classCutoff_eq_one`.
-hole theClassCutoffsSumToOneInternals: forall S: Filling; classCutoffsSumToOne(S)
+// `Filling.exists_eichler_classUnip` (with `exists_mem_classUnip`).
+hole theEichlerTransformationsGiveClassUnipotentsInternals:
+  (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
+  (forall S: Filling; middleLatticeFormIsUnimodular(S)) ->
+  (forall S: Filling; termPositionIsTheConjugateByTheClassBases(S)) ->
+  (forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)
+
+// An integral vector on a row, with an integral skew-hermitian entry, gives an integral Eichler transformation in the class unipotents.
+theorem theEichlerTransformationsGiveClassUnipotents:
+  forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)
+proof
+  @level |
+    forall S: Filling; principalLevelIsTheUnitaryLevel(S)
+    [using theory(level_bridge) thePrincipalLevelIsTheUnitaryLevel]
+  @unimodular |
+    forall S: Filling; middleLatticeFormIsUnimodular(S)
+    [using theory(level_bridge) theMiddleLatticeFormIsUnimodular]
+  @position |
+    forall S: Filling; termPositionIsTheConjugateByTheClassBases(S)
+    [using theory(level_bridge) theTermPositionIsTheConjugateByTheClassBases]
+  @coordinates |
+    forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
+    [using theory(near_terms) theClassCoordinatesCarryTheLatticeFormToTheRationalForm]
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)
+    [using specialize theEichlerTransformationsGiveClassUnipotentsInternals level unimodular
+      position coordinates]
+qed
+
+// `Filling.tsum_classCutoff_eq_one` (with `isBoxPartition_epsilon`).
+hole theClassCutoffsSumToOneInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)) ->
+  (forall S: Filling; classUnipotentsMeetACompactSetInFinitelyManyPoints(S)) ->
+  (forall S: Filling; subgroupsOfClassUnipotentsHaveCutoffs(S)) ->
+  besselSizeIsInvariantUnderTheBesselSubgroup() ->
+  aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm() ->
+  aFrameCombinationIsBoundedByTheNormAndTheFrameVectors() ->
+  forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
 
 // The class cutoffs of the class unipotents sum to one at every point.
-theorem theClassCutoffsSumToOne: forall S: Filling; classCutoffsSumToOne(S)
+theorem theClassCutoffsSumToOne:
+  forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
 proof
+  @bounds |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @eichler |
+    forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)
+    [by cite theEichlerTransformationsGiveClassUnipotents]
+  @finite |
+    forall S: Filling; classUnipotentsMeetACompactSetInFinitelyManyPoints(S)
+    [using theory(setup) theClassUnipotentsMeetACompactSetInFinitelyManyPoints]
+  @cutoffs |
+    forall S: Filling; subgroupsOfClassUnipotentsHaveCutoffs(S)
+    [using theory(setup) theSubgroupsOfClassUnipotentsHaveCutoffs]
+  @invariant |
+    besselSizeIsInvariantUnderTheBesselSubgroup()
+    [using theory(frame_norm) theBesselSizeIsInvariantUnderTheBesselSubgroup]
+  @small |
+    aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm()
+    [using theory(frame_norm) aPointOfSmallSizeHasAUnipotentTranslateOfSmallNormHolds]
+  @combination |
+    aFrameCombinationIsBoundedByTheNormAndTheFrameVectors()
+    [using theory(frame_norm) aFrameCombinationIsBoundedByTheNormAndTheFrameVectorsHolds]
   @conclusion |
-    forall S: Filling; classCutoffsSumToOne(S)
-    [by cite theClassCutoffsSumToOneInternals]
+    forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
+    [using specialize theClassCutoffsSumToOneInternals bounds eichler finite cutoffs invariant small
+      combination]
 qed
 
 // `Filling.tsum_classCutoff_box_le`.
 hole theCutoffSumsOverABoxAreBoundedInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> termsWithTheSameFrameDifferByAFrameFixingClassUnipotent(S)) ->
+  (forall S: Filling; termPositionsAreIntegral(S)) ->
+  (forall S: Filling; frameProductsAreIntegral(S)) ->
+  (forall S: Filling; aVectorOnWhichTheMiddleFormVanishesIsZero(S)) ->
+  aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm() ->
+  aFrameCombinationIsBoundedByTheNormAndTheFrameVectors() ->
   forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)
 
 // A weighted family of terms with positions in a box has its cutoff-weighted count bounded by the box volume.
 theorem theCutoffSumsOverABoxAreBounded:
   forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)
 proof
+  @bounds |
+    forall S: Filling; isAdmissibleFilling(S) -> hasTheSizeBounds(S)
+    [using theory(near_terms) theSizeBoundsHoldForAnAdmissibleFilling]
+  @cutoffs |
+    forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
+    [by cite theClassCutoffsSumToOne]
+  @frames |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> termsWithTheSameFrameDifferByAFrameFixingClassUnipotent(S)
+    [using theory(near_terms) theTermsWithTheSameFrameDifferByAFrameFixingClassUnipotent]
+  @positions |
+    forall S: Filling; termPositionsAreIntegral(S)
+    [using theory(near_terms) theTermPositionsAreIntegral]
+  @products |
+    forall S: Filling; frameProductsAreIntegral(S)
+    [using theory(near_terms) theFrameProductsAreIntegral]
+  @vanishing |
+    forall S: Filling; aVectorOnWhichTheMiddleFormVanishesIsZero(S)
+    [using theory(near_terms) aVectorOnWhichTheMiddleFormVanishesIsZeroHolds]
+  @small |
+    aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm()
+    [using theory(frame_norm) aPointOfSmallSizeHasAUnipotentTranslateOfSmallNormHolds]
+  @combination |
+    aFrameCombinationIsBoundedByTheNormAndTheFrameVectors()
+    [using theory(frame_norm) aFrameCombinationIsBoundedByTheNormAndTheFrameVectorsHolds]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> cutoffSumsOverABoxAreBounded(S)
-    [by cite theCutoffSumsOverABoxAreBoundedInternals]
+    [using specialize theCutoffSumsOverABoxAreBoundedInternals bounds cutoffs frames positions
+      products vanishing small combination]
 qed
 
 // `Filling.exists_classUnip_mul_mem_boxedPoints`.
 hole theCutPointsAreCarriedIntoTheBoxByAClassUnipotentInternals:
+  (forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)) ->
+  besselSizeIsInvariantUnderTheBesselSubgroup() ->
   forall S: Filling; isAdmissibleFilling(S) -> cutPointsAreCarriedIntoTheBoxByAClassUnipotent(S)
 
 // Every point of the cut is carried into the box of bounded points by a class unipotent.
 theorem theCutPointsAreCarriedIntoTheBoxByAClassUnipotent:
   forall S: Filling; isAdmissibleFilling(S) -> cutPointsAreCarriedIntoTheBoxByAClassUnipotent(S)
 proof
+  @cutoffs |
+    forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)
+    [by cite theClassCutoffsSumToOne]
+  @invariant |
+    besselSizeIsInvariantUnderTheBesselSubgroup()
+    [using theory(frame_norm) theBesselSizeIsInvariantUnderTheBesselSubgroup]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> cutPointsAreCarriedIntoTheBoxByAClassUnipotent(S)
-    [by cite theCutPointsAreCarriedIntoTheBoxByAClassUnipotentInternals]
+    [using specialize theCutPointsAreCarriedIntoTheBoxByAClassUnipotentInternals cutoffs invariant]
 qed

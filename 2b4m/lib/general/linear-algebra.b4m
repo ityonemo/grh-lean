@@ -1,0 +1,104 @@
+// examples/grh-lean/2b4m/lib/general/linear-algebra.b4m — the reference's `Lib/General/LinearAlgebra`:
+// determinant inequalities of positive semidefinite complex matrices.
+
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory analysis <<< "analysis.b4m"
+
+sort ComplexMatrix = mathlib_lib.ComplexMatrix
+
+pred isPositiveSemidefinite = mathlib_lib.isPositiveSemidefinite
+pred lessOrEqualReal = analytic.lessOrEqual
+
+oper hermitianDefect = mathlib_lib.hermitianDefect
+oper determinantNorm = mathlib_lib.determinantNorm
+oper diagonalNormProduct = mathlib_lib.diagonalNormProduct
+oper diagonalBlocksNormProduct = mathlib_lib.diagonalBlocksNormProduct
+oper offDiagonalBlockNormSquared = mathlib_lib.offDiagonalBlockNormSquared
+oper twoPowerSizeTimesDeterminantNorm = mathlib_lib.twoPowerSizeTimesDeterminantNorm
+
+// What this file proves:
+
+intheory fischersInequalityBoundsTheDeterminantByTheDiagonalBlocks
+intheory hadamardsInequalityBoundsTheDeterminantByTheDiagonal
+intheory theOffDiagonalBlockOfAPositiveSemidefiniteMatrixSatisfiesCauchySchwarz
+
+// `fischer_det_inequality`.
+hole fischersInequalityBoundsTheDeterminantByTheDiagonalBlocksInternals:
+  (forall theta, h: ComplexMatrix;
+     isPositiveSemidefinite(h) ->
+     isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+     lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))) ->
+  forall z: ComplexMatrix;
+    isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))
+
+// For a positive semidefinite complex matrix z in 2×2 block form, |det z| ≤ |det z₁₁| · |det z₂₂|.
+theorem fischersInequalityBoundsTheDeterminantByTheDiagonalBlocks:
+  forall z: ComplexMatrix;
+    isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))
+proof
+  @ostrowski |
+    forall theta, h: ComplexMatrix;
+      isPositiveSemidefinite(h) ->
+      isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+      lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))
+    [using theory(analysis) theOstrowskiTausskyInequalityBoundsTheDeterminant]
+  @conclusion |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))
+    [using specialize fischersInequalityBoundsTheDeterminantByTheDiagonalBlocksInternals ostrowski]
+qed
+
+// `hadamard_det_inequality`.
+hole hadamardsInequalityBoundsTheDeterminantByTheDiagonalInternals:
+  (forall z: ComplexMatrix;
+     isPositiveSemidefinite(z) ->
+     lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))) ->
+  forall z: ComplexMatrix;
+    isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalNormProduct(z))
+
+// For a positive semidefinite complex matrix z, |det z| is at most the product of the |z_ii|.
+theorem hadamardsInequalityBoundsTheDeterminantByTheDiagonal:
+  forall z: ComplexMatrix;
+    isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalNormProduct(z))
+proof
+  @fischer |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalBlocksNormProduct(z))
+    [by cite fischersInequalityBoundsTheDeterminantByTheDiagonalBlocks]
+  @conclusion |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) -> lessOrEqualReal(determinantNorm(z), diagonalNormProduct(z))
+    [using specialize hadamardsInequalityBoundsTheDeterminantByTheDiagonalInternals fischer]
+qed
+
+// `norm_det_sq_le_of_posSemidef`.
+hole theOffDiagonalBlockOfAPositiveSemidefiniteMatrixSatisfiesCauchySchwarzInternals:
+  (forall theta, h: ComplexMatrix;
+     isPositiveSemidefinite(h) ->
+     isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+     lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))) ->
+  forall z: ComplexMatrix;
+    isPositiveSemidefinite(z) ->
+    lessOrEqualReal(offDiagonalBlockNormSquared(z), diagonalBlocksNormProduct(z))
+
+// If the complex block matrix with rows (P, A) and (B, Q), all blocks square of one size, is
+// positive semidefinite, then |det A|² ≤ |det P|·|det Q|.
+theorem theOffDiagonalBlockOfAPositiveSemidefiniteMatrixSatisfiesCauchySchwarz:
+  forall z: ComplexMatrix;
+    isPositiveSemidefinite(z) ->
+    lessOrEqualReal(offDiagonalBlockNormSquared(z), diagonalBlocksNormProduct(z))
+proof
+  @ostrowski |
+    forall theta, h: ComplexMatrix;
+      isPositiveSemidefinite(h) ->
+      isPositiveSemidefinite(hermitianDefect(theta, h)) ->
+      lessOrEqualReal(determinantNorm(h), twoPowerSizeTimesDeterminantNorm(theta))
+    [using theory(analysis) theOstrowskiTausskyInequalityBoundsTheDeterminant]
+  @conclusion |
+    forall z: ComplexMatrix;
+      isPositiveSemidefinite(z) ->
+      lessOrEqualReal(offDiagonalBlockNormSquared(z), diagonalBlocksNormProduct(z))
+    [using specialize theOffDiagonalBlockOfAPositiveSemidefiniteMatrixSatisfiesCauchySchwarzInternals
+      ostrowski]
+qed

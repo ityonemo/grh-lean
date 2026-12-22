@@ -4,6 +4,7 @@
 
 theory setup <<< "setup.b4m"
 theory mass <<< "../../lib/adelic/mass.b4m"
+theory level_bridge <<< "level-bridge.b4m"
 
 sort Filling = setup.Filling
 
@@ -15,6 +16,10 @@ oper massOfFilling = setup.massOfFilling
 oper toReal = setup.toReal
 
 pred lessThanReal = setup.lessThanReal
+pred principalLevelIsTheUnitaryLevel = level_bridge.principalLevelIsTheUnitaryLevel
+pred finiteImageIsInTheBesselLeviSubgroup = level_bridge.finiteImageIsInTheBesselLeviSubgroup
+pred unipotentTermsStayUnipotent = level_bridge.unipotentTermsStayUnipotent
+pred middleLatticeFormIsUnimodular = level_bridge.middleLatticeFormIsUnimodular
 
 const ZERO_REAL = setup.ZERO_REAL
 
@@ -30,10 +35,38 @@ pred hasTheSizeBounds(S: Filling)
 
 pred besselTermsInThePrincipalLevelAreClassUnipotents(S: Filling)
 
+// `exists_rat_approx_unipotentChar_eq`: a finite adelic unipotent has a rational approximation with
+// the same character whose term at one class agrees with it modulo the principal level
+
+pred rationalApproximationsKeepTheUnipotentCharacter(S: Filling)
+
+// `termsOver.eq_and_mem_classUnip₀`: two terms over the same class with the same frame differ by a
+// class unipotent that fixes the frame
+
+pred termsWithTheSameFrameDifferByAFrameFixingClassUnipotent(S: Filling)
+
+// `termsOver.isIntMatrix_termPosition`: the position of a term has integral entries
+
+pred termPositionsAreIntegral(S: Filling)
+
+// `isIntegral_frameProducts`: the frame products of a term are integral
+
+pred frameProductsAreIntegral(S: Filling)
+
+// `eq_zero_of_ratMiddle_form_eq_zero`: a vector with no z-coordinate on which the rational middle
+// form vanishes is zero
+
+pred aVectorOnWhichTheMiddleFormVanishesIsZero(S: Filling)
+
 // What this file proves:
 
 intheory theSizeBoundsHoldForAnAdmissibleFilling
 intheory theBesselTermsInThePrincipalLevelAreClassUnipotents
+intheory theRationalApproximationsKeepTheUnipotentCharacter
+intheory theTermsWithTheSameFrameDifferByAFrameFixingClassUnipotent
+intheory theTermPositionsAreIntegral
+intheory theFrameProductsAreIntegral
+intheory aVectorOnWhichTheMiddleFormVanishesIsZeroHolds
 
 // `Filling.of_size_bounds`.
 hole theSizeBoundsHoldForAnAdmissibleFillingInternals:
@@ -62,13 +95,168 @@ qed
 
 // `Filling.eq_and_mem_classUnip_of_besselS`.
 hole theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals:
+  (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
+  (forall S: Filling; finiteImageIsInTheBesselLeviSubgroup(S)) ->
+  (forall S: Filling; unipotentTermsStayUnipotent(S)) ->
   forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
 
 // A term of the Bessel subgroup lying in the principal level is at a single class and is a class unipotent.
 theorem theBesselTermsInThePrincipalLevelAreClassUnipotents:
   forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
 proof
+  @level |
+    forall S: Filling; principalLevelIsTheUnitaryLevel(S)
+    [using theory(level_bridge) thePrincipalLevelIsTheUnitaryLevel]
+  @levi |
+    forall S: Filling; finiteImageIsInTheBesselLeviSubgroup(S)
+    [using theory(level_bridge) theFiniteImageIsInTheBesselLeviSubgroup]
+  @unipotent |
+    forall S: Filling; unipotentTermsStayUnipotent(S)
+    [using theory(level_bridge) theUnipotentTermsStayUnipotent]
   @conclusion |
     forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
-    [by cite theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals]
+    [using specialize theBesselTermsInThePrincipalLevelAreClassUnipotentsInternals level levi
+      unipotent]
+qed
+
+// `Filling.exists_rat_approx_unipotentChar_eq`.
+hole theRationalApproximationsKeepTheUnipotentCharacterInternals:
+  (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
+  (forall S: Filling; finiteImageIsInTheBesselLeviSubgroup(S)) ->
+  forall S: Filling; rationalApproximationsKeepTheUnipotentCharacter(S)
+
+// A finite adelic unipotent has a rational unipotent with the same character that agrees with it modulo the principal level.
+theorem theRationalApproximationsKeepTheUnipotentCharacter:
+  forall S: Filling; rationalApproximationsKeepTheUnipotentCharacter(S)
+proof
+  @level |
+    forall S: Filling; principalLevelIsTheUnitaryLevel(S)
+    [using theory(level_bridge) thePrincipalLevelIsTheUnitaryLevel]
+  @levi |
+    forall S: Filling; finiteImageIsInTheBesselLeviSubgroup(S)
+    [using theory(level_bridge) theFiniteImageIsInTheBesselLeviSubgroup]
+  @conclusion |
+    forall S: Filling; rationalApproximationsKeepTheUnipotentCharacter(S)
+    [using specialize theRationalApproximationsKeepTheUnipotentCharacterInternals level levi]
+qed
+
+// `termsOver.eq_and_mem_classUnip₀`.
+hole theTermsWithTheSameFrameDifferByAFrameFixingClassUnipotentInternals:
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)) ->
+  forall S: Filling;
+    isAdmissibleFilling(S) -> termsWithTheSameFrameDifferByAFrameFixingClassUnipotent(S)
+
+// Two terms over the same class and with the same frame differ by a class unipotent that fixes the frame.
+theorem theTermsWithTheSameFrameDifferByAFrameFixingClassUnipotent:
+  forall S: Filling;
+    isAdmissibleFilling(S) -> termsWithTheSameFrameDifferByAFrameFixingClassUnipotent(S)
+proof
+  @unipotents |
+    forall S: Filling; isAdmissibleFilling(S) -> besselTermsInThePrincipalLevelAreClassUnipotents(S)
+    [by cite theBesselTermsInThePrincipalLevelAreClassUnipotents]
+  @conclusion |
+    forall S: Filling;
+      isAdmissibleFilling(S) -> termsWithTheSameFrameDifferByAFrameFixingClassUnipotent(S)
+    [using specialize theTermsWithTheSameFrameDifferByAFrameFixingClassUnipotentInternals
+      unipotents]
+qed
+
+// `termsOver.isIntMatrix_termPosition`.
+hole theTermPositionsAreIntegralInternals: forall S: Filling; termPositionsAreIntegral(S)
+
+// The position matrix of a term has integral entries.
+theorem theTermPositionsAreIntegral: forall S: Filling; termPositionsAreIntegral(S)
+proof
+  @conclusion |
+    forall S: Filling; termPositionsAreIntegral(S)
+    [by cite theTermPositionsAreIntegralInternals]
+qed
+
+// `isIntegral_frameProducts`.
+hole theFrameProductsAreIntegralInternals:
+  (forall S: Filling; middleLatticeFormIsUnimodular(S)) ->
+  forall S: Filling; frameProductsAreIntegral(S)
+
+// The frame products of a term are integral.
+theorem theFrameProductsAreIntegral: forall S: Filling; frameProductsAreIntegral(S)
+proof
+  @unimodular |
+    forall S: Filling; middleLatticeFormIsUnimodular(S)
+    [using theory(level_bridge) theMiddleLatticeFormIsUnimodular]
+  @conclusion |
+    forall S: Filling; frameProductsAreIntegral(S)
+    [using specialize theFrameProductsAreIntegralInternals unimodular]
+qed
+
+// `eq_zero_of_ratMiddle_form_eq_zero`.
+hole aVectorOnWhichTheMiddleFormVanishesIsZeroHoldsInternals:
+  forall S: Filling; aVectorOnWhichTheMiddleFormVanishesIsZero(S)
+
+// A vector with no z-coordinate on which the rational middle form vanishes is zero.
+theorem aVectorOnWhichTheMiddleFormVanishesIsZeroHolds:
+  forall S: Filling; aVectorOnWhichTheMiddleFormVanishesIsZero(S)
+proof
+  @conclusion |
+    forall S: Filling; aVectorOnWhichTheMiddleFormVanishesIsZero(S)
+    [by cite aVectorOnWhichTheMiddleFormVanishesIsZeroHoldsInternals]
+qed
+
+// `classCoord_conj_splitGram`: the class coordinates carry the lattice form to the rational form
+
+pred classCoordinatesCarryTheLatticeFormToTheRationalForm(S: Filling)
+
+intheory theClassCoordinatesCarryTheLatticeFormToTheRationalForm
+
+// `Filling.classCoord_conj_splitGram`.
+hole theClassCoordinatesCarryTheLatticeFormToTheRationalFormInternals:
+  forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
+
+// The class coordinates carry the Gram matrix of the lattice to the Gram matrix of the rational form.
+theorem theClassCoordinatesCarryTheLatticeFormToTheRationalForm:
+  forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
+proof
+  @conclusion |
+    forall S: Filling; classCoordinatesCarryTheLatticeFormToTheRationalForm(S)
+    [by cite theClassCoordinatesCarryTheLatticeFormToTheRationalFormInternals]
+qed
+
+// `hasLevel_last`: a term of nonzero discriminant has the last level
+
+pred termsOfNonzeroDiscriminantHaveTheLastLevel(S: Filling)
+
+intheory theTermsOfNonzeroDiscriminantHaveTheLastLevel
+
+// `Filling.hasLevel_last`.
+hole theTermsOfNonzeroDiscriminantHaveTheLastLevelInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> termsOfNonzeroDiscriminantHaveTheLastLevel(S)
+
+// A term whose discriminant is nonzero has the last level.
+theorem theTermsOfNonzeroDiscriminantHaveTheLastLevel:
+  forall S: Filling; isAdmissibleFilling(S) -> termsOfNonzeroDiscriminantHaveTheLastLevel(S)
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> termsOfNonzeroDiscriminantHaveTheLastLevel(S)
+    [by cite theTermsOfNonzeroDiscriminantHaveTheLastLevelInternals]
+qed
+
+// `eq_one_of_reduceAt_eq_one`: a rational element of a standard unitary group of rank at most |κ|
+// whose conjugate by a finite adelic element is integral and congruent to 1 modulo every chosen
+// place above a level prime is 1
+
+pred anElementCongruentToOneAtTheChosenPlacesIsOne(S: Filling)
+
+intheory theElementCongruentToOneAtTheChosenPlacesIsOne
+
+// `Filling.eq_one_of_reduceAt_eq_one`.
+hole theElementCongruentToOneAtTheChosenPlacesIsOneInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
+
+// A rational unitary element that is integral and congruent to one at every chosen place above a level prime is the identity.
+theorem theElementCongruentToOneAtTheChosenPlacesIsOne:
+  forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> anElementCongruentToOneAtTheChosenPlacesIsOne(S)
+    [by cite theElementCongruentToOneAtTheChosenPlacesIsOneInternals]
 qed

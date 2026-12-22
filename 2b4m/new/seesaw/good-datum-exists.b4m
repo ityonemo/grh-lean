@@ -1,0 +1,217 @@
+// examples/grh-lean/2b4m/new/seesaw/good-datum-exists.b4m — the reference's
+// `New/Seesaw/GoodDatumExists`: the constant terms of the chain's finite data are admissible sums,
+// and an invariant admissible combination yields a good datum.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory index_types <<< "index-types.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
+theory admissible_comb <<< "admissible-comb.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Data = admissible_data.Data
+sort DataTwist = index_types.DataTwist
+sort Family = admissible_comb.Family
+sort IndexSet = admissible_comb.IndexSet
+sort Vector = admissible_comb.Vector
+sort Condition = admissible_comb.Condition
+
+const TWO_NAT = numerals.TWO_NAT
+const ONE_NAT = numerals.ONE_NAT
+const ONE_REAL = real.ONE
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper powerNat = peano.power
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper liftCount = admissible_data.liftCount
+oper scaleFamily = admissible_comb.scaleFamily
+oper valueAt = admissible_comb.valueAt
+oper abs = real.abs
+
+pred isAdmissibleComb = admissible_comb.isAdmissibleComb
+pred isInIndexSet = admissible_comb.isInIndexSet
+pred holds = admissible_comb.holds
+pred lessOrEqualReal = analytic.lessOrEqual
+
+sort Index = admissible_comb.Index
+
+macro divides(d, n) = peano.divides(d, n)
+
+// `Data.ϱ`: m/2 − 1 with truncated subtraction, the number of hyperbolic planes of the spaces Y_j
+
+oper varrho(D: Data) => Nat
+
+// `Data.cutBound`: the bound on the denominators of the cuts of the stages
+
+oper cutBound(D: Data) => Nat
+
+// `ϑ.levelNorm`: the product of the norms of the places of the tame set Q of the twist
+
+oper levelNormOf(theta: DataTwist) => Nat
+
+// `ϑ.Q = ∅`: the condition that the tame set of the twist is empty
+
+oper hasNoTamePlaces(theta: DataTwist) => Condition
+
+// `D.reducedVacuum t`, t in `D.admissibleTranslations q`: the family of the reduced vacua, and the
+// set of translations admissible for q
+
+oper reducedVacuumFamily(D: Data) => Family
+oper admissibleTranslations(D: Data, q: Nat) => IndexSet
+
+// A point y of the levels: a function k ↦ y k of the quotients by the levels `levelY ϑ k`
+
+sort LevelPoint
+
+// `∀ k, y k ∈ localLevel _ {w | ↑ϑ.levelNorm ∉ w.1}`: y is integral away from the level norm
+
+pred isIntegralAwayFromTheLevelNorm(D: Data, theta: DataTwist, y: LevelPoint)
+
+// `TensorChain.pure (evaluatedDatum ϑ y) _`: the pure tensor of the evaluated data at y
+
+oper evaluatedDatumTensor(D: Data, theta: DataTwist, y: LevelPoint) => Vector
+
+// A finite datum Ψ of the definite chain, and `IsGoodDatum ϑ Ψ`
+
+sort Datum
+
+pred isGoodDatum(D: Data, theta: DataTwist, psi: Datum)
+
+// `IsAdmissibleComb ... w`'s invariance: `∀ b, b (2ϱ + 2) = 1 → map (twoKernelAction (D.liftKernel ϑ)
+// b) w = w`: w is fixed by the products of the column levels with last component 1
+
+pred isInvariantUnderTheColumnLevels(D: Data, theta: DataTwist, w: Vector)
+
+// `∀ φ, lift (liftInPairs ...) φ w = chainComb ϑ Ψ D.translateDatum φ`: the chain of paired lifts
+// with datum w equals the sum, over the translations t, of Ψ(t) times the chain with the data
+// `D.translateDatum t`, on all smooth forms on X₀
+
+pred pairedLiftsOfTheCombinationAreTheChainOfTheDatum(
+  D: Data,
+  theta: DataTwist,
+  w: Vector,
+  psi: Datum)
+
+// What this file proves:
+
+intheory theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacua
+intheory anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatum
+intheory theLiftCountIsTwiceTheNumberOfPlanesPlusTwo
+
+// `Data.m_eq_two_mul_varrho_add_two`, a statement of `new/trace/good-idempotent.b4m`.
+hole theLiftCountIsTwiceTheNumberOfPlanesPlusTwoInternals:
+  (forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)) ->
+  forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
+
+// The number m of lifts is 2ϱ + 2, with ϱ = m/2 − 1 the number of hyperbolic planes.
+theorem theLiftCountIsTwiceTheNumberOfPlanesPlusTwo:
+  forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
+proof
+  @the-lift-count-is-even |
+    forall D: Data; exists half: Nat; liftCount(D) = mulNat(TWO_NAT, half)
+    [using theory(magnitudes) theLiftCountIsEven]
+  @conclusion |
+    forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
+    [using specialize theLiftCountIsTwiceTheNumberOfPlanesPlusTwoInternals the-lift-count-is-even]
+qed
+
+// `Data.exists_isAdmissibleComb_reducedVacuum`.
+hole theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacuaInternals:
+  forall D: Data; exists c: Complex; forall theta: DataTwist; forall y: LevelPoint;
+    isIntegralAwayFromTheLevelNorm(D, theta, y) ->
+    isAdmissibleComb(scaleFamily(c, reducedVacuumFamily(D)),
+      admissibleTranslations(D, levelNormOf(theta)), levelNormOf(theta),
+      powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D))), hasNoTamePlaces(theta), ONE_REAL,
+      evaluatedDatumTensor(D, theta, y))
+
+// There is a constant C such that, for every tame twist ϑ (q = ∏_Q Nw) and every y integral away
+// from q, the tensor of the evaluated data at y is an admissible combination of the C times the
+// reduced vacua at the translations admissible for q, of denominator the cut bound to the 2m and,
+// if Q = ∅, size 1.
+theorem theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacua:
+  forall D: Data; exists c: Complex; forall theta: DataTwist; forall y: LevelPoint;
+    isIntegralAwayFromTheLevelNorm(D, theta, y) ->
+    isAdmissibleComb(scaleFamily(c, reducedVacuumFamily(D)),
+      admissibleTranslations(D, levelNormOf(theta)), levelNormOf(theta),
+      powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D))), hasNoTamePlaces(theta), ONE_REAL,
+      evaluatedDatumTensor(D, theta, y))
+proof
+  @conclusion |
+    forall D: Data; exists c: Complex; forall theta: DataTwist; forall y: LevelPoint;
+      isIntegralAwayFromTheLevelNorm(D, theta, y) ->
+      isAdmissibleComb(scaleFamily(c, reducedVacuumFamily(D)),
+        admissibleTranslations(D, levelNormOf(theta)), levelNormOf(theta),
+        powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D))), hasNoTamePlaces(theta), ONE_REAL,
+        evaluatedDatumTensor(D, theta, y))
+    [by cite theEvaluatedDataAreAdmissibleCombinationsOfTheReducedVacuaInternals]
+qed
+
+// `Data.exists_isGoodDatum_of_invariant`.
+hole anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatumInternals:
+  (forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+   forall b, b2, c: Real; forall z: Vector;
+     isAdmissibleComb(v, a, n, d, p, b, z) ->
+     (forall x: Index;
+        isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+     divides(mulNat(d, d2), e) ->
+     (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+     isAdmissibleComb(w, a2, n, e, p, c, z)) ->
+  (forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)) ->
+  forall D: Data; forall theta: DataTwist; forall w: Vector;
+    isAdmissibleComb(reducedVacuumFamily(D), admissibleTranslations(D, levelNormOf(theta)),
+      levelNormOf(theta), ONE_NAT, hasNoTamePlaces(theta),
+      mulReal(toReal(powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D)))),
+        toReal(powerNat(cutBound(D), addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)))), w) ->
+    isInvariantUnderTheColumnLevels(D, theta, w) ->
+    exists psi: Datum;
+      isGoodDatum(D, theta, psi) and
+      pairedLiftsOfTheCombinationAreTheChainOfTheDatum(D, theta, w, psi)
+
+// For a twist ϑ, an invariant admissible combination w of the reduced vacua (denominator 1, size
+// at most the cut bound to the 3m if Q = ∅) gives a good datum Ψ whose chain of paired lifts equals
+// that of w on all smooth forms on X₀.
+theorem anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatum:
+  forall D: Data; forall theta: DataTwist; forall w: Vector;
+    isAdmissibleComb(reducedVacuumFamily(D), admissibleTranslations(D, levelNormOf(theta)),
+      levelNormOf(theta), ONE_NAT, hasNoTamePlaces(theta),
+      mulReal(toReal(powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D)))),
+        toReal(powerNat(cutBound(D), addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)))), w) ->
+    isInvariantUnderTheColumnLevels(D, theta, w) ->
+    exists psi: Datum;
+      isGoodDatum(D, theta, psi) and
+      pairedLiftsOfTheCombinationAreTheChainOfTheDatum(D, theta, w, psi)
+proof
+  @the-bind |
+    forall v, w: Family; forall a, a2: IndexSet; forall n, d, d2, e: Nat; forall p: Condition;
+    forall b, b2, c: Real; forall z: Vector;
+      isAdmissibleComb(v, a, n, d, p, b, z) ->
+      (forall x: Index;
+         isInIndexSet(x, a) -> isAdmissibleComb(w, a2, n, d2, p, b2, valueAt(v, x))) ->
+      divides(mulNat(d, d2), e) ->
+      (holds(p) -> lessOrEqualReal(mulReal(b, abs(b2)), c)) ->
+      isAdmissibleComb(w, a2, n, e, p, c, z)
+    [using theory(admissible_comb) aCombinationOfAFamilyAndOfCombinationsOfItsMembersIsACombination]
+  @the-lift-count |
+    forall D: Data; liftCount(D) = addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)
+    [by cite theLiftCountIsTwiceTheNumberOfPlanesPlusTwo]
+  @conclusion |
+    forall D: Data; forall theta: DataTwist; forall w: Vector;
+      isAdmissibleComb(reducedVacuumFamily(D), admissibleTranslations(D, levelNormOf(theta)),
+        levelNormOf(theta), ONE_NAT, hasNoTamePlaces(theta),
+        mulReal(toReal(powerNat(cutBound(D), mulNat(TWO_NAT, liftCount(D)))),
+          toReal(powerNat(cutBound(D), addNat(mulNat(TWO_NAT, varrho(D)), TWO_NAT)))), w) ->
+      isInvariantUnderTheColumnLevels(D, theta, w) ->
+      exists psi: Datum;
+        isGoodDatum(D, theta, psi) and
+        pairedLiftsOfTheCombinationAreTheChainOfTheDatum(D, theta, w, psi)
+    [using specialize anInvariantAdmissibleCombinationOfTheReducedVacuaYieldsAGoodDatumInternals
+      the-bind the-lift-count]
+qed

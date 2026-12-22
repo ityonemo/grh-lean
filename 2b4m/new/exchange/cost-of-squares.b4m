@@ -3,9 +3,28 @@
 
 theory peano <<< "std/peano.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory real <<< "std/real.b4m"
+theory heights <<< "../heights/heights.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory triangle_level_exponent <<< "triangle-level-exponent.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+theory l_value_ratio <<< "l-value-ratio.b4m"
+
+pred heightLe = heights.heightLe
+pred lessOrEqualReal = analytic.lessOrEqual
+pred normDominated = heights.normDominated
+pred differsByPowersOfTheLevelNorm = triangle_level_exponent.differsByPowersOfTheLevelNorm
+pred isFitFamily = fit_twists.isFitFamily
+pred theTrivialTwistIsTrivial = l_value_ratio.theTrivialTwistIsTrivial
+
+oper addReal = real.add
+oper mulFamily = heights.mulFamily
 
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
+sort ComplexFamily = heights.ComplexFamily
+sort Real = real.Real
+sort TwistFamily = fit_twists.TwistFamily
 
 // A function c of m-fold twists to nonzero complex numbers (`D.MFoldTwist → ℂˣ`)
 
@@ -28,13 +47,33 @@ pred hasNormSquaredAPowerOfTheResidueRingSize(D: Data, c: TwistScalar)
 
 macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
+// for a ramified pair p, e ≥ 1 and 1 ≤ n ≤ m, each (νϑⁿ)⁻¹ is tame for the modulus
+// M^e·Q, and every c with |c(ϑ)|² = C·Π(z) costs one square
+
+pred theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
+  D: Data)
+
+// if ν is tame for the squarefree modulus 𝔪 (exponent 1) with character χ, then χ is
+// primitive
+
+pred aCharacterTameForTheSquarefreeModulusOfATwistIsPrimitive(D: Data)
+
 // What this file proves:
 
 intheory aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquares
 intheory theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCosts
+intheory aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquare
+intheory aCharacterTameForASquarefreeModulusIsPrimitive
 
 // `CostsSquares.of_norm_sq_eq_mul_card_zpow`.
 hole aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquaresInternals:
+  (forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+     isFitFamily(D, theta) ->
+     heightLe(c, f) ->
+     lessOrEqualReal(c, cBig) ->
+     differsByPowersOfTheLevelNorm(theta, f, g) ->
+     heightLe(cBig, g)) ->
+  (forall D: Data; theTrivialTwistIsTrivial(D)) ->
   forall D: Data; forall c: TwistScalar;
     hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
 
@@ -44,14 +83,31 @@ theorem aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquares:
   forall D: Data; forall c: TwistScalar;
     hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
 proof
+  @level |
+    forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+      isFitFamily(D, theta) ->
+      heightLe(c, f) ->
+      lessOrEqualReal(c, cBig) ->
+      differsByPowersOfTheLevelNorm(theta, f, g) ->
+      heightLe(cBig, g)
+    [using theory(triangle_level_exponent)
+      aFamilyDifferingByPowersOfTheLevelNormHasTheSameHeightBound]
+  @trivial |
+    forall D: Data; theTrivialTwistIsTrivial(D)
+    [using theory(l_value_ratio) theTrivialTwistHasNoPlacesAndTheTrivialCharacter]
   @conclusion |
     forall D: Data; forall c: TwistScalar;
       hasNormSquaredAPowerOfTheResidueRingSize(D, c) -> costsSquares(D, c, peano.ZERO)
-    [by cite aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquaresInternals]
+    [using specialize aScalarWithNormSquaredAPowerOfTheResidueRingSizeCostsNoSquaresInternals level
+      trivial]
 qed
 
 // `CostsSquares.mul`.
 hole theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCostsInternals:
+  (forall c, cOther: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))) ->
+  (forall c, cBig: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)) ->
   forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
     costsSquares(D, c, n) ->
     costsSquares(D, cOther, nOther) ->
@@ -67,11 +123,53 @@ theorem theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCosts:
     lessOrEqualNat(peano.add(n, nOther), nBig) ->
     costsSquares(D, mulScalar(c, cOther), nBig)
 proof
+  @product |
+    forall c, cOther: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+    [using theory(heights) theHeightOfAProductIsAtMostTheSumOfTheHeights]
+  @monotone |
+    forall c, cBig: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+    [using theory(heights) theHeightIsMonotone]
   @conclusion |
     forall D: Data; forall c, cOther: TwistScalar; forall n, nOther, nBig: Nat;
       costsSquares(D, c, n) ->
       costsSquares(D, cOther, nOther) ->
       lessOrEqualNat(peano.add(n, nOther), nBig) ->
       costsSquares(D, mulScalar(c, cOther), nBig)
-    [by cite theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCostsInternals]
+    [using specialize theCostOfAProductOfScalarsIsAtMostTheSumOfTheirCostsInternals product
+      monotone]
+qed
+
+// `exists_isTameFor_costsSquares_one`.
+hole aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquareInternals:
+  forall D: Data;
+    theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
+      D)
+
+// The characters of a ramified pair twisted by powers are tame, and a scalar with squared norm a
+// constant times the L-value product costs one square.
+theorem aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquare:
+  forall D: Data;
+    theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
+      D)
+proof
+  @conclusion |
+    forall D: Data;
+      theTwistedCharactersOfARamifiedPairAreTameAndScalarsWithNormSquaredTheLValueProductCostOneSquare(
+        D)
+    [by cite aScalarWithNormSquaredTheLValueProductOfARamifiedPairCostsOneSquareInternals]
+qed
+
+// `isPrimitiveMulChar_of_isTameFor`.
+hole aCharacterTameForASquarefreeModulusIsPrimitiveInternals:
+  forall D: Data; aCharacterTameForTheSquarefreeModulusOfATwistIsPrimitive(D)
+
+// A tame character for a squarefree modulus has a primitive tame part.
+theorem aCharacterTameForASquarefreeModulusIsPrimitive:
+  forall D: Data; aCharacterTameForTheSquarefreeModulusOfATwistIsPrimitive(D)
+proof
+  @conclusion |
+    forall D: Data; aCharacterTameForTheSquarefreeModulusOfATwistIsPrimitive(D)
+    [by cite aCharacterTameForASquarefreeModulusIsPrimitiveInternals]
 qed

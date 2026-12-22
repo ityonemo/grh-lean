@@ -11,6 +11,8 @@ theory fit_twists <<< "../selmer/fit-twists.b4m"
 theory heights <<< "../heights/heights.b4m"
 theory comparison_forms <<< "comparison-forms.b4m"
 theory hecke_value_height <<< "hecke-value-height.b4m"
+theory row_volume <<< "row-volume.b4m"
+theory triangle_level_exponent <<< "../exchange/triangle-level-exponent.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -39,6 +41,9 @@ pred heightLe = heights.heightLe
 pred normDominated = heights.normDominated
 pred hasComparisonForms = comparison_forms.hasComparisonForms
 pred lessOrEqualReal = analytic.lessOrEqual
+pred hasBoundedDenominators = fit_twists.hasBoundedDenominators
+pred aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts = row_volume.aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts
+pred differsByPowersOfTheLevelNorm = triangle_level_exponent.differsByPowersOfTheLevelNorm
 
 macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
@@ -78,6 +83,16 @@ hole theLiftVolumesHaveASmallHeightInternals:
      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))) ->
   (forall c: Real; forall f: ComplexFamily; forall n: Nat;
      heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))) ->
+  (forall D: Data; forall theta: TwistFamily;
+     isFitFamily(D, theta) -> hasBoundedDenominators(D, theta)) ->
+  (forall D: Data;
+     aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts(D)) ->
+  (forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+     isFitFamily(D, theta) ->
+     heightLe(c, f) ->
+     lessOrEqualReal(c, cBig) ->
+     differsByPowersOfTheLevelNorm(theta, f, g) ->
+     heightLe(cBig, g)) ->
   forall D: Data; forall theta: TwistFamily; forall j: Nat;
     isFitFamily(D, theta) ->
     lessOrEqualNat(ONE_NAT, j) ->
@@ -132,6 +147,24 @@ proof
     forall c: Real; forall f: ComplexFamily; forall n: Nat;
       heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
     [using theory(heights) theHeightOfAPowerIsAtMostThePowerOfTheHeight]
+  @denominator |
+    forall D: Data; forall theta: TwistFamily;
+      isFitFamily(D, theta) -> hasBoundedDenominators(D, theta)
+    [using theory(fit_twists) aFitFamilyHasBoundedDenominators]
+  @goodlift |
+    forall D: Data;
+      aSubspaceContainingTheLiftsOfTheEigenformsInEachGoodIdempotentImageContainsAllGoodLifts(D)
+    [using theory(row_volume)
+      theGoodLiftsLieInASubspaceThatContainsTheLiftsOfTheEigenformsOfEachGoodIdempotent]
+  @level |
+    forall D: Data; forall theta: TwistFamily; forall c, cBig: Real; forall f, g: ComplexFamily;
+      isFitFamily(D, theta) ->
+      heightLe(c, f) ->
+      lessOrEqualReal(c, cBig) ->
+      differsByPowersOfTheLevelNorm(theta, f, g) ->
+      heightLe(cBig, g)
+    [using theory(triangle_level_exponent)
+      aFamilyDifferingByPowersOfTheLevelNormHasTheSameHeightBound]
   @conclusion |
     forall D: Data; forall theta: TwistFamily; forall j: Nat;
       isFitFamily(D, theta) ->
@@ -142,5 +175,6 @@ proof
           mulReal(toReal(chainLength(D)),
             subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
         liftVolumeRatioFamily(D, theta, j))
-    [using specialize theLiftVolumesHaveASmallHeightInternals comparison hecke mono product power]
+    [using specialize theLiftVolumesHaveASmallHeightInternals comparison hecke mono product power
+      denominator goodlift level]
 qed

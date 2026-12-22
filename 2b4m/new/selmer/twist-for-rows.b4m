@@ -4,11 +4,22 @@
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory fit_twists <<< "fit-twists.b4m"
 theory rows_exist <<< "rows-exist.b4m"
+theory row_balanced <<< "row-balanced.b4m"
+theory twist_theorem <<< "twist-theorem.b4m"
+theory value_families <<< "value-families.b4m"
+theory apt_tuples <<< "apt-tuples.b4m"
 
 sort Data = admissible_data.Data
 sort Twist = fit_twists.Twist
 
 pred everyEigensystemHasARowServingAllTwists = rows_exist.everyEigensystemHasARowServingAllTwists
+pred aRowHasEventuallyBalancedLatticesAtAChosenPlaceNotAboveTheResidueCharacteristic = row_balanced.aRowHasEventuallyBalancedLatticesAtAChosenPlaceNotAboveTheResidueCharacteristic
+pred anAnticyclotomicTwistShortensFinitelyManyBalancedSelmerGroupsAndKeepsTheValuesOfFamiliesNearThoseOfTheTrivialTwist = twist_theorem.anAnticyclotomicTwistShortensFinitelyManyBalancedSelmerGroupsAndKeepsTheValuesOfFamiliesNearThoseOfTheTrivialTwist
+pred anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces = value_families.anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces
+pred theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele = value_families.theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele
+pred aRamifiedPairHasAFamilyOfValuesBoundingItsRatioAtEveryAuxiliaryTwist = value_families.aRamifiedPairHasAFamilyOfValuesBoundingItsRatioAtEveryAuxiliaryTwist
+pred aChosenPlaceAboveTheGroupOrderLiesOffTheResidueCharacteristic = apt_tuples.aChosenPlaceAboveTheGroupOrderLiesOffTheResidueCharacteristic
+pred theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit = apt_tuples.theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit
 
 // The pairs (l, ι) of a prime l and an isomorphism ι of ℂ with the algebraic closure of ℚ_l
 
@@ -26,6 +37,18 @@ intheory someTwistMakesEverySelmerGroupShort
 
 // `exists_mFoldTwist_selmerLengthLe`.
 hole someTwistMakesEverySelmerGroupShortInternals:
+  (forall D: Data;
+     aRowHasEventuallyBalancedLatticesAtAChosenPlaceNotAboveTheResidueCharacteristic(D)) ->
+  (forall D: Data;
+     anAnticyclotomicTwistShortensFinitelyManyBalancedSelmerGroupsAndKeepsTheValuesOfFamiliesNearThoseOfTheTrivialTwist(
+       D)) ->
+  (forall D: Data;
+     anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces(D)) ->
+  (forall D: Data;
+     theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)) ->
+  (forall D: Data; aRamifiedPairHasAFamilyOfValuesBoundingItsRatioAtEveryAuxiliaryTwist(D)) ->
+  (forall D: Data; aChosenPlaceAboveTheGroupOrderLiesOffTheResidueCharacteristic(D)) ->
+  (forall D: Data; theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit(D)) ->
   forall D: Data; forall kappa: PrimePadicIso;
     everyEigensystemHasARowServingAllTwists(D) ->
     exists tau: Twist; hasShortSelmerGroups(D, kappa, tau)
@@ -36,9 +59,38 @@ theorem someTwistMakesEverySelmerGroupShort:
     everyEigensystemHasARowServingAllTwists(D) ->
     exists tau: Twist; hasShortSelmerGroups(D, kappa, tau)
 proof
+  @balanced |
+    forall D: Data;
+      aRowHasEventuallyBalancedLatticesAtAChosenPlaceNotAboveTheResidueCharacteristic(D)
+    [using theory(row_balanced)
+      aRowIsBalancedAtEveryChosenPlaceAboveTheGroupOrderPrimeToTheResidueCharacteristic]
+  @anticyclotomic |
+    forall D: Data;
+      anAnticyclotomicTwistShortensFinitelyManyBalancedSelmerGroupsAndKeepsTheValuesOfFamiliesNearThoseOfTheTrivialTwist(
+        D)
+    [using theory(twist_theorem)
+      anAnticyclotomicTwistRamifiedAtAuxiliaryPlacesShortensFinitelyManySelmerGroups]
+  @avatar |
+    forall D: Data; anAuxiliaryCharacterFromU1IsTheInverseAvatarOfATameCharacterOfTheSamePlaces(D)
+    [using theory(value_families)
+      anAuxiliaryTwistIsTheInverseAvatarOfATameCharacterWithTheSamePlaces]
+  @artin |
+    forall D: Data; theInverseAvatarOfATameCharacterAgreesWithTheInverseOfItsFinitePartAtAnIdele(D)
+    [using theory(value_families) theInverseAvatarOfATameCharacterIsTheInverseOfItsValueAtAnIdele]
+  @family |
+    forall D: Data; aRamifiedPairHasAFamilyOfValuesBoundingItsRatioAtEveryAuxiliaryTwist(D)
+    [using theory(value_families)
+      aRamifiedPairHasAFamilyOfValuesThatBoundsItsRatiosAtEveryAuxiliaryTwist]
+  @chosen |
+    forall D: Data; aChosenPlaceAboveTheGroupOrderLiesOffTheResidueCharacteristic(D)
+    [using theory(apt_tuples) someChosenPlaceAboveTheGroupOrderIsNotAboveTheResidueCharacteristic]
+  @unit |
+    forall D: Data; theValuationOfGroupOrderPowersMinusOneIsAtMostTheCrudeUnit(D)
+    [using theory(apt_tuples) theValuationOfAPowerOfTheGroupOrderMinusOneIsBoundedByTheCrudeUnit]
   @conclusion |
     forall D: Data; forall kappa: PrimePadicIso;
       everyEigensystemHasARowServingAllTwists(D) ->
       exists tau: Twist; hasShortSelmerGroups(D, kappa, tau)
-    [by cite someTwistMakesEverySelmerGroupShortInternals]
+    [using specialize someTwistMakesEverySelmerGroupShortInternals balanced anticyclotomic avatar
+      artin family chosen unit]
 qed
