@@ -1,0 +1,256 @@
+// examples/grh-lean/2b4m/lib/analytic/primes.b4m — the reference's `Lib/Analytic/Primes`: primes in
+// short windows of a residue class to a large modulus.
+
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory landau <<< "landau.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory complex_sequence <<< "std/complex/sequence.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+
+const FOUR_NAT = numerals.FOUR_NAT
+const ONE = complex.ONE
+const ZERO = complex.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const ONE_REAL = real.ONE
+const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+
+macro divides(d, n) = peano.divides(d, n)
+
+sort Complex = complex.Complex
+sort DirichletCharacter = mathlib.DirichletCharacter
+sort Nat = peano.Nat
+sort Real = real.Real
+sort ComplexSeq = complex_sequence.Seq
+
+oper abs = complex.abs
+oper re = complex.re
+oper addReal = real.add
+oper log = real.log
+oper fromReal = complex.fromReal
+
+pred congruentMod = mathlib_dataexist.congruentMod
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+oper derivativeAt = complex.derivativeAt
+oper powerNat = peano.power
+oper apply = complex.apply
+oper entireL = number_theory.entireL
+oper modulus = mathlib.modulus
+oper mulReal = real.mul
+oper power = analytic.power
+oper sub = complex.sub
+oper toReal = real.toReal
+oper at = complex_sequence.at
+oper characterValue = mathlib.characterValue
+oper div = complex.div
+oper logDerivative = mathlib.logDerivative
+oper mul = complex.mul
+oper neg = complex.neg
+oper toInt = embedding.toInt
+oper vonMangoldt = mathlib.vonMangoldt
+
+pred isDifferentiableAt = complex.isDifferentiableAt
+pred lessThanNat = peano.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred lessThanReal = real.lessThan
+pred isPrincipal = mathlib.isPrincipal
+pred lSeriesHasSum = mathlib.lSeriesHasSum
+pred nonzero = complex.nonzero
+
+// What this file proves:
+
+intheory entireLIsLargerThanItsDerivativeNearOne
+intheory thereIsAPrimeInAShortWindowInAClassToALargeModulus
+
+// `eventually_mul_norm_deriv_entireL_lt`.
+hole entireLIsLargerThanItsDerivativeNearOneInternals:
+  (forall chi: DirichletCharacter; forall s: Complex;
+     modulus(chi) != ZERO_NAT ->
+     lessOrEqualReal(ONE_REAL, re(s)) ->
+     apply(entireL(chi), s) != ZERO) ->
+  forall exponent, level: Nat;
+    level != ZERO_NAT ->
+    divides(FOUR_NAT, level) ->
+    (exists bound: Real;
+       lessThanReal(ZERO_REAL, bound) and
+       (forall eta: Real;
+          lessThanReal(ZERO_REAL, eta) ->
+          lessThanReal(eta, bound) ->
+          forall k: Nat; forall chi: DirichletCharacter; forall s: Complex;
+            lessThanNat(ONE_NAT, k) ->
+            modulus(chi) = powerNat(level, k) ->
+            lessOrEqualReal(mulReal(toReal(powerNat(level, k)), power(eta, exponent)), ONE_REAL) ->
+            lessOrEqualReal(abs(sub(s, ONE)), eta) ->
+            isDifferentiableAt(entireL(chi), s) ->
+            lessThanReal(mulReal(eta, abs(derivativeAt(entireL(chi), s))),
+              abs(apply(entireL(chi), s)))))
+
+// For a multiple M of 4, small η > 0, every k ≥ 2 with M^k ≤ η^(−A), every character χ mod M^k
+// and every s with |s − 1| ≤ η, one has η·|L̃′(s, χ)| < |L̃(s, χ)|, where L̃ is `entireL`. The
+// derivative is of an entire function, so the differentiability guard of `derivativeAt` is a
+// hypothesis that always holds.
+theorem entireLIsLargerThanItsDerivativeNearOne:
+  forall exponent, level: Nat;
+    level != ZERO_NAT ->
+    divides(FOUR_NAT, level) ->
+    (exists bound: Real;
+       lessThanReal(ZERO_REAL, bound) and
+       (forall eta: Real;
+          lessThanReal(ZERO_REAL, eta) ->
+          lessThanReal(eta, bound) ->
+          forall k: Nat; forall chi: DirichletCharacter; forall s: Complex;
+            lessThanNat(ONE_NAT, k) ->
+            modulus(chi) = powerNat(level, k) ->
+            lessOrEqualReal(mulReal(toReal(powerNat(level, k)), power(eta, exponent)), ONE_REAL) ->
+            lessOrEqualReal(abs(sub(s, ONE)), eta) ->
+            isDifferentiableAt(entireL(chi), s) ->
+            lessThanReal(mulReal(eta, abs(derivativeAt(entireL(chi), s))),
+              abs(apply(entireL(chi), s)))))
+proof
+  @zeroFree |
+    forall chi: DirichletCharacter; forall s: Complex;
+      modulus(chi) != ZERO_NAT -> lessOrEqualReal(ONE_REAL, re(s)) -> apply(entireL(chi), s) != ZERO
+    [using theory(landau) entireLHasNoZeroOnOrRightOfOne]
+  @conclusion |
+    forall exponent, level: Nat;
+      level != ZERO_NAT ->
+      divides(FOUR_NAT, level) ->
+      (exists bound: Real;
+         lessThanReal(ZERO_REAL, bound) and
+         (forall eta: Real;
+            lessThanReal(ZERO_REAL, eta) ->
+            lessThanReal(eta, bound) ->
+            forall k: Nat; forall chi: DirichletCharacter; forall s: Complex;
+              lessThanNat(ONE_NAT, k) ->
+              modulus(chi) = powerNat(level, k) ->
+              lessOrEqualReal(mulReal(toReal(powerNat(level, k)), power(eta, exponent)),
+                ONE_REAL) ->
+              lessOrEqualReal(abs(sub(s, ONE)), eta) ->
+              isDifferentiableAt(entireL(chi), s) ->
+              lessThanReal(mulReal(eta, abs(derivativeAt(entireL(chi), s))),
+                abs(apply(entireL(chi), s)))))
+    [using specialize entireLIsLargerThanItsDerivativeNearOneInternals zeroFree]
+qed
+
+// `exists_prime_modEq_one_log_mem`.
+hole thereIsAPrimeInAShortWindowInAClassToALargeModulusInternals:
+  (forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+     modulus(chi) != ZERO_NAT ->
+     lessThanReal(ONE_REAL, re(s)) ->
+     nonzero(sub(s, ONE)) ->
+     (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+     ((isPrincipal(chi) ->
+       lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+      ((not isPrincipal(chi)) ->
+       lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))) ->
+  (forall exponent, level: Nat;
+     level != ZERO_NAT ->
+     divides(FOUR_NAT, level) ->
+     (exists bound: Real;
+        lessThanReal(ZERO_REAL, bound) and
+        (forall eta: Real;
+           lessThanReal(ZERO_REAL, eta) ->
+           lessThanReal(eta, bound) ->
+           forall k: Nat; forall chi: DirichletCharacter; forall s: Complex;
+             lessThanNat(ONE_NAT, k) ->
+             modulus(chi) = powerNat(level, k) ->
+             lessOrEqualReal(mulReal(toReal(powerNat(level, k)), power(eta, exponent)), ONE_REAL) ->
+             lessOrEqualReal(abs(sub(s, ONE)), eta) ->
+             isDifferentiableAt(entireL(chi), s) ->
+             lessThanReal(mulReal(eta, abs(derivativeAt(entireL(chi), s))),
+               abs(apply(entireL(chi), s)))))) ->
+  forall level, exponent: Nat;
+    level != ZERO_NAT ->
+    divides(FOUR_NAT, level) ->
+    (exists threshold: Real; forall W: Real;
+       lessOrEqualReal(threshold, W) ->
+       forall k: Nat;
+         lessThanNat(ONE_NAT, k) ->
+         lessOrEqualReal(toReal(powerNat(level, k)), power(W, exponent)) ->
+         forall U: Real;
+           lessOrEqualReal(W, U) ->
+           lessOrEqualReal(U, power(W, exponent)) ->
+           (exists p: Nat;
+              isPrime(p) and
+              congruentMod(p, ONE_NAT, powerNat(level, k)) and
+              lessOrEqualReal(U, log(toReal(p))) and
+              lessOrEqualReal(log(toReal(p)), addReal(U, W))))
+
+// Let M > 0 be a multiple of 4 and A natural. For large W, all k ≥ 2 with M^k ≤ W^A and all U in
+// [W, W^A], there is a prime p ≡ 1 mod M^k with U ≤ log p ≤ U + W: a prime in a long window
+// (the weak form of the Siegel–Walfisz theorem).
+theorem thereIsAPrimeInAShortWindowInAClassToALargeModulus:
+  forall level, exponent: Nat;
+    level != ZERO_NAT ->
+    divides(FOUR_NAT, level) ->
+    (exists threshold: Real; forall W: Real;
+       lessOrEqualReal(threshold, W) ->
+       forall k: Nat;
+         lessThanNat(ONE_NAT, k) ->
+         lessOrEqualReal(toReal(powerNat(level, k)), power(W, exponent)) ->
+         forall U: Real;
+           lessOrEqualReal(W, U) ->
+           lessOrEqualReal(U, power(W, exponent)) ->
+           (exists p: Nat;
+              isPrime(p) and
+              congruentMod(p, ONE_NAT, powerNat(level, k)) and
+              lessOrEqualReal(U, log(toReal(p))) and
+              lessOrEqualReal(log(toReal(p)), addReal(U, W))))
+proof
+  @logDerivativeSeries |
+    forall chi: DirichletCharacter; forall s: Complex; forall f: ComplexSeq;
+      modulus(chi) != ZERO_NAT ->
+      lessThanReal(ONE_REAL, re(s)) ->
+      nonzero(sub(s, ONE)) ->
+      (forall n: Nat; at(f, n) = mul(characterValue(chi, toInt(n)), fromReal(vonMangoldt(n)))) ->
+      ((isPrincipal(chi) ->
+        lSeriesHasSum(f, s, sub(div(ONE, sub(s, ONE)), apply(logDerivative(entireL(chi)), s)))) and
+       ((not isPrincipal(chi)) -> lSeriesHasSum(f, s, neg(apply(logDerivative(entireL(chi)), s)))))
+    [using theory(landau) theLogDerivativeOfEntireLIsTheLSeriesOfTheTwistedVonMangoldtFunction]
+  @entireLIsLarger |
+    forall exponent, level: Nat;
+      level != ZERO_NAT ->
+      divides(FOUR_NAT, level) ->
+      (exists bound: Real;
+         lessThanReal(ZERO_REAL, bound) and
+         (forall eta: Real;
+            lessThanReal(ZERO_REAL, eta) ->
+            lessThanReal(eta, bound) ->
+            forall k: Nat; forall chi: DirichletCharacter; forall s: Complex;
+              lessThanNat(ONE_NAT, k) ->
+              modulus(chi) = powerNat(level, k) ->
+              lessOrEqualReal(mulReal(toReal(powerNat(level, k)), power(eta, exponent)),
+                ONE_REAL) ->
+              lessOrEqualReal(abs(sub(s, ONE)), eta) ->
+              isDifferentiableAt(entireL(chi), s) ->
+              lessThanReal(mulReal(eta, abs(derivativeAt(entireL(chi), s))),
+                abs(apply(entireL(chi), s)))))
+    [by cite entireLIsLargerThanItsDerivativeNearOne]
+  @conclusion |
+    forall level, exponent: Nat;
+      level != ZERO_NAT ->
+      divides(FOUR_NAT, level) ->
+      (exists threshold: Real; forall W: Real;
+         lessOrEqualReal(threshold, W) ->
+         forall k: Nat;
+           lessThanNat(ONE_NAT, k) ->
+           lessOrEqualReal(toReal(powerNat(level, k)), power(W, exponent)) ->
+           forall U: Real;
+             lessOrEqualReal(W, U) ->
+             lessOrEqualReal(U, power(W, exponent)) ->
+             (exists p: Nat;
+                isPrime(p) and
+                congruentMod(p, ONE_NAT, powerNat(level, k)) and
+                lessOrEqualReal(U, log(toReal(p))) and
+                lessOrEqualReal(log(toReal(p)), addReal(U, W))))
+    [using specialize thereIsAPrimeInAShortWindowInAClassToALargeModulusInternals
+      logDerivativeSeries entireLIsLarger]
+qed

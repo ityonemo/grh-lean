@@ -1,0 +1,67 @@
+// examples/grh-lean/2b4m/new/data/weights.b4m — the reference's `New/Data/Weights`: size
+// comparisons among the nominal weights and the weights of the lifts.
+
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "admissible-data.b4m"
+theory magnitudes <<< "magnitudes.b4m"
+
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort Place = magnitudes.Place
+
+const ZERO_REAL = real.ZERO
+
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper log = analytic.log
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
+oper parametersOf = admissible_data.parametersOf
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// `Data.nominalWeight D σ`: a/x at a thick place σ, a/x₁ at any other
+
+oper nominalWeight(D: Data, sigma: Place) => Real
+
+// What this file proves:
+
+intheory theNominalWeightIsNonnegative
+
+// `nominalWeight_nonneg`.
+hole theNominalWeightIsNonnegativeInternals:
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; forall sigma: Place; lessOrEqualReal(ZERO_REAL, nominalWeight(D, sigma))
+
+// Every nominal weight is nonnegative.
+theorem theNominalWeightIsNonnegative:
+  forall D: Data; forall sigma: Place; lessOrEqualReal(ZERO_REAL, nominalWeight(D, sigma))
+proof
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; forall sigma: Place; lessOrEqualReal(ZERO_REAL, nominalWeight(D, sigma))
+    [using specialize theNominalWeightIsNonnegativeInternals the-scales-are-separated]
+qed

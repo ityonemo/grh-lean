@@ -3,27 +3,52 @@
 // a family of rows, and the crude bounds on both.
 
 theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory different <<< "../data/different.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
+theory weights <<< "../data/weights.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory prime_error <<< "prime-error.b4m"
 
+sort Nat = different.Nat
 sort Real = real.Real
 sort Data = admissible_data.Data
+sort Parameters = different.Parameters
 sort RowFamily = good_idempotent.RowFamily
+sort Place = magnitudes.Place
 
+const ONE_REAL = real.ONE
 const ONE_NAT = numerals.ONE_NAT
+const ZERO_NAT = different.ZERO_NAT
+const ONE = complex.ONE
+const TWO_REAL = real.TWO
+const ZERO_REAL = real.ZERO
 
+oper mulNat = different.mulNat
 oper addReal = real.add
 oper subReal = real.sub
 oper mulReal = real.mul
 oper abs = real.abs
 oper toReal = real.toReal
+oper log = analytic.log
+oper divReal = real.div
+oper negReal = real.neg
+oper re = complex.re
+oper logDerivMean = prime_error.logDerivMean
+oper weightedLambdaSum = prime_error.weightedLambdaSum
+oper lambdaClass = prime_error.lambdaClass
 oper power = analytic.power
 oper levelOf = different.levelOf
 oper primeOf = different.primeOf
+oper towerDeg = different.towerDeg
+oper topPlaceCount = different.topPlaceCount
+oper totient = prime_error.totient
+oper chowlaSelbergConst = prime_error.chowlaSelbergConst
 oper parametersOf = admissible_data.parametersOf
 oper liftCount = admissible_data.liftCount
 oper longOrder = admissible_data.longOrder
@@ -32,9 +57,23 @@ oper topsCount = admissible_data.topsCount
 oper mainScale = admissible_data.mainScale
 oper secondScale = admissible_data.secondScale
 oper bigScale = admissible_data.bigScale
+oper sizeConstant = admissible_data.sizeConstant
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
 oper primeError = prime_error.primeError
+oper nominalWeight = weights.nominalWeight
+oper placeClassOf = magnitudes.placeClassOf
+oper negativeOneClass = magnitudes.negativeOneClass
+oper bigOmega = index_types.bigOmega
+oper exp = real.exp
+oper towerExponent = admissible_data.towerExponent
 
+macro isPrime(n) = mathlib.isPrime(n)
+
+pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
+pred isThickPlace = magnitudes.isThickPlace
 
 // `Data.remainder`
 
@@ -48,13 +87,56 @@ oper mainHeight(D: Data) => Real
 
 pred indexAtMost(D: Data, y: RowFamily, delta: Real)
 
+// `numInfPlaces (P.E s)`: the number of infinite places of E = K(ζ_{N₁}), as a function of the
+// parameters and the exponent s
+
+oper infinitePlaceNumber(P: Parameters, s: Nat) => Nat
+
 // What this file proves:
 
 intheory theRemainderIsTheWeightedPrimeErrorDifference
 intheory theMainHeightAndTheRemainderAreCrudelyBounded
 
+// `Parameters.card_infinitePlace_E`: E has 3^c 2^s φ(N₀) infinite places.
+hole theInfinitePlacesNumberTheTowerDegreeTimesTheTotient:
+  forall P: Parameters; forall s: Nat;
+    infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
+
+// `Parameters.c` bounds `|chowlaSelbergConst d|`: it is the sum of that absolute value with
+// nonnegative terms.
+hole theChowlaSelbergConstantIsBoundedByTheSizeConstant:
+  forall P: Parameters;
+    lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
+
 // `Data.remainder_eq`.
 hole theRemainderIsTheWeightedPrimeErrorDifferenceInternals:
+  (forall d, level, bound: Nat; forall z: Real;
+     isPrime(d) ->
+     level != ZERO_NAT ->
+     toReal(totient(level)) != ZERO_REAL ->
+     lessThanReal(ZERO_REAL, z) ->
+     lessOrEqualReal(z, toReal(bound)) ->
+     primeError(d, level, z) =
+       subReal(
+         subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
+         re(logDerivMean(d, level, ONE)))) ->
+  (forall d: Nat;
+     isPrime(d) ->
+     re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))) ->
+  (forall D: Data; forall sigma: Place;
+     isThickPlace(D, sigma) -> placeClassOf(D, sigma) = negativeOneClass(D)) ->
+  (forall P: Parameters; forall s: Nat;
+     infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))) ->
+  (forall P: Parameters; forall s: Nat; topPlaceCount(P, s) = towerDeg(s)) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
   forall D: Data;
     remainder(D) =
       mulReal(toReal(longOrder(D)),
@@ -78,6 +160,46 @@ theorem theRemainderIsTheWeightedPrimeErrorDifference:
           mulReal(toReal(topsCount(D)),
             primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))
 proof
+  @the-prime-error-is-a-weighted-sum |
+    forall d, level, bound: Nat; forall z: Real;
+      isPrime(d) ->
+      level != ZERO_NAT ->
+      toReal(totient(level)) != ZERO_REAL ->
+      lessThanReal(ZERO_REAL, z) ->
+      lessOrEqualReal(z, toReal(bound)) ->
+      primeError(d, level, z) =
+        subReal(
+          subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
+          re(logDerivMean(d, level, ONE)))
+    [using theory(prime_error)
+      thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTerms]
+  @the-mean-log-derivative-at-one |
+    forall d: Nat;
+      isPrime(d) ->
+      re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
+    [using theory(prime_error) theMeanLogDerivativeAtOneIsTheChowlaSelbergConstant]
+  @thick-places-have-class-minus-one |
+    forall D: Data; forall sigma: Place;
+      isThickPlace(D, sigma) -> placeClassOf(D, sigma) = negativeOneClass(D)
+    [using theory(magnitudes) everyThickPlaceHasClassMinusOne]
+  @the-number-of-infinite-places |
+    forall P: Parameters; forall s: Nat;
+      infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
+    [by cite theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
+  @the-number-of-top-places |
+    forall P: Parameters; forall s: Nat; topPlaceCount(P, s) = towerDeg(s)
+    [using theory(different) theTopPlacesNumberTheTowerDegree]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
   @conclusion |
     forall D: Data;
       remainder(D) =
@@ -88,11 +210,36 @@ proof
                 primeError(primeOf(parametersOf(D)), levelOf(parametersOf(D)), secondScale(D)))),
             mulReal(toReal(topsCount(D)),
               primeError(primeOf(parametersOf(D)), ONE_NAT, secondScale(D)))))
-    [by cite theRemainderIsTheWeightedPrimeErrorDifferenceInternals]
+    [using specialize theRemainderIsTheWeightedPrimeErrorDifferenceInternals
+      the-prime-error-is-a-weighted-sum the-mean-log-derivative-at-one
+      thick-places-have-class-minus-one the-number-of-infinite-places the-number-of-top-places
+      the-scales-are-separated]
 qed
 
 // `Data.abs_mainHeight_add_remainder_le`.
 hole theMainHeightAndTheRemainderAreCrudelyBoundedInternals:
+  (forall d, level, n: Nat;
+     isPrime(d) ->
+     (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
+      lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))) ->
+  (forall D: Data; forall sigma: Place; lessOrEqualReal(ZERO_REAL, nominalWeight(D, sigma))) ->
+  (forall P: Parameters;
+     lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))) ->
+  (forall P: Parameters; forall s: Nat;
+     infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))) ->
+  (forall D: Data;
+     (lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
+      lessOrEqualReal(exp(negReal(mulReal(toReal(index_types.THIRTEEN_NAT), logX(D)))),
+        bigOmega(parametersOf(D), towerExponent(D))))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
   forall D: Data;
     lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
       mulReal(power(bigScale(D), numerals.TWO_NAT), power(mainScale(D), numerals.NINETY_NINE_NAT)))
@@ -104,10 +251,47 @@ theorem theMainHeightAndTheRemainderAreCrudelyBounded:
     lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
       mulReal(power(bigScale(D), numerals.TWO_NAT), power(mainScale(D), numerals.NINETY_NINE_NAT)))
 proof
+  @the-weight-is-bounded |
+    forall d, level, n: Nat;
+      isPrime(d) ->
+      (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
+       lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))
+    [using theory(prime_error) theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgument]
+  @the-nominal-weight-is-nonnegative |
+    forall D: Data; forall sigma: Place; lessOrEqualReal(ZERO_REAL, nominalWeight(D, sigma))
+    [using theory(weights) theNominalWeightIsNonnegative]
+  @the-constant-bounds-the-chowla-selberg-constant |
+    forall P: Parameters;
+      lessOrEqualReal(abs(chowlaSelbergConst(primeOf(P))), toReal(sizeConstant(P)))
+    [by cite theChowlaSelbergConstantIsBoundedByTheSizeConstant]
+  @the-number-of-infinite-places |
+    forall P: Parameters; forall s: Nat;
+      infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
+    [by cite theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
+  @the-big-omega-is-bounded |
+    forall D: Data;
+      (lessOrEqualReal(abs(bigOmega(parametersOf(D), towerExponent(D))), ONE_REAL) and
+       lessOrEqualReal(exp(negReal(mulReal(toReal(index_types.THIRTEEN_NAT), logX(D)))),
+         bigOmega(parametersOf(D), towerExponent(D))))
+    [using theory(index_types)
+      theBigOmegaOfTheDataIsAtMostOneAndAtLeastTheInverseThirteenthPowerOfTheScale]
+  @the-scales-are-separated |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
   @conclusion |
     forall D: Data;
       lessOrEqualReal(addReal(abs(mainHeight(D)), mulReal(toReal(liftCount(D)), abs(remainder(D)))),
         mulReal(power(bigScale(D), numerals.TWO_NAT),
           power(mainScale(D), numerals.NINETY_NINE_NAT)))
-    [by cite theMainHeightAndTheRemainderAreCrudelyBoundedInternals]
+    [using specialize theMainHeightAndTheRemainderAreCrudelyBoundedInternals the-weight-is-bounded
+      the-nominal-weight-is-nonnegative the-constant-bounds-the-chowla-selberg-constant
+      the-number-of-infinite-places the-big-omega-is-bounded the-scales-are-separated]
 qed

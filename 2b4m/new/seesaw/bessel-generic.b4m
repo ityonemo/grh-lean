@@ -1,0 +1,67 @@
+// examples/grh-lean/2b4m/new/seesaw/bessel-generic.b4m — the reference's `New/Seesaw/BesselGeneric`:
+// the coordinates of the columns, and the projection of the forms on Y₀ to the rows.
+
+theory peano <<< "std/peano.b4m"
+theory setup <<< "../filling/setup.b4m"
+theory filling_admissible <<< "../filling/filling-admissible.b4m"
+
+sort Data = setup.Data
+sort Filling = setup.Filling
+
+const ZERO_NAT = setup.ZERO_NAT
+
+oper mulNat = peano.mul
+oper fillingOf = setup.fillingOf
+oper classCount = setup.classCount
+oper besselCoordCount = setup.besselCoordCount
+oper columnDim = setup.columnDim
+
+pred isAdmissibleFilling = setup.isAdmissibleFilling
+
+// What this file proves:
+
+intheory theColumnsAreCoordinatizedByTheClassesAndTheBesselCoordinates
+intheory theSpaceOfColumnsIsNonzero
+
+// `Data.columnCoords`: the linear equivalence of columns on X₀ with
+// `EuclideanSpace ℂ (Classes × BesselCoord)`, through `Filling.Fits.columnCoords`.
+hole theColumnsAreCoordinatizedByTheClassesAndTheBesselCoordinatesInternals:
+  forall D: Data; columnDim(D) = mulNat(classCount(fillingOf(D)), besselCoordCount(fillingOf(D)))
+
+// The space of columns has one coordinate for each pair of a class and a Bessel coordinate.
+theorem theColumnsAreCoordinatizedByTheClassesAndTheBesselCoordinates:
+  forall D: Data; columnDim(D) = mulNat(classCount(fillingOf(D)), besselCoordCount(fillingOf(D)))
+proof
+  @conclusion |
+    forall D: Data; columnDim(D) = mulNat(classCount(fillingOf(D)), besselCoordCount(fillingOf(D)))
+    [by cite theColumnsAreCoordinatizedByTheClassesAndTheBesselCoordinatesInternals]
+qed
+
+// `Data.columnCoords.nontrivial`.
+hole theSpaceOfColumnsIsNonzeroInternals:
+  (forall D: Data;
+     columnDim(D) = mulNat(classCount(fillingOf(D)), besselCoordCount(fillingOf(D)))) ->
+  (forall S: Filling; classCount(S) != ZERO_NAT) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> besselCoordCount(S) != ZERO_NAT) ->
+  (forall D: Data; isAdmissibleFilling(fillingOf(D))) ->
+  forall D: Data; columnDim(D) != ZERO_NAT
+
+// The space of columns on X₀ is nonzero: the classes and the Bessel coordinates are nonempty.
+theorem theSpaceOfColumnsIsNonzero: forall D: Data; columnDim(D) != ZERO_NAT
+proof
+  @coords |
+    forall D: Data; columnDim(D) = mulNat(classCount(fillingOf(D)), besselCoordCount(fillingOf(D)))
+    [by cite theColumnsAreCoordinatizedByTheClassesAndTheBesselCoordinates]
+  @classes |
+    forall S: Filling; classCount(S) != ZERO_NAT
+    [using theory(setup) theClassesOfAFillingAreNonempty]
+  @bessel |
+    forall S: Filling; isAdmissibleFilling(S) -> besselCoordCount(S) != ZERO_NAT
+    [using theory(setup) theBesselCoordinatesOfAFillingAreNonempty]
+  @admissible |
+    forall D: Data; isAdmissibleFilling(fillingOf(D))
+    [using theory(filling_admissible) theFillingOfAnyDataIsAdmissible]
+  @conclusion |
+    forall D: Data; columnDim(D) != ZERO_NAT
+    [using specialize theSpaceOfColumnsIsNonzeroInternals coords classes bessel admissible]
+qed

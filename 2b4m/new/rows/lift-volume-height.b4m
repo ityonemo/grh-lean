@@ -1,0 +1,90 @@
+// examples/grh-lean/2b4m/new/rows/lift-volume-height.b4m — the reference's
+// `New/Rows/LiftVolumeHeight`: the rows repay the cost of the idle directions, lift by lift.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory good_idempotent <<< "../trace/good-idempotent.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+theory heights <<< "../heights/heights.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Data = admissible_data.Data
+sort TwistFamily = fit_twists.TwistFamily
+sort ComplexFamily = heights.ComplexFamily
+
+const ONE_NAT = numerals.ONE_NAT
+
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper logB = admissible_data.logB
+oper liftCount = admissible_data.liftCount
+oper rowDim = good_idempotent.rowDim
+
+pred isFitFamily = fit_twists.isFitFamily
+pred heightLe = heights.heightLe
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+// `Data.k`, the length of a chain of lifts
+
+oper chainLength(D: Data) => Nat
+
+// `Data.dirCost` 𝖴: the size of a jet less its forced divisibility, the cost of one direction
+
+oper directionCost(D: Data) => Real
+
+// `Data.B₀` = fa(log b)³/(m k): the budget of one lift
+
+oper liftBudget(D: Data) => Real
+
+// `fun ι ↦ D.liftVolume 1 j / D.liftVolume (θ ι) j`: the volume of the jth lift against its
+// volume at the trivial twist
+
+oper liftVolumeRatioFamily(D: Data, theta: TwistFamily, j: Nat) => ComplexFamily
+
+// What this file proves:
+
+intheory theLiftVolumesHaveASmallHeight
+
+// `heightLe_liftVolume_ratio`.
+hole theLiftVolumesHaveASmallHeightInternals:
+  forall D: Data; forall theta: TwistFamily; forall j: Nat;
+    isFitFamily(D, theta) ->
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    heightLe(
+      mulReal(toReal(rowDim(D)),
+        mulReal(toReal(chainLength(D)),
+          subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
+      liftVolumeRatioFamily(D, theta, j))
+
+// For a fit family of twists and 1 ≤ j ≤ m the lift volume ratios have height at most
+// dim(rows)·k·(B₀·log b − 𝖴).
+theorem theLiftVolumesHaveASmallHeight:
+  forall D: Data; forall theta: TwistFamily; forall j: Nat;
+    isFitFamily(D, theta) ->
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    heightLe(
+      mulReal(toReal(rowDim(D)),
+        mulReal(toReal(chainLength(D)),
+          subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
+      liftVolumeRatioFamily(D, theta, j))
+proof
+  @conclusion |
+    forall D: Data; forall theta: TwistFamily; forall j: Nat;
+      isFitFamily(D, theta) ->
+      lessOrEqualNat(ONE_NAT, j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      heightLe(
+        mulReal(toReal(rowDim(D)),
+          mulReal(toReal(chainLength(D)),
+            subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
+        liftVolumeRatioFamily(D, theta, j))
+    [by cite theLiftVolumesHaveASmallHeightInternals]
+qed

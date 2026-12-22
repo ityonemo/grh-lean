@@ -1,0 +1,106 @@
+// examples/grh-lean/2b4m/new/heights/heights.b4m — the reference's `New/Heights/Heights`:
+// heights of families of complex numbers indexed by the l-adic embeddings of the complex
+// numbers, and the product formula.
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+
+const ZERO_REAL = real.ZERO
+
+oper addReal = real.add
+oper mulReal = real.mul
+oper toReal = real.toReal
+
+pred lessOrEqualReal = analytic.lessOrEqual
+
+// A family of complex numbers indexed by `PrimePadicIso`, the pairs of a prime l and an
+// isomorphism of ℂ with the algebraic closure of ℚ_l
+
+sort ComplexFamily
+
+// the constant family 1, the pointwise product, the pointwise nth power
+
+oper oneFamily => ComplexFamily
+oper mulFamily(f: ComplexFamily, g: ComplexFamily) => ComplexFamily
+oper powFamily(f: ComplexFamily, n: Nat) => ComplexFamily
+
+// `HeightLe c y`: the family y has height at most c
+
+pred heightLe(c: Real, f: ComplexFamily)
+
+// `|ι (y' ι)| ≤ |ι (y ι)|` for every l-adic embedding ι: the family g is pointwise no larger
+// than f at every l-adic place
+
+pred normDominated(g: ComplexFamily, f: ComplexFamily)
+
+// What this file proves:
+
+intheory theHeightIsMonotone
+intheory theHeightOfAProductIsAtMostTheSumOfTheHeights
+intheory theHeightOfAPowerIsAtMostThePowerOfTheHeight
+intheory theProductFormulaMakesTheHeightOfOneNonnegative
+
+// `HeightLe.mono`.
+hole theHeightIsMonotoneInternals:
+  forall c, cBig: Real; forall f, g: ComplexFamily;
+    heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+
+// A family pointwise no larger than one of height at most c has height at most any c' ≥ c.
+theorem theHeightIsMonotone:
+  forall c, cBig: Real; forall f, g: ComplexFamily;
+    heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+proof
+  @conclusion |
+    forall c, cBig: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+    [by cite theHeightIsMonotoneInternals]
+qed
+
+// `HeightLe.mul`.
+hole theHeightOfAProductIsAtMostTheSumOfTheHeightsInternals:
+  forall c, cOther: Real; forall f, g: ComplexFamily;
+    heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+
+// Subadditivity of the height: the pointwise product has height at most the sum.
+theorem theHeightOfAProductIsAtMostTheSumOfTheHeights:
+  forall c, cOther: Real; forall f, g: ComplexFamily;
+    heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+proof
+  @conclusion |
+    forall c, cOther: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+    [by cite theHeightOfAProductIsAtMostTheSumOfTheHeightsInternals]
+qed
+
+// `HeightLe.pow`.
+hole theHeightOfAPowerIsAtMostThePowerOfTheHeightInternals:
+  forall c: Real; forall f: ComplexFamily; forall n: Nat;
+    heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+
+// The nth power of a family of height at most c has height at most n·c.
+theorem theHeightOfAPowerIsAtMostThePowerOfTheHeight:
+  forall c: Real; forall f: ComplexFamily; forall n: Nat;
+    heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+proof
+  @conclusion |
+    forall c: Real; forall f: ComplexFamily; forall n: Nat;
+      heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+    [by cite theHeightOfAPowerIsAtMostThePowerOfTheHeightInternals]
+qed
+
+// `HeightLe.nonneg`.
+hole theProductFormulaMakesTheHeightOfOneNonnegativeInternals:
+  forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
+
+// Product formula: a bound for the height of the constant family 1 is nonnegative.
+theorem theProductFormulaMakesTheHeightOfOneNonnegative:
+  forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
+proof
+  @conclusion |
+    forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
+    [by cite theProductFormulaMakesTheHeightOfOneNonnegativeInternals]
+qed

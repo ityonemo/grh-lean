@@ -4,16 +4,32 @@
 theory peano <<< "std/peano.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory mathlib <<< "../../mathlib.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
 
 sort Nat = peano.Nat
+sort Int = mathlib_dataexist.Int
 
 const ZERO_NAT = peano.ZERO
 const ONE_NAT = numerals.ONE_NAT
 const TWO_NAT = numerals.TWO_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const SIX_NAT = numerals.SIX_NAT
+const SEVEN_NAT = numerals.SEVEN_NAT
+const EIGHT_NAT = numerals.EIGHT_NAT
 
 oper addNat = peano.add
+oper succ = peano.succ
+
+pred lessThanNat = peano.lessThan
+pred isCoprimeToNat = mathlib_dataexist.isCoprimeToNat
+
 oper mulNat = peano.mul
 oper gcd = peano.gcd
+oper powerNat = peano.power
+oper chiKValue = number_theory.chiKValue
+oper residueOfInt = mathlib_dataexist.residueOfInt
 
 macro divides(d, n) = peano.divides(d, n)
 macro isPrime(n) = mathlib.isPrime(n)
@@ -34,10 +50,67 @@ oper towerDeg(s: Nat) => Nat
 
 oper topPlaceCount(P: Parameters, s: Nat) => Nat
 
+// `Parameters.N₁`, `3^c 2^s N₀`
+
+oper levelTower(P: Parameters, s: Nat) => Nat = mulNat(levelOf(P), towerDeg(s))
+
+// `Parameters.Mω`, `(N₀ d)^(s + 6)`
+
+oper levelOmega(P: Parameters, s: Nat) => Nat =
+  powerNat(mulNat(levelOf(P), primeOf(P)), addNat(s, numerals.SIX_NAT))
+
+// DECISION: `Φ s`, the infinite places of E = K(ζ_{N₁}) as a group, and the groups (ℤ/m)ˣ are
+// each one opaque sort whose operations take the parameters P and the exponent s (or the modulus m)
+// as arguments, since no sort is indexed by them.
+
+sort InfinitePlace
+sort ModUnit
+
+// `Parameters.placeOfInt`: the place named by the class of ν mod N₁ if ν is prime to N₁, and the
+// identity place otherwise
+
+oper placeOfInt(P: Parameters, s: Nat, nu: Int) => InfinitePlace
+
+// `Parameters.placeClass`: reduction of the place, read in (ℤ/N₁)ˣ, to (ℤ/m)ˣ
+
+oper placeClass(P: Parameters, s: Nat, m: Nat, v: InfinitePlace) => ModUnit
+
+// The residue in ℤ/m of a unit of ℤ/m, as a natural number below m
+
+oper unitValue(u: ModUnit) => Nat
+
+const SIXTY_FOUR_NAT: Nat = powerNat(TWO_NAT, SIX_NAT)
+const ONE_INT = mathlib_dataexist.ONE_INT
+
+// The group structure of the infinite places Φ s, and the finite sets of them
+
+oper mulPlace(P: Parameters, s: Nat, u: InfinitePlace, v: InfinitePlace) => InfinitePlace
+oper divPlace(P: Parameters, s: Nat, u: InfinitePlace, v: InfinitePlace) => InfinitePlace
+oper powerPlace(P: Parameters, s: Nat, v: InfinitePlace, n: Nat) => InfinitePlace
+
+sort PlaceSet
+
+pred inPlaceSet(v: InfinitePlace, T: PlaceSet)
+
+oper placeSetCard(T: PlaceSet) => Nat
+
+// The group (ℤ/m)ˣ: its identity, the unit −1, powers, and the order of the class of a place
+
+oper identityUnit(m: Nat) => ModUnit
+oper minusOneUnit(m: Nat) => ModUnit
+oper unitPower(u: ModUnit, n: Nat) => ModUnit
+oper placeClassOrder(P: Parameters, s: Nat, m: Nat, v: InfinitePlace) => Nat
+
 // What this file proves:
 
 intheory theParameterPrimeIsSevenModEightAndCoprimeToTheLevel
 intheory theTopPlacesNumberTheTowerDegree
+intheory aPrimeDividingTheTowerLevelDividesTheNormOfTheGenerator
+intheory aPrimeDividingTheTowerLevelSplitsInTheQuadraticField
+intheory twoToTheSPlusOneDividesTheTowerLevel
+intheory theParameterPrimeExceedsSixtyFour
+intheory theTowerLevelTimesThePrimeDividesTheOmegaLevel
+intheory thePlaceClassOfAPlaceNamedByACoprimeIntegerIsThatInteger
 
 // The fields of `Parameters`: 18480 divides N₀, d is prime, and N₀ divides 2(d + 1) but not d + 1.
 hole parametersAreAdmissible:
@@ -56,23 +129,148 @@ hole parametersExist:
     (not divides(level, addNat(prime, ONE_NAT))) ->
     exists P: Parameters; levelOf(P) = level and primeOf(P) = prime
 
-// `Parameters.instHeegD` with `Parameters.coprime_N₁_d`.
+// `dvd_norm_c₀`.
+hole aPrimeDividingTheTowerLevelDividesTheNormOfTheGeneratorInternals:
+  forall P: Parameters; forall s, p: Nat;
+    isPrime(p) ->
+    divides(p, levelTower(P, s)) ->
+    divides(mulNat(FOUR_NAT, p), addNat(primeOf(P), ONE_NAT))
+
+// Every prime p dividing N₁ divides (d + 1)/4, the norm of (1 + √−d)/2; as 4 divides d + 1, this is
+// that 4p divides d + 1.
+theorem aPrimeDividingTheTowerLevelDividesTheNormOfTheGenerator:
+  forall P: Parameters; forall s, p: Nat;
+    isPrime(p) ->
+    divides(p, levelTower(P, s)) ->
+    divides(mulNat(FOUR_NAT, p), addNat(primeOf(P), ONE_NAT))
+proof
+  @conclusion |
+    forall P: Parameters; forall s, p: Nat;
+      isPrime(p) ->
+      divides(p, levelTower(P, s)) ->
+      divides(mulNat(FOUR_NAT, p), addNat(primeOf(P), ONE_NAT))
+    [by cite aPrimeDividingTheTowerLevelDividesTheNormOfTheGeneratorInternals]
+qed
+
+// `chiK_eq_one_of_dvd`.
+hole aPrimeDividingTheTowerLevelSplitsInTheQuadraticFieldInternals:
+  (forall d, n: Nat;
+     isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))) ->
+  (forall P: Parameters; forall s, p: Nat;
+     isPrime(p) ->
+     divides(p, levelTower(P, s)) ->
+     divides(mulNat(FOUR_NAT, p), addNat(primeOf(P), ONE_NAT))) ->
+  forall P: Parameters; forall s, p: Nat;
+    isPrime(p) -> divides(p, levelTower(P, s)) -> chiKValue(primeOf(P), p) = ONE_INT
+
+// Every prime p dividing N₁ = 3^c 2^s N₀ has χ_K(p) = (p/d) = 1, so it splits in K = ℚ(√−d).
+theorem aPrimeDividingTheTowerLevelSplitsInTheQuadraticField:
+  forall P: Parameters; forall s, p: Nat;
+    isPrime(p) -> divides(p, levelTower(P, s)) -> chiKValue(primeOf(P), p) = ONE_INT
+proof
+  @legendre |
+    forall d, n: Nat; isPrime(d) -> chiKValue(d, n) = mathlib.legendreSymbol(d, embedding.toInt(n))
+    [using theory(number_theory) chiKIsTheLegendreSymbol]
+  @dividesNorm |
+    forall P: Parameters; forall s, p: Nat;
+      isPrime(p) ->
+      divides(p, levelTower(P, s)) ->
+      divides(mulNat(FOUR_NAT, p), addNat(primeOf(P), ONE_NAT))
+    [by cite aPrimeDividingTheTowerLevelDividesTheNormOfTheGenerator]
+  @conclusion |
+    forall P: Parameters; forall s, p: Nat;
+      isPrime(p) -> divides(p, levelTower(P, s)) -> chiKValue(primeOf(P), p) = ONE_INT
+    [using specialize aPrimeDividingTheTowerLevelSplitsInTheQuadraticFieldInternals legendre
+      dividesNorm]
+qed
+
+// `Parameters.two_pow_dvd_N₁`.
+hole twoToTheSPlusOneDividesTheTowerLevelInternals:
+  forall P: Parameters; forall s: Nat; divides(powerNat(TWO_NAT, succ(s)), levelTower(P, s))
+
+// For every natural number s, the power 2^(s+1) divides N₁ = 3^c 2^s N₀.
+theorem twoToTheSPlusOneDividesTheTowerLevel:
+  forall P: Parameters; forall s: Nat; divides(powerNat(TWO_NAT, succ(s)), levelTower(P, s))
+proof
+  @conclusion |
+    forall P: Parameters; forall s: Nat; divides(powerNat(TWO_NAT, succ(s)), levelTower(P, s))
+    [by cite twoToTheSPlusOneDividesTheTowerLevelInternals]
+qed
+
+// `lt_d`.
+hole theParameterPrimeExceedsSixtyFourInternals:
+  forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))
+
+// The parameter prime d exceeds 64.
+theorem theParameterPrimeExceedsSixtyFour:
+  forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))
+proof
+  @conclusion |
+    forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))
+    [by cite theParameterPrimeExceedsSixtyFourInternals]
+qed
+
+// `N₁_mul_d_dvd_M_omega`.
+hole theTowerLevelTimesThePrimeDividesTheOmegaLevelInternals:
+  forall P: Parameters; forall s: Nat;
+    divides(mulNat(levelTower(P, s), primeOf(P)), levelOmega(P, s))
+
+// The number N₁d divides M_ω = (N₀d)^(s+6), for every exponent s.
+theorem theTowerLevelTimesThePrimeDividesTheOmegaLevel:
+  forall P: Parameters; forall s: Nat;
+    divides(mulNat(levelTower(P, s), primeOf(P)), levelOmega(P, s))
+proof
+  @conclusion |
+    forall P: Parameters; forall s: Nat;
+      divides(mulNat(levelTower(P, s), primeOf(P)), levelOmega(P, s))
+    [by cite theTowerLevelTimesThePrimeDividesTheOmegaLevelInternals]
+qed
+
+// `Parameters.placeClass_placeOfInt`.
+hole thePlaceClassOfAPlaceNamedByACoprimeIntegerIsThatIntegerInternals:
+  forall P: Parameters; forall s: Nat; forall nu: Int; forall m: Nat;
+    divides(m, levelTower(P, s)) ->
+    isCoprimeToNat(nu, levelOf(P)) ->
+    unitValue(placeClass(P, s, m, placeOfInt(P, s, nu))) = residueOfInt(nu, m)
+
+// For an integer ν prime to N₀, the class modulo any divisor m of N₁ of the place named by ν is ν.
+theorem thePlaceClassOfAPlaceNamedByACoprimeIntegerIsThatInteger:
+  forall P: Parameters; forall s: Nat; forall nu: Int; forall m: Nat;
+    divides(m, levelTower(P, s)) ->
+    isCoprimeToNat(nu, levelOf(P)) ->
+    unitValue(placeClass(P, s, m, placeOfInt(P, s, nu))) = residueOfInt(nu, m)
+proof
+  @conclusion |
+    forall P: Parameters; forall s: Nat; forall nu: Int; forall m: Nat;
+      divides(m, levelTower(P, s)) ->
+      isCoprimeToNat(nu, levelOf(P)) ->
+      unitValue(placeClass(P, s, m, placeOfInt(P, s, nu))) = residueOfInt(nu, m)
+    [by cite thePlaceClassOfAPlaceNamedByACoprimeIntegerIsThatIntegerInternals]
+qed
+
+// `Parameters.instHeegD with Parameters.coprime_N₁_d`.
 hole theParameterPrimeIsSevenModEightAndCoprimeToTheLevelInternals:
+  (forall P: Parameters; forall s, p: Nat;
+     isPrime(p) -> divides(p, levelTower(P, s)) -> chiKValue(primeOf(P), p) = ONE_INT) ->
   forall P: Parameters;
-    (exists k: Nat; primeOf(P) = addNat(mulNat(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+    (exists k: Nat; primeOf(P) = addNat(mulNat(EIGHT_NAT, k), SEVEN_NAT)) and
     gcd(levelOf(P), primeOf(P)) = ONE_NAT
 
 // The parameter prime is 7 mod 8, and coprime to the level.
 theorem theParameterPrimeIsSevenModEightAndCoprimeToTheLevel:
   forall P: Parameters;
-    (exists k: Nat; primeOf(P) = addNat(mulNat(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+    (exists k: Nat; primeOf(P) = addNat(mulNat(EIGHT_NAT, k), SEVEN_NAT)) and
     gcd(levelOf(P), primeOf(P)) = ONE_NAT
 proof
+  @splits |
+    forall P: Parameters; forall s, p: Nat;
+      isPrime(p) -> divides(p, levelTower(P, s)) -> chiKValue(primeOf(P), p) = ONE_INT
+    [by cite aPrimeDividingTheTowerLevelSplitsInTheQuadraticField]
   @conclusion |
     forall P: Parameters;
-      (exists k: Nat; primeOf(P) = addNat(mulNat(numerals.EIGHT_NAT, k), numerals.SEVEN_NAT)) and
+      (exists k: Nat; primeOf(P) = addNat(mulNat(EIGHT_NAT, k), SEVEN_NAT)) and
       gcd(levelOf(P), primeOf(P)) = ONE_NAT
-    [by cite theParameterPrimeIsSevenModEightAndCoprimeToTheLevelInternals]
+    [using specialize theParameterPrimeIsSevenModEightAndCoprimeToTheLevelInternals splits]
 qed
 
 // `Parameters.card_placeClass_eq`.

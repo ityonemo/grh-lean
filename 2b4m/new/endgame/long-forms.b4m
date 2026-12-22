@@ -4,21 +4,35 @@
 
 // (1 − 4/b²)·rowDim ≤ n is written b²·rowDim ≤ b²·n + 4·rowDim, which says the same since b > 0.
 
+theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory short_and_enough <<< "short-and-enough.b4m"
+theory heights <<< "../heights/heights.b4m"
+theory fit_twists <<< "../selmer/fit-twists.b4m"
+theory fit_twists_exist <<< "../selmer/fit-twists-exist.b4m"
+theory row_volume <<< "../rows/row-volume.b4m"
+theory lift_volume_height <<< "../rows/lift-volume-height.b4m"
 
+sort Nat = peano.Nat
 sort Real = real.Real
 sort Data = admissible_data.Data
 sort RowFamily = good_idempotent.RowFamily
+sort TwistFamily = fit_twists.TwistFamily
+sort ComplexFamily = heights.ComplexFamily
 
+const ONE_NAT = numerals.ONE_NAT
 const ZERO_REAL = real.ZERO
 const ONE_REAL = real.ONE
 const TWO_REAL = real.TWO
 
+oper chainLength = lift_volume_height.chainLength
+oper liftBudget = lift_volume_height.liftBudget
+oper directionCost = lift_volume_height.directionCost
+oper liftVolumeRatioFamily = lift_volume_height.liftVolumeRatioFamily
 oper addReal = real.add
 oper subReal = real.sub
 oper mulReal = real.mul
@@ -33,24 +47,243 @@ oper familySize = good_idempotent.familySize
 oper rowDim = good_idempotent.rowDim
 oper remainder = short_and_enough.remainder
 oper mainHeight = short_and_enough.mainHeight
+oper volumeRatioFamily = row_volume.volumeRatioFamily
+oper squaredVolumeRatioFamily = row_volume.squaredVolumeRatioFamily
+oper mulFamily = heights.mulFamily
+oper powFamily = heights.powFamily
+oper oneFamily = heights.oneFamily
+
+pred volumesAreNonzero = row_volume.volumesAreNonzero
+pred volumeFactorsThroughLifts = row_volume.volumeFactorsThroughLifts
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
 pred lessThanReal = real.lessThan
 pred lessOrEqualReal = analytic.lessOrEqual
 pred isLinearlyIndependent = good_idempotent.isLinearlyIndependent
 pred indexAtMost = short_and_enough.indexAtMost
+pred isFitFamily = fit_twists.isFitFamily
+pred heightLe = heights.heightLe
+pred normDominated = heights.normDominated
 
 // `∀ σ, covolumeSq (D.Θ 1 ∘ y) σ ≤ exp V`: at every infinite place σ, the squared covolume of the
 // forms Θ₁(y) is at most e^V
 
 pred covolumeAtMost(D: Data, y: RowFamily, volume: Real)
 
+// The forms Θ₁(y_i) all have squared norm at most e^β at every infinite place σ
+
+pred formsAreShort(D: Data, y: RowFamily, beta: Real)
+
+// `Data.short_forms`, as it enters here: some rational multiple B of the projected Poincaré
+// series, and a set S spanning the integral ramified columns, give short forms (a) and give,
+// on every family drawn from the translates of the columns by a set t of the group, index at
+// most #t·dim(columns)·budget (b). Stated for `Data.short_forms` in `short-and-enough.b4m`.
+
+pred shortFormsExist(D: Data)
+
+// `Data.enough_forms`, as it enters here: the columns and the rows are nonzero, and some set t
+// of the group, with #t·dim(columns) ≤ 5·rowDim·log(1 + b²), has translates spanning dimension
+// at least (1 − 4/b²)·rowDim. Stated for `Data.enough_forms` in `short-and-enough.b4m`.
+
+pred enoughFormsExist(D: Data)
+
+// the cost of the m² squares of the scalar `c` is within the budget: the numerical comparison
+// of `Data.CostsSquares (D.m * D.m)` with 2·log b·budget
+
+pred squaresCostIsWithinBudget(D: Data)
+
 // What this file proves:
 
+intheory theMagnitudesOfDataAreBounded
+intheory theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm
+intheory theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolume
+intheory theSquaredVolumeRatiosOfAFitFamilyHaveASmallHeight
 intheory aLargeFamilyOfRowsHasSmallIndexAndCovolume
 intheory theIntegralFormsBoundTheCovolumeBelow
 
+// `Data.le_of_hasLogBound`, `HasLogBound.pos`: the budget is positive, the big scale is at most
+// log b·budget, and the cost of squares fits the budget.
+hole theMagnitudesOfDataAreBoundedInternals:
+  forall D: Data;
+    lessThanReal(ZERO_REAL, budget(D)) and
+    lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+    squaresCostIsWithinBudget(D)
+
+theorem theMagnitudesOfDataAreBounded:
+  forall D: Data;
+    lessThanReal(ZERO_REAL, budget(D)) and
+    lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+    squaresCostIsWithinBudget(D)
+proof
+  @conclusion |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, budget(D)) and
+      lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+      squaresCostIsWithinBudget(D)
+    [by cite theMagnitudesOfDataAreBoundedInternals]
+qed
+
+// `Data.short_forms` (`New/Endgame/ShortAndEnough`), awaiting its statement there.
+hole theShortFormsAreShortAndHaveSmallIndex: forall D: Data; shortFormsExist(D)
+
+// `Data.enough_forms` (`New/Endgame/ShortAndEnough`), awaiting its statement there.
+hole enoughTranslatesOfTheShortFormsSpan: forall D: Data; enoughFormsExist(D)
+
+// `covolumeSq_le` (`Lib/Adelic/CuspForms/LevelForms`).
+hole theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals:
+  forall D: Data; forall y: RowFamily; forall beta: Real;
+    formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+
+// Hadamard's inequality: n forms of squared norm at most e^β at every place have squared
+// covolume at most e^(nβ).
+theorem theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm:
+  forall D: Data; forall y: RowFamily; forall beta: Real;
+    formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+proof
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall beta: Real;
+      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+    [by cite theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNormInternals]
+qed
+
+// `Data.heightLe_volume_rows`.
+hole theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolumeInternals:
+  forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
+    isLinearlyIndependent(y) ->
+    lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+      addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+        mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+    indexAtMost(D, y, delta) ->
+    covolumeAtMost(D, y, volume) ->
+    isFitFamily(D, theta) ->
+    heightLe(
+      addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
+      volumeRatioFamily(D, theta))
+
+// For n ≥ (1 − 4/b²)·rowDim independent rows of index at most δ and squared covolume at most
+// e^V, and a fit family θ of twists, the volume ratios 𝔷(θ_ι)/𝔷(1) have height at most
+// V + 2δ + rowDim·b.
+theorem theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolume:
+  forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
+    isLinearlyIndependent(y) ->
+    lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+      addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+        mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+    indexAtMost(D, y, delta) ->
+    covolumeAtMost(D, y, volume) ->
+    isFitFamily(D, theta) ->
+    heightLe(
+      addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
+      volumeRatioFamily(D, theta))
+proof
+  @conclusion |
+    forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
+      isLinearlyIndependent(y) ->
+      lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+        addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+          mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+      indexAtMost(D, y, delta) ->
+      covolumeAtMost(D, y, volume) ->
+      isFitFamily(D, theta) ->
+      heightLe(
+        addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
+        volumeRatioFamily(D, theta))
+    [by cite theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolumeInternals]
+qed
+
+// `Data.heightLe_volume_ratio_sq`.
+hole theSquaredVolumeRatiosOfAFitFamilyHaveASmallHeightInternals:
+  (forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)) ->
+  (forall D: Data; forall theta: TwistFamily; forall j: Nat;
+     isFitFamily(D, theta) ->
+     lessOrEqualNat(ONE_NAT, j) ->
+     lessOrEqualNat(j, liftCount(D)) ->
+     heightLe(
+       mulReal(toReal(rowDim(D)),
+         mulReal(toReal(chainLength(D)),
+           subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
+       liftVolumeRatioFamily(D, theta, j))) ->
+  (forall c, cBig: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)) ->
+  (forall c, cOther: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))) ->
+  (forall c: Real; forall f: ComplexFamily; forall n: Nat;
+     heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, budget(D)) and
+     lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+     squaresCostIsWithinBudget(D)) ->
+  forall D: Data; forall theta: TwistFamily;
+    isFitFamily(D, theta) ->
+    heightLe(
+      mulReal(mulReal(TWO_REAL, toReal(rowDim(D))),
+        subReal(mulReal(TWO_REAL, mulReal(logB(D), budget(D))), mainHeight(D))),
+      squaredVolumeRatioFamily(D, theta))
+
+// For a fit family θ of twists, the squared volume ratios 𝔷(1)²/𝔷(θ_ι)² have height at most
+// 2·rowDim·(2·log b·budget − main height).
+theorem theSquaredVolumeRatiosOfAFitFamilyHaveASmallHeight:
+  forall D: Data; forall theta: TwistFamily;
+    isFitFamily(D, theta) ->
+    heightLe(
+      mulReal(mulReal(TWO_REAL, toReal(rowDim(D))),
+        subReal(mulReal(TWO_REAL, mulReal(logB(D), budget(D))), mainHeight(D))),
+      squaredVolumeRatioFamily(D, theta))
+proof
+  @vol |
+    forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)
+    [using theory(row_volume) theVolumeOfTheChainFactorsIntoLiftVolumes]
+  @lift |
+    forall D: Data; forall theta: TwistFamily; forall j: Nat;
+      isFitFamily(D, theta) ->
+      lessOrEqualNat(ONE_NAT, j) ->
+      lessOrEqualNat(j, liftCount(D)) ->
+      heightLe(
+        mulReal(toReal(rowDim(D)),
+          mulReal(toReal(chainLength(D)),
+            subReal(mulReal(logB(D), liftBudget(D)), directionCost(D)))),
+        liftVolumeRatioFamily(D, theta, j))
+    [using theory(lift_volume_height) theLiftVolumesHaveASmallHeight]
+  @mono |
+    forall c, cBig: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+    [using theory(heights) theHeightIsMonotone]
+  @mul |
+    forall c, cOther: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+    [using theory(heights) theHeightOfAProductIsAtMostTheSumOfTheHeights]
+  @pow |
+    forall c: Real; forall f: ComplexFamily; forall n: Nat;
+      heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+    [using theory(heights) theHeightOfAPowerIsAtMostThePowerOfTheHeight]
+  @mag |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, budget(D)) and
+      lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+      squaresCostIsWithinBudget(D)
+    [by cite theMagnitudesOfDataAreBounded]
+  @conclusion |
+    forall D: Data; forall theta: TwistFamily;
+      isFitFamily(D, theta) ->
+      heightLe(
+        mulReal(mulReal(TWO_REAL, toReal(rowDim(D))),
+          subReal(mulReal(TWO_REAL, mulReal(logB(D), budget(D))), mainHeight(D))),
+        squaredVolumeRatioFamily(D, theta))
+    [using specialize theSquaredVolumeRatiosOfAFitFamilyHaveASmallHeightInternals vol lift mono mul
+      pow mag]
+qed
+
 // `Data.exists_family_covolumeSq_le`.
 hole aLargeFamilyOfRowsHasSmallIndexAndCovolumeInternals:
+  (forall D: Data; shortFormsExist(D)) ->
+  (forall D: Data; enoughFormsExist(D)) ->
+  (forall D: Data; forall y: RowFamily; forall beta: Real;
+     formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, budget(D)) and
+     lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+     squaresCostIsWithinBudget(D)) ->
   forall D: Data;
     lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
     (exists y: RowFamily;
@@ -91,6 +324,22 @@ theorem aLargeFamilyOfRowsHasSmallIndexAndCovolume:
            addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
              mulReal(logB(D), budget(D))))))
 proof
+  @short |
+    forall D: Data; shortFormsExist(D)
+    [by cite theShortFormsAreShortAndHaveSmallIndex]
+  @enough |
+    forall D: Data; enoughFormsExist(D)
+    [by cite enoughTranslatesOfTheShortFormsSpan]
+  @cov |
+    forall D: Data; forall y: RowFamily; forall beta: Real;
+      formsAreShort(D, y, beta) -> covolumeAtMost(D, y, mulReal(toReal(familySize(y)), beta))
+    [by cite theCovolumeOfShortFormsIsAtMostTheExponentialOfTheirNumberTimesTheirNorm]
+  @mag |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, budget(D)) and
+      lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+      squaresCostIsWithinBudget(D)
+    [by cite theMagnitudesOfDataAreBounded]
   @conclusion |
     forall D: Data;
       lessThanReal(ZERO_REAL, addReal(ONE_REAL, power(bigScale(D), numerals.TWO_NAT))) and
@@ -109,11 +358,41 @@ proof
            mulReal(toReal(familySize(y)),
              addReal(subReal(mainHeight(D), mulReal(toReal(liftCount(D)), remainder(D))),
                mulReal(logB(D), budget(D))))))
-    [by cite aLargeFamilyOfRowsHasSmallIndexAndCovolumeInternals]
+    [using specialize aLargeFamilyOfRowsHasSmallIndexAndCovolumeInternals short enough cov mag]
 qed
 
 // `Data.integral_forms_long`.
 hole theIntegralFormsBoundTheCovolumeBelowInternals:
+  (forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)) ->
+  (forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)) ->
+  (forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
+     isLinearlyIndependent(y) ->
+     lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+       addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+         mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+     indexAtMost(D, y, delta) ->
+     covolumeAtMost(D, y, volume) ->
+     isFitFamily(D, theta) ->
+     heightLe(
+       addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
+       volumeRatioFamily(D, theta))) ->
+  (forall D: Data; forall theta: TwistFamily;
+     isFitFamily(D, theta) ->
+     heightLe(
+       mulReal(mulReal(TWO_REAL, toReal(rowDim(D))),
+         subReal(mulReal(TWO_REAL, mulReal(logB(D), budget(D))), mainHeight(D))),
+       squaredVolumeRatioFamily(D, theta))) ->
+  (forall c, cBig: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)) ->
+  (forall c, cOther: Real; forall f, g: ComplexFamily;
+     heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))) ->
+  (forall c: Real; forall f: ComplexFamily; forall n: Nat;
+     heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))) ->
+  (forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, budget(D)) and
+     lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+     squaresCostIsWithinBudget(D)) ->
   forall D: Data; forall y: RowFamily; forall delta, volume: Real;
     isLinearlyIndependent(y) ->
     lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
@@ -141,6 +420,54 @@ theorem theIntegralFormsBoundTheCovolumeBelow:
         subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
       addReal(volume, mulReal(TWO_REAL, delta)))
 proof
+  @fit |
+    forall D: Data; exists theta: TwistFamily; isFitFamily(D, theta)
+    [using theory(fit_twists_exist) aFitFamilyOfTwistsExists]
+  @vol |
+    forall D: Data; volumesAreNonzero(D) and volumeFactorsThroughLifts(D)
+    [using theory(row_volume) theVolumeOfTheChainFactorsIntoLiftVolumes]
+  @rows |
+    forall D: Data; forall y: RowFamily; forall theta: TwistFamily; forall delta, volume: Real;
+      isLinearlyIndependent(y) ->
+      lessOrEqualReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(rowDim(D))),
+        addReal(mulReal(power(bigScale(D), numerals.TWO_NAT), toReal(familySize(y))),
+          mulReal(numerals.FOUR, toReal(rowDim(D))))) ->
+      indexAtMost(D, y, delta) ->
+      covolumeAtMost(D, y, volume) ->
+      isFitFamily(D, theta) ->
+      heightLe(
+        addReal(addReal(volume, mulReal(TWO_REAL, delta)), mulReal(toReal(rowDim(D)), bigScale(D))),
+        volumeRatioFamily(D, theta))
+    [by cite theVolumeRatiosOfAFitFamilyHaveAHeightBoundedByTheCovolume]
+  @sq |
+    forall D: Data; forall theta: TwistFamily;
+      isFitFamily(D, theta) ->
+      heightLe(
+        mulReal(mulReal(TWO_REAL, toReal(rowDim(D))),
+          subReal(mulReal(TWO_REAL, mulReal(logB(D), budget(D))), mainHeight(D))),
+        squaredVolumeRatioFamily(D, theta))
+    [by cite theSquaredVolumeRatiosOfAFitFamilyHaveASmallHeight]
+  @mono |
+    forall c, cBig: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> lessOrEqualReal(c, cBig) -> normDominated(g, f) -> heightLe(cBig, g)
+    [using theory(heights) theHeightIsMonotone]
+  @mul |
+    forall c, cOther: Real; forall f, g: ComplexFamily;
+      heightLe(c, f) -> heightLe(cOther, g) -> heightLe(addReal(c, cOther), mulFamily(f, g))
+    [using theory(heights) theHeightOfAProductIsAtMostTheSumOfTheHeights]
+  @pow |
+    forall c: Real; forall f: ComplexFamily; forall n: Nat;
+      heightLe(c, f) -> heightLe(mulReal(toReal(n), c), powFamily(f, n))
+    [using theory(heights) theHeightOfAPowerIsAtMostThePowerOfTheHeight]
+  @nonneg |
+    forall c: Real; heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
+    [using theory(heights) theProductFormulaMakesTheHeightOfOneNonnegative]
+  @mag |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, budget(D)) and
+      lessOrEqualReal(bigScale(D), mulReal(logB(D), budget(D))) and
+      squaresCostIsWithinBudget(D)
+    [by cite theMagnitudesOfDataAreBounded]
   @conclusion |
     forall D: Data; forall y: RowFamily; forall delta, volume: Real;
       isLinearlyIndependent(y) ->
@@ -153,5 +480,6 @@ proof
         mulReal(toReal(rowDim(D)),
           subReal(mainHeight(D), mulReal(numerals.THREE, mulReal(logB(D), budget(D))))),
         addReal(volume, mulReal(TWO_REAL, delta)))
-    [by cite theIntegralFormsBoundTheCovolumeBelowInternals]
+    [using specialize theIntegralFormsBoundTheCovolumeBelowInternals fit vol rows sq mono mul pow
+      nonneg mag]
 qed

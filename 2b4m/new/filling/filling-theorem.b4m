@@ -1,27 +1,430 @@
 // examples/grh-lean/2b4m/new/filling/filling-theorem.b4m — the reference's
 // `New/Filling/FillingTheorem`: the filling theorem, and the rows it supplies.
 
+// DECISION: the sorts that depend on a `Data` (`D.rows`'s subspaces, the translate index of
+// `D.goodProjTranslate`, subspaces of `D.Column`) are opaque sorts here, with operations taking
+// the `Data`. `IsSpread` is written without division: the spread bound
+// dim (Bₛ⁻¹F) ≤ ((1 + dim F / dim W) / 2 + b⁻²)·dim V is multiplied by 2·dim W·b² (b > 0), and
+// the case dim W = 0 (where Lean's φ = 0) is a separate conjunct.
+
 theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
+theory setup <<< "setup.b4m"
+theory lattice_chart <<< "lattice-chart.b4m"
+theory moments <<< "moments.b4m"
+theory poincare_series <<< "poincare-series.b4m"
+theory row_dimension <<< "row-dimension.b4m"
+theory filling_admissible <<< "filling-admissible.b4m"
+theory bessel_generic <<< "../seesaw/bessel-generic.b4m"
 
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
 sort Data = admissible_data.Data
+sort Filling = setup.Filling
 
 const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const ZERO = complex.ZERO
 
+oper addReal = real.add
+oper subReal = real.sub
+oper mulReal = real.mul
+oper toReal = real.toReal
+oper power = analytic.power
 oper rowDim = good_idempotent.rowDim
+oper bigScale = admissible_data.bigScale
+oper infinitePlaceCount = admissible_data.infinitePlaceCount
+oper fillingOf = setup.fillingOf
+oper principalRepOf = setup.principalRepOf
+oper goodTupleFamilyOf = setup.goodTupleFamilyOf
+oper levelVolume = setup.levelVolume
+oper columnDim = setup.columnDim
+oper logX = admissible_data.logX
+oper logB = admissible_data.logB
+oper logX1 = admissible_data.logX1
+oper sizeConstant = admissible_data.sizeConstant
+oper parametersOf = admissible_data.parametersOf
+oper log = real.log
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+pred isUnitary = setup.isUnitary
+pred isCentralProjectionFamily = setup.isCentralProjectionFamily
+pred leavesOutLittle = setup.leavesOutLittle
+pred reductionOfLiftedResiduesIsTheFamily = setup.reductionOfLiftedResiduesIsTheFamily
+pred chosenResidueFieldsHaveTheLevelPrimeSize = lattice_chart.chosenResidueFieldsHaveTheLevelPrimeSize
+
+sort UnitaryRepresentation = setup.UnitaryRepresentation
+sort ColumnEmbedding = setup.ColumnEmbedding
+sort CentralFamily = setup.CentralFamily
+
+oper poincareOf = setup.poincareOf
+oper levelGroupOrder = setup.levelGroupOrder
+oper besselDegree = setup.besselDegree
+oper massOfRank = setup.massOfRank
+
+pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred realisesAmplitudeSums = setup.realisesAmplitudeSums
+pred rangeIsAtMostTheMass = setup.rangeIsAtMostTheMass
+pred isSpreadAfterCuttingDown = setup.isSpreadAfterCuttingDown
+
+// The subspaces F of `D.rows`
+
+sort RowSubspace
+
+// `finrank ℂ F`
+
+oper rowSubspaceDim(F: RowSubspace) => Nat
+
+// The index s of `D.goodProjTranslate s`, s ranging over the finite level group 𝖦
+
+sort Translate
+
+// `finrank ℂ (comap (D.goodProjTranslate s ∘ₗ D.poincare ∘ₗ (c • D.ramifyingOp .univ)) F)`
+
+oper columnPreimageDim(D: Data, c: Complex, s: Translate, F: RowSubspace) => Nat
+
+// The subspaces p of `D.Column`
+
+sort ColumnSubspace
+
+// `finrank ℂ p`
+
+oper columnSubspaceDim(p: ColumnSubspace) => Nat
+
+// `finrank ℂ (comap (D.ramifyingOp .univ) p)`: the preimage of p under the ramifying operator of
+// all the infinite places
+
+oper ramifiedPreimageDim(D: Data, p: ColumnSubspace) => Nat
+
+// `Data.N`: the prime at which the columns are ramified
+
+oper ramifyingPrime(D: Data) => Nat
+
+// `#D.piPlaces`: the number of places the idempotents are taken at
+
+oper piPlaceCount(D: Data) => Nat
+
+// `Fintype.card D.RowIndex`, and `Data.r`
+
+oper rowIndexCount(D: Data) => Nat
+oper rankParameter(D: Data) => Nat
+
+// `ρ(piTensorElem g) = ρ(e₀)`: the product of the tuple idempotents acts as the projection to the
+// rows
+
+pred tupleIdempotentsMultiplyToTheRowProjection(D: Data)
+
+// the square of the big scale, b²
+
+macro bigSquare(D) = power(bigScale(D), numerals.TWO_NAT)
 
 // What this file proves:
 
+// Results of other reference files, stated where they are used.
+
+// `isCentralProj_sum_tupleIdem` (`Lib/LocalGL/Green/LabelIdempotents`).
+hole theSumOfTheTupleIdempotentsIsACentralProjection:
+  forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
+
+// `Data.inner_formRep` (`Lib/Adelic/CuspForms/Petersson`): the principal representation on forms
+// preserves the Petersson inner product.
+hole thePrincipalRepresentationIsUnitary: forall D: Data; isUnitary(principalRepOf(D))
+
+// `measureReal_pos_of_isLevel` (`Lib/Adelic/CuspForms/RealConvolution`), for `D.chosenLevel`.
+hole theStandardPrincipalLevelHasPositiveVolume:
+  forall D: Data; lessThanReal(ZERO_REAL, levelVolume(D))
+
+// `reduceFamily_liftResidue` (`Lib/Weil/Unramified/SphericalHecke`).
+hole theReductionOfALiftedResidueFamilyIsTheFamily:
+  forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
+
+// `bad_share_le` (`New/Trace/BadShare`), at the residue fields of the chosen places: each tuple
+// idempotent leaves out at most b⁻⁸/2.
+hole theTupleIdempotentsLeaveOutLittle:
+  forall D: Data;
+    chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
+    leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
+
+// `asAlgebraHom_eq_sum` and `reindex_equiv` (`Lib/General/Groups/CentralProjections`,
+// `Lib/General/Groups/ValuationPair`), with `Data.e₀` and `goodTupleFamilies`: the image of the
+// product of the tuple idempotents in the principal representation is the projection `D.e₀` to
+// the rows.
+hole theTupleIdempotentsMultiplyToTheRowProjection:
+  forall D: Data; tupleIdempotentsMultiplyToTheRowProjection(D)
+
+// `Data.ramifyingOp_finrank_comap_and_short` (`New/Columns/ChainValuation`), at all places: the
+// preimage of p under the ramifying operator has dimension at most dim p + f·(N − 1)⁻¹·dim Col,
+// written as (N − 1)·dim ≤ (N − 1)·dim p + f·dim Col with 1 < N.
+hole theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension:
+  forall D: Data; forall p: ColumnSubspace;
+    lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+    lessOrEqualReal(
+      mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
+      addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+        mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
+
+// `Data.card_piPlaces` (`New/Columns/ColumnDefs`).
+hole theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces:
+  forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
+
+// `Data.card_rowIndex` (`New/Seesaw/IndexTypes`).
+hole theRowIndexHasTheRankParameterManyElements: forall D: Data; rowIndexCount(D) = rankParameter(D)
+
+intheory theTranslatesOfTheColumnsFillTheRows
 intheory theSpaceOfRowsIsNonzero
 
+// `Data.ramifiedColumns_fill_rows`.
+hole theTranslatesOfTheColumnsFillTheRowsInternals:
+  (forall S: Filling; forall rho: UnitaryRepresentation; forall q: ColumnEmbedding;
+   forall g: CentralFamily; forall scale: Real;
+     isAdmissibleFilling(S) ->
+     isUnitary(rho) ->
+     realisesAmplitudeSums(S, rho, q, scale) ->
+     isCentralProjectionFamily(g) ->
+     leavesOutLittle(S, g) ->
+     lessThanReal(ZERO_REAL, scale) ->
+     rangeIsAtMostTheMass(S, rho, g) ->
+     isSpreadAfterCuttingDown(S, rho, q, g)) ->
+  (forall D: Data;
+     isAdmissibleFilling(fillingOf(D)) ->
+     reductionOfLiftedResiduesIsTheFamily(D) ->
+     realisesAmplitudeSums(fillingOf(D), principalRepOf(D), poincareOf(D), levelVolume(D))) ->
+  (forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))) ->
+  (forall D: Data; isUnitary(principalRepOf(D))) ->
+  (forall D: Data; lessThanReal(ZERO_REAL, levelVolume(D))) ->
+  (forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)) ->
+  (forall D: Data;
+     chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
+     leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))) ->
+  (forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)) ->
+  (forall D: Data; tupleIdempotentsMultiplyToTheRowProjection(D)) ->
+  (forall D: Data;
+     lessOrEqualReal(toReal(rowDim(D)),
+       mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
+         massOfRank(D)))) ->
+  (forall D: Data; forall p: ColumnSubspace;
+     lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+     lessOrEqualReal(
+       mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
+       addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+         mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))) ->
+  (forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)) ->
+  (forall D: Data; rowIndexCount(D) = rankParameter(D)) ->
+  (forall D: Data; isAdmissibleFilling(fillingOf(D))) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; forall c: Complex;
+    c != ZERO ->
+    (lessThanReal(ZERO_REAL, bigSquare(D)) and
+     (forall F: RowSubspace; exists s: Translate;
+        (rowDim(D) = ZERO_NAT ->
+         lessOrEqualReal(
+           mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+           mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+        (rowDim(D) != ZERO_NAT ->
+         lessOrEqualReal(
+           mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+             toReal(columnPreimageDim(D, c, s, F))),
+           mulReal(
+             addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+               mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))
+
+// Translates of the columns fill the rows: for c ≠ 0 and every space F of rows, some level
+// translate of the projected Poincaré series, applied to the ramified columns c·E, pulls F back to
+// dimension at most ((1 + dim F / dim rows) / 2 + b⁻²) times that of all columns.
+theorem theTranslatesOfTheColumnsFillTheRows:
+  forall D: Data; forall c: Complex;
+    c != ZERO ->
+    (lessThanReal(ZERO_REAL, bigSquare(D)) and
+     (forall F: RowSubspace; exists s: Translate;
+        (rowDim(D) = ZERO_NAT ->
+         lessOrEqualReal(
+           mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+           mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+        (rowDim(D) != ZERO_NAT ->
+         lessOrEqualReal(
+           mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+             toReal(columnPreimageDim(D, c, s, F))),
+           mulReal(
+             addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+               mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))
+proof
+  @spreads |
+    forall S: Filling; forall rho: UnitaryRepresentation; forall q: ColumnEmbedding;
+    forall g: CentralFamily; forall scale: Real;
+      isAdmissibleFilling(S) ->
+      isUnitary(rho) ->
+      realisesAmplitudeSums(S, rho, q, scale) ->
+      isCentralProjectionFamily(g) ->
+      leavesOutLittle(S, g) ->
+      lessThanReal(ZERO_REAL, scale) ->
+      rangeIsAtMostTheMass(S, rho, g) ->
+      isSpreadAfterCuttingDown(S, rho, q, g)
+    [using theory(moments) theTranslatesOfAColumnSystemWithTheAmplitudeSumsAsGramAreSpread]
+  @petersson |
+    forall D: Data;
+      isAdmissibleFilling(fillingOf(D)) ->
+      reductionOfLiftedResiduesIsTheFamily(D) ->
+      realisesAmplitudeSums(fillingOf(D), principalRepOf(D), poincareOf(D), levelVolume(D))
+    [using theory(poincare_series) thePoincareSeriesHasTheAmplitudeSumsAsItsGram]
+  @central |
+    forall D: Data; isCentralProjectionFamily(goodTupleFamilyOf(D))
+    [by cite theSumOfTheTupleIdempotentsIsACentralProjection]
+  @unitary |
+    forall D: Data; isUnitary(principalRepOf(D))
+    [by cite thePrincipalRepresentationIsUnitary]
+  @volume |
+    forall D: Data; lessThanReal(ZERO_REAL, levelVolume(D))
+    [by cite theStandardPrincipalLevelHasPositiveVolume]
+  @reduction |
+    forall D: Data; reductionOfLiftedResiduesIsTheFamily(D)
+    [by cite theReductionOfALiftedResidueFamilyIsTheFamily]
+  @badshare |
+    forall D: Data;
+      chosenResidueFieldsHaveTheLevelPrimeSize(fillingOf(D)) ->
+      leavesOutLittle(fillingOf(D), goodTupleFamilyOf(D))
+    [by cite theTupleIdempotentsLeaveOutLittle]
+  @chosen |
+    forall S: Filling; chosenResidueFieldsHaveTheLevelPrimeSize(S)
+    [using theory(lattice_chart) theChosenResidueFieldsHaveTheLevelPrimeSize]
+  @rowproj |
+    forall D: Data; tupleIdempotentsMultiplyToTheRowProjection(D)
+    [by cite theTupleIdempotentsMultiplyToTheRowProjection]
+  @rowdim |
+    forall D: Data;
+      lessOrEqualReal(toReal(rowDim(D)),
+        mulReal(mulReal(toReal(levelGroupOrder(D)), toReal(besselDegree(fillingOf(D)))),
+          massOfRank(D)))
+    [using theory(row_dimension) theRowsAreAtMostTheGroupOrderTimesTheDegreeTimesTheMass]
+  @ramify |
+    forall D: Data; forall p: ColumnSubspace;
+      lessThanReal(ONE_REAL, toReal(ramifyingPrime(D))) and
+      lessOrEqualReal(
+        mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(ramifiedPreimageDim(D, p))),
+        addReal(mulReal(subReal(toReal(ramifyingPrime(D)), ONE_REAL), toReal(columnSubspaceDim(p))),
+          mulReal(toReal(infinitePlaceCount(D)), toReal(columnDim(D)))))
+    [by cite theRamifyingOperatorPullsASubspaceBackToAlmostItsDimension]
+  @places |
+    forall D: Data; piPlaceCount(D) = infinitePlaceCount(D)
+    [by cite theNumberOfIdempotentPlacesIsTheNumberOfInfinitePlaces]
+  @rowindex |
+    forall D: Data; rowIndexCount(D) = rankParameter(D)
+    [by cite theRowIndexHasTheRankParameterManyElements]
+  @admissible |
+    forall D: Data; isAdmissibleFilling(fillingOf(D))
+    [using theory(filling_admissible) theFillingOfAnyDataIsAdmissible]
+  @scales |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
+  @conclusion |
+    forall D: Data; forall c: Complex;
+      c != ZERO ->
+      (lessThanReal(ZERO_REAL, bigSquare(D)) and
+       (forall F: RowSubspace; exists s: Translate;
+          (rowDim(D) = ZERO_NAT ->
+           lessOrEqualReal(
+             mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+             mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+          (rowDim(D) != ZERO_NAT ->
+           lessOrEqualReal(
+             mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+               toReal(columnPreimageDim(D, c, s, F))),
+             mulReal(
+               addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                 mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))
+    [using specialize theTranslatesOfTheColumnsFillTheRowsInternals spreads petersson central
+      unitary volume reduction badshare chosen rowproj rowdim ramify places rowindex admissible
+      scales]
+qed
+
 // `Data.finrank_rows_ne_zero`.
-hole theSpaceOfRowsIsNonzeroInternals: forall D: Data; rowDim(D) != ZERO_NAT
+hole theSpaceOfRowsIsNonzeroInternals:
+  (forall D: Data; forall c: Complex;
+     c != ZERO ->
+     (lessThanReal(ZERO_REAL, bigSquare(D)) and
+      (forall F: RowSubspace; exists s: Translate;
+         (rowDim(D) = ZERO_NAT ->
+          lessOrEqualReal(
+            mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+            mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+         (rowDim(D) != ZERO_NAT ->
+          lessOrEqualReal(
+            mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+              toReal(columnPreimageDim(D, c, s, F))),
+            mulReal(
+              addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))) ->
+  (forall D: Data; columnDim(D) != ZERO_NAT) ->
+  (forall D: Data;
+     lessThanReal(ZERO_REAL, logX1(D)) and
+     lessThanReal(ZERO_REAL, logB(D)) and
+     lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+       log(logB(D))) and
+     lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+     lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+     lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))) ->
+  forall D: Data; rowDim(D) != ZERO_NAT
 
 // The space of rows is nonzero: the filling theorem gives a good form on Y₀.
 theorem theSpaceOfRowsIsNonzero: forall D: Data; rowDim(D) != ZERO_NAT
 proof
+  @fill |
+    forall D: Data; forall c: Complex;
+      c != ZERO ->
+      (lessThanReal(ZERO_REAL, bigSquare(D)) and
+       (forall F: RowSubspace; exists s: Translate;
+          (rowDim(D) = ZERO_NAT ->
+           lessOrEqualReal(
+             mulReal(mulReal(TWO_REAL, bigSquare(D)), toReal(columnPreimageDim(D, c, s, F))),
+             mulReal(addReal(bigSquare(D), TWO_REAL), toReal(columnDim(D))))) and
+          (rowDim(D) != ZERO_NAT ->
+           lessOrEqualReal(
+             mulReal(mulReal(mulReal(TWO_REAL, toReal(rowDim(D))), bigSquare(D)),
+               toReal(columnPreimageDim(D, c, s, F))),
+             mulReal(
+               addReal(mulReal(bigSquare(D), addReal(toReal(rowDim(D)), toReal(rowSubspaceDim(F)))),
+                 mulReal(TWO_REAL, toReal(rowDim(D)))), toReal(columnDim(D)))))))
+    [by cite theTranslatesOfTheColumnsFillTheRows]
+  @columns |
+    forall D: Data; columnDim(D) != ZERO_NAT
+    [using theory(bessel_generic) theSpaceOfColumnsIsNonzero]
+  @scales |
+    forall D: Data;
+      lessThanReal(ZERO_REAL, logX1(D)) and
+      lessThanReal(ZERO_REAL, logB(D)) and
+      lessOrEqualReal(mulReal(numerals.TRILLION, toReal(sizeConstant(parametersOf(D)))),
+        log(logB(D))) and
+      lessOrEqualReal(mulReal(numerals.HUNDRED, log(logB(D))), logX(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX(D)), logX1(D)) and
+      lessOrEqualReal(mulReal(numerals.MILLION, logX1(D)), logB(D)) and
+      lessOrEqualReal(mulReal(numerals.SIX, log(logX1(D))), log(logB(D)))
+    [using theory(admissible_data) theScalesOfDataAreSeparated]
   @conclusion |
     forall D: Data; rowDim(D) != ZERO_NAT
-    [by cite theSpaceOfRowsIsNonzeroInternals]
+    [using specialize theSpaceOfRowsIsNonzeroInternals fill columns scales]
 qed

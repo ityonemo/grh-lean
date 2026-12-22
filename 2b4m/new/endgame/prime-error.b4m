@@ -65,6 +65,10 @@ oper legendreSymbol = mathlib.legendreSymbol
 oper quadTwist = number_theory.quadTwist
 oper analyticOrderAt = mathlib.analyticOrderAt
 oper chiKValue = number_theory.chiKValue
+oper subReal = real.sub
+oper negReal = real.neg
+oper divReal = real.div
+oper log = analytic.log
 
 pred isPolar = landau.isPolar
 pred isPrincipal = mathlib.isPrincipal
@@ -77,6 +81,26 @@ pred lessOrEqualReal = analytic.lessOrEqual
 pred hasResidue = mathlib.hasResidue
 
 macro isPrime(n) = mathlib.isPrime(n)
+
+// `Nat.totient`: Euler's totient function
+
+oper totient(n: Nat) => Nat
+
+// `chowlaSelbergConst d`: ℓ = γ − Re L′/L(1, (·/d)), γ Euler's constant
+
+oper chowlaSelbergConst(d: Nat) => Real
+
+// `lambdaClass d M ν`: λ(ν) = Λ(ν)(1 − (ν/d)) for ν ≡ 1 mod M, and 0 otherwise
+
+oper lambdaClass(d: Nat, modulus: Nat, n: Nat) => Real
+
+// `logDerivMean d M s`: φ(M)⁻¹(∑_ξ (L̃′/L̃(s, ξ·(·/d)) − L̃′/L̃(s, ξ)) − 1) over the characters ξ mod M
+
+oper logDerivMean(d: Nat, modulus: Nat, s: Complex) => Complex
+
+// `∑ ν ∈ Icc 1 A, lambdaClass d M ν * (A/ν − A/z)⁺ / A`: the weighted sum of λ over ν ≤ A
+
+oper weightedLambdaSum(d: Nat, modulus: Nat, bound: Nat, z: Real) => Real
 
 // `primeError d M x`: R_M(x) = ∑_{ν≤x} λ(ν)(1/ν − 1/x) − log x / φ(M) − Re `logDerivMean`(1),
 // where λ(ν) = Λ(ν)(1 − (ν/d)) for ν ≡ 1 mod M and 0 otherwise.
@@ -96,6 +120,9 @@ oper primeErrorResidue(d: Nat, modulus: Nat) => complex.Fn
 // What this file proves:
 
 intheory theLaplaceTransformOfThePrimeErrorIsPolar
+intheory thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTerms
+intheory theMeanLogDerivativeAtOneIsTheChowlaSelbergConstant
+intheory theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgument
 
 // The definition of `primeError d M ·.exp`.
 hole primeErrorAtExpIsThePrimeErrorAtTheExponential:
@@ -237,4 +264,87 @@ proof
       a-quadratic-twist-multiplies-by-the-legendre-symbol a-quadratic-twist-is-not-principal
       entire-l-has-no-zero-on-or-right-of-one the-order-is-the-residue-of-the-log-derivative
       chi-k-is-the-legendre-symbol]
+qed
+
+// `primeError_eq_sum`.
+hole thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTermsInternals:
+  forall d, level, bound: Nat; forall z: Real;
+    isPrime(d) ->
+    level != ZERO_NAT ->
+    toReal(totient(level)) != ZERO_REAL ->
+    lessThanReal(ZERO_REAL, z) ->
+    lessOrEqualReal(z, toReal(bound)) ->
+    primeError(d, level, z) =
+      subReal(
+        subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
+        re(logDerivMean(d, level, ONE)))
+
+// For 0 < z ≤ A, the prime error at z is the weighted sum of λ over ν ≤ A, less log z / φ(M) and
+// the real part of the mean log-derivative at 1.
+theorem thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTerms:
+  forall d, level, bound: Nat; forall z: Real;
+    isPrime(d) ->
+    level != ZERO_NAT ->
+    toReal(totient(level)) != ZERO_REAL ->
+    lessThanReal(ZERO_REAL, z) ->
+    lessOrEqualReal(z, toReal(bound)) ->
+    primeError(d, level, z) =
+      subReal(
+        subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
+        re(logDerivMean(d, level, ONE)))
+proof
+  @conclusion |
+    forall d, level, bound: Nat; forall z: Real;
+      isPrime(d) ->
+      level != ZERO_NAT ->
+      toReal(totient(level)) != ZERO_REAL ->
+      lessThanReal(ZERO_REAL, z) ->
+      lessOrEqualReal(z, toReal(bound)) ->
+      primeError(d, level, z) =
+        subReal(
+          subReal(weightedLambdaSum(d, level, bound, z), divReal(log(z), toReal(totient(level)))),
+          re(logDerivMean(d, level, ONE)))
+    [by cite thePrimeErrorIsTheWeightedSumOfTheTwistedVonMangoldtFunctionLessTheMainTermsInternals]
+qed
+
+// `re_logDerivMean_one`.
+hole theMeanLogDerivativeAtOneIsTheChowlaSelbergConstantInternals:
+  forall d: Nat;
+    isPrime(d) ->
+    re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
+
+// For a prime d, the real part of the mean log-derivative at 1 for modulus 1 is −1 − ℓ, with ℓ
+// the Chowla–Selberg constant of d.
+theorem theMeanLogDerivativeAtOneIsTheChowlaSelbergConstant:
+  forall d: Nat;
+    isPrime(d) ->
+    re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
+proof
+  @conclusion |
+    forall d: Nat;
+      isPrime(d) ->
+      re(logDerivMean(d, ONE_NAT, ONE)) = subReal(negReal(ONE_REAL), chowlaSelbergConst(d))
+    [by cite theMeanLogDerivativeAtOneIsTheChowlaSelbergConstantInternals]
+qed
+
+// `lambdaClass_nonneg_and_abs_le`.
+hole theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgumentInternals:
+  forall d, level, n: Nat;
+    isPrime(d) ->
+    (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
+     lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))
+
+// λ(ν) = Λ(ν)(1 − (ν/d)) on ν ≡ 1 mod M is nonnegative and at most 2ν.
+theorem theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgument:
+  forall d, level, n: Nat;
+    isPrime(d) ->
+    (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
+     lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))
+proof
+  @conclusion |
+    forall d, level, n: Nat;
+      isPrime(d) ->
+      (lessOrEqualReal(ZERO_REAL, lambdaClass(d, level, n)) and
+       lessOrEqualReal(abs(lambdaClass(d, level, n)), mulReal(TWO_REAL, toReal(n))))
+    [by cite theTwistedVonMangoldtWeightIsNonnegativeAndAtMostTwiceItsArgumentInternals]
 qed

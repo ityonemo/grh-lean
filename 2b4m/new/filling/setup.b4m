@@ -1,0 +1,147 @@
+// examples/grh-lean/2b4m/new/filling/setup.b4m — the reference's `New/Filling/Setup`: the filling
+// datum of a `Data`, and the vocabulary of the representation theory it carries.
+
+// DECISION: the reference's objects that depend on a `Data` (`D.filling`, `D.principalRep`, the
+// Poincaré map, the tuple of central idempotents) are opaque sorts here, with operations taking the
+// `Data`. Their internal structure (adelic representations on spaces of forms) is not written; what
+// the filling argument uses of them is a handful of predicates, stated as named theorems in the
+// files that prove them.
+
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+
+sort Real = real.Real
+sort Nat = peano.Nat
+sort Data = admissible_data.Data
+
+// `Filling E 𝔰`: the filling datum; `Data.filling` picks one for each `Data`
+
+sort Filling
+
+oper fillingOf(D: Data) => Filling
+
+// `Filling.besselDegree`: the product of the local degrees of the Bessel systems
+
+oper besselDegree(S: Filling) => Nat
+
+// `Data.G`'s cardinality, `Nat.card D.G`: the order of the finite level group
+
+oper levelGroupOrder(D: Data) => Nat
+
+// `mass D.E D.r`: the mass of the genus of O_E^r
+
+oper massOfRank(D: Data) => Real
+
+// `volume.real S.stdPrincipalLevel.carrier`: the volume of the standard principal level
+
+oper levelVolume(D: Data) => Real
+
+// A unitary representation ρ of the adelic group on a Hilbert space V (the pair (V, ρ))
+
+sort UnitaryRepresentation
+
+// `D.principalRep`, composed with the quotient to the level group
+
+oper principalRepOf(D: Data) => UnitaryRepresentation
+
+// A linear map Q from `EuclideanSpace ℂ (S.Classes × S.BesselCoord)` into the space V of ρ
+
+sort ColumnEmbedding
+
+// `D.filling_fits.poincareMap.1`: the Poincaré series, as the embedding of columns in coordinates
+
+oper poincareOf(D: Data) => ColumnEmbedding
+
+// A tuple `g : ι → ℂ[G]` of central idempotent candidates, whose product is `piTensorElem g`
+
+sort CentralFamily
+
+// `D.goodTupleFamilies`'s tuple: the sum over good tuples of the label idempotents `tupleIdem`
+
+oper goodTupleFamilyOf(D: Data) => CentralFamily
+
+// `∀ s x y, ⟪ρ s x, ρ s y⟫ = ⟪x, y⟫`: ρ is unitary
+
+pred isUnitary(rho: UnitaryRepresentation)
+
+// `∀ s x y, ⟪ρ s (Q (single y 1)), Q (single x 1)⟫ = c · S.amplitudeSum .univ x.1 s y.1 (x.2, y.2)`:
+// the matrix of ρ on the columns Q is the amplitude sum, scaled by c
+
+pred realisesAmplitudeSums(S: Filling, rho: UnitaryRepresentation, q: ColumnEmbedding, scale: Real)
+
+// `∀ i, IsCentralProj (g i)`
+
+pred isCentralProjectionFamily(g: CentralFamily)
+
+// `∀ i, ((1 - g i).coeff 1).re ≤ (S.b ^ 8)⁻¹ / 2`: each idempotent leaves out at most b⁻⁸/2 of
+// the identity coefficient
+
+pred leavesOutLittle(S: Filling, g: CentralFamily)
+
+// `finrank ℂ (ρ.asAlgebraHom (piTensorElem g)).range ≤ Nat.card S.GRes * S.besselDegree * mass E r`:
+// the image of the product idempotent is at most the level group order times the Bessel degree
+// times the mass in dimension
+
+pred rangeIsAtMostTheMass(S: Filling, rho: UnitaryRepresentation, g: CentralFamily)
+
+// `IsSpread ((ρ.asAlgebraHom (piTensorElem g)).rangeRestrict ∘ₗ ρ · ∘ₗ Q) (19/2 * (S.b ^ 4)⁻¹)`:
+// the translates ρ s ∘ Q, cut down to the image of the idempotent, are spread with η = 19/2 · b⁻⁴
+
+pred isSpreadAfterCuttingDown(
+  S: Filling,
+  rho: UnitaryRepresentation,
+  q: ColumnEmbedding,
+  g: CentralFamily)
+
+// `Filling.IsAdmissible`: the filling datum meets the size conditions of the argument
+
+pred isAdmissibleFilling(S: Filling)
+
+// `∀ s, Kf.reduceFamily _ k = Sigma.uncurry s` for the residue families of the lifts: the
+// reduction of the lift of a residue family returns the family, for the data of D
+
+pred reductionOfLiftedResiduesIsTheFamily(D: Data)
+
+// `Nat.card S.Classes`: the number of double cosets that index the columns
+
+oper classCount(S: Filling) => Nat
+
+// `Nat.card S.BesselCoord`: the number of Bessel coordinates of a column at one class
+
+oper besselCoordCount(S: Filling) => Nat
+
+// `finrank ℂ D.Column`: the dimension of the space of columns on X₀
+
+oper columnDim(D: Data) => Nat
+
+const ZERO_NAT = peano.ZERO
+
+// What this file proves:
+
+intheory theClassesOfAFillingAreNonempty
+intheory theBesselCoordinatesOfAFillingAreNonempty
+
+// `Filling.Classes`, which derives `Nonempty`.
+hole theClassesOfAFillingAreNonemptyInternals: forall S: Filling; classCount(S) != ZERO_NAT
+
+// The double cosets that index the columns are nonempty.
+theorem theClassesOfAFillingAreNonempty: forall S: Filling; classCount(S) != ZERO_NAT
+proof
+  @conclusion |
+    forall S: Filling; classCount(S) != ZERO_NAT
+    [by cite theClassesOfAFillingAreNonemptyInternals]
+qed
+
+// `Filling.IsAdmissible.card_besselCoord_pos`.
+hole theBesselCoordinatesOfAFillingAreNonemptyInternals:
+  forall S: Filling; isAdmissibleFilling(S) -> besselCoordCount(S) != ZERO_NAT
+
+// For an admissible filling the Bessel coordinates of a column are nonempty.
+theorem theBesselCoordinatesOfAFillingAreNonempty:
+  forall S: Filling; isAdmissibleFilling(S) -> besselCoordCount(S) != ZERO_NAT
+proof
+  @conclusion |
+    forall S: Filling; isAdmissibleFilling(S) -> besselCoordCount(S) != ZERO_NAT
+    [by cite theBesselCoordinatesOfAFillingAreNonemptyInternals]
+qed
