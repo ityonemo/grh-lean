@@ -15,6 +15,7 @@ theory mathlib_g6 <<< "../../mathlib-g6.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory mathlib_g62 <<< "../../mathlib-g6.b4m"
 theory weil_data_of_e2 <<< "../data/weil-data-of-e.b4m"
+theory weights <<< "../data/weights.b4m"
 
 pred theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor = index_types.theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor
 
@@ -180,7 +181,9 @@ qed
 
 // `le_branchExp`.
 hole theBranchingExponentIsAtLeastTheWeightMinusTwiceTheScaleInternals:
-  mathlib_d7.theLemmaWLeTwoMulBHolds() ->
+  (forall D: weights.Data; forall j: weights.Nat; forall sigma: weights.Place;
+     weights.lessOrEqualNat(j, weights.mulNat(weights.TWO_NAT, weights.liftCount(D))) ->
+     mathlib_d7.theLemmaWLeTwoMulBHolds(D, j, sigma)) ->
   schur_module.theDiagramWeightAtAPositionIsTheWeightAtTheNextPositionPlusTheNextColumnLengthStatement() ->
   forall D: Data; theBranchingExponentIsBoundedBelowByTheWeightLessTwiceTheScale(D)
 
@@ -189,7 +192,9 @@ theorem theBranchingExponentIsAtLeastTheWeightMinusTwiceTheScale:
   forall D: Data; theBranchingExponentIsBoundedBelowByTheWeightLessTwiceTheScale(D)
 proof
   @the-lemma-w-le-two-mul-b |
-    mathlib_d7.theLemmaWLeTwoMulBHolds()
+    forall D: weights.Data; forall j: weights.Nat; forall sigma: weights.Place;
+      weights.lessOrEqualNat(j, weights.mulNat(weights.TWO_NAT, weights.liftCount(D))) ->
+      mathlib_d7.theLemmaWLeTwoMulBHolds(D, j, sigma)
     [using theory(mathlib_d7) theLemmaWLeTwoMulB]
   @the-lemma-diagram-weight-eq-succ-add |
     schur_module.theDiagramWeightAtAPositionIsTheWeightAtTheNextPositionPlusTheNextColumnLengthStatement()
@@ -203,7 +208,8 @@ qed
 
 // `principalLevel_le_columnLevel`.
 hole theColumnLevelContainsThePrincipalLevelAtThePiTimesItsConjugateInternals:
-  mathlib_d7.theLemmaPrincipalLevelLeChosenLevelHolds() ->
+  (forall D: chosen_place_levels.Data; forall n: chosen_place_levels.Nat;
+     mathlib_d7.theLemmaPrincipalLevelLeChosenLevelHolds(D, n)) ->
   mathlib_d7.theLemmaPrincipalLevelLeOfDvdHolds() ->
   forall D: Data; thePrincipalLevelAtThePiTimesItsConjugateLiesInEveryColumnLevel(D)
 
@@ -212,7 +218,8 @@ theorem theColumnLevelContainsThePrincipalLevelAtThePiTimesItsConjugate:
   forall D: Data; thePrincipalLevelAtThePiTimesItsConjugateLiesInEveryColumnLevel(D)
 proof
   @the-lemma-principal-level-le-chosen-level |
-    mathlib_d7.theLemmaPrincipalLevelLeChosenLevelHolds()
+    forall D: chosen_place_levels.Data; forall n: chosen_place_levels.Nat;
+      mathlib_d7.theLemmaPrincipalLevelLeChosenLevelHolds(D, n)
     [using theory(mathlib_d7) theLemmaPrincipalLevelLeChosenLevel]
   @the-lemma-principal-level-le-of-dvd |
     mathlib_d7.theLemmaPrincipalLevelLeOfDvdHolds()
@@ -254,57 +261,101 @@ qed
 // `mem_piPlaces`: [Lean: lemma mem_piPlaces : w ∈ D.piPlaces ↔ D.π ∈ w.1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMemPiPlacesHolds()
+pred theLemmaMemPiPlacesHolds(D: Data)
 
-hole theLemmaMemPiPlacesInternals: theLemmaMemPiPlacesHolds()
+hole theLemmaMemPiPlacesInternals: forall D: Data; theLemmaMemPiPlacesHolds(D)
 
 intheory theLemmaMemPiPlaces
 
-theorem theLemmaMemPiPlaces: theLemmaMemPiPlacesHolds()
+theorem theLemmaMemPiPlaces: forall D: Data; theLemmaMemPiPlacesHolds(D)
 proof
   @conclusion |
-    theLemmaMemPiPlacesHolds()
+    forall D: Data; theLemmaMemPiPlacesHolds(D)
     [by cite theLemmaMemPiPlacesInternals]
 qed
 
 // `isSplitLevel_piPlaces`: [Lean: protected lemma isSplitLevel_piPlaces : IsSplitLevel D.piPlaces D.N]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsSplitLevelPiPlacesHolds()
+pred theLemmaIsSplitLevelPiPlacesHolds(D: Data)
 
 hole theLemmaIsSplitLevelPiPlacesInternals:
-  mathlib_g6.theLemmaNModEqOneHolds() ->
-  theLemmaMemPiPlacesHolds() ->
-  coprime_valuation.theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds() ->
-  weil_data_of_e2.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds() ->
-  mathlib_g6.theLemmaStarMemIffHolds() ->
-  mathlib_g62.theLemmaVNEqExpNegOneHolds() ->
-  theLemmaIsSplitLevelPiPlacesHolds()
+  (forall D: Data; mathlib_g6.theLemmaNModEqOneHolds(D)) ->
+  (forall D: Data; theLemmaMemPiPlacesHolds(D)) ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.isCMField(coprime_valuation.fieldOfPlace(w)) ->
+     coprime_valuation.theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(
+       w)) ->
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     weil_data_of_e2.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)) ->
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace; forall a: weil_data_of_e.RingInteger;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.fieldOfInteger(a) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     mathlib_g6.theLemmaStarMemIffHolds(P, s, p, w, a)) ->
+  (forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+     chosen_place_levels.fieldOfPlace(w) =
+       chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+         chosen_place_levels.towerExponent(D)) ->
+     mathlib_g62.theLemmaVNEqExpNegOneHolds(D, w)) ->
+  forall D: Data; theLemmaIsSplitLevelPiPlacesHolds(D)
 
 intheory theLemmaIsSplitLevelPiPlaces
 
-theorem theLemmaIsSplitLevelPiPlaces: theLemmaIsSplitLevelPiPlacesHolds()
+theorem theLemmaIsSplitLevelPiPlaces: forall D: Data; theLemmaIsSplitLevelPiPlacesHolds(D)
 proof
   @s1 |
-    mathlib_g6.theLemmaNModEqOneHolds()
+    forall D: Data; mathlib_g6.theLemmaNModEqOneHolds(D)
     [using theory(mathlib_g6) theLemmaNModEqOne]
   @s2 |
-    theLemmaMemPiPlacesHolds()
+    forall D: Data; theLemmaMemPiPlacesHolds(D)
     [by cite theLemmaMemPiPlaces]
   @s3 |
-    coprime_valuation.theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.isCMField(coprime_valuation.fieldOfPlace(w)) ->
+      coprime_valuation.theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(
+        w)
     [using theory(coprime_valuation)
       theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbers]
   @s4 |
-    weil_data_of_e2.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      weil_data_of_e2.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)
     [using theory(weil_data_of_e2) aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNorm]
   @s5 |
-    mathlib_g6.theLemmaStarMemIffHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace; forall a: weil_data_of_e.RingInteger;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.fieldOfInteger(a) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      mathlib_g6.theLemmaStarMemIffHolds(P, s, p, w, a)
     [using theory(mathlib_g6) theLemmaStarMemIff]
   @s6 |
-    mathlib_g62.theLemmaVNEqExpNegOneHolds()
+    forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+      chosen_place_levels.fieldOfPlace(w) =
+        chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+          chosen_place_levels.towerExponent(D)) ->
+      mathlib_g62.theLemmaVNEqExpNegOneHolds(D, w)
     [using theory(mathlib_g62) theLemmaVNEqExpNegOne]
   @conclusion |
-    theLemmaIsSplitLevelPiPlacesHolds()
+    forall D: Data; theLemmaIsSplitLevelPiPlacesHolds(D)
     [using specialize theLemmaIsSplitLevelPiPlacesInternals s1 s2 s3 s4 s5 s6]
 qed

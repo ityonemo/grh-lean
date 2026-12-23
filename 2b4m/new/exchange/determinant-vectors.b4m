@@ -4,13 +4,23 @@ theory construction <<< "../../lib/weil/construction.b4m"
 theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
 theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
 
+sort WeilData = number_theory.WeilData
+sort Nat = peano.Nat
+sort Real = real.Real
+
+const ONE_REAL = real.ONE
+
+pred lessOrEqualReal = real.lessOrEqual
 pred theKroneckerMulVecEqMatToVecFactHolds = dual_pair.theKroneckerMulVecEqMatToVecFactHolds
 
 // `surjOn_cone_integral_detVectors` (`new/exchange/determinant-vectors.b4m`): `lemma surjOn_cone_integral_detVectors β z (hz : 1 ≤ z) (hn : card n' = 2 * (k + negCount s')) : (detVectors k m).SurjOn (∫ p, coneIntegrand A X (k + m ·) β z · p ∂.prod .haar .haar) (detVectors k m)`
-// opaque: the Bochner integral
+// opaque: the Bochner integral, the cone integrand, the determinant vectors, Space and its splittings, negCount
 
-pred theSurjOnConeIntegralDetVectorsResultHolds()
+pred theSurjOnConeIntegralDetVectorsResultHolds(W: WeilData, k: Nat, z: Real)
 
 intheory theSurjOnConeIntegralDetVectorsResult
 
@@ -21,10 +31,11 @@ pred theIntegrableConeIntegrandResultHolds = mixed_model.theIntegrableConeIntegr
 
 intheory theIntegrableConeIntegrandResult
 
-theorem theIntegrableConeIntegrandResult: theIntegrableConeIntegrandResultHolds()
+theorem theIntegrableConeIntegrandResult:
+  forall W: WeilData; theIntegrableConeIntegrandResultHolds(W)
 proof
   @conclusion |
-    theIntegrableConeIntegrandResultHolds()
+    forall W: WeilData; theIntegrableConeIntegrandResultHolds(W)
     [using theory(mixed_model) theIntegrableConeIntegrandResult]
 qed
 
@@ -46,17 +57,20 @@ pred theTmulVacElemResultHolds = construction.theTmulVacElemFactHolds
 
 // `surjOn_cone_integral_detVectors`.
 hole theSurjOnConeIntegralDetVectorsResultInternals:
-  theIntegrableConeIntegrandResultHolds() ->
+  (forall W: WeilData; theIntegrableConeIntegrandResultHolds(W)) ->
   theKroneckerMulVecEqMatToVecFactHolds() ->
   theNegCountNegAddResultHolds() ->
   theTmulVacElemResultHolds() ->
-  theSurjOnConeIntegralDetVectorsResultHolds()
+  forall W: WeilData; forall k: Nat; forall z: Real;
+    lessOrEqualReal(ONE_REAL, z) -> theSurjOnConeIntegralDetVectorsResultHolds(W, k, z)
 
 // The statement of `surjOn_cone_integral_detVectors`, as quoted above.
-theorem theSurjOnConeIntegralDetVectorsResult: theSurjOnConeIntegralDetVectorsResultHolds()
+theorem theSurjOnConeIntegralDetVectorsResult:
+  forall W: WeilData; forall k: Nat; forall z: Real;
+    lessOrEqualReal(ONE_REAL, z) -> theSurjOnConeIntegralDetVectorsResultHolds(W, k, z)
 proof
   @the-integrable-cone-integrand-result |
-    theIntegrableConeIntegrandResultHolds()
+    forall W: WeilData; theIntegrableConeIntegrandResultHolds(W)
     [by cite theIntegrableConeIntegrandResult]
   @the-kronecker-mul-vec-eq-mat-to-vec-fact |
     theKroneckerMulVecEqMatToVecFactHolds()
@@ -68,7 +82,8 @@ proof
     theTmulVacElemResultHolds()
     [using theory(construction) theTmulVacElemFact]
   @conclusion |
-    theSurjOnConeIntegralDetVectorsResultHolds()
+    forall W: WeilData; forall k: Nat; forall z: Real;
+      lessOrEqualReal(ONE_REAL, z) -> theSurjOnConeIntegralDetVectorsResultHolds(W, k, z)
     [using specialize theSurjOnConeIntegralDetVectorsResultInternals
       the-integrable-cone-integrand-result the-kronecker-mul-vec-eq-mat-to-vec-fact
       the-neg-count-neg-add-result the-tmul-vac-elem-result]

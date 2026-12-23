@@ -1,8 +1,28 @@
 // examples/grh-lean/2b4m/lib/shimura/universal-points.b4m — lemmas of the reference's `Lib/Shimura/IntegralModel/UniversalPoints` that other modules use.
 
+oper cmFieldOfBase = frames.cmFieldOfBase
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+pred isCMField = mathlib_lib.isCMField
+
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+
+sort RingInteger = mathlib_dataexist.RingInteger
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
 theory ball_model <<< "ball-model.b4m"
 theory congruence_level <<< "../adelic/congruence-level.b4m"
 theory frames <<< "frames.b4m"
+
+sort CMBase = frames.CMBase
+
 theory hodge <<< "../cohomology/hodge.b4m"
 theory integral_model <<< "integral-model.b4m"
 theory lifted_isogenies_r1 <<< "lifted-isogenies-r1.b4m"
@@ -29,7 +49,7 @@ theory universal_points <<< "universal-points.b4m"
 // `IsPt.eq_datumPoint`: [Lean: lemma IsPt.eq_datumPoint (h : U.family.IsPointOf 𝔪 a u) : u = (datumPoint 𝔪 a).1] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left) {𝔪} {a} {b : ModuliPoint E D.Index ν} {t} {J : Type} [Finite J] (γ : J → (𝓞 E)⁰ × GUPlus E D.Index) {s u : Spec ⟨ℂ⟩ ⟶ _} {γ} (C : U.GraphClosure γ ν)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsPtEqDatumPointStatement()
+pred leanIsPtEqDatumPointStatement(B: CMBase, m: RingInteger, nu: Nat)
 
 intheory leanIsPtEqDatumPoint
 
@@ -40,25 +60,39 @@ hole leanIsPtEqDatumPointInternals:
   groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds() ->
   valuation_pair_e.leanMemSpanSingletonIffExistsMulStatement() ->
   column_lattices_f.leanIsUnimodularIsIntMatrixStatement() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
-  integral_model.theIsScalarFrameInvOneFactHolds() ->
-  rigid_fibres.theIsRigidPullbackFactHolds() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  (forall B: integral_model.CMBase; forall n: integral_model.Nat;
+   forall N: integral_model.RingInteger;
+     integral_model.fieldOfInteger(N) =
+       integral_model.numberFieldOf(integral_model.cmFieldOfBase(B)) ->
+     integral_model.theIsScalarFrameInvOneFactHolds(B, n, N)) ->
+  (forall B: rigid_fibres.CMBase; rigid_fibres.theIsRigidPullbackFactHolds(B)) ->
   section_lifts.thePairingCompFactHolds() ->
   ball_model.leanExistsBallFamilyStatement() ->
-  frames.theConjIffFactHolds() ->
-  lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement() ->
-  model_along_arc.theExistsIsogenyFactHolds() ->
-  model_along_arc.theExistsMatrixOfHomFactHolds() ->
-  model_along_arc.theTorsionPointCompFactHolds() ->
-  moduli_point_f.leanTorsionClassEqIffStatement() ->
-  moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds() ->
-  moduli_point.theTorsionClassMulVecEqZeroFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall B: CMBase; frames.theConjIffFactHolds(B)) ->
+  (forall B: lifted_isogenies_r1.CMBase;
+     lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement(B)) ->
+  (forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+     model_along_arc.theExistsIsogenyFactHolds(B, mu)) ->
+  (forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+     mu != model_along_arc.ZERO_NAT -> model_along_arc.theExistsMatrixOfHomFactHolds(B, mu)) ->
+  (forall B: model_along_arc.CMBase; model_along_arc.theTorsionPointCompFactHolds(B)) ->
+  (forall E: moduli_point_f.NumberField; forall n: moduli_point_f.Nat;
+     moduli_point_f.leanTorsionClassEqIffStatement(E, n)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.theTorsionClassMulVecEqZeroFactHolds(E, n)) ->
+  (forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   mathlib_r1f.theTraceFormOfAFiniteSeparableExtensionIsNondegenerateHolds() ->
-  leanIsPtEqDatumPointStatement()
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) -> leanIsPtEqDatumPointStatement(B, m, nu)
 
 // The statement of `IsPt.eq_datumPoint`, as quoted above.
-theorem leanIsPtEqDatumPoint: leanIsPtEqDatumPointStatement()
+theorem leanIsPtEqDatumPoint:
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) -> leanIsPtEqDatumPointStatement(B, m, nu)
 proof
   @u1 |
     unitary.theIsUnitAlgebraMapFinAdeleFactHolds()
@@ -77,13 +111,17 @@ proof
     column_lattices_f.leanIsUnimodularIsIntMatrixStatement()
     [using theory(column_lattices_f) leanIsUnimodularIsIntMatrix]
   @u6 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u7 |
-    integral_model.theIsScalarFrameInvOneFactHolds()
+    forall B: integral_model.CMBase; forall n: integral_model.Nat;
+    forall N: integral_model.RingInteger;
+      integral_model.fieldOfInteger(N) =
+        integral_model.numberFieldOf(integral_model.cmFieldOfBase(B)) ->
+      integral_model.theIsScalarFrameInvOneFactHolds(B, n, N)
     [using theory(integral_model) theIsScalarFrameInvOneFact]
   @u8 |
-    rigid_fibres.theIsRigidPullbackFactHolds()
+    forall B: rigid_fibres.CMBase; rigid_fibres.theIsRigidPullbackFactHolds(B)
     [using theory(rigid_fibres) theIsRigidPullbackFact]
   @u9 |
     section_lifts.thePairingCompFactHolds()
@@ -92,38 +130,46 @@ proof
     ball_model.leanExistsBallFamilyStatement()
     [using theory(ball_model) leanExistsBallFamily]
   @u11 |
-    frames.theConjIffFactHolds()
+    forall B: CMBase; frames.theConjIffFactHolds(B)
     [using theory(frames) theConjIffFact]
   @u12 |
-    lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement()
+    forall B: lifted_isogenies_r1.CMBase;
+      lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement(B)
     [using theory(lifted_isogenies_r1) leanThetaObjectIsRigidEqOfHom]
   @u13 |
-    model_along_arc.theExistsIsogenyFactHolds()
+    forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+      model_along_arc.theExistsIsogenyFactHolds(B, mu)
     [using theory(model_along_arc) theExistsIsogenyFact]
   @u14 |
-    model_along_arc.theExistsMatrixOfHomFactHolds()
+    forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+      mu != model_along_arc.ZERO_NAT -> model_along_arc.theExistsMatrixOfHomFactHolds(B, mu)
     [using theory(model_along_arc) theExistsMatrixOfHomFact]
   @u15 |
-    model_along_arc.theTorsionPointCompFactHolds()
+    forall B: model_along_arc.CMBase; model_along_arc.theTorsionPointCompFactHolds(B)
     [using theory(model_along_arc) theTorsionPointCompFact]
   @u16 |
-    moduli_point_f.leanTorsionClassEqIffStatement()
+    forall E: moduli_point_f.NumberField; forall n: moduli_point_f.Nat;
+      moduli_point_f.leanTorsionClassEqIffStatement(E, n)
     [using theory(moduli_point_f) leanTorsionClassEqIff]
   @u17 |
-    moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n)
     [using theory(moduli_point) theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegral]
   @u18 |
-    moduli_point.theTorsionClassMulVecEqZeroFactHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.theTorsionClassMulVecEqZeroFactHolds(E, n)
     [using theory(moduli_point) theTorsionClassMulVecEqZeroFact]
   @u19 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u20 |
     mathlib_r1f.theTraceFormOfAFiniteSeparableExtensionIsNondegenerateHolds()
     [using theory(mathlib_r1f) theTraceFormOfAFiniteSeparableExtensionIsNondegenerate]
   @conclusion |
-    leanIsPtEqDatumPointStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) -> leanIsPtEqDatumPointStatement(B, m, nu)
     [using specialize leanIsPtEqDatumPointInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14
       u15 u16 u17 u18 u19 u20]
 qed
@@ -131,113 +177,132 @@ qed
 // `ThetaFamily.IsPointOf.of_generic`: [Lean: lemma ThetaFamily.IsPointOf.of_generic (k : IsPointOf 𝔪 a (genericPt ≫ t)) : IsPointOf 𝔪 a t] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left) {𝔪} {a} {b : ModuliPoint E D.Index ν} {t} {J : Type} [Finite J] (γ : J → (𝓞 E)⁰ × GUPlus E D.Index) {s u : Spec ⟨ℂ⟩ ⟶ _}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaFamilyIsPointOfOfGenericStatement()
+pred leanThetaFamilyIsPointOfOfGenericStatement(B: CMBase, m: RingInteger, nu: Nat)
 
 intheory leanThetaFamilyIsPointOfOfGeneric
 
 // `ThetaFamily.IsPointOf.of_generic`.
 hole leanThetaFamilyIsPointOfOfGenericInternals:
-  theta_family_r1.leanCompToFamilyStatement() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
-  model_along_arc_r1.leanThetaObjectTorusModelExistsModelOverArcStatement() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanCompToFamilyStatement(B)) ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  (forall B: model_along_arc_r1.CMBase;
+     model_along_arc_r1.leanThetaObjectTorusModelExistsModelOverArcStatement(B)) ->
   mathlib_g2.twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqualHolds() ->
-  leanThetaFamilyIsPointOfOfGenericStatement()
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+    leanThetaFamilyIsPointOfOfGenericStatement(B, m, nu)
 
 // The statement of `ThetaFamily.IsPointOf.of_generic`, as quoted above.
-theorem leanThetaFamilyIsPointOfOfGeneric: leanThetaFamilyIsPointOfOfGenericStatement()
+theorem leanThetaFamilyIsPointOfOfGeneric:
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+    leanThetaFamilyIsPointOfOfGenericStatement(B, m, nu)
 proof
   @u1 |
-    theta_family_r1.leanCompToFamilyStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanCompToFamilyStatement(B)
     [using theory(theta_family_r1) leanCompToFamily]
   @u2 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u3 |
-    model_along_arc_r1.leanThetaObjectTorusModelExistsModelOverArcStatement()
+    forall B: model_along_arc_r1.CMBase;
+      model_along_arc_r1.leanThetaObjectTorusModelExistsModelOverArcStatement(B)
     [using theory(model_along_arc_r1) leanThetaObjectTorusModelExistsModelOverArc]
   @u4 |
     mathlib_g2.twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqualHolds()
     [using theory(mathlib_g2) twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqual]
   @conclusion |
-    leanThetaFamilyIsPointOfOfGenericStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      leanThetaFamilyIsPointOfOfGenericStatement(B, m, nu)
     [using specialize leanThetaFamilyIsPointOfOfGenericInternals u1 u2 u3 u4]
 qed
 
 // `ThetaObject.pointOf_hom`: [Lean: @[reassoc (attr := simp)] lemma ThetaObject.pointOf_hom : y.pointOf Q ≫ hom _ = y] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaObjectPointOfHomStatement()
+pred leanThetaObjectPointOfHomStatement(B: CMBase)
 
 intheory leanThetaObjectPointOfHom
 
 // `ThetaObject.pointOf_hom`.
 hole leanThetaObjectPointOfHomInternals:
-  theta_family_r1.leanIsGroupBaseChangeStatement() -> leanThetaObjectPointOfHomStatement()
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  forall B: CMBase; leanThetaObjectPointOfHomStatement(B)
 
 // The statement of `ThetaObject.pointOf_hom`, as quoted above.
-theorem leanThetaObjectPointOfHom: leanThetaObjectPointOfHomStatement()
+theorem leanThetaObjectPointOfHom: forall B: CMBase; leanThetaObjectPointOfHomStatement(B)
 proof
   @u1 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @conclusion |
-    leanThetaObjectPointOfHomStatement()
+    forall B: CMBase; leanThetaObjectPointOfHomStatement(B)
     [using specialize leanThetaObjectPointOfHomInternals u1]
 qed
 
 // `exists_level_conj_mem`: [Lean: lemma exists_level_conj_mem (h : 𝔑 ≠ 0) (s : Finset ((𝓞 E)⁰ × GUPlus E n)) : ∃ m, ∀ x ∈ insert (m, 1) (insert 1 s), ∀ k ∈ levelGU n m.1, x.2.1⁻¹ * k * x.2 ∈ levelGU n 𝔑 ⊓ levelGU n x.1] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsLevelConjMemStatement()
+pred leanExistsLevelConjMemStatement(N: RingInteger, n: Nat)
 
 intheory leanExistsLevelConjMem
 
 // `exists_level_conj_mem`.
 hole leanExistsLevelConjMemInternals:
   local_components.theExistsCongruenceGLSubsetLemmaStatement() ->
-  congruence_level.leanIsOpenCongruenceGLSpanStatement() ->
-  leanExistsLevelConjMemStatement()
+  (forall n: congruence_level.Nat; forall a: congruence_level.RingInteger;
+     congruence_level.isCMField(congruence_level.fieldOfInteger(a)) ->
+     congruence_level.leanIsOpenCongruenceGLSpanStatement(n, a)) ->
+  forall N: RingInteger; forall n: Nat;
+    isCMField(fieldOfInteger(N)) -> leanExistsLevelConjMemStatement(N, n)
 
 // The statement of `exists_level_conj_mem`, as quoted above.
-theorem leanExistsLevelConjMem: leanExistsLevelConjMemStatement()
+theorem leanExistsLevelConjMem:
+  forall N: RingInteger; forall n: Nat;
+    isCMField(fieldOfInteger(N)) -> leanExistsLevelConjMemStatement(N, n)
 proof
   @u1 |
     local_components.theExistsCongruenceGLSubsetLemmaStatement()
     [using theory(local_components) theExistsCongruenceGLSubsetLemma]
   @u2 |
-    congruence_level.leanIsOpenCongruenceGLSpanStatement()
+    forall n: congruence_level.Nat; forall a: congruence_level.RingInteger;
+      congruence_level.isCMField(congruence_level.fieldOfInteger(a)) ->
+      congruence_level.leanIsOpenCongruenceGLSpanStatement(n, a)
     [using theory(congruence_level) leanIsOpenCongruenceGLSpan]
   @conclusion |
-    leanExistsLevelConjMemStatement()
+    forall N: RingInteger; forall n: Nat;
+      isCMField(fieldOfInteger(N)) -> leanExistsLevelConjMemStatement(N, n)
     [using specialize leanExistsLevelConjMemInternals u1 u2]
 qed
 
 // `fibrePower_ext_iff`: [Lean: lemma fibrePower_ext_iff {t t' : T ⟶ _} : t = t' ↔ t ≫ (X.fibrePower κ).hom = t' ≫ hom _ ∧ ∀ i, t ≫ proj i = t' ≫ proj i] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFibrePowerExtIffStatement()
+pred leanFibrePowerExtIffStatement(B: CMBase)
 
 intheory leanFibrePowerExtIff
 
 // `fibrePower_ext_iff`.
 hole leanFibrePowerExtIffInternals:
-  theta_family_r1.leanIsGroupBaseChangeStatement() -> leanFibrePowerExtIffStatement()
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  forall B: CMBase; leanFibrePowerExtIffStatement(B)
 
 // The statement of `fibrePower_ext_iff`, as quoted above.
-theorem leanFibrePowerExtIff: leanFibrePowerExtIffStatement()
+theorem leanFibrePowerExtIff: forall B: CMBase; leanFibrePowerExtIffStatement(B)
 proof
   @u1 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @conclusion |
-    leanFibrePowerExtIffStatement()
+    forall B: CMBase; leanFibrePowerExtIffStatement(B)
     [using specialize leanFibrePowerExtIffInternals u1]
 qed
 
 // `fibrePower_spec`: [Lean: lemma fibrePower_spec ν : let Z := (Over.map U.base.hom) (fibrePower (_ ⊕ Fin ν)) let c : _ → (_ ⟶ Z) := datumPoint 1; SmoothOfRelativeDimension (card D.Index - 1 + ν * abelianDim E D.Index) Z.hom ∧ IsDenseFamily (c · |>.1) ∧ ∃ m : _ → _, ∀ g α a, c (.act a g) ≫ m α = c (a.act g α)] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left) {𝔪} {a} {b : ModuliPoint E D.Index ν} {t} {J : Type} [Finite J] (γ : J → (𝓞 E)⁰ × GUPlus E D.Index) {s u : Spec ⟨ℂ⟩ ⟶ _} {γ} (C : U.GraphClosure γ ν)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFibrePowerSpecStatement()
+pred leanFibrePowerSpecStatement(B: CMBase, nu: Nat)
 
 intheory leanFibrePowerSpec
 
@@ -251,30 +316,45 @@ hole leanFibrePowerSpecInternals:
   valuation_pair_e.leanMemSpanSingletonIffExistsMulStatement() ->
   column_lattices_f.leanIsUnimodularIsIntMatrixStatement() ->
   complex_comparison.aFamilyOfMorphismsSeparatingOnFibresOverADenseSetIsSeparatingHolds() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
-  integral_model.theIsScalarFrameInvOneFactHolds() ->
-  rigid_fibres.theIsRigidPullbackFactHolds() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  (forall B: integral_model.CMBase; forall n: integral_model.Nat;
+   forall N: integral_model.RingInteger;
+     integral_model.fieldOfInteger(N) =
+       integral_model.numberFieldOf(integral_model.cmFieldOfBase(B)) ->
+     integral_model.theIsScalarFrameInvOneFactHolds(B, n, N)) ->
+  (forall B: rigid_fibres.CMBase; rigid_fibres.theIsRigidPullbackFactHolds(B)) ->
   section_lifts.thePairingCompFactHolds() ->
   ball_model.leanExistsBallFamilyStatement() ->
-  frames.theConjIffFactHolds() ->
-  lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement() ->
-  model_along_arc.theExistsIsogenyFactHolds() ->
-  model_along_arc.theExistsMatrixOfHomFactHolds() ->
-  model_along_arc.theTorsionPointCompFactHolds() ->
-  moduli_point_f.leanTorsionClassEqIffStatement() ->
-  moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds() ->
-  moduli_point.theTorsionClassMulVecEqZeroFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall B: CMBase; frames.theConjIffFactHolds(B)) ->
+  (forall B: lifted_isogenies_r1.CMBase;
+     lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement(B)) ->
+  (forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+     model_along_arc.theExistsIsogenyFactHolds(B, mu)) ->
+  (forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+     mu != model_along_arc.ZERO_NAT -> model_along_arc.theExistsMatrixOfHomFactHolds(B, mu)) ->
+  (forall B: model_along_arc.CMBase; model_along_arc.theTorsionPointCompFactHolds(B)) ->
+  (forall E: moduli_point_f.NumberField; forall n: moduli_point_f.Nat;
+     moduli_point_f.leanTorsionClassEqIffStatement(E, n)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.theTorsionClassMulVecEqZeroFactHolds(E, n)) ->
+  (forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   mathlib_r1f.theTraceFormOfAFiniteSeparableExtensionIsNondegenerateHolds() ->
-  universal_points.leanIsPtEqDatumPointStatement() ->
-  universal_points.leanIsPointOfDatumPointStatement() ->
+  (forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+     fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+     universal_points.leanIsPtEqDatumPointStatement(B, m, nu)) ->
+  (forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+     fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+     universal_points.leanIsPointOfDatumPointStatement(B, m, nu)) ->
   mathlib_r1f.aCompositeOfSmoothMorphismsIsSmoothAndSmoothnessIsStableUnderBaseChangeHolds() ->
   mathlib_r1f.anElementLiesInAPrincipalIdealExactlyWhenItIsAMultipleOfTheGeneratorHolds() ->
   mathlib_g2.twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqualHolds() ->
-  leanFibrePowerSpecStatement()
+  forall B: CMBase; forall nu: Nat; leanFibrePowerSpecStatement(B, nu)
 
 // The statement of `fibrePower_spec`, as quoted above.
-theorem leanFibrePowerSpec: leanFibrePowerSpecStatement()
+theorem leanFibrePowerSpec: forall B: CMBase; forall nu: Nat; leanFibrePowerSpecStatement(B, nu)
 proof
   @u1 |
     unitary.theIsUnitAlgebraMapFinAdeleFactHolds()
@@ -303,13 +383,17 @@ proof
     [using theory(complex_comparison)
       aFamilyOfMorphismsSeparatingOnFibresOverADenseSetIsSeparatingNeed]
   @u9 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u10 |
-    integral_model.theIsScalarFrameInvOneFactHolds()
+    forall B: integral_model.CMBase; forall n: integral_model.Nat;
+    forall N: integral_model.RingInteger;
+      integral_model.fieldOfInteger(N) =
+        integral_model.numberFieldOf(integral_model.cmFieldOfBase(B)) ->
+      integral_model.theIsScalarFrameInvOneFactHolds(B, n, N)
     [using theory(integral_model) theIsScalarFrameInvOneFact]
   @u11 |
-    rigid_fibres.theIsRigidPullbackFactHolds()
+    forall B: rigid_fibres.CMBase; rigid_fibres.theIsRigidPullbackFactHolds(B)
     [using theory(rigid_fibres) theIsRigidPullbackFact]
   @u12 |
     section_lifts.thePairingCompFactHolds()
@@ -318,41 +402,52 @@ proof
     ball_model.leanExistsBallFamilyStatement()
     [using theory(ball_model) leanExistsBallFamily]
   @u14 |
-    frames.theConjIffFactHolds()
+    forall B: CMBase; frames.theConjIffFactHolds(B)
     [using theory(frames) theConjIffFact]
   @u15 |
-    lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement()
+    forall B: lifted_isogenies_r1.CMBase;
+      lifted_isogenies_r1.leanThetaObjectIsRigidEqOfHomStatement(B)
     [using theory(lifted_isogenies_r1) leanThetaObjectIsRigidEqOfHom]
   @u16 |
-    model_along_arc.theExistsIsogenyFactHolds()
+    forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+      model_along_arc.theExistsIsogenyFactHolds(B, mu)
     [using theory(model_along_arc) theExistsIsogenyFact]
   @u17 |
-    model_along_arc.theExistsMatrixOfHomFactHolds()
+    forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+      mu != model_along_arc.ZERO_NAT -> model_along_arc.theExistsMatrixOfHomFactHolds(B, mu)
     [using theory(model_along_arc) theExistsMatrixOfHomFact]
   @u18 |
-    model_along_arc.theTorsionPointCompFactHolds()
+    forall B: model_along_arc.CMBase; model_along_arc.theTorsionPointCompFactHolds(B)
     [using theory(model_along_arc) theTorsionPointCompFact]
   @u19 |
-    moduli_point_f.leanTorsionClassEqIffStatement()
+    forall E: moduli_point_f.NumberField; forall n: moduli_point_f.Nat;
+      moduli_point_f.leanTorsionClassEqIffStatement(E, n)
     [using theory(moduli_point_f) leanTorsionClassEqIff]
   @u20 |
-    moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n)
     [using theory(moduli_point) theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegral]
   @u21 |
-    moduli_point.theTorsionClassMulVecEqZeroFactHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.theTorsionClassMulVecEqZeroFactHolds(E, n)
     [using theory(moduli_point) theTorsionClassMulVecEqZeroFact]
   @u22 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u23 |
     mathlib_r1f.theTraceFormOfAFiniteSeparableExtensionIsNondegenerateHolds()
     [using theory(mathlib_r1f) theTraceFormOfAFiniteSeparableExtensionIsNondegenerate]
   @u24 |
-    universal_points.leanIsPtEqDatumPointStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      universal_points.leanIsPtEqDatumPointStatement(B, m, nu)
     [using theory(universal_points) leanIsPtEqDatumPoint]
   @u25 |
-    universal_points.leanIsPointOfDatumPointStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      universal_points.leanIsPointOfDatumPointStatement(B, m, nu)
     [using theory(universal_points) leanIsPointOfDatumPoint]
   @u26 |
     mathlib_r1f.aCompositeOfSmoothMorphismsIsSmoothAndSmoothnessIsStableUnderBaseChangeHolds()
@@ -365,7 +460,7 @@ proof
     mathlib_g2.twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqualHolds()
     [using theory(mathlib_g2) twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqual]
   @conclusion |
-    leanFibrePowerSpecStatement()
+    forall B: CMBase; forall nu: Nat; leanFibrePowerSpecStatement(B, nu)
     [using specialize leanFibrePowerSpecInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15
       u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28]
 qed
@@ -373,26 +468,33 @@ qed
 // `isPointOf_datumPoint`: [Lean: lemma isPointOf_datumPoint : U.family.IsPointOf 𝔪 a (datumPoint 𝔪 a).1] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left) {𝔪} {a} {b : ModuliPoint E D.Index ν} {t} {J : Type} [Finite J] (γ : J → (𝓞 E)⁰ × GUPlus E D.Index) {s u : Spec ⟨ℂ⟩ ⟶ _} {γ} (C : U.GraphClosure γ ν)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsPointOfDatumPointStatement()
+pred leanIsPointOfDatumPointStatement(B: CMBase, m: RingInteger, nu: Nat)
 
 intheory leanIsPointOfDatumPoint
 
 // `isPointOf_datumPoint`.
 hole leanIsPointOfDatumPointInternals:
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
   ball_model.leanExistsBallFamilyStatement() ->
-  leanIsPointOfDatumPointStatement()
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+    leanIsPointOfDatumPointStatement(B, m, nu)
 
 // The statement of `isPointOf_datumPoint`, as quoted above.
-theorem leanIsPointOfDatumPoint: leanIsPointOfDatumPointStatement()
+theorem leanIsPointOfDatumPoint:
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+    leanIsPointOfDatumPointStatement(B, m, nu)
 proof
   @u1 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u2 |
     ball_model.leanExistsBallFamilyStatement()
     [using theory(ball_model) leanExistsBallFamily]
   @conclusion |
-    leanIsPointOfDatumPointStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      leanIsPointOfDatumPointStatement(B, m, nu)
     [using specialize leanIsPointOfDatumPointInternals u1 u2]
 qed

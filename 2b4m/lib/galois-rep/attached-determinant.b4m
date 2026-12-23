@@ -31,6 +31,7 @@ theory mathlib <<< "../../mathlib.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory numerals <<< "../../numerals.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
 
 sort Nat = peano.Nat
 sort NumberField = mathlib_dataexist.NumberField
@@ -64,36 +65,60 @@ pred idealDividesDifferent = mathlib_lib.idealDividesDifferent
 
 macro isPrime(n) = mathlib.isPrime(n)
 
+sort CMField = mathlib_lib.CMField
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+sort WeilData = number_theory.WeilData
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper cmFieldOf = number_theory.cmFieldOf
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
+
+const ZERO_NAT = peano.ZERO
+
 // `QZChar.not_dvd_differentIdeal_stepField`: Let E' be the field cut out by g ↦ χ(g) + χ(g^c) and u a prime of E'. If this character kills the inertia groups above the prime of E below u, then u does not divide the different of E' over E. [Lean: lemma QZChar.not_dvd_differentIdeal_stepField {u : FinPlace (stepField χ)} (h : ∀ {A : ClosurePlace}, IsPlaceOver A (u.below E) → inertiaGroup _ A ≤ ker (symmetrise χ)) : ¬u.1 ∣ differentIdeal (𝓞 E) _]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanQZCharNotDvdDifferentIdealStepFieldStatement()
+pred leanQZCharNotDvdDifferentIdealStepFieldStatement(E: NumberField, u: FinitePlace)
 
 intheory leanQZCharNotDvdDifferentIdealStepField
 
 hole leanQZCharNotDvdDifferentIdealStepFieldInternals:
-  places.leanRamificationInTowerHolds() ->
-  places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement() ->
-  places.theLemmaIsPlaceOverPlaceOverHolds() ->
+  (forall K: places.NumberField; forall L: places.NumberField;
+     places.leanRamificationInTowerHolds(K, L)) ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall u: places.FinitePlace;
+     places.fieldOfPlace(u) = L ->
+     places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement(K, L,
+       u)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
   mathlib_p2.aPrimeDoesNotDivideTheDifferentExactlyWhenItsRamificationIndexIsOneHolds() ->
-  leanQZCharNotDvdDifferentIdealStepFieldStatement()
+  forall E: NumberField; forall u: FinitePlace;
+    isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)
 
-theorem leanQZCharNotDvdDifferentIdealStepField: leanQZCharNotDvdDifferentIdealStepFieldStatement()
+theorem leanQZCharNotDvdDifferentIdealStepField:
+  forall E: NumberField; forall u: FinitePlace;
+    isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)
 proof
   @lean-ramification-in-tower |
-    places.leanRamificationInTowerHolds()
+    forall K: places.NumberField; forall L: places.NumberField;
+      places.leanRamificationInTowerHolds(K, L)
     [using theory(places) leanRamificationInTower]
   @a-place-over-a-place-of-a-larger-field-is-over-its-restriction-to-the-smaller-field |
-    places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall u: places.FinitePlace;
+      places.fieldOfPlace(u) = L ->
+      places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement(K, L, u)
     [using theory(places) aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerField]
   @the-lemma-is-place-over-place-over |
-    places.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places) theLemmaIsPlaceOverPlaceOver]
   @a-prime-does-not-divide-the-different-exactly-when-its-ramification-index-is-one |
     mathlib_p2.aPrimeDoesNotDivideTheDifferentExactlyWhenItsRamificationIndexIsOneHolds()
     [using theory(mathlib_p2) aPrimeDoesNotDivideTheDifferentExactlyWhenItsRamificationIndexIsOne]
   @conclusion |
-    leanQZCharNotDvdDifferentIdealStepFieldStatement()
+    forall E: NumberField; forall u: FinitePlace;
+      isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)
     [using specialize leanQZCharNotDvdDifferentIdealStepFieldInternals lean-ramification-in-tower
       a-place-over-a-place-of-a-larger-field-is-over-its-restriction-to-the-smaller-field
       the-lemma-is-place-over-place-over
@@ -103,51 +128,64 @@ qed
 // `isStep_stepField`: Let E be stably unramified CM, p prime, pχ = 0, and ξ(g) = χ(g) + χ(g^c) non-zero and unramified above p. Then the field of ξ has degree p over E and forms a step (`IsStep`) with the character exp(2πi χ∘Art). [Lean: lemma isStep_stepField [StablyUnram E] {p} (hp : Nat.Prime p) (h : p • χ = 0) {g₀} (h₀ : (symmetrise χ).1 g₀ ≠ 0) (ht : ∀ {A : ClosurePlace} {u : FinPlace E}, IsPlaceOver A u → ↑p ∈ u.1 → inertiaGroup _ A ≤ ker (symmetrise χ)) : IsStep (stepField χ) (ideleChar χ) ∧ Module.finrank E (stepField χ) = p]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsStepStepFieldStatement()
+pred leanIsStepStepFieldStatement(E: CMField, p: Nat)
 
 intheory leanIsStepStepField
 
 hole leanIsStepStepFieldInternals:
-  leanQZCharNotDvdDifferentIdealStepFieldStatement() ->
+  (forall E: NumberField; forall u: FinitePlace;
+     isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)) ->
   groups.leanContinuousIffIsOpenKerHolds() ->
-  global.theLemmaContinuousArtinMapHolds() ->
-  global.theLemmaArtinMapPrincipalIdeleHolds() ->
+  (forall K: global.NumberField; global.theLemmaContinuousArtinMapHolds(K)) ->
+  (forall K: global.NumberField; global.theLemmaArtinMapPrincipalIdeleHolds(K)) ->
   local_duality.leanIsTotallyPositiveOfIsTotallyComplexStatement() ->
-  grunwald.leanQZCharAbelianLiftSymmetriseStatement() ->
-  global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds() ->
+  (forall E: grunwald.NumberField;
+     grunwald.isCMField(E) -> grunwald.leanQZCharAbelianLiftSymmetriseStatement(E)) ->
+  (forall K: global.NumberField;
+     global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)) ->
   groups.theExponentialCharacterOfTheRationalsModuloTheIntegersIsTrivialExactlyOnTheIdentityLemmaStatement() ->
   mathlib_p2.anIdealOfADedekindDomainIsProperExactlyWhenAHeightOnePrimeContainsItHolds() ->
   mathlib_p2.aTowerWhoseIntegralTracesGenerateTheUnitIdealHasNoPrimeDividingTheDifferentHolds() ->
-  idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds() ->
+  (forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+     idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L)) ->
   places.theLemmaFinrankFixedFieldOfHolds() ->
   mathlib_d2.theIndexOfTheKernelOfAHomomorphismIsTheCardinalityOfItsImageHolds() ->
   mathlib_p2.theOrderOfASubgroupDividesTheOrderOfALargerOneAndTheIndexOneSubgroupIsTheWholeGroupHolds() ->
-  groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement() ->
+  (forall n: groups.Nat;
+     n != groups.ZERO_NAT ->
+     groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement(
+       n)) ->
   mathlib_l1.theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroupHolds() ->
-  leanIsStepStepFieldStatement()
+  forall E: CMField; forall p: Nat;
+    isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)
 
-theorem leanIsStepStepField: leanIsStepStepFieldStatement()
+theorem leanIsStepStepField:
+  forall E: CMField; forall p: Nat;
+    isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)
 proof
   @lean-qz-char-not-dvd-different-ideal-step-field |
-    leanQZCharNotDvdDifferentIdealStepFieldStatement()
+    forall E: NumberField; forall u: FinitePlace;
+      isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)
     [by cite leanQZCharNotDvdDifferentIdealStepField]
   @lean-continuous-iff-is-open-ker |
     groups.leanContinuousIffIsOpenKerHolds()
     [using theory(groups) leanContinuousIffIsOpenKer]
   @the-lemma-continuous-artin-map |
-    global.theLemmaContinuousArtinMapHolds()
+    forall K: global.NumberField; global.theLemmaContinuousArtinMapHolds(K)
     [using theory(global) theLemmaContinuousArtinMap]
   @the-lemma-artin-map-principal-idele |
-    global.theLemmaArtinMapPrincipalIdeleHolds()
+    forall K: global.NumberField; global.theLemmaArtinMapPrincipalIdeleHolds(K)
     [using theory(global) theLemmaArtinMapPrincipalIdele]
   @lean-is-totally-positive-of-is-totally-complex |
     local_duality.leanIsTotallyPositiveOfIsTotallyComplexStatement()
     [using theory(local_duality) leanIsTotallyPositiveOfIsTotallyComplex]
   @lean-qz-char-abelian-lift-symmetrise |
-    grunwald.leanQZCharAbelianLiftSymmetriseStatement()
+    forall E: grunwald.NumberField;
+      grunwald.isCMField(E) -> grunwald.leanQZCharAbelianLiftSymmetriseStatement(E)
     [using theory(grunwald) leanQZCharAbelianLiftSymmetrise]
   @the-artin-map-agrees-with-the-norm-of-the-idele-and-kills-totally-positive-principal-ideles |
-    global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+    forall K: global.NumberField;
+      global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
     [using theory(global)
       theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles]
   @the-exponential-character-of-the-rationals-modulo-the-integers-is-trivial-exactly-on-the-identity-lemma |
@@ -162,7 +200,8 @@ proof
     [using theory(mathlib_p2)
       aTowerWhoseIntegralTracesGenerateTheUnitIdealHasNoPrimeDividingTheDifferent]
   @the-map-of-finite-places-induced-by-a-field-map-is-surjective |
-    idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds()
+    forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+      idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L)
     [using theory(idele_hilbert90) theMapOfFinitePlacesInducedByAFieldMapIsSurjective]
   @the-lemma-finrank-fixed-field-of |
     places.theLemmaFinrankFixedFieldOfHolds()
@@ -175,14 +214,18 @@ proof
     [using theory(mathlib_p2)
       theOrderOfASubgroupDividesTheOrderOfALargerOneAndTheIndexOneSubgroupIsTheWholeGroup]
   @a-homomorphism-from-a-group-killed-by-n-to-the-rationals-modulo-the-integers-lifts-to-the-cyclic-group-of-order-n |
-    groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement()
+    forall n: groups.Nat;
+      n != groups.ZERO_NAT ->
+      groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement(
+        n)
     [using theory(groups)
       aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderN]
   @the-kernel-of-a-homomorphism-lies-in-the-inverse-image-of-every-subgroup |
     mathlib_l1.theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroupHolds()
     [using theory(mathlib_l1) theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroup]
   @conclusion |
-    leanIsStepStepFieldStatement()
+    forall E: CMField; forall p: Nat;
+      isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)
     [using specialize leanIsStepStepFieldInternals lean-qz-char-not-dvd-different-ideal-step-field
       lean-continuous-iff-is-open-ker the-lemma-continuous-artin-map
       the-lemma-artin-map-principal-idele lean-is-totally-positive-of-is-totally-complex
@@ -201,17 +244,21 @@ qed
 // `exists_quadratic_step`: [Lean: lemma exists_quadratic_step E [Field E] [EmbeddedNumberField E] [IsCMField E] [StablyUnram E] (n : ℕ) (hn : n ≠ 0) : ∃ χ : QZChar Gal(Ω/E), let E' := stepField χ; let U := ker (symmetrise χ) let N := U ⊓ ker χ; ∃ᵉ (D) (_ : HasQuadSubfield D E'), IsStep E' (ideleChar χ) ∧ (∃ m, ∀ H : Subgroup Gal(Ω/E), inertiaAbove {x : FinPlace E | ↑n ∉ x.1 ∧ x.q ≤ m} ⊆ H → ∀ g, ∃ h ∈ H, g * h ∈ N) ∧ (∀ u : FinPlace E', ↑n ∈ u.1 → IsSplitPrimeToDisc (u.below (QuadField D))) ∧ ∀ {A : ClosurePlace} {w : FinPlace E}, IsPlaceOver A w → ↑n ∈ w.1 → decompGroup _ A ≤ U ∧ inertiaGroup _ A ≤ N ∧ (w.IsSplit → decompGroup _ A ≤ N)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsQuadraticStepStatement()
+pred leanExistsQuadraticStepStatement(E: CMField, n: Nat)
 
 intheory leanExistsQuadraticStep
 
 hole leanExistsQuadraticStepInternals:
-  leanIsStepStepFieldStatement() ->
+  (forall E: CMField; forall p: Nat;
+     isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)) ->
   (forall F: NumberField; forall p: Nat;
      isPrime(p) -> (exists w: FinitePlace; fieldOfPlace(w) = F and placeContainsNat(w, p))) ->
-  coprime_valuation.theExistsICResultHolds() ->
+  (forall E: coprime_valuation.CMField;
+     coprime_valuation.isStablyUnramified(E) -> coprime_valuation.theExistsICResultHolds(E)) ->
   quad_field.aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds() ->
-  coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds() ->
+  (forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+     n != coprime_valuation.ZERO_NAT ->
+     coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)) ->
   (forall w: FinitePlace; forall y: RingInteger;
      isCMField(fieldOfPlace(w)) ->
      fieldOfInteger(y) = fieldOfPlace(w) ->
@@ -219,18 +266,29 @@ hole leanExistsQuadraticStepInternals:
   mathlib_d2.theChineseRemainderTheoremForADedekindDomainApproximatesAFamilyModuloPrimePowersHolds() ->
   mathlib_d2.anElementOfADedekindDomainHasIntegralValuationAtMostAPowerExactlyWhenItLiesInThePowerOfThePrimeHolds() ->
   mathlib_d2.aValuationOfASumIsAtMostTheLargerAndBelowOneIfBothAreBelowOneHolds() ->
-  algebra.theLemmaExistsPowEqHolds() ->
-  places.theLemmaDecompGroupSpecHolds() ->
+  (forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)) ->
   places.theLemmaValSmulHolds() ->
-  places.theLemmaValuationNatCastEqOneIffHolds() ->
-  places.leanValuationViaEqOneIffStatement() ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+     places.fieldOfPlace(v) = K -> places.theLemmaValuationNatCastEqOneIffHolds(K, v, n)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.leanValuationViaEqOneIffStatement(K, v)) ->
   places.theLemmaIsLocallyConstantSmulHolds() ->
-  places.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds() ->
-  places.theLemmaIsUniformiserIffHolds() ->
-  places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement() ->
+  (forall n: places.Nat;
+     n != mathlib.ZERO_NAT -> places.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds(n)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall p: places.Nat;
+     places.fieldOfPlace(v) = K ->
+     mathlib.isPrime(p) ->
+     places.theLemmaIsUniformiserIffHolds(K, v, p)) ->
+  (forall E: places.NumberField; forall v: places.FinitePlace;
+     places.isCMField(E) ->
+     places.fieldOfPlace(v) = E ->
+     places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)) ->
   places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement() ->
   places.theLemmaInertiaFixesRootOfUnitHolds() ->
-  places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement() ->
+  (forall E: places.NumberField;
+     places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement(E)) ->
   (forall P: IntegerIdeal; forall p: Nat;
      isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
   (forall d, quarter: Nat;
@@ -238,7 +296,9 @@ hole leanExistsQuadraticStepInternals:
      mulNat(FOUR_NAT, quarter) = addNat(d, ONE_NAT) ->
      mulInteger(generatorC0(d), subInteger(oneInteger(quadField(d)), generatorC0(d))) =
        natCastInteger(quadField(d), quarter)) ->
-  groups.theClassOfOneOverNInTheRationalsModuloTheIntegersHasAdditiveOrderNLemmaStatement() ->
+  (forall n: groups.Nat;
+     n != groups.ZERO_NAT ->
+     groups.theClassOfOneOverNInTheRationalsModuloTheIntegersHasAdditiveOrderNLemmaStatement(n)) ->
   mathlib_l3.theNormOfAnIdealLiesInTheIdealHolds() ->
   mathlib_k7.aPowerDividingWhileTheNextPowerDoesNotGivesTheMultiplicityHolds() ->
   mathlib_p2.everyPositiveNaturalNumberIsAPowerOfTwoTimesAnOddNaturalNumberHolds() ->
@@ -251,26 +311,33 @@ hole leanExistsQuadraticStepInternals:
   mathlib_p2.theAbsoluteNormOfAnIdealDividesTheNormOfEveryElementOfItHolds() ->
   mathlib_p2.twoElementsWithEqualSquaresAreEqualOrNegativesHolds() ->
   mathlib_p2.theIntegralValuationOfANonzeroElementIsExpOfMinusTheMultiplicityOfThePrimeHolds() ->
-  leanExistsQuadraticStepStatement()
+  forall E: CMField; forall n: Nat;
+    isStablyUnramified(E) -> n != ZERO_NAT -> leanExistsQuadraticStepStatement(E, n)
 
-theorem leanExistsQuadraticStep: leanExistsQuadraticStepStatement()
+theorem leanExistsQuadraticStep:
+  forall E: CMField; forall n: Nat;
+    isStablyUnramified(E) -> n != ZERO_NAT -> leanExistsQuadraticStepStatement(E, n)
 proof
   @lean-is-step-step-field |
-    leanIsStepStepFieldStatement()
+    forall E: CMField; forall p: Nat;
+      isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)
     [by cite leanIsStepStepField]
   @every-rational-prime-lies-under-a-finite-place |
     forall F: NumberField; forall p: Nat;
       isPrime(p) -> (exists w: FinitePlace; fieldOfPlace(w) = F and placeContainsNat(w, p))
     [using theory(quad_field) everyRationalPrimeLiesUnderAFinitePlace]
   @the-exists-ic-result |
-    coprime_valuation.theExistsICResultHolds()
+    forall E: coprime_valuation.CMField;
+      coprime_valuation.isStablyUnramified(E) -> coprime_valuation.theExistsICResultHolds(E)
     [using theory(coprime_valuation) theExistsICResult]
   @a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it |
     quad_field.aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
     [using theory(quad_field)
       aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesIt]
   @only-finitely-many-places-contain-a-nonzero-natural-number |
-    coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+    forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+      n != coprime_valuation.ZERO_NAT ->
+      coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
     [using theory(coprime_valuation) onlyFinitelyManyPlacesContainANonzeroNaturalNumber]
   @an-integer-lies-in-the-conjugate-place-exactly-when-its-conjugate-lies-in-the-place |
     forall w: FinitePlace; forall y: RingInteger;
@@ -291,31 +358,41 @@ proof
     mathlib_d2.aValuationOfASumIsAtMostTheLargerAndBelowOneIfBothAreBelowOneHolds()
     [using theory(mathlib_d2) aValuationOfASumIsAtMostTheLargerAndBelowOneIfBothAreBelowOne]
   @the-lemma-exists-pow-eq |
-    algebra.theLemmaExistsPowEqHolds()
+    forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)
     [using theory(algebra) theLemmaExistsPowEq]
   @the-lemma-decomp-group-spec |
-    places.theLemmaDecompGroupSpecHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places) theLemmaDecompGroupSpec]
   @the-lemma-val-smul |
     places.theLemmaValSmulHolds()
     [using theory(places) theLemmaValSmul]
   @the-lemma-valuation-nat-cast-eq-one-iff |
-    places.theLemmaValuationNatCastEqOneIffHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+      places.fieldOfPlace(v) = K -> places.theLemmaValuationNatCastEqOneIffHolds(K, v, n)
     [using theory(places) theLemmaValuationNatCastEqOneIff]
   @lean-valuation-via-eq-one-iff |
-    places.leanValuationViaEqOneIffStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.leanValuationViaEqOneIffStatement(K, v)
     [using theory(places) leanValuationViaEqOneIff]
   @the-lemma-is-locally-constant-smul |
     places.theLemmaIsLocallyConstantSmulHolds()
     [using theory(places) theLemmaIsLocallyConstantSmul]
   @the-lemma-is-local-galois-exists-inertia-smul-eq-of-pow-eq |
-    places.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds()
+    forall n: places.Nat;
+      n != mathlib.ZERO_NAT -> places.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds(n)
     [using theory(places) theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEq]
   @the-lemma-is-uniformiser-iff |
-    places.theLemmaIsUniformiserIffHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall p: places.Nat;
+      places.fieldOfPlace(v) = K ->
+      mathlib.isPrime(p) ->
+      places.theLemmaIsUniformiserIffHolds(K, v, p)
     [using theory(places) theLemmaIsUniformiserIff]
   @the-conjugate-of-a-place-over-a-place-lies-over-the-star-of-that-place |
-    places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement()
+    forall E: places.NumberField; forall v: places.FinitePlace;
+      places.isCMField(E) ->
+      places.fieldOfPlace(v) = E ->
+      places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)
     [using theory(places) theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlace]
   @the-conjugate-of-a-frobenius-place-is-a-frobenius-place-of-the-conjugate-element |
     places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement()
@@ -324,7 +401,8 @@ proof
     places.theLemmaInertiaFixesRootOfUnitHolds()
     [using theory(places) theLemmaInertiaFixesRootOfUnit]
   @the-cm-conjugation-of-an-element-of-the-base-field-is-its-star |
-    places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement()
+    forall E: places.NumberField;
+      places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement(E)
     [using theory(places) theCMConjugationOfAnElementOfTheBaseFieldIsItsStar]
   @an-ideal-whose-square-contains-a-prime-divides-the-different |
     forall P: IntegerIdeal; forall p: Nat;
@@ -338,7 +416,9 @@ proof
         natCastInteger(quadField(d), quarter)
     [using theory(quad_field) theGeneratorTimesItsComplementIsTheQuarterNorm]
   @the-class-of-one-over-n-in-the-rationals-modulo-the-integers-has-additive-order-n-lemma |
-    groups.theClassOfOneOverNInTheRationalsModuloTheIntegersHasAdditiveOrderNLemmaStatement()
+    forall n: groups.Nat;
+      n != groups.ZERO_NAT ->
+      groups.theClassOfOneOverNInTheRationalsModuloTheIntegersHasAdditiveOrderNLemmaStatement(n)
     [using theory(groups) theClassOfOneOverNInTheRationalsModuloTheIntegersHasAdditiveOrderNLemma]
   @the-norm-of-an-ideal-lies-in-the-ideal |
     mathlib_l3.theNormOfAnIdealLiesInTheIdealHolds()
@@ -379,7 +459,8 @@ proof
     [using theory(mathlib_p2)
       theIntegralValuationOfANonzeroElementIsExpOfMinusTheMultiplicityOfThePrime]
   @conclusion |
-    leanExistsQuadraticStepStatement()
+    forall E: CMField; forall n: Nat;
+      isStablyUnramified(E) -> n != ZERO_NAT -> leanExistsQuadraticStepStatement(E, n)
     [using specialize leanExistsQuadraticStepInternals lean-is-step-step-field
       every-rational-prime-lies-under-a-finite-place the-exists-ic-result
       a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it
@@ -416,86 +497,139 @@ qed
 // `exists_step_of_local_char`: [Lean: lemma exists_step_of_local_char {E} [Field E] [EmbeddedNumberField E] [CMType E] {w : FinPlace E} {A : ClosurePlace} [WeilData E] {p} (hw : w.IsSplit) (hA : IsPlaceOver A w) (hp : p.Prime) (χ : _ →* _) {x₀} (h₁ : χ x₀ ≠ 1) (hχ : ∀ x, χ x ^ p = 1) (ht : ∀ x, Valued.v x.1 = 1 → χ (x ^ (w.q - 1)) = 1) : ∃ ν : QZChar Gal(Ω/E), let E' := QZChar.stepField ν; ∃ (u : FinPlace E') (_ : WeilData E'), IsStep E' (QZChar.ideleChar ν) ∧ Module.finrank E E' = p ∧ u.IsSplit ∧ (∀ u', u'.below E = w ↔ u' = u) ∧ IsPlaceOver A u ∧ (∀ x, QZChar.abelianLift ν (artinAt _ w x) = 1) ∧ ∀ x, QZChar.abelianLift (QZChar.symmetrise ν) (artinAt _ w x) = χ x]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsStepOfLocalCharStatement()
+pred leanExistsStepOfLocalCharStatement(W: WeilData, w: FinitePlace, p: Nat)
 
 intheory leanExistsStepOfLocalChar
 
 hole leanExistsStepOfLocalCharInternals:
-  leanIsStepStepFieldStatement() ->
-  leanQZCharNotDvdDifferentIdealStepFieldStatement() ->
-  grunwald.leanGrunwaldStatement() ->
-  grunwald.leanQZCharAbelianLiftSymmetriseStatement() ->
-  coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds() ->
-  local.theLemmaIsOpenOfForallPowMemHolds() ->
+  (forall E: CMField; forall p: Nat;
+     isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)) ->
+  (forall E: NumberField; forall u: FinitePlace;
+     isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)) ->
+  (forall E: grunwald.NumberField; grunwald.leanGrunwaldStatement(E)) ->
+  (forall E: grunwald.NumberField;
+     grunwald.isCMField(E) -> grunwald.leanQZCharAbelianLiftSymmetriseStatement(E)) ->
+  (forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+     n != coprime_valuation.ZERO_NAT ->
+     coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K ->
+     n != mathlib.ZERO_NAT ->
+     local.theLemmaIsOpenOfForallPowMemHolds(K, w, n)) ->
   groups.thePreimageOfContinuousFactHolds() ->
-  groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement() ->
+  (forall v: groups.FinitePlace;
+     groups.isCMField(groups.fieldOfPlace(v)) ->
+     groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement(v)) ->
   quad_field.aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds() ->
-  algebra.theIsSplitOfQPrimeFactHolds() ->
-  global.theLemmaArtinAtUnitsTrivialIffUnramifiedHolds() ->
-  global.theLemmaArtinMapLocIdeleHolds() ->
-  global.theLemmaRangeAbelianLiftArtinAtHolds() ->
-  global.leanIsPlaceOverNcardAboveMulRelIndexStatement() ->
-  places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement() ->
-  idele_hilbert90.leanBelowStarStatement() ->
-  weil_data_extension.leanNonemptyWeilDataOfUnramifiedStatement() ->
+  (forall E: algebra.CMField; forall w: algebra.FinitePlace;
+     algebra.isStablyUnramified(E) ->
+     algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+     algebra.isPrime(algebra.placeNorm(w)) ->
+     algebra.theIsSplitOfQPrimeFactHolds(E, w)) ->
+  (forall K: global.NumberField; global.theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)) ->
+  (forall K: global.NumberField; global.theLemmaArtinMapLocIdeleHolds(K)) ->
+  (forall K: global.NumberField; global.theLemmaRangeAbelianLiftArtinAtHolds(K)) ->
+  (forall K: global.NumberField; forall L: global.NumberField;
+     global.leanIsPlaceOverNcardAboveMulRelIndexStatement(K, L)) ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)) ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
+  (forall WE: weil_data_extension.WeilData; forall L: weil_data_extension.CMField;
+     weil_data_extension.isStablyUnramified(L) ->
+     weil_data_extension.leanNonemptyWeilDataOfUnramifiedStatement(WE, L)) ->
   mathlib_l3.theNormOfAnIdealLiesInTheIdealHolds() ->
   mathlib_p2.anElementWhosePowersByTwoCoprimeExponentsAreOneIsOneHolds() ->
   mathlib_p2.aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOneHolds() ->
-  leanExistsStepOfLocalCharStatement()
+  forall W: WeilData; forall w: FinitePlace; forall p: Nat;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOf(W)) ->
+    starPlace(w) != w ->
+    mathlib.isPrime(p) ->
+    leanExistsStepOfLocalCharStatement(W, w, p)
 
-theorem leanExistsStepOfLocalChar: leanExistsStepOfLocalCharStatement()
+theorem leanExistsStepOfLocalChar:
+  forall W: WeilData; forall w: FinitePlace; forall p: Nat;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOf(W)) ->
+    starPlace(w) != w ->
+    mathlib.isPrime(p) ->
+    leanExistsStepOfLocalCharStatement(W, w, p)
 proof
   @lean-is-step-step-field |
-    leanIsStepStepFieldStatement()
+    forall E: CMField; forall p: Nat;
+      isStablyUnramified(E) -> mathlib.isPrime(p) -> leanIsStepStepFieldStatement(E, p)
     [by cite leanIsStepStepField]
   @lean-qz-char-not-dvd-different-ideal-step-field |
-    leanQZCharNotDvdDifferentIdealStepFieldStatement()
+    forall E: NumberField; forall u: FinitePlace;
+      isCMField(E) -> leanQZCharNotDvdDifferentIdealStepFieldStatement(E, u)
     [by cite leanQZCharNotDvdDifferentIdealStepField]
   @lean-grunwald |
-    grunwald.leanGrunwaldStatement()
+    forall E: grunwald.NumberField; grunwald.leanGrunwaldStatement(E)
     [using theory(grunwald) leanGrunwald]
   @lean-qz-char-abelian-lift-symmetrise |
-    grunwald.leanQZCharAbelianLiftSymmetriseStatement()
+    forall E: grunwald.NumberField;
+      grunwald.isCMField(E) -> grunwald.leanQZCharAbelianLiftSymmetriseStatement(E)
     [using theory(grunwald) leanQZCharAbelianLiftSymmetrise]
   @only-finitely-many-places-contain-a-nonzero-natural-number |
-    coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+    forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+      n != coprime_valuation.ZERO_NAT ->
+      coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
     [using theory(coprime_valuation) onlyFinitelyManyPlacesContainANonzeroNaturalNumber]
   @the-lemma-is-open-of-forall-pow-mem |
-    local.theLemmaIsOpenOfForallPowMemHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K ->
+      n != mathlib.ZERO_NAT ->
+      local.theLemmaIsOpenOfForallPowMemHolds(K, w, n)
     [using theory(local) theLemmaIsOpenOfForallPowMem]
   @the-preimage-of-continuous-fact |
     groups.thePreimageOfContinuousFactHolds()
     [using theory(groups) thePreimageOfContinuousFact]
   @the-star-of-a-local-idele-is-the-local-idele-at-the-star-place |
-    groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement()
+    forall v: groups.FinitePlace;
+      groups.isCMField(groups.fieldOfPlace(v)) ->
+      groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement(v)
     [using theory(groups) theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlace]
   @a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it |
     quad_field.aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
     [using theory(quad_field)
       aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesIt]
   @the-is-split-of-q-prime-fact |
-    algebra.theIsSplitOfQPrimeFactHolds()
+    forall E: algebra.CMField; forall w: algebra.FinitePlace;
+      algebra.isStablyUnramified(E) ->
+      algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+      algebra.isPrime(algebra.placeNorm(w)) ->
+      algebra.theIsSplitOfQPrimeFactHolds(E, w)
     [using theory(algebra) theIsSplitOfQPrimeFact]
   @the-lemma-artin-at-units-trivial-iff-unramified |
-    global.theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+    forall K: global.NumberField; global.theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
     [using theory(global) theLemmaArtinAtUnitsTrivialIffUnramified]
   @the-lemma-artin-map-loc-idele |
-    global.theLemmaArtinMapLocIdeleHolds()
+    forall K: global.NumberField; global.theLemmaArtinMapLocIdeleHolds(K)
     [using theory(global) theLemmaArtinMapLocIdele]
   @the-lemma-range-abelian-lift-artin-at |
-    global.theLemmaRangeAbelianLiftArtinAtHolds()
+    forall K: global.NumberField; global.theLemmaRangeAbelianLiftArtinAtHolds(K)
     [using theory(global) theLemmaRangeAbelianLiftArtinAt]
   @lean-is-place-over-ncard-above-mul-rel-index |
-    global.leanIsPlaceOverNcardAboveMulRelIndexStatement()
+    forall K: global.NumberField; forall L: global.NumberField;
+      global.leanIsPlaceOverNcardAboveMulRelIndexStatement(K, L)
     [using theory(global) leanIsPlaceOverNcardAboveMulRelIndex]
   @a-place-of-the-base-field-has-a-place-above-it-in-an-algebraic-extension |
-    places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)
     [using theory(places) aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtension]
   @lean-below-star |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @lean-nonempty-weil-data-of-unramified |
-    weil_data_extension.leanNonemptyWeilDataOfUnramifiedStatement()
+    forall WE: weil_data_extension.WeilData; forall L: weil_data_extension.CMField;
+      weil_data_extension.isStablyUnramified(L) ->
+      weil_data_extension.leanNonemptyWeilDataOfUnramifiedStatement(WE, L)
     [using theory(weil_data_extension) leanNonemptyWeilDataOfUnramified]
   @the-norm-of-an-ideal-lies-in-the-ideal |
     mathlib_l3.theNormOfAnIdealLiesInTheIdealHolds()
@@ -508,7 +642,11 @@ proof
     [using theory(mathlib_p2)
       aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOne]
   @conclusion |
-    leanExistsStepOfLocalCharStatement()
+    forall W: WeilData; forall w: FinitePlace; forall p: Nat;
+      fieldOfPlace(w) = numberFieldOf(cmFieldOf(W)) ->
+      starPlace(w) != w ->
+      mathlib.isPrime(p) ->
+      leanExistsStepOfLocalCharStatement(W, w, p)
     [using specialize leanExistsStepOfLocalCharInternals lean-is-step-step-field
       lean-qz-char-not-dvd-different-ideal-step-field lean-grunwald
       lean-qz-char-abelian-lift-symmetrise
@@ -527,28 +665,40 @@ qed
 // `IsWeakBaseChange.exists_attached_descent`: [Lean: lemma IsWeakBaseChange.exists_attached_descent {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E n M M'} [Field E] [CMType E] [EmbeddedNumberField E] [Fintype n] {χ : QZChar Gal(Ω/E)} {f : _ → M → ℂ} {f' : Gf (QZChar.stepField χ) n → M' → ℂ} {S P P'} {r' : GalRep ℓ _ n} (hs : IsWeakBaseChange (QZChar.ideleChar χ) S f f') (hr' : Attached P' r') (he' : IsEigenform f' P') (he : IsEigenform f P) : let L := QZChar.stepField χ; let N := QZChar.ker (QZChar.symmetrise χ) ⊓ QZChar.ker χ let i : N →* _ := L.fixingSubgroupEquiv.toMonoidHom.comp (Subgroup.inclusion (id fun s h ↦ (·.2 ⟨s, h.1⟩))); N.IsOpen ∧ (∀ {r : GalRep ℓ E n}, Attached P r → ∀ A, (IsFiniteTypeAt r' A → IsFiniteTypeAt r A) ∧ (∀ {κ} m, HasJumpsAt r' A (jumps κ.baseChange m) → HasJumpsAt r A (jumps κ m)) ∧ ∀ s, (r s.1).1.det = (r' (i s)).1.det ∧ ∀ Q, PolyKillsAt r' A (i s) Q → PolyKillsAt r A s Q) ∧ ∃ ρ : N →* _, Attached P ρ (·.1) ∧ ∀ s, ρ s = r' (i s)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsWeakBaseChangeExistsAttachedDescentStatement()
+pred leanIsWeakBaseChangeExistsAttachedDescentStatement(iota: PadicEmbedding, E: CMField, n: Nat)
 
 intheory leanIsWeakBaseChangeExistsAttachedDescent
 
 hole leanIsWeakBaseChangeExistsAttachedDescentInternals:
   places.theRestrictionOfAGaloisGroupToAFiniteExtensionIsAnOpenEmbeddingStatement() ->
   groups.leanIsOpenKerHolds() ->
-  places.theLemmaFiniteRamifiedHolds() ->
-  chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement() ->
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement() ->
-  greenberg_wiles.theLemmaDecompGroupLeHolds() ->
-  global.leanIsPlaceOverSplitCompletelyHolds() ->
-  global.theLemmaArtinAtTrivialIffDecompGroupLeHolds() ->
-  characters.theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement() ->
+  (forall K: places.NumberField; places.theLemmaFiniteRamifiedHolds(K)) ->
+  (forall E: chebotarev.NumberField; forall F: chebotarev.NumberField;
+     chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement(
+       E, F)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)) ->
+  (forall K: greenberg_wiles.NumberField; greenberg_wiles.theLemmaDecompGroupLeHolds(K)) ->
+  (forall K: global.NumberField; forall L: global.NumberField;
+     global.leanIsPlaceOverSplitCompletelyHolds(K, L)) ->
+  (forall K: global.NumberField; global.theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)) ->
+  (forall iota: characters.PadicEmbedding; forall Eprime: characters.NumberField;
+   forall m: characters.Nat; forall mprime: characters.Nat;
+     characters.theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement(iota,
+       Eprime, m, mprime)) ->
   pseudocharacter.aRepresentationWithNondegenerateTraceFormAndAnEqualTraceRepresentationAreConjugateStatement() ->
   pseudocharacter.aRepresentationWithNondegenerateTraceFormHasSemiprimeSpanStatement() ->
-  weight_congruence.leanAttachedTraceEqStatement() ->
-  leanIsWeakBaseChangeExistsAttachedDescentStatement()
+  (forall iota: weight_congruence.PadicEmbedding; forall E: weight_congruence.NumberField;
+   forall n: weight_congruence.Nat; weight_congruence.leanAttachedTraceEqStatement(iota, E, n)) ->
+  forall iota: PadicEmbedding; forall E: CMField; forall n: Nat;
+    leanIsWeakBaseChangeExistsAttachedDescentStatement(iota, E, n)
 
 theorem leanIsWeakBaseChangeExistsAttachedDescent:
-  leanIsWeakBaseChangeExistsAttachedDescentStatement()
+  forall iota: PadicEmbedding; forall E: CMField; forall n: Nat;
+    leanIsWeakBaseChangeExistsAttachedDescentStatement(iota, E, n)
 proof
   @the-restriction-of-a-galois-group-to-a-finite-extension-is-an-open-embedding |
     places.theRestrictionOfAGaloisGroupToAFiniteExtensionIsAnOpenEmbeddingStatement()
@@ -557,29 +707,38 @@ proof
     groups.leanIsOpenKerHolds()
     [using theory(groups) leanIsOpenKer]
   @the-lemma-finite-ramified |
-    places.theLemmaFiniteRamifiedHolds()
+    forall K: places.NumberField; places.theLemmaFiniteRamifiedHolds(K)
     [using theory(places) theLemmaFiniteRamified]
   @the-frobenius-filter-of-a-field-is-pushed-forward-along-an-open-embedding-of-the-galois-groups |
-    chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement()
+    forall E: chebotarev.NumberField; forall F: chebotarev.NumberField;
+      chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement(
+        E, F)
     [using theory(chebotarev)
       theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroups]
   @a-property-holding-at-cofinitely-many-places-holds-for-most-frobenius-data |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @a-place-of-the-base-field-has-a-place-above-it-in-an-algebraic-extension |
-    places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)
     [using theory(places) aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtension]
   @the-lemma-decomp-group-le |
-    greenberg_wiles.theLemmaDecompGroupLeHolds()
+    forall K: greenberg_wiles.NumberField; greenberg_wiles.theLemmaDecompGroupLeHolds(K)
     [using theory(greenberg_wiles) theLemmaDecompGroupLe]
   @lean-is-place-over-split-completely |
-    global.leanIsPlaceOverSplitCompletelyHolds()
+    forall K: global.NumberField; forall L: global.NumberField;
+      global.leanIsPlaceOverSplitCompletelyHolds(K, L)
     [using theory(global) leanIsPlaceOverSplitCompletely]
   @the-lemma-artin-at-trivial-iff-decomp-group-le |
-    global.theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+    forall K: global.NumberField; global.theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
     [using theory(global) theLemmaArtinAtTrivialIffDecompGroupLe]
   @the-local-clauses-of-a-representation-pass-from-a-retract-along-an-open-embedding |
-    characters.theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement()
+    forall iota: characters.PadicEmbedding; forall Eprime: characters.NumberField;
+    forall m: characters.Nat; forall mprime: characters.Nat;
+      characters.theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement(iota,
+        Eprime, m, mprime)
     [using theory(characters) theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbedding]
   @a-representation-with-nondegenerate-trace-form-and-an-equal-trace-representation-are-conjugate |
     pseudocharacter.aRepresentationWithNondegenerateTraceFormAndAnEqualTraceRepresentationAreConjugateStatement()
@@ -589,10 +748,12 @@ proof
     pseudocharacter.aRepresentationWithNondegenerateTraceFormHasSemiprimeSpanStatement()
     [using theory(pseudocharacter) aRepresentationWithNondegenerateTraceFormHasSemiprimeSpan]
   @lean-attached-trace-eq |
-    weight_congruence.leanAttachedTraceEqStatement()
+    forall iota: weight_congruence.PadicEmbedding; forall E: weight_congruence.NumberField;
+    forall n: weight_congruence.Nat; weight_congruence.leanAttachedTraceEqStatement(iota, E, n)
     [using theory(weight_congruence) leanAttachedTraceEq]
   @conclusion |
-    leanIsWeakBaseChangeExistsAttachedDescentStatement()
+    forall iota: PadicEmbedding; forall E: CMField; forall n: Nat;
+      leanIsWeakBaseChangeExistsAttachedDescentStatement(iota, E, n)
     [using specialize leanIsWeakBaseChangeExistsAttachedDescentInternals
       the-restriction-of-a-galois-group-to-a-finite-extension-is-an-open-embedding lean-is-open-ker
       the-lemma-finite-ramified
@@ -609,50 +770,69 @@ qed
 // `exists_det_eq_avatar`: For r attached to a rank n eigenform f, det r is the avatar of an algebraic Hecke character θ of explicit type; at split w, θ_w gives eigenvalues of unit scalars on f, and (−1)^n Q(0) at uniformisers, Q a Hecke polynomial of f. [Lean: lemma Attached.exists_det_eq_avatar {E n} [Field E] [Fintype n] [CMType E] {κ ℓ} [ThePrime ℓ] [PadicIso ℓ] [Algebra E Ω] {f P} {r : GalRep ℓ E n} (hr : Attached P r) (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P) : ∃ θ : AlgHeckeChar E, (∀ σ, θ.1.2.toAdd σ = (if σ = Φ (.mk σ) then 1 else -1) * (card n * κ.2 (.mk σ) + ∑ i ∈ .range (card n), i * κ.1 (.mk σ) i) - (card n).choose 2) ∧ (∀ w (hw : star w ≠ w) x, (Valued.v x.1 = 1 → ∀ {c : ℂ}, rightRegular ℂ _ _ (atSplit hw (.scalar n x)) f = c • f → θ.1.1 (locIdele w x) = c) ∧ (Valued.v x.1 = .exp (-1) → ∀ {Q}, HasHeckePolyAt f w hw Q → θ.1.1 (locIdele w x) = (-1) ^ card n * Q.coeff 0)) ∧ ∀ g, (r g).1.det = AlgHeckeChar.avatar θ g]
 // opaque: the vocabulary of the quoted statement
 
-pred leanExistsDetEqAvatarStatement()
+pred leanExistsDetEqAvatarStatement(iota: PadicEmbedding, E: CMField, n: Nat)
 
 intheory leanExistsDetEqAvatar
 
 hole leanExistsDetEqAvatarInternals:
   greenberg_wiles.aCharacterOfAGroupFactoringThroughAHomomorphismExtendsToACharacterTrivialOnTheSubgroupHolds() ->
-  weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement() ->
-  chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement() ->
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  characters.theEventuallyAvatarFrobLemmaStatement() ->
-  coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement() ->
+  (forall iota: weight_congruence.PadicEmbedding; forall E: weight_congruence.NumberField;
+   forall n: weight_congruence.Nat; forall i: weight_congruence.Nat;
+     weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement(
+       iota, E, n, i)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement(
+       E)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall iota: characters.PadicEmbedding; forall E: characters.NumberField;
+     characters.theEventuallyAvatarFrobLemmaStatement(iota, E)) ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)) ->
   schur_module.theLemmaStdSpaceWeightRepApplyHolds() ->
   schur_module.theSchurSmulFactHolds() ->
-  reduction.theIsClosedEmbeddingMatLemmaStatement() ->
+  (forall n: reduction.Nat; reduction.theIsClosedEmbeddingMatLemmaStatement(n)) ->
   hecke_character.theLemmaCoeDivStarHolds() ->
   unramified.theLemmaHeckeSplitDualHolds() ->
   unramified.theLemmaHeckeGLZeroHolds() ->
   unramified.aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds() ->
   unramified.leanGfSupportedOnStarStatement() ->
   mathlib_p2.theDeterminantOfAMatrixIsMinusOneToTheNTimesTheConstantCoefficientOfItsCharacteristicPolynomialHolds() ->
-  leanExistsDetEqAvatarStatement()
+  forall iota: PadicEmbedding; forall E: CMField; forall n: Nat;
+    leanExistsDetEqAvatarStatement(iota, E, n)
 
-theorem leanExistsDetEqAvatar: leanExistsDetEqAvatarStatement()
+theorem leanExistsDetEqAvatar:
+  forall iota: PadicEmbedding; forall E: CMField; forall n: Nat;
+    leanExistsDetEqAvatarStatement(iota, E, n)
 proof
   @a-character-of-a-group-factoring-through-a-homomorphism-extends-to-a-character-trivial-on-the-subgroup |
     greenberg_wiles.aCharacterOfAGroupFactoringThroughAHomomorphismExtendsToACharacterTrivialOnTheSubgroupHolds()
     [using theory(greenberg_wiles)
       aCharacterOfAGroupFactoringThroughAHomomorphismExtendsToACharacterTrivialOnTheSubgroup]
   @the-coefficients-of-the-characteristic-polynomial-at-frobenius-elements-tend-to-the-coefficients-at-the-element |
-    weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement()
+    forall iota: weight_congruence.PadicEmbedding; forall E: weight_congruence.NumberField;
+    forall n: weight_congruence.Nat; forall i: weight_congruence.Nat;
+      weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement(
+        iota, E, n, i)
     [using theory(weight_congruence)
       theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElement]
   @a-continuous-function-of-the-frobenius-element-tends-to-its-value-along-the-filter-at-an-element |
-    chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement(
+        E)
     [using theory(chebotarev)
       aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElement]
   @a-property-holding-at-cofinitely-many-places-holds-for-most-frobenius-data |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @the-eventually-avatar-frob-lemma |
-    characters.theEventuallyAvatarFrobLemmaStatement()
+    forall iota: characters.PadicEmbedding; forall E: characters.NumberField;
+      characters.theEventuallyAvatarFrobLemmaStatement(iota, E)
     [using theory(characters) theEventuallyAvatarFrobLemma]
   @a-uniformiser-of-a-finite-place-has-valuation-exp-of-minus-one |
-    coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
     [using theory(coprime_valuation) aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne]
   @the-lemma-std-space-weight-rep-apply |
     schur_module.theLemmaStdSpaceWeightRepApplyHolds()
@@ -661,7 +841,7 @@ proof
     schur_module.theSchurSmulFactHolds()
     [using theory(schur_module) theSchurSmulFact]
   @the-is-closed-embedding-mat-lemma |
-    reduction.theIsClosedEmbeddingMatLemmaStatement()
+    forall n: reduction.Nat; reduction.theIsClosedEmbeddingMatLemmaStatement(n)
     [using theory(reduction) theIsClosedEmbeddingMatLemma]
   @the-lemma-coe-div-star |
     hecke_character.theLemmaCoeDivStarHolds()
@@ -683,7 +863,8 @@ proof
     [using theory(mathlib_p2)
       theDeterminantOfAMatrixIsMinusOneToTheNTimesTheConstantCoefficientOfItsCharacteristicPolynomial]
   @conclusion |
-    leanExistsDetEqAvatarStatement()
+    forall iota: PadicEmbedding; forall E: CMField; forall n: Nat;
+      leanExistsDetEqAvatarStatement(iota, E, n)
     [using specialize leanExistsDetEqAvatarInternals
       a-character-of-a-group-factoring-through-a-homomorphism-extends-to-a-character-trivial-on-the-subgroup
       the-coefficients-of-the-characteristic-polynomial-at-frobenius-elements-tend-to-the-coefficients-at-the-element

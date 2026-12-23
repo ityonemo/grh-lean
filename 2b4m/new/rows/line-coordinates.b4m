@@ -11,6 +11,8 @@ theory magnitudes <<< "../data/magnitudes.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
 theory branching <<< "../../lib/gln/branching.b4m"
+theory crude_modular_data <<< "../exchange/crude-modular-data.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
 
 sort Data = admissible_data.Data
 
@@ -25,7 +27,7 @@ pred theIdealOfTheUntwistedModulusIsThePowerOfThePiGBarIdeal(D: Data)
 
 // `ideal_untwistedModulus_eq_span`.
 hole theIdealOfTheUntwistedModulusIsGeneratedByAPowerOfThePiGBarInternals:
-  mathlib_d7.theLemmaSpanPiGBarHolds() ->
+  (forall D: crude_modular_data.Data; mathlib_d7.theLemmaSpanPiGBarHolds(D)) ->
   mathlib_d7.thePowerOfAPrincipalIdealIsTheIdealGeneratedByThePowerHolds() ->
   forall D: Data; theIdealOfTheUntwistedModulusIsThePowerOfThePiGBarIdeal(D)
 
@@ -34,7 +36,7 @@ theorem theIdealOfTheUntwistedModulusIsGeneratedByAPowerOfThePiGBar:
   forall D: Data; theIdealOfTheUntwistedModulusIsThePowerOfThePiGBarIdeal(D)
 proof
   @the-lemma-span-pi-g-bar |
-    mathlib_d7.theLemmaSpanPiGBarHolds()
+    forall D: crude_modular_data.Data; mathlib_d7.theLemmaSpanPiGBarHolds(D)
     [using theory(mathlib_d7) theLemmaSpanPiGBar]
   @the-power-of-a-principal-ideal-is-the-ideal-generated-by-the-power |
     mathlib_d7.thePowerOfAPrincipalIdealIsTheIdealGeneratedByThePowerHolds()
@@ -51,8 +53,9 @@ pred theTwistedCharacterOfALineHasWeightZeroAndTheLiftTamePart(D: Data)
 
 // `twistedChi_hasWeight`.
 hole theTwistedCharacterOfALineHasWeightZeroWithTheTamePartOfTheLiftInternals:
-  mathlib_d7.theLemmaChiHasWeightHolds() ->
-  hecke_character.aPowerOfACharacterOfGivenWeightHasTheMultipleOfTheWeightStatement() ->
+  (forall D: index_types.Data; mathlib_d7.theLemmaChiHasWeightHolds(D)) ->
+  (forall E: hecke_character.CMField; forall n: hecke_character.Int;
+     hecke_character.aPowerOfACharacterOfGivenWeightHasTheMultipleOfTheWeightStatement(E, n)) ->
   hecke_character.theProductOfCharactersOfGivenWeightsHasTheSumOfTheWeightsStatement() ->
   forall D: Data; theTwistedCharacterOfALineHasWeightZeroAndTheLiftTamePart(D)
 
@@ -61,10 +64,11 @@ theorem theTwistedCharacterOfALineHasWeightZeroWithTheTamePartOfTheLift:
   forall D: Data; theTwistedCharacterOfALineHasWeightZeroAndTheLiftTamePart(D)
 proof
   @the-lemma-chi-has-weight |
-    mathlib_d7.theLemmaChiHasWeightHolds()
+    forall D: index_types.Data; mathlib_d7.theLemmaChiHasWeightHolds(D)
     [using theory(mathlib_d7) theLemmaChiHasWeight]
   @the-lemma-has-weight-zpow |
-    hecke_character.aPowerOfACharacterOfGivenWeightHasTheMultipleOfTheWeightStatement()
+    forall E: hecke_character.CMField; forall n: hecke_character.Int;
+      hecke_character.aPowerOfACharacterOfGivenWeightHasTheMultipleOfTheWeightStatement(E, n)
     [using theory(hecke_character) aPowerOfACharacterOfGivenWeightHasTheMultipleOfTheWeight]
   @the-lemma-has-weight-mul |
     hecke_character.theProductOfCharactersOfGivenWeightsHasTheSumOfTheWeightsStatement()
@@ -78,22 +82,23 @@ qed
 // `card_detIndex_add_bigCharExp`: [Lean: lemma card_detIndex_add_bigCharExp τ : Fintype.card (DetIndex j τ) + bigCharExp j = D.w j τ]
 // opaque: Fintype, D.w, Fintype.card
 
-pred theLemmaCardDetIndexAddBigCharExpHolds()
+pred theLemmaCardDetIndexAddBigCharExpHolds(D: Data)
 
 intheory theLemmaCardDetIndexAddBigCharExp
 
 // `card_detIndex_add_bigCharExp`.
 hole theLemmaCardDetIndexAddBigCharExpInternals:
-  mathlib_d7.theSumOfTheRangeIncrementsTelescopesHolds() -> theLemmaCardDetIndexAddBigCharExpHolds()
+  mathlib_d7.theSumOfTheRangeIncrementsTelescopesHolds() ->
+  forall D: Data; theLemmaCardDetIndexAddBigCharExpHolds(D)
 
 // The statement of `card_detIndex_add_bigCharExp`.
-theorem theLemmaCardDetIndexAddBigCharExp: theLemmaCardDetIndexAddBigCharExpHolds()
+theorem theLemmaCardDetIndexAddBigCharExp: forall D: Data; theLemmaCardDetIndexAddBigCharExpHolds(D)
 proof
   @the-sum-of-the-range-increments-telescopes |
     mathlib_d7.theSumOfTheRangeIncrementsTelescopesHolds()
     [using theory(mathlib_d7) theSumOfTheRangeIncrementsTelescopes]
   @conclusion |
-    theLemmaCardDetIndexAddBigCharExpHolds()
+    forall D: Data; theLemmaCardDetIndexAddBigCharExpHolds(D)
     [using specialize theLemmaCardDetIndexAddBigCharExpInternals
       the-sum-of-the-range-increments-telescopes]
 qed
@@ -101,32 +106,35 @@ qed
 // `carrierChar_hasWeight`: [Lean: lemma carrierChar_hasWeight : (carrierChar j).HasWeight (↑(D.m + bigCharExp j) - D.w j ·) 1]
 // opaque: D.m, D.w
 
-pred theLemmaCarrierCharHasWeightHolds()
+pred theLemmaCarrierCharHasWeightHolds(D: Data)
 
 intheory theLemmaCarrierCharHasWeight
 
 // `carrierChar_hasWeight`.
 hole theLemmaCarrierCharHasWeightInternals:
-  mathlib_d7.theLemmaMuFlatHasWeightHolds() ->
+  (forall D: index_types.Data; mathlib_d7.theLemmaMuFlatHasWeightHolds(D)) ->
   hecke_character.theProductOfCharactersOfGivenWeightsHasTheSumOfTheWeightsStatement() ->
-  hecke_character.aPowerOfTheSplittingCharacterOnTheUnitaryGroupHasWeightTheExponentStatement() ->
-  theLemmaCarrierCharHasWeightHolds()
+  (forall W: hecke_character.WeilData;
+     hecke_character.aPowerOfTheSplittingCharacterOnTheUnitaryGroupHasWeightTheExponentStatement(
+       W)) ->
+  forall D: Data; theLemmaCarrierCharHasWeightHolds(D)
 
 // The statement of `carrierChar_hasWeight`.
-theorem theLemmaCarrierCharHasWeight: theLemmaCarrierCharHasWeightHolds()
+theorem theLemmaCarrierCharHasWeight: forall D: Data; theLemmaCarrierCharHasWeightHolds(D)
 proof
   @the-lemma-mu-flat-has-weight |
-    mathlib_d7.theLemmaMuFlatHasWeightHolds()
+    forall D: index_types.Data; mathlib_d7.theLemmaMuFlatHasWeightHolds(D)
     [using theory(mathlib_d7) theLemmaMuFlatHasWeight]
   @the-lemma-has-weight-mul |
     hecke_character.theProductOfCharactersOfGivenWeightsHasTheSumOfTheWeightsStatement()
     [using theory(hecke_character) theProductOfCharactersOfGivenWeightsHasTheSumOfTheWeights]
   @the-lemma-has-weight-upsilon-u1-zpow |
-    hecke_character.aPowerOfTheSplittingCharacterOnTheUnitaryGroupHasWeightTheExponentStatement()
+    forall W: hecke_character.WeilData;
+      hecke_character.aPowerOfTheSplittingCharacterOnTheUnitaryGroupHasWeightTheExponentStatement(W)
     [using theory(hecke_character)
       aPowerOfTheSplittingCharacterOnTheUnitaryGroupHasWeightTheExponent]
   @conclusion |
-    theLemmaCarrierCharHasWeightHolds()
+    forall D: Data; theLemmaCarrierCharHasWeightHolds(D)
     [using specialize theLemmaCarrierCharHasWeightInternals the-lemma-mu-flat-has-weight
       the-lemma-has-weight-mul the-lemma-has-weight-upsilon-u1-zpow]
 qed
@@ -134,57 +142,73 @@ qed
 // `toPoly_linePolyCoords` (`new/rows/line-coordinates.b4m`): `lemma toPoly_linePolyCoords : toPoly _ _ (linePolyCoords j i Y) = …`
 // opaque: toPoly, linePolyCoords
 
-pred theToPolyLinePolyCoordsResultHolds()
+pred theToPolyLinePolyCoordsResultHolds(D: Data)
 
 hole theToPolyLinePolyCoordsResultInternals:
-  theLemmaWeylNormSqLinePolyCoordsLeHolds() -> theToPolyLinePolyCoordsResultHolds()
+  (forall D: Data; theLemmaWeylNormSqLinePolyCoordsLeHolds(D)) ->
+  forall D: Data; theToPolyLinePolyCoordsResultHolds(D)
 
 intheory theToPolyLinePolyCoordsResult
 
-theorem theToPolyLinePolyCoordsResult: theToPolyLinePolyCoordsResultHolds()
+theorem theToPolyLinePolyCoordsResult: forall D: Data; theToPolyLinePolyCoordsResultHolds(D)
 proof
   @s1 |
-    theLemmaWeylNormSqLinePolyCoordsLeHolds()
+    forall D: Data; theLemmaWeylNormSqLinePolyCoordsLeHolds(D)
     [by cite theLemmaWeylNormSqLinePolyCoordsLe]
   @conclusion |
-    theToPolyLinePolyCoordsResultHolds()
+    forall D: Data; theToPolyLinePolyCoordsResultHolds(D)
     [using specialize theToPolyLinePolyCoordsResultInternals s1]
 qed
 
 // `weylNormSq_linePolyCoords_le`: [Lean: lemma weylNormSq_linePolyCoords_le z : let y]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylNormSqLinePolyCoordsLeHolds()
+pred theLemmaWeylNormSqLinePolyCoordsLeHolds(D: Data)
 
 hole theLemmaWeylNormSqLinePolyCoordsLeInternals:
   stacked_determinants.theLemmaExistsDetFromColsHolds() ->
-  analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement() ->
+  (forall m: analysis.Nat; forall n: analysis.Nat; forall M: analysis.Real;
+     analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)) ->
   schur_module.theLemmaMapFockPairingHolds() ->
-  magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds() ->
-  linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement() ->
+  (forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+     magnitudes.lessThanReal(l, l2) ->
+     magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)) ->
+  (forall n: linear_algebra.Nat;
+     linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)) ->
   groups.theReindexEquivFactHolds() ->
   branching.theStarOfTheWeylEvaluationIsTheWeylEvaluationOfTheStarStatement() ->
   branching.theWeylNormSquaredOfAScalarMultipleIsTheSquaredNormTimesTheWeylNormSquaredStatement() ->
-  theLemmaWeylNormSqLinePolyCoordsLeHolds()
+  forall D: Data; theLemmaWeylNormSqLinePolyCoordsLeHolds(D)
 
 intheory theLemmaWeylNormSqLinePolyCoordsLe
 
-theorem theLemmaWeylNormSqLinePolyCoordsLe: theLemmaWeylNormSqLinePolyCoordsLeHolds()
+theorem theLemmaWeylNormSqLinePolyCoordsLe:
+  forall D: Data; theLemmaWeylNormSqLinePolyCoordsLeHolds(D)
 proof
   @s1 |
     stacked_determinants.theLemmaExistsDetFromColsHolds()
     [using theory(stacked_determinants) theLemmaExistsDetFromCols]
   @s2 |
-    analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+    forall m: analysis.Nat; forall n: analysis.Nat; forall M: analysis.Real;
+      analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
     [using theory(analysis) theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntry]
   @s3 |
     schur_module.theLemmaMapFockPairingHolds()
     [using theory(schur_module) theLemmaMapFockPairing]
   @s4 |
-    magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+    forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+      magnitudes.lessThanReal(l, l2) ->
+      magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)
     [using theory(magnitudes) theLogBoundsCompareTheNaturalNumbersTheyBound]
   @s5 |
-    linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement()
+    forall n: linear_algebra.Nat;
+      linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)
     [using theory(linear_algebra) theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNorm]
   @s6 |
     groups.theReindexEquivFactHolds()
@@ -197,6 +221,6 @@ proof
     [using theory(branching)
       theWeylNormSquaredOfAScalarMultipleIsTheSquaredNormTimesTheWeylNormSquared]
   @conclusion |
-    theLemmaWeylNormSqLinePolyCoordsLeHolds()
+    forall D: Data; theLemmaWeylNormSqLinePolyCoordsLeHolds(D)
     [using specialize theLemmaWeylNormSqLinePolyCoordsLeInternals s1 s2 s3 s4 s5 s6 s7 s8]
 qed

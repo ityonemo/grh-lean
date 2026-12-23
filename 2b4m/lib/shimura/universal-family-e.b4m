@@ -1,5 +1,24 @@
 // examples/grh-lean/2b4m/lib/shimura/universal-family-e.b4m — further lemmas of the reference's `Lib/Shimura/ThetaModuli/UniversalFamily` that other modules use.
 
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+
+sort RingInteger = mathlib_dataexist.RingInteger
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper cmFieldOfBase = frames.cmFieldOfBase
+
+theory frames <<< "frames.b4m"
+theory peano <<< "std/peano.b4m"
+
+const ZERO_NAT = peano.ZERO
+
+sort CMBase = frames.CMBase
+sort Nat = peano.Nat
+
 theory holomorphic_family <<< "holomorphic-family.b4m"
 theory holomorphic_family_e <<< "holomorphic-family-e.b4m"
 theory holomorphic_family_r1 <<< "holomorphic-family-r1.b4m"
@@ -15,35 +34,41 @@ theory universal_family_e <<< "universal-family-e.b4m"
 // `UniversalFamily.isHolImmersionAt_datumPoint`: [Lean: lemma UniversalFamily.isHolImmersionAt_datumPoint {P : Fin ν → _} {𝔪} p (hp : p.1 ∈ f.U) : IsHolImmersionAt (f.ballPoint P · |> U.datumPoint 𝔪 |>.left) p] instance context: {E} [Field E] [CMBase E] {D : PEL E} {R ν} [NeZero ν] {U : UniversalFamily D R} {J} [Finite J] {γ : J → _} (C : U.GraphClosure γ ν) {f : AnalyticFamily D}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanUniversalFamilyIsHolImmersionAtDatumPointStatement()
+pred leanUniversalFamilyIsHolImmersionAtDatumPointStatement(B: CMBase, nu: Nat)
 
 intheory leanUniversalFamilyIsHolImmersionAtDatumPoint
 
 // `UniversalFamily.isHolImmersionAt_datumPoint`.
 hole leanUniversalFamilyIsHolImmersionAtDatumPointInternals:
-  universal_family_e.leanAnalyticFamilyHolomorphicImmersiveStatement() ->
-  universal_points.leanIsPtEqDatumPointStatement() ->
-  universal_points.leanFibrePowerExtIffStatement() ->
+  (forall B: CMBase; universal_family_e.leanAnalyticFamilyHolomorphicImmersiveStatement(B)) ->
+  (forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+     fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+     universal_points.leanIsPtEqDatumPointStatement(B, m, nu)) ->
+  (forall B: CMBase; universal_points.leanFibrePowerExtIffStatement(B)) ->
   holomorphic_family_r1.leanOfJointlyMonoStatement() ->
   holomorphic_family_r1.leanIsJetCompIffStatement() ->
   holomorphic_family_r1.leanUniformisationImmersiveOfIsPullbackStatement() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
   holomorphic_family.theCompHomFactHolds() ->
   mathlib_r1d.aSeveralVariableAnalyticFunctionNearANonzeroPointHasAnAnalyticLogarithmAndTheChainRuleForFrechetDerivativesHolds() ->
-  leanUniversalFamilyIsHolImmersionAtDatumPointStatement()
+  forall B: CMBase; forall nu: Nat;
+    nu != ZERO_NAT -> leanUniversalFamilyIsHolImmersionAtDatumPointStatement(B, nu)
 
 // The statement of `UniversalFamily.isHolImmersionAt_datumPoint`, as quoted above.
 theorem leanUniversalFamilyIsHolImmersionAtDatumPoint:
-  leanUniversalFamilyIsHolImmersionAtDatumPointStatement()
+  forall B: CMBase; forall nu: Nat;
+    nu != ZERO_NAT -> leanUniversalFamilyIsHolImmersionAtDatumPointStatement(B, nu)
 proof
   @u1 |
-    universal_family_e.leanAnalyticFamilyHolomorphicImmersiveStatement()
+    forall B: CMBase; universal_family_e.leanAnalyticFamilyHolomorphicImmersiveStatement(B)
     [using theory(universal_family_e) leanAnalyticFamilyHolomorphicImmersive]
   @u2 |
-    universal_points.leanIsPtEqDatumPointStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      universal_points.leanIsPtEqDatumPointStatement(B, m, nu)
     [using theory(universal_points) leanIsPtEqDatumPoint]
   @u3 |
-    universal_points.leanFibrePowerExtIffStatement()
+    forall B: CMBase; universal_points.leanFibrePowerExtIffStatement(B)
     [using theory(universal_points) leanFibrePowerExtIff]
   @u4 |
     holomorphic_family_r1.leanOfJointlyMonoStatement()
@@ -55,7 +80,7 @@ proof
     holomorphic_family_r1.leanUniformisationImmersiveOfIsPullbackStatement()
     [using theory(holomorphic_family_r1) leanUniformisationImmersiveOfIsPullback]
   @u7 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u8 |
     holomorphic_family.theCompHomFactHolds()
@@ -65,7 +90,8 @@ proof
     [using theory(mathlib_r1d)
       aSeveralVariableAnalyticFunctionNearANonzeroPointHasAnAnalyticLogarithmAndTheChainRuleForFrechetDerivatives]
   @conclusion |
-    leanUniversalFamilyIsHolImmersionAtDatumPointStatement()
+    forall B: CMBase; forall nu: Nat;
+      nu != ZERO_NAT -> leanUniversalFamilyIsHolImmersionAtDatumPointStatement(B, nu)
     [using specialize leanUniversalFamilyIsHolImmersionAtDatumPointInternals u1 u2 u3 u4 u5 u6 u7 u8
       u9]
 qed
@@ -73,40 +99,46 @@ qed
 // `AnalyticFamily.holomorphic_immersive`: [Lean: lemma AnalyticFamily.holomorphic_immersive {Z τ} {X : ThetaFamily D Z τ} {x : _ → ThetaObject X _} (m : ∀ b, (x b).TorusModel (f.torus b).toPeriodMap) {b} (h₀ : b ∈ f.U) : let ψ q := atGeneric (m _).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left (∀ z, HolomorphicAt ψ (b, z)) → IsHolImmersionAt x b] instance context: {E} [Field E] [CMBase E] {D : PEL E} {R ν} [NeZero ν] {U : UniversalFamily D R} {J} [Finite J] {γ : J → _} (C : U.GraphClosure γ ν) {f : AnalyticFamily D}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanAnalyticFamilyHolomorphicImmersiveStatement()
+pred leanAnalyticFamilyHolomorphicImmersiveStatement(B: CMBase)
 
 intheory leanAnalyticFamilyHolomorphicImmersive
 
 // `AnalyticFamily.holomorphic_immersive`.
 hole leanAnalyticFamilyHolomorphicImmersiveInternals:
   section_lifts.theFunctionOfASectionIsRegularOnTheOpenHolds() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
-  integral_model.theNsmulIdCompFactHolds() ->
-  integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  (forall B: integral_model.CMBase; forall m: integral_model.Nat;
+     integral_model.theNsmulIdCompFactHolds(B, m)) ->
+  (forall B: integral_model.CMBase;
+     integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)) ->
   holomorphic_family_r1.leanHolomorphicAtIsFirstOrderConstOfNsmulStatement() ->
   holomorphic_family_r1.leanUniformisationImmersiveOfIsPullbackStatement() ->
   holomorphic_family.theCompHomFactHolds() ->
   holomorphic_family_e.leanIsFirstOrderConstIffStatement() ->
   holomorphic_family_r1.leanIsJetCompIffStatement() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   mathlib_r1e.theFrechetDerivativeIsLinearInSumsAndScalarsAndInverseNaturalsTendToZeroAndSpansAreInductiveHolds() ->
   mathlib_r1d.aSeveralVariableAnalyticFunctionNearANonzeroPointHasAnAnalyticLogarithmAndTheChainRuleForFrechetDerivativesHolds() ->
-  leanAnalyticFamilyHolomorphicImmersiveStatement()
+  forall B: CMBase; leanAnalyticFamilyHolomorphicImmersiveStatement(B)
 
 // The statement of `AnalyticFamily.holomorphic_immersive`, as quoted above.
-theorem leanAnalyticFamilyHolomorphicImmersive: leanAnalyticFamilyHolomorphicImmersiveStatement()
+theorem leanAnalyticFamilyHolomorphicImmersive:
+  forall B: CMBase; leanAnalyticFamilyHolomorphicImmersiveStatement(B)
 proof
   @u1 |
     section_lifts.theFunctionOfASectionIsRegularOnTheOpenHolds()
     [using theory(section_lifts) theFunctionOfASectionIsRegularOnTheOpenNeed]
   @u2 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u3 |
-    integral_model.theNsmulIdCompFactHolds()
+    forall B: integral_model.CMBase; forall m: integral_model.Nat;
+      integral_model.theNsmulIdCompFactHolds(B, m)
     [using theory(integral_model) theNsmulIdCompFact]
   @u4 |
-    integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds()
+    forall B: integral_model.CMBase;
+      integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)
     [using theory(integral_model) thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBase]
   @u5 |
     holomorphic_family_r1.leanHolomorphicAtIsFirstOrderConstOfNsmulStatement()
@@ -124,7 +156,8 @@ proof
     holomorphic_family_r1.leanIsJetCompIffStatement()
     [using theory(holomorphic_family_r1) leanIsJetCompIff]
   @u10 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u11 |
@@ -136,7 +169,7 @@ proof
     [using theory(mathlib_r1d)
       aSeveralVariableAnalyticFunctionNearANonzeroPointHasAnAnalyticLogarithmAndTheChainRuleForFrechetDerivatives]
   @conclusion |
-    leanAnalyticFamilyHolomorphicImmersiveStatement()
+    forall B: CMBase; leanAnalyticFamilyHolomorphicImmersiveStatement(B)
     [using specialize leanAnalyticFamilyHolomorphicImmersiveInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10
       u11 u12]
 qed

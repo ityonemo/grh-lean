@@ -7,7 +7,13 @@ theory unitary <<< "unitary.b4m"
 theory adele_idempotent <<< "adele-idempotent.b4m"
 theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 theory valuation_pair <<< "../general/valuation-pair.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort NumberField = mathlib_dataexist.NumberField
+
+pred isCMField = mathlib_lib.isCMField
 pred aMonoidHomomorphismSendsInversesToInversesHolds = mathlib_d2.aMonoidHomomorphismSendsInversesToInversesHolds
 pred anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds = coprime_valuation.anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds
 pred leanAdeleMapApplyHolds = coprime_valuation.leanAdeleMapApplyHolds
@@ -34,7 +40,7 @@ intheory anElementIsInTheStandardCompactSubgroupExactlyWhenEachLocalComponentIsI
 // `mem_Kf_iff`.
 hole anElementIsInTheStandardCompactSubgroupExactlyWhenEachLocalComponentIsInTheLocalOneInternals:
   aMonoidHomomorphismSendsInversesToInversesHolds() ->
-  anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds() ->
+  (forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E)) ->
   anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes()
 
 // An element of the finite adelic group lies in the standard compact subgroup exactly when each
@@ -46,7 +52,7 @@ proof
     aMonoidHomomorphismSendsInversesToInversesHolds()
     [using theory(mathlib_d2) aMonoidHomomorphismSendsInversesToInverses]
   @an-element-of-the-integral-adeles-has-valuation-at-most-one-at-every-place |
-    anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds()
+    (forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E))
     [using theory(coprime_valuation) anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace]
   @conclusion |
     anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes()
@@ -152,14 +158,15 @@ qed
 
 pred theMapEvalAtCutGLFactHolds()
 
-hole theMapEvalAtCutGLFactInternals: theIdemMulSelfFactHolds() -> theMapEvalAtCutGLFactHolds()
+hole theMapEvalAtCutGLFactInternals:
+  (forall E: NumberField; theIdemMulSelfFactHolds(E)) -> theMapEvalAtCutGLFactHolds()
 
 intheory theMapEvalAtCutGLFact
 
 theorem theMapEvalAtCutGLFact: theMapEvalAtCutGLFactHolds()
 proof
   @the-idem-mul-self-fact |
-    theIdemMulSelfFactHolds()
+    forall E: NumberField; theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @conclusion |
     theMapEvalAtCutGLFactHolds()
@@ -172,7 +179,7 @@ qed
 pred theAtPlaceStarMemIffFactHolds()
 
 hole theAtPlaceStarMemIffFactInternals:
-  leanMemLocIntHolds() ->
+  (forall w: FinitePlace; leanMemLocIntHolds(w)) ->
   theEvalAtStarGLFactHolds() ->
   leanInvValEqConjTransposeNeedHolds() ->
   theAtPlaceStarMemIffFactHolds()
@@ -182,7 +189,7 @@ intheory theAtPlaceStarMemIffFact
 theorem theAtPlaceStarMemIffFact: theAtPlaceStarMemIffFactHolds()
 proof
   @lean-mem-loc-int |
-    leanMemLocIntHolds()
+    forall w: FinitePlace; leanMemLocIntHolds(w)
     [using theory(coprime_valuation) leanMemLocInt]
   @the-eval-at-star-gl-fact |
     theEvalAtStarGLFactHolds()
@@ -312,7 +319,7 @@ qed
 pred leanMemKfIffOfSupportedOnHolds()
 
 hole leanMemKfIffOfSupportedOnInternals:
-  leanMemLocIntHolds() ->
+  (forall w: FinitePlace; leanMemLocIntHolds(w)) ->
   theEvalAtStarGLFactHolds() ->
   leanInvValEqConjTransposeNeedHolds() ->
   leanMemKfIffOfSupportedOnHolds()
@@ -322,7 +329,7 @@ intheory leanMemKfIffOfSupportedOn
 theorem leanMemKfIffOfSupportedOn: leanMemKfIffOfSupportedOnHolds()
 proof
   @lean-mem-loc-int |
-    leanMemLocIntHolds()
+    forall w: FinitePlace; leanMemLocIntHolds(w)
     [using theory(coprime_valuation) leanMemLocInt]
   @the-eval-at-star-gl-fact |
     theEvalAtStarGLFactHolds()
@@ -373,17 +380,19 @@ qed
 pred leanAtPlaceComponentOnHolds()
 
 hole leanAtPlaceComponentOnInternals:
-  theIdemMulSelfFactHolds() -> theStarIdemFactHolds() -> leanAtPlaceComponentOnHolds()
+  (forall E: NumberField; theIdemMulSelfFactHolds(E)) ->
+  (forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)) ->
+  leanAtPlaceComponentOnHolds()
 
 intheory leanAtPlaceComponentOn
 
 theorem leanAtPlaceComponentOn: leanAtPlaceComponentOnHolds()
 proof
   @the-idem-mul-self-fact |
-    theIdemMulSelfFactHolds()
+    forall E: NumberField; theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @the-star-idem-fact |
-    theStarIdemFactHolds()
+    forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)
     [using theory(adele_idempotent) theStarIdemFact]
   @conclusion |
     leanAtPlaceComponentOnHolds()
@@ -396,17 +405,19 @@ qed
 pred leanComponentOnMemSupportedOnHolds()
 
 hole leanComponentOnMemSupportedOnInternals:
-  theIdemMulSelfFactHolds() -> theStarIdemFactHolds() -> leanComponentOnMemSupportedOnHolds()
+  (forall E: NumberField; theIdemMulSelfFactHolds(E)) ->
+  (forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)) ->
+  leanComponentOnMemSupportedOnHolds()
 
 intheory leanComponentOnMemSupportedOn
 
 theorem leanComponentOnMemSupportedOn: leanComponentOnMemSupportedOnHolds()
 proof
   @the-idem-mul-self-fact |
-    theIdemMulSelfFactHolds()
+    forall E: NumberField; theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @the-star-idem-fact |
-    theStarIdemFactHolds()
+    forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)
     [using theory(adele_idempotent) theStarIdemFact]
   @conclusion |
     leanComponentOnMemSupportedOnHolds()

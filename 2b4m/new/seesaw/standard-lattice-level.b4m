@@ -7,12 +7,16 @@ theory groups <<< "../../lib/general/groups.b4m"
 theory equal_lines_orbit <<< "equal-lines-orbit.b4m"
 theory lattice_chart <<< "../filling/lattice-chart.b4m"
 theory unitary <<< "../../lib/adelic/unitary.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+sort CMField = unitary.CMField
 
 // `hasNearLines_zero`: Lean signature: lemma Grading.hasNearLines_zero {x Q K n} (hL : Y.SpansLattice a π (divStar a ^ n)) (l : K ≤ Kf ..) (H : ∃ r ∈ Y.besselFin, r * x ∈ K) : Y.HasNearLines a Q n 0 x
 // opaque: the vocabulary of the quoted Lean statement
 
 pred leanMulApplyStringOfBlockTriangularHolds = equal_lines_orbit.leanMulApplyStringOfBlockTriangularHolds
-pred leanHasNearLinesZeroHolds()
+pred leanHasNearLinesZeroHolds(E: CMField, n: Nat)
 pred theMemBesselGroupIffFactHolds = periods.theMemBesselGroupIffFactHolds
 
 // `ratCoordMatrix_inr`: Lean signature: lemma Space.ratCoordMatrix_inr g a b : V.ratCoordMatrix (1, g) a b = ((1 : Matrix ..) a b, V.ratCoordMatrixFin g a b)
@@ -24,10 +28,11 @@ pred leanRatCoordMatrixInrHolds = periods.leanRatCoordMatrixInrHolds
 
 intheory leanRatCoordMatrixInr
 
-theorem leanRatCoordMatrixInr: leanRatCoordMatrixInrHolds()
+theorem leanRatCoordMatrixInr:
+  forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)
 proof
   @conclusion |
-    leanRatCoordMatrixInrHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)
     [using theory(periods) leanRatCoordMatrixInr]
 qed
 
@@ -38,31 +43,33 @@ pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivale
 
 // `hasNearLines_zero`.
 hole aLatticeSpannedAtTheStandardLevelAndMovedIntoTheLevelByTheBesselGroupHasNearLinesWithNoDefectInternals:
-  theMemBesselGroupIffFactHolds() ->
-  leanRatCoordMatrixInrHolds() ->
-  leanMulApplyStringOfBlockTriangularHolds() ->
+  (forall E: periods.CMField; forall n, k, s: periods.Nat;
+     theMemBesselGroupIffFactHolds(E, n, k, s)) ->
+  (forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)) ->
+  (forall s, n: equal_lines_orbit.Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)) ->
   quantifyingOverAnEquivalentTypeIsTheSame() ->
-  leanHasNearLinesZeroHolds()
+  forall E: CMField; forall n: Nat; leanHasNearLinesZeroHolds(E, n)
 
 // If the grading spans the lattice at a power of the divisor and some element of the finite Bessel group moves x into the level group, then the lattice has near lines with defect 0.
 theorem aLatticeSpannedAtTheStandardLevelAndMovedIntoTheLevelByTheBesselGroupHasNearLinesWithNoDefect:
-  leanHasNearLinesZeroHolds()
+  forall E: CMField; forall n: Nat; leanHasNearLinesZeroHolds(E, n)
 proof
   @the-mem-bessel-group-iff-fact |
-    theMemBesselGroupIffFactHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat;
+      theMemBesselGroupIffFactHolds(E, n, k, s)
     [using theory(periods) theMemBesselGroupIffFact]
   @lean-rat-coord-matrix-inr |
-    leanRatCoordMatrixInrHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)
     [by cite leanRatCoordMatrixInr]
   @lean-mul-apply-string-of-block-triangular |
-    leanMulApplyStringOfBlockTriangularHolds()
+    forall s, n: equal_lines_orbit.Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
     [using theory(equal_lines_orbit)
       theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntries]
   @quantifying-over-the-image-of-an-equivalence-is-quantifying-over-the-source |
     quantifyingOverAnEquivalentTypeIsTheSame()
     [using theory(groups) quantifyingOverTheImageOfAnEquivalenceIsQuantifyingOverTheSource]
   @conclusion |
-    leanHasNearLinesZeroHolds()
+    forall E: CMField; forall n: Nat; leanHasNearLinesZeroHolds(E, n)
     [using specialize aLatticeSpannedAtTheStandardLevelAndMovedIntoTheLevelByTheBesselGroupHasNearLinesWithNoDefectInternals
       the-mem-bessel-group-iff-fact lean-rat-coord-matrix-inr
       lean-mul-apply-string-of-block-triangular
@@ -74,7 +81,7 @@ intheory aLatticeSpannedAtTheStandardLevelAndMovedIntoTheLevelByTheBesselGroupHa
 // `inclXFin_mem_Kf`: Lean signature: lemma Grading.inclXFin_mem_Kf {P u h} (hL : Y.SpansLattice a π u) (p : IsSplitSquarefree P N π) (H : h.1 ∈ congruenceGL (Ô E ∙ ↑π) .inr) : Y.inclXFin h ∈ Kf ..
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanInclXFinMemKfHolds()
+pred leanInclXFinMemKfHolds(E: CMField, N: Nat)
 
 // `isIntMatrix_scaleAt_sub_one`: Lean signature: lemma isIntMatrix_scaleAt_sub_one {κ} [Fintype κ] (p : (𝔸f E)ˣ) o (hp : ∀ w, Valued.v (p.1 w) = 1 ∨ Valued.v (p.1 (star w)) = 1) {k : Gf E κ} (h : k.1 ∈ congruenceGL (Ô E ∙ ↑p) fun () ↦ o) : IsIntMatrix (Ô E) (scaleAt p⁻¹.1 o * ((k.1.1 - 1) * scaleAt (star p⁻¹.1) o))
 // opaque: the vocabulary of the quoted Lean statement
@@ -85,10 +92,11 @@ pred leanIsIntMatrixScaleAtSubOneHolds = lattice_chart.leanIsIntMatrixScaleAtSub
 
 intheory leanIsIntMatrixScaleAtSubOne
 
-theorem leanIsIntMatrixScaleAtSubOne: leanIsIntMatrixScaleAtSubOneHolds()
+theorem leanIsIntMatrixScaleAtSubOne:
+  forall E: lattice_chart.CMField; leanIsIntMatrixScaleAtSubOneHolds(E)
 proof
   @conclusion |
-    leanIsIntMatrixScaleAtSubOneHolds()
+    forall E: lattice_chart.CMField; leanIsIntMatrixScaleAtSubOneHolds(E)
     [using theory(lattice_chart) leanIsIntMatrixScaleAtSubOne]
 qed
 
@@ -117,10 +125,13 @@ pred leanRatCoordMatrixFinInclXFinHolds = periods.leanRatCoordMatrixFinInclXFinH
 
 intheory leanRatCoordMatrixFinInclXFin
 
-theorem leanRatCoordMatrixFinInclXFin: leanRatCoordMatrixFinInclXFinHolds()
+theorem leanRatCoordMatrixFinInclXFin:
+  forall E: periods.CMField; forall n, k, s: periods.Nat;
+    leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)
 proof
   @conclusion |
-    leanRatCoordMatrixFinInclXFinHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat;
+      leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)
     [using theory(periods) leanRatCoordMatrixFinInclXFin]
 qed
 
@@ -133,43 +144,45 @@ pred leanGramXFinHolds = periods.leanGramXFinHolds
 
 intheory leanGramXFin
 
-theorem leanGramXFin: leanGramXFinHolds()
+theorem leanGramXFin: forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
 proof
   @conclusion |
-    leanGramXFinHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
     [using theory(periods) leanGramXFin]
 qed
 
 // `inclXFin_mem_Kf`.
 hole theFiniteInclusionOfACongruenceElementLiesInTheMaximalCompactSubgroupInternals:
-  leanIsIntMatrixScaleAtSubOneHolds() ->
+  (forall E: lattice_chart.CMField; leanIsIntMatrixScaleAtSubOneHolds(E)) ->
   leanMemKfHolds() ->
-  leanRatCoordMatrixFinInclXFinHolds() ->
-  leanGramXFinHolds() ->
+  (forall E: periods.CMField; forall n, k, s: periods.Nat;
+     leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)) ->
+  (forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)) ->
   quantifyingOverAnEquivalentTypeIsTheSame() ->
-  leanInclXFinMemKfHolds()
+  forall E: CMField; forall N: Nat; leanInclXFinMemKfHolds(E, N)
 
 // If the grading spans the lattice at u and the squarefree split level is π, the finite inclusion of an element congruent to the identity modulo π on the last column lies in the maximal compact subgroup.
 theorem theFiniteInclusionOfACongruenceElementLiesInTheMaximalCompactSubgroup:
-  leanInclXFinMemKfHolds()
+  forall E: CMField; forall N: Nat; leanInclXFinMemKfHolds(E, N)
 proof
   @lean-is-int-matrix-scale-at-sub-one |
-    leanIsIntMatrixScaleAtSubOneHolds()
+    forall E: lattice_chart.CMField; leanIsIntMatrixScaleAtSubOneHolds(E)
     [by cite leanIsIntMatrixScaleAtSubOne]
   @lean-mem-kf |
     leanMemKfHolds()
     [by cite leanMemKf]
   @lean-rat-coord-matrix-fin-incl-xfin |
-    leanRatCoordMatrixFinInclXFinHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat;
+      leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)
     [by cite leanRatCoordMatrixFinInclXFin]
   @lean-gram-xfin |
-    leanGramXFinHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
     [by cite leanGramXFin]
   @quantifying-over-the-image-of-an-equivalence-is-quantifying-over-the-source |
     quantifyingOverAnEquivalentTypeIsTheSame()
     [using theory(groups) quantifyingOverTheImageOfAnEquivalenceIsQuantifyingOverTheSource]
   @conclusion |
-    leanInclXFinMemKfHolds()
+    forall E: CMField; forall N: Nat; leanInclXFinMemKfHolds(E, N)
     [using specialize theFiniteInclusionOfACongruenceElementLiesInTheMaximalCompactSubgroupInternals
       lean-is-int-matrix-scale-at-sub-one lean-mem-kf lean-rat-coord-matrix-fin-incl-xfin
       lean-gram-xfin quantifying-over-the-image-of-an-equivalence-is-quantifying-over-the-source]

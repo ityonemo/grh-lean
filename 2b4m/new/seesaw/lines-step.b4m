@@ -9,10 +9,15 @@ theory unitary <<< "../../lib/adelic/unitary.b4m"
 theory periods <<< "../../lib/weil/periods.b4m"
 theory local_components <<< "../../lib/adelic/local-components.b4m"
 
+sort CMField = coprime_valuation.CMField
+sort Nat = coprime_valuation.Nat
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
+
 // `ideleLogVal_add_rev_nonpos`: Lean signature: lemma Grading.IsAdaptedAt.ideleLogVal_add_rev_nonpos {x b β P π} [StablyUnram E] (h : Y.IsAdaptedAt x b β) (q : IsSplitSquarefree P N π) (hg : Odd s → ∀ᵉ (n ∈ Y.besselFin) (w : P), ¬∀ a ∈ maxCompactAt X w, (n * x)⁻¹ * (Y.inclXFin a * (n * x)) ∈ maxCompactAt ι w) i w : ideleLogVal (β i) w + ideleLogVal (β i.rev) (star w) ≤ 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIdeleLogValAddRevNonposHolds()
+pred leanIdeleLogValAddRevNonposHolds(E: CMField, s: Nat)
 pred leanDataIdeleLogValEqHolds = equal_lines_orbit.leanDataIdeleLogValEqHolds
 
 // `evalAt_apply`: Lean signature: @[simp] lemma evalAt_apply x : evalAt w x = x w
@@ -24,10 +29,10 @@ pred leanEvalAtApplyHolds = coprime_valuation.leanEvalAtApplyHolds
 
 intheory leanEvalAtApply
 
-theorem leanEvalAtApply: leanEvalAtApplyHolds()
+theorem leanEvalAtApply: forall w: coprime_valuation.FinitePlace; leanEvalAtApplyHolds(w)
 proof
   @conclusion |
-    leanEvalAtApplyHolds()
+    forall w: coprime_valuation.FinitePlace; leanEvalAtApplyHolds(w)
     [using theory(coprime_valuation) leanEvalAtApply]
 qed
 
@@ -88,10 +93,10 @@ pred leanGramXFinHolds = periods.leanGramXFinHolds
 
 intheory leanGramXFin
 
-theorem leanGramXFin: leanGramXFinHolds()
+theorem leanGramXFin: forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
 proof
   @conclusion |
-    leanGramXFinHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
     [using theory(periods) leanGramXFin]
 qed
 
@@ -104,10 +109,13 @@ pred leanRatCoordMatrixFinInclXFinHolds = periods.leanRatCoordMatrixFinInclXFinH
 
 intheory leanRatCoordMatrixFinInclXFin
 
-theorem leanRatCoordMatrixFinInclXFin: leanRatCoordMatrixFinInclXFinHolds()
+theorem leanRatCoordMatrixFinInclXFin:
+  forall E: periods.CMField; forall n, k, s: periods.Nat;
+    leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)
 proof
   @conclusion |
-    leanRatCoordMatrixFinInclXFinHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat;
+      leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)
     [using theory(periods) leanRatCoordMatrixFinInclXFin]
 qed
 
@@ -134,29 +142,35 @@ pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHold
 
 // `ideleLogVal_add_rev_nonpos`.
 hole theStringValuationsOfAnAdaptedBasisAtAPlaceAndItsConjugateAddToAtMostZeroInternals:
-  leanDataIdeleLogValEqHolds() ->
-  leanEvalAtApplyHolds() ->
+  (forall E: equal_lines_orbit.CMField; forall Y: equal_lines_orbit.Grading;
+     leanDataIdeleLogValEqHolds(E, Y)) ->
+  (forall w: coprime_valuation.FinitePlace; leanEvalAtApplyHolds(w)) ->
   leanEvalAtStarGLHolds() ->
   leanEvalAtStarLocGLHolds() ->
   leanGramMulOfGramEqHolds() ->
-  leanGramXFinHolds() ->
-  leanRatCoordMatrixFinInclXFinHolds() ->
-  leanDataExistsMemBesselFinHolds() ->
-  leanDataExistsIsAdaptedAtHolds() ->
+  (forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)) ->
+  (forall E: periods.CMField; forall n, k, s: periods.Nat;
+     leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)) ->
+  (forall E: equal_lines_orbit.CMField; forall Y: equal_lines_orbit.Grading;
+     equal_lines_orbit.isStablyUnramified(E) -> leanDataExistsMemBesselFinHolds(E, Y)) ->
+  (forall E: equal_lines_orbit.CMField; forall Y: equal_lines_orbit.Grading;
+     leanDataExistsIsAdaptedAtHolds(E, Y)) ->
   leanMemKfIffOfSupportedOnHolds() ->
-  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds() ->
-  leanIdeleLogValAddRevNonposHolds()
+  (forall E: coprime_valuation.NumberField;
+     theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)) ->
+  forall E: CMField; forall s: Nat; isStablyUnramified(E) -> leanIdeleLogValAddRevNonposHolds(E, s)
 
 // For E stably unramified, b an adapted basis at x with string diagonal β and N = ππ̄ split along P, the valuations of β_i at w and of β_{s-1-i} at the conjugate place of w add to at most zero.
 theorem theStringValuationsOfAnAdaptedBasisAtAPlaceAndItsConjugateAddToAtMostZero:
-  leanIdeleLogValAddRevNonposHolds()
+  forall E: CMField; forall s: Nat; isStablyUnramified(E) -> leanIdeleLogValAddRevNonposHolds(E, s)
 proof
   @the-string-valuations-of-two-adapted-bases-agree-when-the-gradings-agree-at-aplace |
-    leanDataIdeleLogValEqHolds()
+    forall E: equal_lines_orbit.CMField; forall Y: equal_lines_orbit.Grading;
+      leanDataIdeleLogValEqHolds(E, Y)
     [using theory(equal_lines_orbit)
       theStringValuationsOfTwoAdaptedBasesAgreeWhenTheGradingsAgreeAtAPlace]
   @lean-eval-at-apply |
-    leanEvalAtApplyHolds()
+    forall w: coprime_valuation.FinitePlace; leanEvalAtApplyHolds(w)
     [by cite leanEvalAtApply]
   @lean-eval-at-star-gl |
     leanEvalAtStarGLHolds()
@@ -168,27 +182,32 @@ proof
     leanGramMulOfGramEqHolds()
     [by cite leanGramMulOfGramEq]
   @lean-gram-xfin |
-    leanGramXFinHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
     [by cite leanGramXFin]
   @lean-rat-coord-matrix-fin-incl-xfin |
-    leanRatCoordMatrixFinInclXFinHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat;
+      leanRatCoordMatrixFinInclXFinHolds(E, n, k, s)
     [by cite leanRatCoordMatrixFinInclXFin]
   @two-adapted-bases-with-equal-string-valuations-differ-by-an-element-of-the-finite-bessel-group |
-    leanDataExistsMemBesselFinHolds()
+    forall E: equal_lines_orbit.CMField; forall Y: equal_lines_orbit.Grading;
+      equal_lines_orbit.isStablyUnramified(E) -> leanDataExistsMemBesselFinHolds(E, Y)
     [using theory(equal_lines_orbit)
       twoAdaptedBasesWithEqualStringValuationsDifferByAnElementOfTheFiniteBesselGroup]
   @every-lattice-has-abasis-adapted-to-the-flag |
-    leanDataExistsIsAdaptedAtHolds()
+    forall E: equal_lines_orbit.CMField; forall Y: equal_lines_orbit.Grading;
+      leanDataExistsIsAdaptedAtHolds(E, Y)
     [using theory(equal_lines_orbit) everyLatticeHasABasisAdaptedToTheFlag]
   @lean-mem-kf-iff-of-supported-on |
     leanMemKfIffOfSupportedOnHolds()
     [by cite leanMemKfIffOfSupportedOn]
   @the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place |
-    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+    forall E: coprime_valuation.NumberField;
+      theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)
     [using theory(coprime_valuation)
       theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace]
   @conclusion |
-    leanIdeleLogValAddRevNonposHolds()
+    forall E: CMField; forall s: Nat;
+      isStablyUnramified(E) -> leanIdeleLogValAddRevNonposHolds(E, s)
     [using specialize theStringValuationsOfAnAdaptedBasisAtAPlaceAndItsConjugateAddToAtMostZeroInternals
       the-string-valuations-of-two-adapted-bases-agree-when-the-gradings-agree-at-aplace
       lean-eval-at-apply lean-eval-at-star-gl lean-eval-at-star-loc-gl lean-gram-mul-of-gram-eq

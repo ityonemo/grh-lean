@@ -2,6 +2,8 @@
 // cutting a Bessel function at a peak and the Schur bound of its convolution.
 // mirrors New.RealPlace.BesselCut
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
 theory frame_norm <<< "frame-norm.b4m"
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
 theory cusp_kernel <<< "../../lib/discrete-series/cusp-kernel.b4m"
@@ -15,7 +17,13 @@ theory bessel_existence <<< "../discreteseries/bessel-existence.b4m"
 // `exists_cut_isCutPair`: Lean signature: lemma HasPeakAt.exists_cut_isCutPair (hg : l.HasLargeGap A) {L : ℕ} (hL : ∀ a, |l a| ≤ L) f [NeZero f] {n Y b x} (H : HasPeakAt (I
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsCutIsCutPairHolds()
+pred leanExistsCutIsCutPairHolds(A: Nat, L: Nat, f: Nat, n: Nat, b: Nat)
+
+sort Nat = peano.Nat
+sort Real = real.Real
+
+const ZERO_NAT = peano.ZERO
+
 pred leanBesselGraphFstMemBesselSHolds = bessel_existence.leanBesselGraphFstMemBesselSHolds
 
 // `besselGraph_fst_mem_besselS`.
@@ -210,10 +218,11 @@ hole aBesselFunctionWithAPeakHasACutPairInternals:
   theNormOfTheDiscreteSeriesCoefficientIsAtMostThePowerOfTwoOverTheNormOfTheGroupElementStatement() ->
   leanNormInvHolds() ->
   leanSqLintegralLeHolds() ->
-  leanExistsCutIsCutPairHolds()
+  forall A, L, f, n, b: Nat; f != ZERO_NAT -> leanExistsCutIsCutPairHolds(A, L, f, n, b)
 
 // For a Bessel function with a peak at x of large gap there are F and V with F fixed by convolution with the formal degree kernel and (F, V) a cut pair.
-theorem aBesselFunctionWithAPeakHasACutPair: leanExistsCutIsCutPairHolds()
+theorem aBesselFunctionWithAPeakHasACutPair:
+  forall A, L, f, n, b: Nat; f != ZERO_NAT -> leanExistsCutIsCutPairHolds(A, L, f, n, b)
 proof
   @lean-bessel-graph-fst-mem-bessel-s |
     leanBesselGraphFstMemBesselSHolds()
@@ -263,7 +272,7 @@ proof
     leanSqLintegralLeHolds()
     [by cite leanSqLintegralLe]
   @conclusion |
-    leanExistsCutIsCutPairHolds()
+    forall A, L, f, n, b: Nat; f != ZERO_NAT -> leanExistsCutIsCutPairHolds(A, L, f, n, b)
     [using specialize aBesselFunctionWithAPeakHasACutPairInternals
       lean-bessel-graph-fst-mem-bessel-s the-bessel-size-is-invariant-under-the-bessel-subgroup
       lean-bessel-size-le-norm-mul lean-continuous-convolve lean-enorm-bessel-smul
@@ -281,7 +290,7 @@ intheory aBesselFunctionWithAPeakHasACutPair
 // `hasSchurBound_of_convolve_eq`: Lean signature: lemma IsBesselFunction.hasSchurBound_of_convolve_eq (hg : l.HasLargeGap A) (hL : ∀ a, |l a| ≤ L) {F} (hW : IsBesselFunction (I
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHasSchurBoundOfConvolveEqHolds()
+pred leanHasSchurBoundOfConvolveEqHolds(A: Nat, L: Nat, B: Real)
 
 // `abs_lowestKType_le`: Lean signature: lemma abs_lowestKType_le {L : ℕ} (hL : ∀ a, |l a| ≤ L) a : |l.lowestKType a| ≤ ↑(L + card n)
 // opaque: the vocabulary of the quoted Lean statement
@@ -468,10 +477,13 @@ pred leanL2OpNormSingleHolds = analysis.leanL2OpNormSingleHolds
 
 intheory leanL2OpNormSingle
 
-theorem leanL2OpNormSingle: leanL2OpNormSingleHolds()
+theorem leanL2OpNormSingle:
+  forall m: analysis.Nat; forall n: analysis.Nat; forall c: analysis.Complex;
+    leanL2OpNormSingleHolds(m, n, c)
 proof
   @conclusion |
-    leanL2OpNormSingleHolds()
+    forall m: analysis.Nat; forall n: analysis.Nat; forall c: analysis.Complex;
+      leanL2OpNormSingleHolds(m, n, c)
     [using theory(analysis) leanL2OpNormSingle]
 qed
 
@@ -570,16 +582,18 @@ hole aBesselFunctionFixedByConvolutionHasASchurBoundInternals:
   leanIsIdempotentKernelPsiInFrameHolds() ->
   leanIsKHighestDsGeneratorHolds() ->
   leanIsUnitaryCasimirGeDsActionHolds() ->
-  leanL2OpNormSingleHolds() ->
+  (forall m: analysis.Nat; forall n: analysis.Nat; forall c: analysis.Complex;
+     leanL2OpNormSingleHolds(m, n, c)) ->
   leanLintegralSqConvolveConvolveLeHolds() ->
   leanNormApplyLeOfMemFiltrationHolds() ->
   leanNormDsCoeffLeOneHolds() ->
   leanRightDerivSmearHolds() ->
   leanSelfMemFiltrationHolds() ->
-  leanHasSchurBoundOfConvolveEqHolds()
+  forall A, L: Nat; forall B: Real; leanHasSchurBoundOfConvolveEqHolds(A, L, B)
 
 // If F is fixed by convolution with the formal degree kernel and B is at least (r+1)^4 (L + r + 1 + 2n²), then F has the Schur bound B for the inverse formal degree times its squared L2 norm.
-theorem aBesselFunctionFixedByConvolutionHasASchurBound: leanHasSchurBoundOfConvolveEqHolds()
+theorem aBesselFunctionFixedByConvolutionHasASchurBound:
+  forall A, L: Nat; forall B: Real; leanHasSchurBoundOfConvolveEqHolds(A, L, B)
 proof
   @lean-abs-lowest-ktype-le |
     leanAbsLowestKTypeLeHolds()
@@ -621,7 +635,8 @@ proof
     leanIsUnitaryCasimirGeDsActionHolds()
     [by cite leanIsUnitaryCasimirGeDsAction]
   @lean-l2-op-norm-single |
-    leanL2OpNormSingleHolds()
+    forall m: analysis.Nat; forall n: analysis.Nat; forall c: analysis.Complex;
+      leanL2OpNormSingleHolds(m, n, c)
     [by cite leanL2OpNormSingle]
   @lean-lintegral-sq-convolve-convolve-le |
     leanLintegralSqConvolveConvolveLeHolds()
@@ -639,7 +654,7 @@ proof
     leanSelfMemFiltrationHolds()
     [by cite leanSelfMemFiltration]
   @conclusion |
-    leanHasSchurBoundOfConvolveEqHolds()
+    forall A, L: Nat; forall B: Real; leanHasSchurBoundOfConvolveEqHolds(A, L, B)
     [using specialize aBesselFunctionFixedByConvolutionHasASchurBoundInternals
       lean-abs-lowest-ktype-le lean-continuous-convolve lean-convolve-assoc lean-convolve-right
       lean-exists-smear-ds-coeff-smooth-eq lean-has-deriv-at-smear lean-integrable-convolve

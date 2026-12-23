@@ -3,39 +3,79 @@
 theory local <<< "../../lib/class-field/local.b4m"
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+theory global <<< "../../lib/class-field/global.b4m"
+
+sort Data = admissible_data.Data
+sort Nat = peano.Nat
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+sort FinitePlace = mathlib_dataexist.FinitePlace
+
+oper primeOfEmbedding = mathlib_lib.primeOfEmbedding
+
+pred placeContainsNat = mathlib_dataexist.placeContainsNat
 
 // `chiOneInv_spec`: Let A lie over w ∤ ℓ and let s⁻¹ act on the residue field of A as the (Nw)^k-th power. Then `chiOneInv` sends s to ι(ν_w)^{−k}, ν_w the scalar `AutChar.frobValue` for υ^{r₋} and the rank of W. [Lean: lemma chiOneInv_spec {O : AuxPair D.E r n} {w : FinPlace _} {A : ClosurePlace} (a : IsPlaceOver A w) (l : ↑ℓ ∉ w.1) k {s} (h : IsFrob A (w.q ^ k) s⁻¹) : chiOneInv O s = ιℓ (O.a.frobValue r w)⁻¹ ^ k]
-// opaque: AutChar.frobValue, D.E, O.a.frobValue, w.q
+// opaque: AutChar.frobValue, D.E, O.a.frobValue, w.q, the auxiliary pair O, the closure place A, the Frobenius element s
 
-pred theLemmaChiOneInvSpecHolds()
+pred theLemmaChiOneInvSpecHolds(
+  D: Data,
+  iota: PadicEmbedding,
+  r: Nat,
+  n: Nat,
+  w: FinitePlace,
+  k: Nat)
 
 intheory theLemmaChiOneInvSpec
 
 // `chiOneInv_spec`.
 hole theLemmaChiOneInvSpecInternals:
-  mathlib_d7.theLemmaApplyLocIdeleEqZpowHolds() ->
-  hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement() ->
-  local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement() ->
-  mathlib_d7.theLemmaAvatarLocalArtinHolds() ->
-  theLemmaChiOneInvSpecHolds()
+  (forall K: hecke_l.NumberField; forall w: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(w) = K -> mathlib_d7.theLemmaApplyLocIdeleEqZpowHolds(K, w)) ->
+  (forall E: hecke_l.CMField;
+     hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K ->
+     local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)) ->
+  (forall K: global.NumberField; forall p: global.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaAvatarLocalArtinHolds(K, p)) ->
+  forall D: Data; forall iota: PadicEmbedding; forall r: Nat; forall n: Nat; forall w: FinitePlace;
+  forall k: Nat;
+    (not placeContainsNat(w, primeOfEmbedding(iota))) ->
+    theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)
 
 // The statement of `chiOneInv_spec`.
-theorem theLemmaChiOneInvSpec: theLemmaChiOneInvSpecHolds()
+theorem theLemmaChiOneInvSpec:
+  forall D: Data; forall iota: PadicEmbedding; forall r: Nat; forall n: Nat; forall w: FinitePlace;
+  forall k: Nat;
+    (not placeContainsNat(w, primeOfEmbedding(iota))) ->
+    theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)
 proof
   @the-lemma-apply-loc-idele-eq-zpow |
-    mathlib_d7.theLemmaApplyLocIdeleEqZpowHolds()
+    forall K: hecke_l.NumberField; forall w: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(w) = K -> mathlib_d7.theLemmaApplyLocIdeleEqZpowHolds(K, w)
     [using theory(mathlib_d7) theLemmaApplyLocIdeleEqZpow]
   @the-lemma-char-unramified-at-to-algebraic |
-    hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement()
+    forall E: hecke_l.CMField;
+      hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)
     [using theory(hecke_l) theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlace]
   @the-local-artin-symbol-of-a-suitable-idele-is-the-class-of-the-frobenius-power-element |
-    local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K ->
+      local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
     [using theory(local) theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement]
   @the-lemma-avatar-local-artin |
-    mathlib_d7.theLemmaAvatarLocalArtinHolds()
+    forall K: global.NumberField; forall p: global.Nat;
+      mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaAvatarLocalArtinHolds(K, p)
     [using theory(mathlib_d7) theLemmaAvatarLocalArtin]
   @conclusion |
-    theLemmaChiOneInvSpecHolds()
+    forall D: Data; forall iota: PadicEmbedding; forall r: Nat; forall n: Nat;
+    forall w: FinitePlace; forall k: Nat;
+      (not placeContainsNat(w, primeOfEmbedding(iota))) ->
+      theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)
     [using specialize theLemmaChiOneInvSpecInternals the-lemma-apply-loc-idele-eq-zpow
       the-lemma-char-unramified-at-to-algebraic
       the-local-artin-symbol-of-a-suitable-idele-is-the-class-of-the-frobenius-power-element

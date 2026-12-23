@@ -10,11 +10,19 @@ theory frame_action <<< "../../lib/adelic/frame-action.b4m"
 theory space_operations <<< "../../lib/adelic/space-operations.b4m"
 theory local_components <<< "../../lib/adelic/local-components.b4m"
 theory adele_idempotent <<< "../../lib/adelic/adele-idempotent.b4m"
+theory peano <<< "std/peano.b4m"
+theory admissible_evaluation <<< "admissible-evaluation.b4m"
+
+sort Nat = peano.Nat
+sort CMField = coprime_valuation.CMField
+sort Grading = admissible_evaluation.Grading
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
 
 // `mul_apply_string_of_blockTriangular`: Lean signature: lemma mul_apply_string_of_blockTriangular {e : X ⊕ Fin s ≃ ι} {R} [CommRing R] {A B} (h : BlockTriangular (R
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMulApplyStringOfBlockTriangularHolds()
+pred leanMulApplyStringOfBlockTriangularHolds(s: Nat, n: Nat)
 pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
 pred aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds = mathlib_f5.aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds
 
@@ -22,11 +30,11 @@ pred aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds = mathlib_f5.aSumOv
 hole theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntriesInternals:
   quantifyingOverAnEquivalentTypeIsTheSame() ->
   aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds() ->
-  leanMulApplyStringOfBlockTriangularHolds()
+  forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
 
 // For matrices A and B block triangular for the flag order and a string index i, the diagonal entry (i,i) of AB is the product of the entries (i,i) of A and of B.
 theorem theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntries:
-  leanMulApplyStringOfBlockTriangularHolds()
+  forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
 proof
   @quantifying-over-the-image-of-an-equivalence-is-quantifying-over-the-source |
     quantifyingOverAnEquivalentTypeIsTheSame()
@@ -35,7 +43,7 @@ proof
     aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds()
     [using theory(mathlib_f5) aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTerm]
   @conclusion |
-    leanMulApplyStringOfBlockTriangularHolds()
+    forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
     [using specialize theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntriesInternals
       quantifying-over-the-image-of-an-equivalence-is-quantifying-over-the-source
       a-sum-over-an-index-set-with-all-terms-but-one-zero-is-that-term]
@@ -46,7 +54,7 @@ intheory theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheString
 // `exists_isAdaptedAt`: Lean signature: lemma Grading.exists_isAdaptedAt : ∃ b β, Y.IsAdaptedAt y b β
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDataExistsIsAdaptedAtHolds()
+pred leanDataExistsIsAdaptedAtHolds(E: CMField, Y: Grading)
 
 // `exists_isPrimitiveMatrix_mul`: Lean signature: lemma IsValuationPair.exists_isPrimitiveMatrix_mul {X : Matrix n k A} (h : HasLeftInv X) (wt : k → ℕ
 // opaque: the vocabulary of the quoted Lean statement
@@ -73,34 +81,35 @@ pred leanIsPrimitiveMatrixIffHolds = space_operations.theIsPrimitiveMatrixIffRes
 
 intheory leanIsPrimitiveMatrixIff
 
-theorem leanIsPrimitiveMatrixIff: leanIsPrimitiveMatrixIffHolds()
+theorem leanIsPrimitiveMatrixIff: forall n: space_operations.Nat; leanIsPrimitiveMatrixIffHolds(n)
 proof
   @conclusion |
-    leanIsPrimitiveMatrixIffHolds()
+    forall n: space_operations.Nat; leanIsPrimitiveMatrixIffHolds(n)
     [using theory(space_operations) theIsPrimitiveMatrixIffResult]
 qed
 
 // `exists_isAdaptedAt`.
 hole everyLatticeHasABasisAdaptedToTheFlagInternals:
   leanExistsIsPrimitiveMatrixMulHolds() ->
-  leanIsPrimitiveMatrixIffHolds() ->
-  leanMulApplyStringOfBlockTriangularHolds() ->
-  leanDataExistsIsAdaptedAtHolds()
+  (forall n: space_operations.Nat; leanIsPrimitiveMatrixIffHolds(n)) ->
+  (forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)) ->
+  forall E: CMField; forall Y: Grading; leanDataExistsIsAdaptedAtHolds(E, Y)
 
 // For every y in the finite group there is an adapted basis b with string diagonal β of the lattice spanned by the columns of the finite frame times y.
-theorem everyLatticeHasABasisAdaptedToTheFlag: leanDataExistsIsAdaptedAtHolds()
+theorem everyLatticeHasABasisAdaptedToTheFlag:
+  forall E: CMField; forall Y: Grading; leanDataExistsIsAdaptedAtHolds(E, Y)
 proof
   @lean-exists-is-primitive-matrix-mul |
     leanExistsIsPrimitiveMatrixMulHolds()
     [by cite leanExistsIsPrimitiveMatrixMul]
   @lean-is-primitive-matrix-iff |
-    leanIsPrimitiveMatrixIffHolds()
+    forall n: space_operations.Nat; leanIsPrimitiveMatrixIffHolds(n)
     [by cite leanIsPrimitiveMatrixIff]
   @the-string-entry-of-aproduct-of-flag-triangular-matrices-is-the-product-of-the-string-entries |
-    leanMulApplyStringOfBlockTriangularHolds()
+    forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
     [by cite theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntries]
   @conclusion |
-    leanDataExistsIsAdaptedAtHolds()
+    forall E: CMField; forall Y: Grading; leanDataExistsIsAdaptedAtHolds(E, Y)
     [using specialize everyLatticeHasABasisAdaptedToTheFlagInternals
       lean-exists-is-primitive-matrix-mul lean-is-primitive-matrix-iff
       the-string-entry-of-aproduct-of-flag-triangular-matrices-is-the-product-of-the-string-entries]
@@ -111,7 +120,7 @@ intheory everyLatticeHasABasisAdaptedToTheFlag
 // `ideleLogVal_eq`: Lean signature: lemma Grading.IsAdaptedBasis.ideleLogVal_eq (e : g.map (evalAt w) = g'.map (evalAt w)) i : ideleLogVal (β' i) w = ideleLogVal (β i) w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDataIdeleLogValEqHolds()
+pred leanDataIdeleLogValEqHolds(E: CMField, Y: Grading)
 
 // `mem_intGL_Ô`: Lean signature: lemma mem_intGL_Ô {g} : g ∈ intGL n (Ô E) ↔ ∀ w, g.map (evalAt w) ∈ Kw ..
 // opaque: the vocabulary of the quoted Lean statement
@@ -138,10 +147,10 @@ pred leanVInvHolds = adele_idempotent.leanVInvHolds
 
 intheory leanVInv
 
-theorem leanVInv: leanVInvHolds()
+theorem leanVInv: forall w: adele_idempotent.FinitePlace; leanVInvHolds(w)
 proof
   @conclusion |
-    leanVInvHolds()
+    forall w: adele_idempotent.FinitePlace; leanVInvHolds(w)
     [using theory(adele_idempotent) leanVInv]
 qed
 
@@ -150,30 +159,30 @@ pred aMatrixIntegralAtAPlaceHasEntriesOfValuationAtMostOneAndAProductOfIntegralM
 // `ideleLogVal_eq`.
 hole theStringValuationsOfTwoAdaptedBasesAgreeWhenTheGradingsAgreeAtAPlaceInternals:
   leanMemIntGLHolds() ->
-  leanVInvHolds() ->
-  leanMulApplyStringOfBlockTriangularHolds() ->
+  (forall w: adele_idempotent.FinitePlace; leanVInvHolds(w)) ->
+  (forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)) ->
   aMatrixIntegralAtAPlaceHasEntriesOfValuationAtMostOneAndAProductOfIntegralMatricesIsIntegralHolds() ->
-  leanDataIdeleLogValEqHolds()
+  forall E: CMField; forall Y: Grading; leanDataIdeleLogValEqHolds(E, Y)
 
 // If two adapted bases have equal images at a place w then their string diagonals have equal valuations at w.
 theorem theStringValuationsOfTwoAdaptedBasesAgreeWhenTheGradingsAgreeAtAPlace:
-  leanDataIdeleLogValEqHolds()
+  forall E: CMField; forall Y: Grading; leanDataIdeleLogValEqHolds(E, Y)
 proof
   @lean-mem-int-gl |
     leanMemIntGLHolds()
     [by cite leanMemIntGL]
   @lean-vinv |
-    leanVInvHolds()
+    forall w: adele_idempotent.FinitePlace; leanVInvHolds(w)
     [by cite leanVInv]
   @the-string-entry-of-aproduct-of-flag-triangular-matrices-is-the-product-of-the-string-entries |
-    leanMulApplyStringOfBlockTriangularHolds()
+    forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
     [by cite theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntries]
   @a-matrix-integral-at-aplace-has-entries-of-valuation-at-most-one-and-aproduct-of-integral-matrices-is-integral |
     aMatrixIntegralAtAPlaceHasEntriesOfValuationAtMostOneAndAProductOfIntegralMatricesIsIntegralHolds()
     [using theory(mathlib_f5)
       aMatrixIntegralAtAPlaceHasEntriesOfValuationAtMostOneAndAProductOfIntegralMatricesIsIntegral]
   @conclusion |
-    leanDataIdeleLogValEqHolds()
+    forall E: CMField; forall Y: Grading; leanDataIdeleLogValEqHolds(E, Y)
     [using specialize theStringValuationsOfTwoAdaptedBasesAgreeWhenTheGradingsAgreeAtAPlaceInternals
       lean-mem-int-gl lean-vinv
       the-string-entry-of-aproduct-of-flag-triangular-matrices-is-the-product-of-the-string-entries
@@ -185,7 +194,7 @@ intheory theStringValuationsOfTwoAdaptedBasesAgreeWhenTheGradingsAgreeAtAPlace
 // `exists_mem_besselFin`: Lean signature: lemma Grading.IsAdaptedAt.exists_mem_besselFin {E X ι} [Field E] [CMType E] [Fintype ι] [Fintype X] {ε s N} {V : Space E ι ε} [StablyUnram E] {Y : Grading V N X s} {x x' b b' β β'} (h : Y.IsAdaptedAt x b β) (h' : Y.IsAdaptedAt x' b' β') (l : ∀ i w, i ≤ i.rev → ideleLogVal (β' i) w = ideleLogVal (β i) w) : ∃ k ∈ Kf E ι, x' * k * x⁻¹ ∈ Y.besselFin
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDataExistsMemBesselFinHolds()
+pred leanDataExistsMemBesselFinHolds(E: CMField, Y: Grading)
 
 // `witt_Ô`: Lean signature: lemma witt_Ô (hX : IsPrimitiveMatrix (Ô E) X) (hY : IsPrimitiveMatrix (Ô E) Y) (h : Xᴴ * X = Yᴴ * Y) : ∃ g ∈ Kf E n, g.1.1 * X = Y
 // opaque: the vocabulary of the quoted Lean statement
@@ -196,10 +205,13 @@ pred leanWittHolds = space_operations.theWittHatFactHolds
 
 intheory leanWitt
 
-theorem leanWitt: leanWittHolds()
+theorem leanWitt:
+  forall E: space_operations.CMField; forall n: space_operations.Nat;
+  forall k: space_operations.Nat; space_operations.isStablyUnramified(E) -> leanWittHolds(E, n, k)
 proof
   @conclusion |
-    leanWittHolds()
+    forall E: space_operations.CMField; forall n: space_operations.Nat;
+    forall k: space_operations.Nat; space_operations.isStablyUnramified(E) -> leanWittHolds(E, n, k)
     [using theory(space_operations) theWittHatFact]
 qed
 
@@ -216,10 +228,11 @@ pred leanGradeOfInrHolds = periods.leanGradeOfInrHolds
 
 intheory leanGradeOfInr
 
-theorem leanGradeOfInr: leanGradeOfInrHolds()
+theorem leanGradeOfInr:
+  forall E: periods.CMField; forall n, k, s: periods.Nat; leanGradeOfInrHolds(E, n, k, s)
 proof
   @conclusion |
-    leanGradeOfInrHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat; leanGradeOfInrHolds(E, n, k, s)
     [using theory(periods) leanGradeOfInr]
 qed
 
@@ -232,10 +245,11 @@ pred leanRatCoordMatrixInrHolds = periods.leanRatCoordMatrixInrHolds
 
 intheory leanRatCoordMatrixInr
 
-theorem leanRatCoordMatrixInr: leanRatCoordMatrixInrHolds()
+theorem leanRatCoordMatrixInr:
+  forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)
 proof
   @conclusion |
-    leanRatCoordMatrixInrHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)
     [using theory(periods) leanRatCoordMatrixInr]
 qed
 
@@ -248,10 +262,10 @@ pred leanGramXFinHolds = periods.leanGramXFinHolds
 
 intheory leanGramXFin
 
-theorem leanGramXFin: leanGramXFinHolds()
+theorem leanGramXFin: forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
 proof
   @conclusion |
-    leanGramXFinHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
     [using theory(periods) leanGramXFin]
 qed
 
@@ -273,56 +287,64 @@ qed
 
 // `exists_mem_besselFin`.
 hole twoAdaptedBasesWithEqualStringValuationsDifferByAnElementOfTheFiniteBesselGroupInternals:
-  leanWittHolds() ->
+  (forall E: space_operations.CMField; forall n: space_operations.Nat;
+   forall k: space_operations.Nat;
+     space_operations.isStablyUnramified(E) -> leanWittHolds(E, n, k)) ->
   aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds() ->
-  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds() ->
-  theGradeOfInlFactHolds() ->
-  leanGradeOfInrHolds() ->
-  leanRatCoordMatrixInrHolds() ->
-  leanVInvHolds() ->
-  leanMulApplyStringOfBlockTriangularHolds() ->
-  leanGramXFinHolds() ->
+  (forall E: coprime_valuation.NumberField;
+     theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)) ->
+  (forall E: periods.CMField; forall n, k, s: periods.Nat; theGradeOfInlFactHolds(E, n, k, s)) ->
+  (forall E: periods.CMField; forall n, k, s: periods.Nat; leanGradeOfInrHolds(E, n, k, s)) ->
+  (forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)) ->
+  (forall w: adele_idempotent.FinitePlace; leanVInvHolds(w)) ->
+  (forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)) ->
+  (forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)) ->
   leanGramMulOfGramEqHolds() ->
-  leanDataExistsMemBesselFinHolds()
+  forall E: CMField; forall Y: Grading;
+    isStablyUnramified(E) -> leanDataExistsMemBesselFinHolds(E, Y)
 
 // If x and x' have adapted bases whose string diagonal entries have equal valuations at all finite places whenever 2i < s, then x'kx⁻¹ lies in the finite Bessel group for some k in the level group.
 theorem twoAdaptedBasesWithEqualStringValuationsDifferByAnElementOfTheFiniteBesselGroup:
-  leanDataExistsMemBesselFinHolds()
+  forall E: CMField; forall Y: Grading;
+    isStablyUnramified(E) -> leanDataExistsMemBesselFinHolds(E, Y)
 proof
   @lean-witt |
-    leanWittHolds()
+    forall E: space_operations.CMField; forall n: space_operations.Nat;
+    forall k: space_operations.Nat; space_operations.isStablyUnramified(E) -> leanWittHolds(E, n, k)
     [by cite leanWitt]
   @a-matrix-is-in-the-integral-linear-group-exactly-when-it-and-its-inverse-have-integral-entries |
     aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds()
     [using theory(groups)
       aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries]
   @the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place |
-    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+    forall E: coprime_valuation.NumberField;
+      theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)
     [using theory(coprime_valuation)
       theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace]
   @the-grade-of-inl-fact |
-    theGradeOfInlFactHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat; theGradeOfInlFactHolds(E, n, k, s)
     [using theory(periods) theGradeOfInlFact]
   @lean-grade-of-inr |
-    leanGradeOfInrHolds()
+    forall E: periods.CMField; forall n, k, s: periods.Nat; leanGradeOfInrHolds(E, n, k, s)
     [by cite leanGradeOfInr]
   @lean-rat-coord-matrix-inr |
-    leanRatCoordMatrixInrHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanRatCoordMatrixInrHolds(E, n)
     [by cite leanRatCoordMatrixInr]
   @lean-vinv |
-    leanVInvHolds()
+    forall w: adele_idempotent.FinitePlace; leanVInvHolds(w)
     [by cite leanVInv]
   @the-string-entry-of-aproduct-of-flag-triangular-matrices-is-the-product-of-the-string-entries |
-    leanMulApplyStringOfBlockTriangularHolds()
+    forall s, n: Nat; leanMulApplyStringOfBlockTriangularHolds(s, n)
     [by cite theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheStringEntries]
   @lean-gram-xfin |
-    leanGramXFinHolds()
+    forall E: periods.CMField; forall n: periods.Nat; leanGramXFinHolds(E, n)
     [by cite leanGramXFin]
   @lean-gram-mul-of-gram-eq |
     leanGramMulOfGramEqHolds()
     [by cite leanGramMulOfGramEq]
   @conclusion |
-    leanDataExistsMemBesselFinHolds()
+    forall E: CMField; forall Y: Grading;
+      isStablyUnramified(E) -> leanDataExistsMemBesselFinHolds(E, Y)
     [using specialize twoAdaptedBasesWithEqualStringValuationsDifferByAnElementOfTheFiniteBesselGroupInternals
       lean-witt
       a-matrix-is-in-the-integral-linear-group-exactly-when-it-and-its-inverse-have-integral-entries

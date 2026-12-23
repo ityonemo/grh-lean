@@ -1,6 +1,19 @@
 // examples/grh-lean/2b4m/lib/siegel-weil/formula.b4m — the reference's `Lib/SiegelWeil/Formula`: the
 // Siegel–Weil formula in the convergent range and the zero terms of its Eisenstein series.
 
+pred lessThanNat = peano.lessThan
+
+oper mulNat = peano.mul
+
+theory numerals <<< "../../numerals.b4m"
+
+const TWO_NAT = numerals.TWO_NAT
+const ZERO_NAT = peano.ZERO
+
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory apt_tuples <<< "../../new/selmer/apt-tuples.b4m"
 theory mixed_model <<< "../weil/mixed-model.b4m"
@@ -27,6 +40,8 @@ theory cusp_forms <<< "../adelic/cusp-forms.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory analysis <<< "../general/analysis.b4m"
 theory maximal_compact <<< "../adelic/maximal-compact.b4m"
+theory hecke_l <<< "../class-field/hecke-l.b4m"
+theory mathlib_g5 <<< "../../mathlib-g5.b4m"
 
 sort CMField = mathlib_lib.CMField
 sort Data = apt_tuples.Data
@@ -127,7 +142,7 @@ intheory theSourceTermAtZeroIsTheZeroTermOfTheInducedSplitting
 // opaque: Fintype, Set, tsum, finite sums over a Finset, S.hom, Fintype.card, Lagrangian.zeroTerm, Set.range, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n], instance …
 // opaque: Finset, Fintype, Set, tsum, finite sums over a Finset, S.hom, Fintype.card, Lagrangian.zeroTerm, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n], instance …
 
-pred theEqZeroOfLeTsumZeroTermFactHolds()
+pred theEqZeroOfLeTsumZeroTermFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
 
 intheory theEqZeroOfLeTsumZeroTermFact
 
@@ -140,10 +155,11 @@ pred theDetKroneckerFactHolds = linear_algebra.theDetKroneckerFactHolds
 
 intheory theDetKroneckerFactNeed
 
-theorem theDetKroneckerFactNeed: theDetKroneckerFactHolds()
+theorem theDetKroneckerFactNeed:
+  forall m: linear_algebra.Nat; forall n: linear_algebra.Nat; theDetKroneckerFactHolds(m, n)
 proof
   @conclusion |
-    theDetKroneckerFactHolds()
+    forall m: linear_algebra.Nat; forall n: linear_algebra.Nat; theDetKroneckerFactHolds(m, n)
     [using theory(linear_algebra) theDetKroneckerFact]
 qed
 
@@ -156,10 +172,10 @@ pred theIdemMulMemFactHolds = adele_idempotent.theIdemMulMemFactHolds
 
 intheory theIdemMulMemFactNeed
 
-theorem theIdemMulMemFactNeed: theIdemMulMemFactHolds()
+theorem theIdemMulMemFactNeed: forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)
 proof
   @conclusion |
-    theIdemMulMemFactHolds()
+    forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)
     [using theory(adele_idempotent) theIdemMulMemFact]
 qed
 
@@ -172,10 +188,19 @@ pred theIsSplitOfQPrimeFactHolds = algebra.theIsSplitOfQPrimeFactHolds
 
 intheory theIsSplitOfQPrimeFactNeed
 
-theorem theIsSplitOfQPrimeFactNeed: theIsSplitOfQPrimeFactHolds()
+theorem theIsSplitOfQPrimeFactNeed:
+  forall E: algebra.CMField; forall w: algebra.FinitePlace;
+    algebra.isStablyUnramified(E) ->
+    algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+    algebra.isPrime(algebra.placeNorm(w)) ->
+    theIsSplitOfQPrimeFactHolds(E, w)
 proof
   @conclusion |
-    theIsSplitOfQPrimeFactHolds()
+    forall E: algebra.CMField; forall w: algebra.FinitePlace;
+      algebra.isStablyUnramified(E) ->
+      algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+      algebra.isPrime(algebra.placeNorm(w)) ->
+      theIsSplitOfQPrimeFactHolds(E, w)
     [using theory(algebra) theIsSplitOfQPrimeFact]
 qed
 
@@ -189,10 +214,11 @@ pred theQBinomialSubmoduleFactHolds = idele_hilbert90.theQBinomialSubmoduleFactH
 
 intheory theQBinomialSubmoduleFactNeed
 
-theorem theQBinomialSubmoduleFactNeed: theQBinomialSubmoduleFactHolds()
+theorem theQBinomialSubmoduleFactNeed:
+  forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
 proof
   @conclusion |
-    theQBinomialSubmoduleFactHolds()
+    forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
     [using theory(idele_hilbert90) theQBinomialSubmoduleFact]
 qed
 
@@ -201,40 +227,55 @@ hole theEqZeroOfLeTsumZeroTermFactInternals:
   theApplyLocFullIdeleFactHolds() ->
   theBasicCosetRepSpecFactHolds() ->
   (forall w: FinitePlace; residueFieldSize(w) = placeNorm(w)) ->
-  theLemmaCharUnramifiedAtUpsilonHolds() ->
-  theDetOnEqProdFactHolds() ->
-  theDetKroneckerFactHolds() ->
+  (forall E: hecke_l.CMField; theLemmaCharUnramifiedAtUpsilonHolds(E)) ->
+  (forall E: mixed_model.CMField; theDetOnEqProdFactHolds(E)) ->
+  (forall m: linear_algebra.Nat; forall n: linear_algebra.Nat; theDetKroneckerFactHolds(m, n)) ->
   (forall E: CMField; aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering(E)) ->
-  theExtIntegratedFactHolds() ->
-  theFinVecZeroFactHolds() ->
+  (forall E: construction.CMField; theExtIntegratedFactHolds(E)) ->
+  (forall W: mixed_model.WeilData; theFinVecZeroFactHolds(W)) ->
   theHeckePolyOpEqSumFactHolds() ->
   theHeckeTransferOfEquivariantFactHolds() ->
-  theIdemMulMemFactHolds() ->
-  theIsMixedLawMixedTermFactHolds() ->
+  (forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)) ->
+  (forall W: mixed_model.WeilData; theIsMixedLawMixedTermFactHolds(W)) ->
   theIsSphericalWithTrivialHeckeFactHolds() ->
-  theIsSplitOfQPrimeFactHolds() ->
+  (forall E: algebra.CMField; forall w: algebra.FinitePlace;
+     algebra.isStablyUnramified(E) ->
+     algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+     algebra.isPrime(algebra.placeNorm(w)) ->
+     theIsSplitOfQPrimeFactHolds(E, w)) ->
   theMaximumPrincipleFactHolds() ->
-  theMemIntegralBoxFactHolds() ->
-  theMixedTermZeroFactHolds() ->
+  (forall E: mixed_model.CMField; theMemIntegralBoxFactHolds(E)) ->
+  (forall W: mixed_model.WeilData; theMixedTermZeroFactHolds(W)) ->
   (forall E: CMField;
      theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E)) ->
-  theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds() ->
-  theOmegaNameFactHolds() ->
-  theOmegaNameOfIsMixedLawFactHolds() ->
-  theOnHomFinFactHolds() ->
-  thePairWeilApplyFactHolds() ->
-  theProjOnEmptyFactHolds() ->
-  theProjOnFinHeisOpFactHolds() ->
-  theProjOnIntegratedFactHolds() ->
-  theProjOnVacElemFactHolds() ->
-  theQBinomialSubmoduleFactHolds() ->
+  (forall W: mixed_model.WeilData;
+     theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds(
+       W)) ->
+  (forall W: mixed_model.WeilData; theOmegaNameFactHolds(W)) ->
+  (forall W: mixed_model.WeilData; theOmegaNameOfIsMixedLawFactHolds(W)) ->
+  (forall E: dual_pair.CMField; theOnHomFinFactHolds(E)) ->
+  (forall E: dual_pair.CMField; thePairWeilApplyFactHolds(E)) ->
+  (forall E: construction.CMField; theProjOnEmptyFactHolds(E)) ->
+  (forall E: construction.CMField; theProjOnFinHeisOpFactHolds(E)) ->
+  (forall E: construction.CMField; theProjOnIntegratedFactHolds(E)) ->
+  (forall E: construction.CMField; theProjOnVacElemFactHolds(E)) ->
+  (forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)) ->
   theQEqSqrtSqFactHolds() ->
   (forall E: CMField; theSourceTermAtZeroIsTheZeroTermOfTheInducedSplittingHolds(E)) ->
-  theNameOnFactHolds() ->
-  theEqZeroOfLeTsumZeroTermFactHolds()
+  (forall W: mixed_model.WeilData; theNameOnFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    n != ZERO_NAT ->
+    n = mulNat(TWO_NAT, p) ->
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    theEqZeroOfLeTsumZeroTermFactHolds(E, n, m, p)
 
 // The statement of `eq_zero_of_le_tsum_zeroTerm`, as quoted above.
-theorem theEqZeroOfLeTsumZeroTermFact: theEqZeroOfLeTsumZeroTermFactHolds()
+theorem theEqZeroOfLeTsumZeroTermFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    n != ZERO_NAT ->
+    n = mulNat(TWO_NAT, p) ->
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    theEqZeroOfLeTsumZeroTermFactHolds(E, n, m, p)
 proof
   @the-apply-loc-full-idele-fact |
     theApplyLocFullIdeleFactHolds()
@@ -246,22 +287,22 @@ proof
     (forall w: FinitePlace; residueFieldSize(w) = placeNorm(w))
     [using theory(adele_topology) theResidueFieldOfAFinitePlaceHasThePlaceNormAsItsSize]
   @the-lemma-char-unramified-at-upsilon |
-    theLemmaCharUnramifiedAtUpsilonHolds()
+    forall E: hecke_l.CMField; theLemmaCharUnramifiedAtUpsilonHolds(E)
     [using theory(mathlib_d7) theLemmaCharUnramifiedAtUpsilon]
   @the-det-on-eq-prod-fact |
-    theDetOnEqProdFactHolds()
+    forall E: mixed_model.CMField; theDetOnEqProdFactHolds(E)
     [using theory(mixed_model) theDetOnEqProdFact]
   @the-det-kronecker-fact-need |
-    theDetKroneckerFactHolds()
+    forall m: linear_algebra.Nat; forall n: linear_algebra.Nat; theDetKroneckerFactHolds(m, n)
     [by cite theDetKroneckerFactNeed]
   @a-splitting-has-an-adapted-element-with-the-given-frame |
     (forall E: CMField; aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering(E))
     [using theory(mixed_model) aSplittingHasAnAdaptedElementWithTheGivenFrame]
   @the-ext-integrated-fact |
-    theExtIntegratedFactHolds()
+    forall E: construction.CMField; theExtIntegratedFactHolds(E)
     [using theory(construction) theExtIntegratedFact]
   @the-fin-vec-zero-fact |
-    theFinVecZeroFactHolds()
+    forall W: mixed_model.WeilData; theFinVecZeroFactHolds(W)
     [using theory(mixed_model) theFinVecZeroFact]
   @the-hecke-poly-op-eq-sum-fact |
     theHeckePolyOpEqSumFactHolds()
@@ -270,60 +311,65 @@ proof
     theHeckeTransferOfEquivariantFactHolds()
     [using theory(unramified) theHeckeTransferOfEquivariantFact]
   @the-idem-mul-mem-fact-need |
-    theIdemMulMemFactHolds()
+    forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)
     [by cite theIdemMulMemFactNeed]
   @the-is-mixed-law-mixed-term-fact |
-    theIsMixedLawMixedTermFactHolds()
+    forall W: mixed_model.WeilData; theIsMixedLawMixedTermFactHolds(W)
     [using theory(mixed_model) theIsMixedLawMixedTermFact]
   @the-is-spherical-with-trivial-hecke-fact |
     theIsSphericalWithTrivialHeckeFactHolds()
     [using theory(unramified) theIsSphericalWithTrivialHeckeFact]
   @the-is-split-of-q-prime-fact-need |
-    theIsSplitOfQPrimeFactHolds()
+    forall E: algebra.CMField; forall w: algebra.FinitePlace;
+      algebra.isStablyUnramified(E) ->
+      algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+      algebra.isPrime(algebra.placeNorm(w)) ->
+      theIsSplitOfQPrimeFactHolds(E, w)
     [by cite theIsSplitOfQPrimeFactNeed]
   @the-maximum-principle-fact |
     theMaximumPrincipleFactHolds()
     [using theory(unramified) theMaximumPrincipleFact]
   @the-mem-integral-box-fact |
-    theMemIntegralBoxFactHolds()
+    forall E: mixed_model.CMField; theMemIntegralBoxFactHolds(E)
     [using theory(mixed_model) theMemIntegralBoxFact]
   @the-mixed-term-zero-fact |
-    theMixedTermZeroFactHolds()
+    forall W: mixed_model.WeilData; theMixedTermZeroFactHolds(W)
     [using theory(mixed_model) theMixedTermZeroFact]
   @the-mixed-value-of-a-split-weil-translate-is-the-mixed-value |
     (forall E: CMField;
        theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E))
     [by cite theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPoint]
   @the-name-of-the-box-indicator-is-the-projection-and-the-weil |
-    theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds()
+    forall W: mixed_model.WeilData;
+      theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds(W)
     [using theory(mixed_model)
       theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslate]
   @the-omega-name-fact |
-    theOmegaNameFactHolds()
+    forall W: mixed_model.WeilData; theOmegaNameFactHolds(W)
     [using theory(mixed_model) theOmegaNameFact]
   @the-omega-name-of-is-mixed-law-fact |
-    theOmegaNameOfIsMixedLawFactHolds()
+    forall W: mixed_model.WeilData; theOmegaNameOfIsMixedLawFactHolds(W)
     [using theory(mixed_model) theOmegaNameOfIsMixedLawFact]
   @the-on-hom-fin-fact |
-    theOnHomFinFactHolds()
+    forall E: dual_pair.CMField; theOnHomFinFactHolds(E)
     [using theory(dual_pair) theOnHomFinFact]
   @the-pair-weil-apply-fact |
-    thePairWeilApplyFactHolds()
+    forall E: dual_pair.CMField; thePairWeilApplyFactHolds(E)
     [using theory(dual_pair) thePairWeilApplyFact]
   @the-proj-on-empty-fact |
-    theProjOnEmptyFactHolds()
+    forall E: construction.CMField; theProjOnEmptyFactHolds(E)
     [using theory(construction) theProjOnEmptyFact]
   @the-proj-on-fin-heis-op-fact |
-    theProjOnFinHeisOpFactHolds()
+    forall E: construction.CMField; theProjOnFinHeisOpFactHolds(E)
     [using theory(construction) theProjOnFinHeisOpFact]
   @the-proj-on-integrated-fact |
-    theProjOnIntegratedFactHolds()
+    forall E: construction.CMField; theProjOnIntegratedFactHolds(E)
     [using theory(construction) theProjOnIntegratedFact]
   @the-proj-on-vac-elem-fact |
-    theProjOnVacElemFactHolds()
+    forall E: construction.CMField; theProjOnVacElemFactHolds(E)
     [using theory(construction) theProjOnVacElemFact]
   @the-q-binomial-submodule-fact-need |
-    theQBinomialSubmoduleFactHolds()
+    forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
     [by cite theQBinomialSubmoduleFactNeed]
   @the-q-eq-sqrt-sq-fact |
     theQEqSqrtSqFactHolds()
@@ -332,10 +378,14 @@ proof
     (forall E: CMField; theSourceTermAtZeroIsTheZeroTermOfTheInducedSplittingHolds(E))
     [by cite theSourceTermAtZeroIsTheZeroTermOfTheInducedSplitting]
   @the-name-on-fact |
-    theNameOnFactHolds()
+    forall W: mixed_model.WeilData; theNameOnFactHolds(W)
     [using theory(mixed_model) theNameOnFact]
   @conclusion |
-    theEqZeroOfLeTsumZeroTermFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      n != ZERO_NAT ->
+      n = mulNat(TWO_NAT, p) ->
+      lessThanNat(mulNat(TWO_NAT, p), m) ->
+      theEqZeroOfLeTsumZeroTermFactHolds(E, n, m, p)
     [using specialize theEqZeroOfLeTsumZeroTermFactInternals the-apply-loc-full-idele-fact
       the-basic-coset-rep-spec-fact the-residue-field-of-a-finite-place-has-the-place-norm-as
       the-lemma-char-unramified-at-upsilon the-det-on-eq-prod-fact the-det-kronecker-fact-need
@@ -355,32 +405,32 @@ qed
 // lemma exists_lagrangian_equiv_containing : ∃ σ : Lagrangian S₁ ≃ {L : Lagrangian S // colSpan D₁.k ≤ L}, ∀ (L : Lagrangian S₁) (f : 𝒮 (S.hom T)), Lagrangian.zeroTerm T (σ L) f = Lagrangian.zeroTerm T L ((D₁.homSource T).zeroTerm f)
 // opaque: isomorphisms, Lagrangian.zeroTerm
 
-pred theExistsLagrangianEquivContainingFactHolds()
+pred theExistsLagrangianEquivContainingFactHolds(E: CMField, n: Nat, m: Nat)
 
 intheory theExistsLagrangianEquivContainingFact
 
 // lemma Lagrangian.eq_of_le {L L' : Lagrangian S} (h_le : L.val ≤ L') : L = L'
 // opaque: L.val, Lagrangian.eq_of_le
 
-pred theEqOfLeFactHolds()
+pred theEqOfLeFactHolds(E: CMField, n: Nat)
 
 intheory theEqOfLeFact
 
 // `eq_of_le`.
-hole theEqOfLeFactInternals: theEqOfLeFactHolds()
+hole theEqOfLeFactInternals: forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)
 
 // The statement of `eq_of_le`, as quoted above.
-theorem theEqOfLeFact: theEqOfLeFactHolds()
+theorem theEqOfLeFact: forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)
 proof
   @conclusion |
-    theEqOfLeFactHolds()
+    forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)
     [by cite theEqOfLeFactInternals]
 qed
 
 // lemma exists_decomp_of_orth : ∀ y, D₁.kᴴ *ᵥ S.J *ᵥ y = 0 → ∃ a w, D₁.k *ᵥ a + D₁.i *ᵥ w = y
 // opaque: S.J
 
-pred theExistsDecompOfOrthFactHolds()
+pred theExistsDecompOfOrthFactHolds(E: CMField, n: Nat)
 
 intheory theExistsDecompOfOrthFact
 
@@ -418,16 +468,17 @@ qed
 
 // `exists_decomp_of_orth`.
 hole theExistsDecompOfOrthFactInternals:
-  theGramEqHypSumFactHolds() ->
+  (forall W: mixed_model.WeilData; theGramEqHypSumFactHolds(W)) ->
   theIsUnitJFactHolds() ->
   theOfIsUnitGramFactHolds() ->
-  theExistsDecompOfOrthFactHolds()
+  forall E: CMField; forall n: Nat; theExistsDecompOfOrthFactHolds(E, n)
 
 // The statement of `exists_decomp_of_orth`, as quoted above.
-theorem theExistsDecompOfOrthFact: theExistsDecompOfOrthFactHolds()
+theorem theExistsDecompOfOrthFact:
+  forall E: CMField; forall n: Nat; theExistsDecompOfOrthFactHolds(E, n)
 proof
   @the-gram-eq-hyp-sum-fact |
-    theGramEqHypSumFactHolds()
+    forall W: mixed_model.WeilData; theGramEqHypSumFactHolds(W)
     [using theory(mixed_model) theGramEqHypSumFact]
   @the-is-unit-j-fact-need |
     theIsUnitJFactHolds()
@@ -436,36 +487,40 @@ proof
     theOfIsUnitGramFactHolds()
     [by cite theOfIsUnitGramFactNeed]
   @conclusion |
-    theExistsDecompOfOrthFactHolds()
+    forall E: CMField; forall n: Nat; theExistsDecompOfOrthFactHolds(E, n)
     [using specialize theExistsDecompOfOrthFactInternals the-gram-eq-hyp-sum-fact
       the-is-unit-j-fact-need the-of-is-unit-gram-fact-need]
 qed
 
 // `exists_lagrangian_equiv_containing`.
 hole theExistsLagrangianEquivContainingFactInternals:
-  theEqOfLeFactHolds() ->
-  theExistsDecompOfOrthFactHolds() ->
-  theZeroTermHomSourceCompFactHolds() ->
+  (forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; theExistsDecompOfOrthFactHolds(E, n)) ->
+  (forall E: dual_pair.CMField; theZeroTermHomSourceCompFactHolds(E)) ->
   (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E)) ->
-  theExistsLagrangianEquivContainingFactHolds()
+  forall E: CMField; forall n: Nat; forall m: Nat;
+    theExistsLagrangianEquivContainingFactHolds(E, n, m)
 
 // The statement of `exists_lagrangian_equiv_containing`, as quoted above.
-theorem theExistsLagrangianEquivContainingFact: theExistsLagrangianEquivContainingFactHolds()
+theorem theExistsLagrangianEquivContainingFact:
+  forall E: CMField; forall n: Nat; forall m: Nat;
+    theExistsLagrangianEquivContainingFactHolds(E, n, m)
 proof
   @the-eq-of-le-fact |
-    theEqOfLeFactHolds()
+    forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)
     [by cite theEqOfLeFact]
   @the-exists-decomp-of-orth-fact |
-    theExistsDecompOfOrthFactHolds()
+    forall E: CMField; forall n: Nat; theExistsDecompOfOrthFactHolds(E, n)
     [by cite theExistsDecompOfOrthFact]
   @the-zero-term-hom-source-comp-fact |
-    theZeroTermHomSourceCompFactHolds()
+    forall E: dual_pair.CMField; theZeroTermHomSourceCompFactHolds(E)
     [using theory(dual_pair) theZeroTermHomSourceCompFact]
   @the-zero-term-along-a-lagrangian-is-the-theta-of-the-zero |
     (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E))
     [by cite theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfItsSplitting]
   @conclusion |
-    theExistsLagrangianEquivContainingFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat;
+      theExistsLagrangianEquivContainingFactHolds(E, n, m)
     [using specialize theExistsLagrangianEquivContainingFactInternals the-eq-of-le-fact
       the-exists-decomp-of-orth-fact the-zero-term-hom-source-comp-fact
       the-zero-term-along-a-lagrangian-is-the-theta-of-the-zero]
@@ -474,14 +529,14 @@ qed
 // lemma exists_siegel_set : ∃ Ω : Set (G E s), IsCompact Ω ∧ ∀ g : G E s, ∃ (γ : U S.J) (x : p → ℕ), ∃ κ ∈ Ω, g = S.ratEmbed γ * P.levi (dyadicDiag fun i : p ↦ x i, 1) * κ
 // opaque: P.levi, S.ratEmbed
 
-pred theExistsSiegelSetFactHolds()
+pred theExistsSiegelSetFactHolds(E: CMField, n: Nat, p: Nat)
 
 intheory theExistsSiegelSetFact
 
 // lemma exists_compact_parabolic_normal_form : ∃ Ω : Set (Matrix p p (𝔸 E) × G E s), IsCompact Ω ∧ ∀ (g : G E s) (γ : U S.J), ∃ (δ : U S.J) (x : p → ℤ), ∃ y : GL p E, ∃ ν : Matrix p p (𝔸 E), (ν, P.levi (dyadicDiag x, 1) * (P.radicalElement 0 ν)⁻¹ * S.ratEmbed δ⁻¹ * g) ∈ Ω ∧ P.ActsOnFrame (S.ratEmbed (δ⁻¹ * γ)) (y.map toAdele).val
 // opaque: S.ratEmbed, P.ActsOnFrame, P.levi
 
-pred theExistsCompactParabolicNormalFormFactHolds()
+pred theExistsCompactParabolicNormalFormFactHolds(E: CMField, n: Nat, p: Nat)
 
 intheory theExistsCompactParabolicNormalFormFact
 
@@ -495,10 +550,13 @@ pred theExistsIsCompactProfileBasesFactHolds = reduction.theExistsIsCompactProfi
 
 intheory theExistsIsCompactProfileBasesFactNeed
 
-theorem theExistsIsCompactProfileBasesFactNeed: theExistsIsCompactProfileBasesFactHolds()
+theorem theExistsIsCompactProfileBasesFactNeed:
+  forall E: reduction.CMField; forall n: reduction.Nat;
+    theExistsIsCompactProfileBasesFactHolds(E, n)
 proof
   @conclusion |
-    theExistsIsCompactProfileBasesFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      theExistsIsCompactProfileBasesFactHolds(E, n)
     [using theory(reduction) theExistsIsCompactProfileBasesFact]
 qed
 
@@ -507,14 +565,18 @@ hole theExistsCompactParabolicNormalFormFactInternals:
   aContinuousInjectionOfACompactSpaceIntoAHausdorffSpaceIsAClosedEmbeddingHolds() ->
   (forall D: Data;
      aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D)) ->
-  theExistsIsCompactProfileBasesFactHolds() ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     theExistsIsCompactProfileBasesFactHolds(E, n)) ->
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
-  theLeviMemFactHolds() ->
-  theRadicalEltMemGammaFactHolds() ->
-  theExistsCompactParabolicNormalFormFactHolds()
+  (forall W: mixed_model.WeilData; theLeviMemFactHolds(W)) ->
+  (forall W: mixed_model.WeilData; theRadicalEltMemGammaFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall p: Nat;
+    theExistsCompactParabolicNormalFormFactHolds(E, n, p)
 
 // The statement of `exists_compact_parabolic_normal_form`, as quoted above.
-theorem theExistsCompactParabolicNormalFormFact: theExistsCompactParabolicNormalFormFactHolds()
+theorem theExistsCompactParabolicNormalFormFact:
+  forall E: CMField; forall n: Nat; forall p: Nat;
+    theExistsCompactParabolicNormalFormFactHolds(E, n, p)
 proof
   @a-continuous-injection-of-a-compact-space-into-a-hausdorff-space-is |
     aContinuousInjectionOfACompactSpaceIntoAHausdorffSpaceIsAClosedEmbeddingHolds()
@@ -525,19 +587,21 @@ proof
        aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D))
     [using theory(apt_tuples) aLatticeInARepresentationDetectsTheTrivialElements]
   @the-exists-is-compact-profile-bases-fact-need |
-    theExistsIsCompactProfileBasesFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      theExistsIsCompactProfileBasesFactHolds(E, n)
     [by cite theExistsIsCompactProfileBasesFactNeed]
   @the-image-of-a-compact-set-under-a-continuous-map-is-compact |
     theImageOfACompactSetUnderAContinuousMapIsCompactStatement()
     [using theory(groups) theImageOfACompactSetUnderAContinuousMapIsCompact]
   @the-levi-mem-fact |
-    theLeviMemFactHolds()
+    forall W: mixed_model.WeilData; theLeviMemFactHolds(W)
     [using theory(mixed_model) theLeviMemFact]
   @the-radical-elt-mem-gamma-fact |
-    theRadicalEltMemGammaFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltMemGammaFactHolds(W)
     [using theory(mixed_model) theRadicalEltMemGammaFact]
   @conclusion |
-    theExistsCompactParabolicNormalFormFactHolds()
+    forall E: CMField; forall n: Nat; forall p: Nat;
+      theExistsCompactParabolicNormalFormFactHolds(E, n, p)
     [using specialize theExistsCompactParabolicNormalFormFactInternals
       a-continuous-injection-of-a-compact-space-into-a-hausdorff-space-is
       a-lattice-in-a-representation-detects-the-trivial-elements
@@ -549,22 +613,24 @@ qed
 // lemma exists_isometry_orthogonal (hA : HasLeftInv A) (h_isotropic : Aᴴ * S.J * A = 0) : ∃ γ : U S.J, Aᴴ * S.J * (γ.val.val * P.k) = 0
 // opaque: S.J, P.k
 
-pred theExistsIsometryOrthogonalFactHolds()
+pred theExistsIsometryOrthogonalFactHolds(E: CMField, n: Nat)
 
 intheory theExistsIsometryOrthogonalFact
 
 // `exists_isometry_orthogonal`.
 hole theExistsIsometryOrthogonalFactInternals:
-  theExistsSplittingFactHolds() -> theExistsIsometryOrthogonalFactHolds()
+  (forall W: mixed_model.WeilData; theExistsSplittingFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)
 
 // The statement of `exists_isometry_orthogonal`, as quoted above.
-theorem theExistsIsometryOrthogonalFact: theExistsIsometryOrthogonalFactHolds()
+theorem theExistsIsometryOrthogonalFact:
+  forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)
 proof
   @the-exists-splitting-fact |
-    theExistsSplittingFactHolds()
+    forall W: mixed_model.WeilData; theExistsSplittingFactHolds(W)
     [using theory(mixed_model) theExistsSplittingFact]
   @conclusion |
-    theExistsIsometryOrthogonalFactHolds()
+    forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)
     [using specialize theExistsIsometryOrthogonalFactInternals the-exists-splitting-fact]
 qed
 
@@ -609,10 +675,11 @@ pred theExistsEqZeroOfZpowMulMemFactHolds = reduction.theExistsEqZeroOfZpowMulMe
 
 intheory theExistsEqZeroOfZpowMulMemFactNeed
 
-theorem theExistsEqZeroOfZpowMulMemFactNeed: theExistsEqZeroOfZpowMulMemFactHolds()
+theorem theExistsEqZeroOfZpowMulMemFactNeed:
+  forall E: reduction.CMField; theExistsEqZeroOfZpowMulMemFactHolds(E)
 proof
   @conclusion |
-    theExistsEqZeroOfZpowMulMemFactHolds()
+    forall E: reduction.CMField; theExistsEqZeroOfZpowMulMemFactHolds(E)
     [using theory(reduction) theExistsEqZeroOfZpowMulMemFact]
 qed
 
@@ -625,10 +692,11 @@ pred theExistsFiniteGramFactHolds = reduction.theExistsFiniteGramFactHolds
 
 intheory theExistsFiniteGramFactNeed
 
-theorem theExistsFiniteGramFactNeed: theExistsFiniteGramFactHolds()
+theorem theExistsFiniteGramFactNeed:
+  forall E: reduction.CMField; forall n: reduction.Nat; theExistsFiniteGramFactHolds(E, n)
 proof
   @conclusion |
-    theExistsFiniteGramFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theExistsFiniteGramFactHolds(E, n)
     [using theory(reduction) theExistsFiniteGramFact]
 qed
 
@@ -684,20 +752,22 @@ qed
 hole theExistsSiegelSetFactInternals:
   theDetNeZeroFactHolds() ->
   theDyadicDiagInvMemFactHolds() ->
-  theExistsCompactParabolicNormalFormFactHolds() ->
-  theExistsEqZeroOfZpowMulMemFactHolds() ->
-  theExistsFiniteGramFactHolds() ->
-  theExistsIsometryOrthogonalFactHolds() ->
+  (forall E: CMField; forall n: Nat; forall p: Nat;
+     theExistsCompactParabolicNormalFormFactHolds(E, n, p)) ->
+  (forall E: reduction.CMField; theExistsEqZeroOfZpowMulMemFactHolds(E)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat; theExistsFiniteGramFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)) ->
   theGramInvariantFactHolds() ->
   theGramMulFactHolds() ->
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
   theIsCompactClosedBallProdIntegralFactHolds() ->
-  theRadicalEltInvFactHolds() ->
-  theRatMapMulToAdeleFactHolds() ->
-  theExistsSiegelSetFactHolds()
+  (forall W: mixed_model.WeilData; theRadicalEltInvFactHolds(W)) ->
+  (forall E: mixed_model.CMField; theRatMapMulToAdeleFactHolds(E)) ->
+  forall E: CMField; forall n: Nat; forall p: Nat; theExistsSiegelSetFactHolds(E, n, p)
 
 // The statement of `exists_siegel_set`, as quoted above.
-theorem theExistsSiegelSetFact: theExistsSiegelSetFactHolds()
+theorem theExistsSiegelSetFact:
+  forall E: CMField; forall n: Nat; forall p: Nat; theExistsSiegelSetFactHolds(E, n, p)
 proof
   @the-det-ne-zero-fact-need |
     theDetNeZeroFactHolds()
@@ -706,16 +776,17 @@ proof
     theDyadicDiagInvMemFactHolds()
     [by cite theDyadicDiagInvMemFactNeed]
   @the-exists-compact-parabolic-normal-form-fact |
-    theExistsCompactParabolicNormalFormFactHolds()
+    forall E: CMField; forall n: Nat; forall p: Nat;
+      theExistsCompactParabolicNormalFormFactHolds(E, n, p)
     [by cite theExistsCompactParabolicNormalFormFact]
   @the-exists-eq-zero-of-zpow-mul-mem-fact-need |
-    theExistsEqZeroOfZpowMulMemFactHolds()
+    forall E: reduction.CMField; theExistsEqZeroOfZpowMulMemFactHolds(E)
     [by cite theExistsEqZeroOfZpowMulMemFactNeed]
   @the-exists-finite-gram-fact-need |
-    theExistsFiniteGramFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theExistsFiniteGramFactHolds(E, n)
     [by cite theExistsFiniteGramFactNeed]
   @the-exists-isometry-orthogonal-fact |
-    theExistsIsometryOrthogonalFactHolds()
+    forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)
     [by cite theExistsIsometryOrthogonalFact]
   @the-gram-invariant-fact-need |
     theGramInvariantFactHolds()
@@ -730,13 +801,13 @@ proof
     theIsCompactClosedBallProdIntegralFactHolds()
     [by cite theIsCompactClosedBallProdIntegralFactNeed]
   @the-radical-elt-inv-fact |
-    theRadicalEltInvFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltInvFactHolds(W)
     [using theory(mixed_model) theRadicalEltInvFact]
   @the-rat-map-mul-to-adele-fact |
-    theRatMapMulToAdeleFactHolds()
+    forall E: mixed_model.CMField; theRatMapMulToAdeleFactHolds(E)
     [using theory(mixed_model) theRatMapMulToAdeleFact]
   @conclusion |
-    theExistsSiegelSetFactHolds()
+    forall E: CMField; forall n: Nat; forall p: Nat; theExistsSiegelSetFactHolds(E, n, p)
     [using specialize theExistsSiegelSetFactInternals the-det-ne-zero-fact-need
       the-dyadic-diag-inv-mem-fact-need the-exists-compact-parabolic-normal-form-fact
       the-exists-eq-zero-of-zpow-mul-mem-fact-need the-exists-finite-gram-fact-need
@@ -749,7 +820,7 @@ qed
 // lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) : ∃ c : Lagrangian S → ℝ, Summable c ∧ ∀ (x : p → ℕ) (L : Lagrangian S), ‖Lagrangian.zeroTerm T L ∘L normalisedTorus T P x‖ ≤ c L
 // opaque: Fintype, Fintype.card, Lagrangian.zeroTerm
 
-pred theExistsSummableZeroTermBoundFactHolds()
+pred theExistsSummableZeroTermBoundFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
 
 intheory theExistsSummableZeroTermBoundFact
 
@@ -779,10 +850,11 @@ pred theEncardHermitianLeFactHolds = reduction.theEncardHermitianLeFactHolds
 
 intheory theEncardHermitianLeFactNeed
 
-theorem theEncardHermitianLeFactNeed: theEncardHermitianLeFactHolds()
+theorem theEncardHermitianLeFactNeed:
+  forall E: reduction.CMField; forall n: reduction.Nat; theEncardHermitianLeFactHolds(E, n)
 proof
   @conclusion |
-    theEncardHermitianLeFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theEncardHermitianLeFactHolds(E, n)
     [using theory(reduction) theEncardHermitianLeFact]
 qed
 
@@ -795,10 +867,11 @@ pred theMatRatEmbedFactHolds = rational_points.theMatRatEmbedFactHolds
 
 intheory theMatRatEmbedFactNeed
 
-theorem theMatRatEmbedFactNeed: theMatRatEmbedFactHolds()
+theorem theMatRatEmbedFactNeed:
+  forall E: rational_points.CMField; forall n: rational_points.Nat; theMatRatEmbedFactHolds(E, n)
 proof
   @conclusion |
-    theMatRatEmbedFactHolds()
+    forall E: rational_points.CMField; forall n: rational_points.Nat; theMatRatEmbedFactHolds(E, n)
     [using theory(rational_points) theMatRatEmbedFact]
 qed
 
@@ -811,10 +884,13 @@ pred theRatEmbedInjectiveFactHolds = rational_points.theRatEmbedInjectiveFactHol
 
 intheory theRatEmbedInjectiveFactNeed
 
-theorem theRatEmbedInjectiveFactNeed: theRatEmbedInjectiveFactHolds()
+theorem theRatEmbedInjectiveFactNeed:
+  forall E: rational_points.CMField; forall n: rational_points.Nat;
+    theRatEmbedInjectiveFactHolds(E, n)
 proof
   @conclusion |
-    theRatEmbedInjectiveFactHolds()
+    forall E: rational_points.CMField; forall n: rational_points.Nat;
+      theRatEmbedInjectiveFactHolds(E, n)
     [using theory(rational_points) theRatEmbedInjectiveFact]
 qed
 
@@ -839,29 +915,38 @@ qed
 hole theExistsSummableZeroTermBoundFactInternals:
   theCoeDiagGLFactHolds() ->
   theDyadicDiagInvMemFactHolds() ->
-  theEncardHermitianLeFactHolds() ->
-  theEqIffFactHolds() ->
-  theEqOfLeFactHolds() ->
-  theExistsCompactParabolicNormalFormFactHolds() ->
-  theExistsEqZeroOfZpowMulMemFactHolds() ->
-  theExistsIsometryOrthogonalFactHolds() ->
-  theExistsZeroTermNormalisedTorusLeFactHolds() ->
+  (forall E: reduction.CMField; forall n: reduction.Nat; theEncardHermitianLeFactHolds(E, n)) ->
+  (forall B: integral_model.CMBase; forall nu: integral_model.Nat; theEqIffFactHolds(B, nu)) ->
+  (forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall p: Nat;
+     theExistsCompactParabolicNormalFormFactHolds(E, n, p)) ->
+  (forall E: reduction.CMField; theExistsEqZeroOfZpowMulMemFactHolds(E)) ->
+  (forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+     theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)) ->
   theGramInvariantFactHolds() ->
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
   theIsCompactClosedBallProdIntegralFactHolds() ->
-  theLeviMulKAdelicFactHolds() ->
-  theMatRatEmbedFactHolds() ->
-  theNormZeroTermParabolicMulFactHolds() ->
-  theRatEmbedInjectiveFactHolds() ->
+  (forall W: mixed_model.WeilData; theLeviMulKAdelicFactHolds(W)) ->
+  (forall E: rational_points.CMField; forall n: rational_points.Nat;
+     theMatRatEmbedFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     theNormZeroTermParabolicMulFactHolds(E, n, m, p)) ->
+  (forall E: rational_points.CMField; forall n: rational_points.Nat;
+     theRatEmbedInjectiveFactHolds(E, n)) ->
   theTsumProdLeProdTsumFactHolds() ->
-  theZeroTermHomSourceCompFactHolds() ->
-  theZeroTermIsometrySplittingFactHolds() ->
+  (forall E: dual_pair.CMField; theZeroTermHomSourceCompFactHolds(E)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat;
+     theZeroTermIsometrySplittingFactHolds(E, n, m)) ->
   (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E)) ->
-  theApplyFactHolds() ->
-  theExistsSummableZeroTermBoundFactHolds()
+  (forall E: construction.CMField; theApplyFactHolds(E)) ->
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    lessThanNat(mulNat(TWO_NAT, p), m) -> theExistsSummableZeroTermBoundFactHolds(E, n, m, p)
 
 // The statement of `exists_summable_zeroTerm_bound`, as quoted above.
-theorem theExistsSummableZeroTermBoundFact: theExistsSummableZeroTermBoundFactHolds()
+theorem theExistsSummableZeroTermBoundFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    lessThanNat(mulNat(TWO_NAT, p), m) -> theExistsSummableZeroTermBoundFactHolds(E, n, m, p)
 proof
   @the-coe-diag-gl-fact-need |
     theCoeDiagGLFactHolds()
@@ -870,25 +955,27 @@ proof
     theDyadicDiagInvMemFactHolds()
     [by cite theDyadicDiagInvMemFactNeed]
   @the-encard-hermitian-le-fact-need |
-    theEncardHermitianLeFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theEncardHermitianLeFactHolds(E, n)
     [by cite theEncardHermitianLeFactNeed]
   @the-eq-iff-fact |
-    theEqIffFactHolds()
+    forall B: integral_model.CMBase; forall nu: integral_model.Nat; theEqIffFactHolds(B, nu)
     [using theory(integral_model) theEqIffFact]
   @the-eq-of-le-fact |
-    theEqOfLeFactHolds()
+    forall E: CMField; forall n: Nat; theEqOfLeFactHolds(E, n)
     [by cite theEqOfLeFact]
   @the-exists-compact-parabolic-normal-form-fact |
-    theExistsCompactParabolicNormalFormFactHolds()
+    forall E: CMField; forall n: Nat; forall p: Nat;
+      theExistsCompactParabolicNormalFormFactHolds(E, n, p)
     [by cite theExistsCompactParabolicNormalFormFact]
   @the-exists-eq-zero-of-zpow-mul-mem-fact-need |
-    theExistsEqZeroOfZpowMulMemFactHolds()
+    forall E: reduction.CMField; theExistsEqZeroOfZpowMulMemFactHolds(E)
     [by cite theExistsEqZeroOfZpowMulMemFactNeed]
   @the-exists-isometry-orthogonal-fact |
-    theExistsIsometryOrthogonalFactHolds()
+    forall E: CMField; forall n: Nat; theExistsIsometryOrthogonalFactHolds(E, n)
     [by cite theExistsIsometryOrthogonalFact]
   @the-exists-zero-term-normalised-torus-le-fact |
-    theExistsZeroTermNormalisedTorusLeFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+      theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)
     [by cite theExistsZeroTermNormalisedTorusLeFact]
   @the-gram-invariant-fact-need |
     theGramInvariantFactHolds()
@@ -900,34 +987,37 @@ proof
     theIsCompactClosedBallProdIntegralFactHolds()
     [by cite theIsCompactClosedBallProdIntegralFactNeed]
   @the-levi-mul-k-adelic-fact |
-    theLeviMulKAdelicFactHolds()
+    forall W: mixed_model.WeilData; theLeviMulKAdelicFactHolds(W)
     [using theory(mixed_model) theLeviMulKAdelicFact]
   @the-mat-rat-embed-fact-need |
-    theMatRatEmbedFactHolds()
+    forall E: rational_points.CMField; forall n: rational_points.Nat; theMatRatEmbedFactHolds(E, n)
     [by cite theMatRatEmbedFactNeed]
   @the-norm-zero-term-parabolic-mul-fact |
-    theNormZeroTermParabolicMulFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormZeroTermParabolicMulFactHolds(E, n, m, p)
     [by cite theNormZeroTermParabolicMulFact]
   @the-rat-embed-injective-fact-need |
-    theRatEmbedInjectiveFactHolds()
+    forall E: rational_points.CMField; forall n: rational_points.Nat;
+      theRatEmbedInjectiveFactHolds(E, n)
     [by cite theRatEmbedInjectiveFactNeed]
   @the-tsum-prod-le-prod-tsum-fact-need |
     theTsumProdLeProdTsumFactHolds()
     [by cite theTsumProdLeProdTsumFactNeed]
   @the-zero-term-hom-source-comp-fact |
-    theZeroTermHomSourceCompFactHolds()
+    forall E: dual_pair.CMField; theZeroTermHomSourceCompFactHolds(E)
     [using theory(dual_pair) theZeroTermHomSourceCompFact]
   @the-zero-term-isometry-splitting-fact |
-    theZeroTermIsometrySplittingFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theZeroTermIsometrySplittingFactHolds(E, n, m)
     [by cite theZeroTermIsometrySplittingFact]
   @the-zero-term-along-a-lagrangian-is-the-theta-of-the-zero |
     (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E))
     [by cite theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfItsSplitting]
   @the-apply-fact |
-    theApplyFactHolds()
+    forall E: construction.CMField; theApplyFactHolds(E)
     [using theory(construction) theApplyFact]
   @conclusion |
-    theExistsSummableZeroTermBoundFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      lessThanNat(mulNat(TWO_NAT, p), m) -> theExistsSummableZeroTermBoundFactHolds(E, n, m, p)
     [using specialize theExistsSummableZeroTermBoundFactInternals the-coe-diag-gl-fact-need
       the-dyadic-diag-inv-mem-fact-need the-encard-hermitian-le-fact-need the-eq-iff-fact
       the-eq-of-le-fact the-exists-compact-parabolic-normal-form-fact
@@ -945,7 +1035,7 @@ qed
 // opaque: Matrix, finite sums over a Finset, adeles, P.kAdelic, g.mat, P'.kAdelic, P'.lagrangian.zeroTerm
 // opaque: Finset, Matrix, finite sums over a Finset, adeles, P.kAdelic, g.mat, P'.kAdelic, P'.lagrangian.zeroTerm
 
-pred theExistsZeroTermNormalisedTorusLeFactHolds()
+pred theExistsZeroTermNormalisedTorusLeFactHolds(E: CMField, n: Nat, m: Nat, p: Nat, r: Nat)
 
 intheory theExistsZeroTermNormalisedTorusLeFact
 
@@ -958,10 +1048,13 @@ pred theExistsNormLeOfIsCompactFactHolds = cusp_forms.theExistsNormLeOfIsCompact
 
 intheory theExistsNormLeOfIsCompactFactNeed
 
-theorem theExistsNormLeOfIsCompactFactNeed: theExistsNormLeOfIsCompactFactHolds()
+theorem theExistsNormLeOfIsCompactFactNeed:
+  forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall m: cusp_forms.Nat;
+    theExistsNormLeOfIsCompactFactHolds(E, n, m)
 proof
   @conclusion |
-    theExistsNormLeOfIsCompactFactHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall m: cusp_forms.Nat;
+      theExistsNormLeOfIsCompactFactHolds(E, n, m)
     [using theory(cusp_forms) theExistsNormLeOfIsCompactFact]
 qed
 
@@ -1007,10 +1100,13 @@ pred theIsCompactSetOfLeIdeleAbsDetFactHolds = reduction.theIsCompactSetOfLeIdel
 
 intheory theIsCompactSetOfLeIdeleAbsDetFactNeed
 
-theorem theIsCompactSetOfLeIdeleAbsDetFactNeed: theIsCompactSetOfLeIdeleAbsDetFactHolds()
+theorem theIsCompactSetOfLeIdeleAbsDetFactNeed:
+  forall E: reduction.CMField; forall n: reduction.Nat;
+    theIsCompactSetOfLeIdeleAbsDetFactHolds(E, n)
 proof
   @conclusion |
-    theIsCompactSetOfLeIdeleAbsDetFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      theIsCompactSetOfLeIdeleAbsDetFactHolds(E, n)
     [using theory(reduction) theIsCompactSetOfLeIdeleAbsDetFact]
 qed
 
@@ -1018,17 +1114,23 @@ qed
 hole theExistsZeroTermNormalisedTorusLeFactInternals:
   theLemmaDetClassicalHolds() ->
   theDyadicDiagInvMemFactHolds() ->
-  theExistsNormLeOfIsCompactFactHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall m: cusp_forms.Nat;
+     theExistsNormLeOfIsCompactFactHolds(E, n, m)) ->
   theIdeleAbsDetDyadicDiagNatCastFactHolds() ->
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
   theIsCompactClosedBallProdIntegralFactHolds() ->
   theIsCompactMaxCompactFactHolds() ->
-  theIsCompactSetOfLeIdeleAbsDetFactHolds() ->
-  theNormZeroTermParabolicMulFactHolds() ->
-  theExistsZeroTermNormalisedTorusLeFactHolds()
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     theIsCompactSetOfLeIdeleAbsDetFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     theNormZeroTermParabolicMulFactHolds(E, n, m, p)) ->
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+    theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)
 
 // The statement of `exists_zeroTerm_normalisedTorus_le`, as quoted above.
-theorem theExistsZeroTermNormalisedTorusLeFact: theExistsZeroTermNormalisedTorusLeFactHolds()
+theorem theExistsZeroTermNormalisedTorusLeFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+    theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)
 proof
   @the-lemma-det-classical |
     theLemmaDetClassicalHolds()
@@ -1037,7 +1139,8 @@ proof
     theDyadicDiagInvMemFactHolds()
     [by cite theDyadicDiagInvMemFactNeed]
   @the-exists-norm-le-of-is-compact-fact-need |
-    theExistsNormLeOfIsCompactFactHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall m: cusp_forms.Nat;
+      theExistsNormLeOfIsCompactFactHolds(E, n, m)
     [by cite theExistsNormLeOfIsCompactFactNeed]
   @the-idele-abs-det-dyadic-diag-nat-cast-fact-need |
     theIdeleAbsDetDyadicDiagNatCastFactHolds()
@@ -1052,13 +1155,16 @@ proof
     theIsCompactMaxCompactFactHolds()
     [by cite theIsCompactMaxCompactFactNeed]
   @the-is-compact-set-of-le-idele-abs-det-fact-need |
-    theIsCompactSetOfLeIdeleAbsDetFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      theIsCompactSetOfLeIdeleAbsDetFactHolds(E, n)
     [by cite theIsCompactSetOfLeIdeleAbsDetFactNeed]
   @the-norm-zero-term-parabolic-mul-fact |
-    theNormZeroTermParabolicMulFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormZeroTermParabolicMulFactHolds(E, n, m, p)
     [by cite theNormZeroTermParabolicMulFact]
   @conclusion |
-    theExistsZeroTermNormalisedTorusLeFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+      theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)
     [using specialize theExistsZeroTermNormalisedTorusLeFactInternals the-lemma-det-classical
       the-dyadic-diag-inv-mem-fact-need the-exists-norm-le-of-is-compact-fact-need
       the-idele-abs-det-dyadic-diag-nat-cast-fact-need
@@ -1070,27 +1176,31 @@ qed
 // lemma norm_zeroTerm_parabolic_mul {g : G E s} {a : GL p (𝔸 E)} (hk : P.ActsOnFrame g a.val) (g' : G E s) (f : 𝒮 (S.hom T)) : ‖P.lagrangian.zeroTerm T (splitWeil S T (g * g', 1) f)‖ = √(ideleAbs a.det) ^ card m * ‖P.lagrangian.zeroTerm T (splitWeil S T (g', 1) f)‖
 // opaque: adeles, P.lagrangian.zeroTerm, P.ActsOnFrame, S.hom, a.det, a.val
 
-pred theNormZeroTermParabolicMulFactHolds()
+pred theNormZeroTermParabolicMulFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
 
 intheory theNormZeroTermParabolicMulFact
 
 // `norm_zeroTerm_parabolic_mul`.
 hole theNormZeroTermParabolicMulFactInternals:
-  theHomSourceZeroTermPairWeilFactHolds() ->
+  (forall E: dual_pair.CMField; theHomSourceZeroTermPairWeilFactHolds(E)) ->
   (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E)) ->
-  theNormZeroTermParabolicMulFactHolds()
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    theNormZeroTermParabolicMulFactHolds(E, n, m, p)
 
 // The statement of `norm_zeroTerm_parabolic_mul`, as quoted above.
-theorem theNormZeroTermParabolicMulFact: theNormZeroTermParabolicMulFactHolds()
+theorem theNormZeroTermParabolicMulFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    theNormZeroTermParabolicMulFactHolds(E, n, m, p)
 proof
   @the-hom-source-zero-term-pair-weil-fact |
-    theHomSourceZeroTermPairWeilFactHolds()
+    forall E: dual_pair.CMField; theHomSourceZeroTermPairWeilFactHolds(E)
     [using theory(dual_pair) theHomSourceZeroTermPairWeilFact]
   @the-zero-term-along-a-lagrangian-is-the-theta-of-the-zero |
     (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E))
     [by cite theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfItsSplitting]
   @conclusion |
-    theNormZeroTermParabolicMulFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormZeroTermParabolicMulFactHolds(E, n, m, p)
     [using specialize theNormZeroTermParabolicMulFactInternals
       the-hom-source-zero-term-pair-weil-fact
       the-zero-term-along-a-lagrangian-is-the-theta-of-the-zero]
@@ -1099,7 +1209,7 @@ qed
 // lemma norm_zeroTerm_vacElem_pos (g : G E s) : 0 < ‖P.lagrangian.zeroTerm T (splitWeil S T (g, 1) (vacElem (S.hom T)))‖
 // opaque: P.lagrangian.zeroTerm
 
-pred theNormZeroTermVacElemPosFactHolds()
+pred theNormZeroTermVacElemPosFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
 
 intheory theNormZeroTermVacElemPosFact
 
@@ -1108,14 +1218,17 @@ hole theNormZeroTermVacElemPosFactInternals:
   (forall E: CMField; aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering(E)) ->
   (forall E: CMField;
      theMixedTermOfTheVacuumUnderAnAdaptedElementIsAScalarMultipleOfTheVacuumHolds(E)) ->
-  theOfEqSubmatrixMulFactHolds() ->
+  (forall W: mixed_model.WeilData; theOfEqSubmatrixMulFactHolds(W)) ->
   (forall E: CMField; theVacuumElementOfADiagonalSpaceIsTheProductOfItsLineThetasHolds(E)) ->
   (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E)) ->
-  theZeroTermOmegaFactHolds() ->
-  theNormZeroTermVacElemPosFactHolds()
+  (forall W: mixed_model.WeilData; theZeroTermOmegaFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    theNormZeroTermVacElemPosFactHolds(E, n, m, p)
 
 // The statement of `norm_zeroTerm_vacElem_pos`, as quoted above.
-theorem theNormZeroTermVacElemPosFact: theNormZeroTermVacElemPosFactHolds()
+theorem theNormZeroTermVacElemPosFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    theNormZeroTermVacElemPosFactHolds(E, n, m, p)
 proof
   @a-splitting-has-an-adapted-element-with-the-given-frame |
     (forall E: CMField; aSplittingHasAnAdaptedElementEqualToTheFrameAfterAReordering(E))
@@ -1126,7 +1239,7 @@ proof
     [using theory(mixed_model)
       theMixedTermOfTheVacuumUnderAnAdaptedElementIsAScalarMultipleOfTheVacuum]
   @the-of-eq-submatrix-mul-fact |
-    theOfEqSubmatrixMulFactHolds()
+    forall W: mixed_model.WeilData; theOfEqSubmatrixMulFactHolds(W)
     [using theory(mixed_model) theOfEqSubmatrixMulFact]
   @the-vacuum-element-of-a-diagonal-space-is-the-product-of-its |
     (forall E: CMField; theVacuumElementOfADiagonalSpaceIsTheProductOfItsLineThetasHolds(E))
@@ -1135,10 +1248,11 @@ proof
     (forall E: CMField; theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfTheSplitting(E))
     [by cite theZeroTermAlongALagrangianIsTheThetaOfTheZeroTermOfItsSplitting]
   @the-zero-term-omega-fact |
-    theZeroTermOmegaFactHolds()
+    forall W: mixed_model.WeilData; theZeroTermOmegaFactHolds(W)
     [using theory(mixed_model) theZeroTermOmegaFact]
   @conclusion |
-    theNormZeroTermVacElemPosFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormZeroTermVacElemPosFactHolds(E, n, m, p)
     [using specialize theNormZeroTermVacElemPosFactInternals
       a-splitting-has-an-adapted-element-with-the-given-frame
       the-mixed-term-of-the-vacuum-under-an-adapted-element-is-a the-of-eq-submatrix-mul-fact
@@ -1149,25 +1263,30 @@ qed
 // @[simp] lemma normalisedTorus_zero : normalisedTorus T P 0 = 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theNormalisedTorusZeroFactHolds()
+pred theNormalisedTorusZeroFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
 
 intheory theNormalisedTorusZeroFact
 
 // `normalisedTorus_zero`.
-hole theNormalisedTorusZeroFactInternals: theNormalisedTorusZeroFactHolds()
+hole theNormalisedTorusZeroFactInternals:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    theNormalisedTorusZeroFactHolds(E, n, m, p)
 
 // The statement of `normalisedTorus_zero`, as quoted above.
-theorem theNormalisedTorusZeroFact: theNormalisedTorusZeroFactHolds()
+theorem theNormalisedTorusZeroFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    theNormalisedTorusZeroFactHolds(E, n, m, p)
 proof
   @conclusion |
-    theNormalisedTorusZeroFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormalisedTorusZeroFactHolds(E, n, m, p)
     [by cite theNormalisedTorusZeroFactInternals]
 qed
 
 // lemma theta_normalisedTorus_le (hm : 2 * card p < card m) : ∃ N : G E t → ℝ≥0∞, Measurable N ∧ ∫⁻ h : G E t, N h ∂T.quotMeasure ≠ ⊤ ∧ ∀ (h : G E t) (x : p → ℕ) (f : 𝒮 (S.hom T)), ‖θ (S.hom T) (splitWeil S T (1, h) (normalisedTorus T P x f))‖ₑ ≤ N h * ‖f‖ₑ
 // opaque: Measure, the Bochner integral, T.quotMeasure
 
-pred theThetaNormalisedTorusLeFactHolds()
+pred theThetaNormalisedTorusLeFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
 
 intheory theThetaNormalisedTorusLeFact
 
@@ -1180,10 +1299,13 @@ pred theLintegralEncardNeTopFactHolds = reduction.theLintegralEncardNeTopFactHol
 
 intheory theLintegralEncardNeTopFactNeed
 
-theorem theLintegralEncardNeTopFactNeed: theLintegralEncardNeTopFactHolds()
+theorem theLintegralEncardNeTopFactNeed:
+  forall E: reduction.CMField; forall n: reduction.Nat; forall t: reduction.Nat;
+    theLintegralEncardNeTopFactHolds(E, n, t)
 proof
   @conclusion |
-    theLintegralEncardNeTopFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; forall t: reduction.Nat;
+      theLintegralEncardNeTopFactHolds(E, n, t)
     [using theory(reduction) theLintegralEncardNeTopFact]
 qed
 
@@ -1206,26 +1328,30 @@ qed
 // `theta_normalisedTorus_le`.
 hole theThetaNormalisedTorusLeFactInternals:
   theDyadicDiagInvMemFactHolds() ->
-  theExistsTsumMixedTermLeFactHolds() ->
+  (forall W: mixed_model.WeilData; theExistsTsumMixedTermLeFactHolds(W)) ->
   (forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms(E)) ->
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
   theIsCompactClosedBallProdIntegralFactHolds() ->
-  theLintegralEncardNeTopFactHolds() ->
+  (forall E: reduction.CMField; forall n: reduction.Nat; forall t: reduction.Nat;
+     theLintegralEncardNeTopFactHolds(E, n, t)) ->
   (forall E: CMField;
      theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E)) ->
   thePreimageOfContinuousFactHolds() ->
   (forall E: CMField; theSourceTermIsTheMixedTermOfTheInducedSplittingHolds(E)) ->
-  theSourceTermLeviFactHolds() ->
-  theThetaNormalisedTorusLeFactHolds()
+  (forall E: dual_pair.CMField; theSourceTermLeviFactHolds(E)) ->
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    lessThanNat(mulNat(TWO_NAT, p), m) -> theThetaNormalisedTorusLeFactHolds(E, n, m, p)
 
 // The statement of `theta_normalisedTorus_le`, as quoted above.
-theorem theThetaNormalisedTorusLeFact: theThetaNormalisedTorusLeFactHolds()
+theorem theThetaNormalisedTorusLeFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    lessThanNat(mulNat(TWO_NAT, p), m) -> theThetaNormalisedTorusLeFactHolds(E, n, m, p)
 proof
   @the-dyadic-diag-inv-mem-fact-need |
     theDyadicDiagInvMemFactHolds()
     [by cite theDyadicDiagInvMemFactNeed]
   @the-exists-tsum-mixed-term-le-fact |
-    theExistsTsumMixedTermLeFactHolds()
+    forall W: mixed_model.WeilData; theExistsTsumMixedTermLeFactHolds(W)
     [using theory(mixed_model) theExistsTsumMixedTermLeFact]
   @the-theta-of-a-datum-is-the-sum-of-the-thetas-of |
     (forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms(E))
@@ -1238,7 +1364,8 @@ proof
     theIsCompactClosedBallProdIntegralFactHolds()
     [by cite theIsCompactClosedBallProdIntegralFactNeed]
   @the-lintegral-encard-ne-top-fact-need |
-    theLintegralEncardNeTopFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; forall t: reduction.Nat;
+      theLintegralEncardNeTopFactHolds(E, n, t)
     [by cite theLintegralEncardNeTopFactNeed]
   @the-mixed-value-of-a-split-weil-translate-is-the-mixed-value |
     (forall E: CMField;
@@ -1251,10 +1378,11 @@ proof
     (forall E: CMField; theSourceTermIsTheMixedTermOfTheInducedSplittingHolds(E))
     [using theory(dual_pair) theSourceTermIsTheMixedTermOfTheInducedSplitting]
   @the-source-term-levi-fact |
-    theSourceTermLeviFactHolds()
+    forall E: dual_pair.CMField; theSourceTermLeviFactHolds(E)
     [using theory(dual_pair) theSourceTermLeviFact]
   @conclusion |
-    theThetaNormalisedTorusLeFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      lessThanNat(mulNat(TWO_NAT, p), m) -> theThetaNormalisedTorusLeFactHolds(E, n, m, p)
     [using specialize theThetaNormalisedTorusLeFactInternals the-dyadic-diag-inv-mem-fact-need
       the-exists-tsum-mixed-term-le-fact the-theta-of-a-datum-is-the-sum-of-the-thetas-of
       the-image-of-a-compact-set-under-a-continuous-map-is-compact
@@ -1267,35 +1395,36 @@ qed
 // lemma zeroTerm_isometrySplitting (f : 𝒮 (S.hom T)) : ((isometrySplitting γ).homSource T).zeroTerm f = splitWeil S T (S.ratEmbed γ⁻¹, 1) f
 // opaque: S.ratEmbed
 
-pred theZeroTermIsometrySplittingFactHolds()
+pred theZeroTermIsometrySplittingFactHolds(E: CMField, n: Nat, m: Nat)
 
 intheory theZeroTermIsometrySplittingFact
 
 // `zeroTerm_isometrySplitting`.
 hole theZeroTermIsometrySplittingFactInternals:
-  theHomSourceIAdelicFactHolds() ->
-  theMatInvFactHolds() ->
-  thePairWeilOfMemGammaFactHolds() ->
-  theZeroTermApplyFactHolds() ->
-  theZeroTermIsometrySplittingFactHolds()
+  (forall E: dual_pair.CMField; theHomSourceIAdelicFactHolds(E)) ->
+  (forall E: mixed_model.CMField; theMatInvFactHolds(E)) ->
+  (forall E: dual_pair.CMField; thePairWeilOfMemGammaFactHolds(E)) ->
+  (forall W: mathlib_g5.WeilData; theZeroTermApplyFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall m: Nat; theZeroTermIsometrySplittingFactHolds(E, n, m)
 
 // The statement of `zeroTerm_isometrySplitting`, as quoted above.
-theorem theZeroTermIsometrySplittingFact: theZeroTermIsometrySplittingFactHolds()
+theorem theZeroTermIsometrySplittingFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; theZeroTermIsometrySplittingFactHolds(E, n, m)
 proof
   @the-hom-source-i-adelic-fact |
-    theHomSourceIAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceIAdelicFactHolds(E)
     [using theory(dual_pair) theHomSourceIAdelicFact]
   @the-mat-inv-fact |
-    theMatInvFactHolds()
+    forall E: mixed_model.CMField; theMatInvFactHolds(E)
     [using theory(mixed_model) theMatInvFact]
   @the-pair-weil-of-mem-gamma-fact |
-    thePairWeilOfMemGammaFactHolds()
+    forall E: dual_pair.CMField; thePairWeilOfMemGammaFactHolds(E)
     [using theory(dual_pair) thePairWeilOfMemGammaFact]
   @the-zero-term-apply-fact |
-    theZeroTermApplyFactHolds()
+    forall W: mathlib_g5.WeilData; theZeroTermApplyFactHolds(W)
     [using theory(mixed_model) theZeroTermApplyFact]
   @conclusion |
-    theZeroTermIsometrySplittingFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theZeroTermIsometrySplittingFactHolds(E, n, m)
     [using specialize theZeroTermIsometrySplittingFactInternals the-hom-source-i-adelic-fact
       the-mat-inv-fact the-pair-weil-of-mem-gamma-fact the-zero-term-apply-fact]
 qed
@@ -1386,37 +1515,49 @@ hole theSiegelWeilFormulaHoldsInTheConvergentRangeOfTheRanksInternals:
   theAeLtTopFactHolds() ->
   (forall D: Data;
      aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D)) ->
-  theEqZeroOfLeTsumZeroTermFactHolds() ->
-  theExistsLagrangianEquivContainingFactHolds() ->
-  theExistsSiegelSetFactHolds() ->
-  theExistsSplittingFactHolds() ->
-  theExistsSummableZeroTermBoundFactHolds() ->
-  theExistsZeroTermNormalisedTorusLeFactHolds() ->
-  theHomSourceKAdelicFactHolds() ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     n != ZERO_NAT ->
+     n = mulNat(TWO_NAT, p) ->
+     lessThanNat(mulNat(TWO_NAT, p), m) ->
+     theEqZeroOfLeTsumZeroTermFactHolds(E, n, m, p)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat;
+     theExistsLagrangianEquivContainingFactHolds(E, n, m)) ->
+  (forall E: CMField; forall n: Nat; forall p: Nat; theExistsSiegelSetFactHolds(E, n, p)) ->
+  (forall W: mixed_model.WeilData; theExistsSplittingFactHolds(W)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     lessThanNat(mulNat(TWO_NAT, p), m) -> theExistsSummableZeroTermBoundFactHolds(E, n, m, p)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+     theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)) ->
+  (forall E: dual_pair.CMField; theHomSourceKAdelicFactHolds(E)) ->
   theIntegrableOutFactHolds() ->
-  theIsContPeriodicAlongKFactHolds() ->
+  (forall W: mixed_model.WeilData; theIsContPeriodicAlongKFactHolds(W)) ->
   theKroneckerMulVecEqMatToVecFactHolds() ->
-  theLCoordMulMatFactHolds() ->
-  theLeviMulKAdelicFactHolds() ->
+  (forall W: mixed_model.WeilData; theLCoordMulMatFactHolds(W)) ->
+  (forall W: mixed_model.WeilData; theLeviMulKAdelicFactHolds(W)) ->
   (forall E: CMField;
      theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E)) ->
-  theNormZeroTermParabolicMulFactHolds() ->
-  theNormZeroTermVacElemPosFactHolds() ->
-  theNormalisedTorusZeroFactHolds() ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     theNormZeroTermParabolicMulFactHolds(E, n, m, p)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     theNormZeroTermVacElemPosFactHolds(E, n, m, p)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     theNormalisedTorusZeroFactHolds(E, n, m, p)) ->
   theOfNeZeroFactHolds() ->
   theReindexEquivFactHolds() ->
-  theSourceTermLeviFactHolds() ->
+  (forall E: dual_pair.CMField; theSourceTermLeviFactHolds(E)) ->
   theStrongIntegralApplyFactHolds() ->
-  theThetaIntegralPairWeilFactHolds() ->
-  theThetaNormalisedTorusLeFactHolds() ->
+  (forall E: dual_pair.CMField; theThetaIntegralPairWeilFactHolds(E)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+     lessThanNat(mulNat(TWO_NAT, p), m) -> theThetaNormalisedTorusLeFactHolds(E, n, m, p)) ->
   (forall E: CMField; theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
-  theVarrhoPairWeilFactHolds() ->
-  theZeroTermApplyFactHolds() ->
-  theZeroTermIsometrySplittingFactHolds() ->
+  (forall E: dual_pair.CMField; theVarrhoPairWeilFactHolds(E)) ->
+  (forall W: mathlib_g5.WeilData; theZeroTermApplyFactHolds(W)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat;
+     theZeroTermIsometrySplittingFactHolds(E, n, m)) ->
   aDominatedSeriesOfFunctionsConvergesToTheSumOfTheLimitsHolds() ->
   aDominatedFamilyOfLowerIntegralsConvergesToTheLowerIntegralOfTheLimitHolds() ->
   theNormOfASumIsAtMostTheSumOfTheBoundsOfTheNormsHolds() ->
-  theApplyFactHolds() ->
+  (forall E: construction.CMField; theApplyFactHolds(E)) ->
   forall E: CMField; theSiegelWeilFormulaHoldsInTheConvergentRange(E)
 
 // Siegel–Weil formula: for a split space S of rank 2p and a hermitian space T of larger rank, the
@@ -1433,53 +1574,63 @@ proof
        aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D))
     [using theory(apt_tuples) aLatticeInARepresentationDetectsTheTrivialElements]
   @the-eq-zero-of-le-tsum-zero-term-fact |
-    theEqZeroOfLeTsumZeroTermFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      n != ZERO_NAT ->
+      n = mulNat(TWO_NAT, p) ->
+      lessThanNat(mulNat(TWO_NAT, p), m) ->
+      theEqZeroOfLeTsumZeroTermFactHolds(E, n, m, p)
     [by cite theEqZeroOfLeTsumZeroTermFact]
   @the-exists-lagrangian-equiv-containing-fact |
-    theExistsLagrangianEquivContainingFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat;
+      theExistsLagrangianEquivContainingFactHolds(E, n, m)
     [by cite theExistsLagrangianEquivContainingFact]
   @the-exists-siegel-set-fact |
-    theExistsSiegelSetFactHolds()
+    forall E: CMField; forall n: Nat; forall p: Nat; theExistsSiegelSetFactHolds(E, n, p)
     [by cite theExistsSiegelSetFact]
   @the-exists-splitting-fact |
-    theExistsSplittingFactHolds()
+    forall W: mixed_model.WeilData; theExistsSplittingFactHolds(W)
     [using theory(mixed_model) theExistsSplittingFact]
   @the-exists-summable-zero-term-bound-fact |
-    theExistsSummableZeroTermBoundFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      lessThanNat(mulNat(TWO_NAT, p), m) -> theExistsSummableZeroTermBoundFactHolds(E, n, m, p)
     [by cite theExistsSummableZeroTermBoundFact]
   @the-exists-zero-term-normalised-torus-le-fact |
-    theExistsZeroTermNormalisedTorusLeFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat; forall r: Nat;
+      theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r)
     [by cite theExistsZeroTermNormalisedTorusLeFact]
   @the-hom-source-k-adelic-fact |
-    theHomSourceKAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceKAdelicFactHolds(E)
     [using theory(dual_pair) theHomSourceKAdelicFact]
   @the-integrable-out-fact-need |
     theIntegrableOutFactHolds()
     [by cite theIntegrableOutFactNeed]
   @the-is-cont-periodic-along-k-fact |
-    theIsContPeriodicAlongKFactHolds()
+    forall W: mixed_model.WeilData; theIsContPeriodicAlongKFactHolds(W)
     [using theory(mixed_model) theIsContPeriodicAlongKFact]
   @the-kronecker-mul-vec-eq-mat-to-vec-fact |
     theKroneckerMulVecEqMatToVecFactHolds()
     [using theory(dual_pair) theKroneckerMulVecEqMatToVecFact]
   @the-l-coord-mul-mat-fact |
-    theLCoordMulMatFactHolds()
+    forall W: mixed_model.WeilData; theLCoordMulMatFactHolds(W)
     [using theory(mixed_model) theLCoordMulMatFact]
   @the-levi-mul-k-adelic-fact |
-    theLeviMulKAdelicFactHolds()
+    forall W: mixed_model.WeilData; theLeviMulKAdelicFactHolds(W)
     [using theory(mixed_model) theLeviMulKAdelicFact]
   @the-mixed-value-of-a-split-weil-translate-is-the-mixed-value |
     (forall E: CMField;
        theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E))
     [by cite theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPoint]
   @the-norm-zero-term-parabolic-mul-fact |
-    theNormZeroTermParabolicMulFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormZeroTermParabolicMulFactHolds(E, n, m, p)
     [by cite theNormZeroTermParabolicMulFact]
   @the-norm-zero-term-vac-elem-pos-fact |
-    theNormZeroTermVacElemPosFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormZeroTermVacElemPosFactHolds(E, n, m, p)
     [by cite theNormZeroTermVacElemPosFact]
   @the-normalised-torus-zero-fact |
-    theNormalisedTorusZeroFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      theNormalisedTorusZeroFactHolds(E, n, m, p)
     [by cite theNormalisedTorusZeroFact]
   @the-of-ne-zero-fact-need |
     theOfNeZeroFactHolds()
@@ -1488,28 +1639,29 @@ proof
     theReindexEquivFactHolds()
     [by cite theReindexEquivFactNeed]
   @the-source-term-levi-fact |
-    theSourceTermLeviFactHolds()
+    forall E: dual_pair.CMField; theSourceTermLeviFactHolds(E)
     [using theory(dual_pair) theSourceTermLeviFact]
   @the-strong-integral-apply-fact-need |
     theStrongIntegralApplyFactHolds()
     [by cite theStrongIntegralApplyFactNeed]
   @the-theta-integral-pair-weil-fact |
-    theThetaIntegralPairWeilFactHolds()
+    forall E: dual_pair.CMField; theThetaIntegralPairWeilFactHolds(E)
     [using theory(dual_pair) theThetaIntegralPairWeilFact]
   @the-theta-normalised-torus-le-fact |
-    theThetaNormalisedTorusLeFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      lessThanNat(mulNat(TWO_NAT, p), m) -> theThetaNormalisedTorusLeFactHolds(E, n, m, p)
     [by cite theThetaNormalisedTorusLeFact]
   @the-theta-functional-is-invariant-under-rational-left-translation-of-the-group |
     (forall E: CMField; theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E))
     [using theory(dual_pair) theThetaFunctionalIsInvariantUnderRationalLeftTranslationOfTheGroup]
   @the-varrho-pair-weil-fact |
-    theVarrhoPairWeilFactHolds()
+    forall E: dual_pair.CMField; theVarrhoPairWeilFactHolds(E)
     [using theory(dual_pair) theVarrhoPairWeilFact]
   @the-zero-term-apply-fact |
-    theZeroTermApplyFactHolds()
+    forall W: mathlib_g5.WeilData; theZeroTermApplyFactHolds(W)
     [using theory(mixed_model) theZeroTermApplyFact]
   @the-zero-term-isometry-splitting-fact |
-    theZeroTermIsometrySplittingFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theZeroTermIsometrySplittingFactHolds(E, n, m)
     [by cite theZeroTermIsometrySplittingFact]
   @a-dominated-series-of-functions-converges-to-the-sum-of-the-limits |
     aDominatedSeriesOfFunctionsConvergesToTheSumOfTheLimitsHolds()
@@ -1521,7 +1673,7 @@ proof
     theNormOfASumIsAtMostTheSumOfTheBoundsOfTheNormsHolds()
     [using theory(mathlib_d3) theNormOfASumIsAtMostTheSumOfTheBoundsOfTheNorms]
   @the-apply-fact |
-    theApplyFactHolds()
+    forall E: construction.CMField; theApplyFactHolds(E)
     [using theory(construction) theApplyFact]
   @conclusion |
     forall E: CMField; theSiegelWeilFormulaHoldsInTheConvergentRange(E)
@@ -1592,7 +1744,7 @@ pred theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(
 hole theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointInternals:
   (forall D: Data;
      aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D)) ->
-  theSourceTermLeviFactHolds() ->
+  (forall E: dual_pair.CMField; theSourceTermLeviFactHolds(E)) ->
   forall E: CMField; theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E)
 
 // The mixed value of a split Weil translate at x is the mixed value of the datum at h⁻¹x.
@@ -1604,7 +1756,7 @@ proof
        aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(D))
     [using theory(apt_tuples) aLatticeInARepresentationDetectsTheTrivialElements]
   @the-source-term-levi-fact |
-    theSourceTermLeviFactHolds()
+    forall E: dual_pair.CMField; theSourceTermLeviFactHolds(E)
     [using theory(dual_pair) theSourceTermLeviFact]
   @conclusion |
     forall E: CMField; theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E)
@@ -1637,10 +1789,19 @@ pred theLemmaIsSplitOfQPrimeHolds = algebra.theIsSplitOfQPrimeFactHolds
 
 intheory theLemmaIsSplitOfQPrime
 
-theorem theLemmaIsSplitOfQPrime: theLemmaIsSplitOfQPrimeHolds()
+theorem theLemmaIsSplitOfQPrime:
+  forall E: algebra.CMField; forall w: algebra.FinitePlace;
+    algebra.isStablyUnramified(E) ->
+    algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+    algebra.isPrime(algebra.placeNorm(w)) ->
+    theLemmaIsSplitOfQPrimeHolds(E, w)
 proof
   @conclusion |
-    theLemmaIsSplitOfQPrimeHolds()
+    forall E: algebra.CMField; forall w: algebra.FinitePlace;
+      algebra.isStablyUnramified(E) ->
+      algebra.fieldOfPlace(w) = algebra.numberFieldOf(E) ->
+      algebra.isPrime(algebra.placeNorm(w)) ->
+      theLemmaIsSplitOfQPrimeHolds(E, w)
     [using theory(algebra) theIsSplitOfQPrimeFact]
 qed
 
@@ -1661,24 +1822,34 @@ qed
 // `siegel_weil`: [Lean: lemma siegel_weil {E n m p} [Field E] [CMType E] [WeilData E] [Fintype n] [Fintype m] [Fintype p] {s t} {S : Space E n s} (T : Space E m t) (P : CompleteSplitting S p) (hm : 2 * card p < card m) : Summable (‖Lagrangian.zeroTerm (S := S) T ·‖) ∧ ∀ f, Integrable (θ _ <| splitWeil S T ⟨1, ·⟩ f) T.quotMeasure ∧ ∫ h, θ _ (splitWeil S T (1, h) f) ∂T.quotMeasure = T.quotMeasure.real univ * tsum (Lagrangian.zeroTerm T · f)]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement()
+pred theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement(
+  E: CMField,
+  n: Nat,
+  m: Nat,
+  p: Nat)
 
 intheory theSiegelWeilFormulaForACompleteSplittingOfSmallRank
 
 // `siegel_weil`.
 hole theSiegelWeilFormulaForACompleteSplittingOfSmallRankInternals:
   (forall E: CMField; theSiegelWeilFormulaHoldsInTheConvergentRange(E)) ->
-  theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement()
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement(E, n, m, p)
 
 // The statement of `siegel_weil`, as quoted above.
 theorem theSiegelWeilFormulaForACompleteSplittingOfSmallRank:
-  theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement()
+  forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement(E, n, m, p)
 proof
   @the-siegel-weil-formula-holds-in-the-convergent-range |
     (forall E: CMField; theSiegelWeilFormulaHoldsInTheConvergentRange(E))
     [by cite theSiegelWeilFormulaHoldsInTheConvergentRangeOfTheRanks]
   @conclusion |
-    theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall p: Nat;
+      lessThanNat(mulNat(TWO_NAT, p), m) ->
+      theSiegelWeilFormulaForACompleteSplittingOfSmallRankStatement(E, n, m, p)
     [using specialize theSiegelWeilFormulaForACompleteSplittingOfSmallRankInternals
       the-siegel-weil-formula-holds-in-the-convergent-range]
 qed

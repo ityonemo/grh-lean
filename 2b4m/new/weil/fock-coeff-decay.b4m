@@ -1,16 +1,26 @@
 // examples/grh-lean/2b4m/new/weil/fock-coeff-decay.b4m — the reference's `New.Weil.FockCoeffDecay`.
 // mirrors New.Weil.FockCoeffDecay
 
+theory peano <<< "std/peano.b4m"
 theory construction <<< "../../lib/weil/construction.b4m"
 theory mathlib_g7 <<< "../../mathlib-g7.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory fock <<< "../../lib/weil/fock.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
 
-// `norm_realInner_realHeisOp_le`: Let P be homogeneous of degree d in |ι| > 0 variables, v = v_P, σ in U(ε), A ≥ d + |ι| and n natural numbers, y ≠ 0. Then |⟨v, ϱ(y)ω(σ)v⟩| ≤ (4(A+n))^n |y|^{−2n} ‖σ‖^{|ι|+2n} ⟨v,v⟩, with Euclidean and ℓ² operator norms. [Lean: lemma norm_realInner_realHeisOp_le {ι : Type} [Fintype ι] [Nonempty ι] {ε P v y} (σ : USign (n]
-// opaque: Fintype, instance [Fintype ι], instance [Nonempty ι]
+sort Nat = peano.Nat
 
-pred theLemmaNormRealInnerRealHeisOpLeHolds()
+const ZERO_NAT = peano.ZERO
+
+oper addNat = peano.add
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+// `norm_realInner_realHeisOp_le`: Let P be homogeneous of degree d in |ι| > 0 variables, v = v_P, σ in U(ε), A ≥ d + |ι| and n natural numbers, y ≠ 0. Then |⟨v, ϱ(y)ω(σ)v⟩| ≤ (4(A+n))^n |y|^{−2n} ‖σ‖^{|ι|+2n} ⟨v,v⟩, with Euclidean and ℓ² operator norms. [Lean: lemma norm_realInner_realHeisOp_le {ι : Type} [Fintype ι] [Nonempty ι] {ε P v y} (σ : USign (n]
+// opaque: the polynomial P, the Weil representation of U(ε), the vector v_P, y, σ, the Euclidean and operator norms, realInner, realHeisOp
+// The index type ι is its cardinality m (`[Fintype ι] [Nonempty ι]`: m != ZERO); d, A, n are the natural numbers (`hA : d + card ι ≤ A`, `h0 : A ≠ 0`).
+
+pred theLemmaNormRealInnerRealHeisOpLeHolds(m: Nat, d: Nat, A: Nat, n: Nat)
 pred theIntegrableNormSqFactHolds = construction.theIntegrableNormSqFactHolds
 pred leanCompSmulHolds = mathlib_g7.leanCompSmulHolds
 pred theMapIntegratedEqIntegralFactHolds = construction.theMapIntegratedEqIntegralFactHolds
@@ -31,11 +41,20 @@ hole theLemmaNormRealInnerRealHeisOpLeInternals:
   theModelInnerHeisOpVacElemFactHolds() ->
   theConjModelInnerFactHolds() ->
   aUnitaryMatrixHasOperatorNormAtLeastOneStatement() ->
-  theLemmaNormRealInnerRealHeisOpLeHolds()
+  forall m, d, A, n: Nat;
+    m != ZERO_NAT ->
+    lessOrEqualNat(addNat(d, m), A) ->
+    A != ZERO_NAT ->
+    theLemmaNormRealInnerRealHeisOpLeHolds(m, d, A, n)
 
 intheory theLemmaNormRealInnerRealHeisOpLe
 
-theorem theLemmaNormRealInnerRealHeisOpLe: theLemmaNormRealInnerRealHeisOpLeHolds()
+theorem theLemmaNormRealInnerRealHeisOpLe:
+  forall m, d, A, n: Nat;
+    m != ZERO_NAT ->
+    lessOrEqualNat(addNat(d, m), A) ->
+    A != ZERO_NAT ->
+    theLemmaNormRealInnerRealHeisOpLeHolds(m, d, A, n)
 proof
   @the-integrable-norm-sq-fact |
     theIntegrableNormSqFactHolds()
@@ -65,7 +84,11 @@ proof
     aUnitaryMatrixHasOperatorNormAtLeastOneStatement()
     [using theory(haar) aUnitaryMatrixHasOperatorNormAtLeastOne]
   @conclusion |
-    theLemmaNormRealInnerRealHeisOpLeHolds()
+    forall m, d, A, n: Nat;
+      m != ZERO_NAT ->
+      lessOrEqualNat(addNat(d, m), A) ->
+      A != ZERO_NAT ->
+      theLemmaNormRealInnerRealHeisOpLeHolds(m, d, A, n)
     [using specialize theLemmaNormRealInnerRealHeisOpLeInternals the-integrable-norm-sq-fact
       lean-comp-smul the-map-integrated-eq-integral-fact the-model-inner-self-fact
       the-norm-real-multiplier-le-fact lean-star-dot-self-eq-norm-sq

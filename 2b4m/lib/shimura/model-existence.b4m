@@ -1,5 +1,24 @@
 // examples/grh-lean/2b4m/lib/shimura/model-existence.b4m — lemmas of the reference's `Lib/Shimura/IntegralModel/ModelExistence` that other modules use.
 
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper cmFieldOfBase = frames.cmFieldOfBase
+
+theory frames <<< "frames.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+
+const ZERO_NAT = peano.ZERO
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+
+pred isCMField = mathlib_lib.isCMField
+
+sort CMBase = frames.CMBase
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort RingInteger = mathlib_dataexist.RingInteger
+
 theory adele_topology <<< "../adelic/adele-topology.b4m"
 theory ball_model <<< "ball-model.b4m"
 theory hodge <<< "../cohomology/hodge.b4m"
@@ -20,9 +39,9 @@ theory universal_family_e <<< "universal-family-e.b4m"
 theory universal_points_e <<< "universal-points-e.b4m"
 
 // `exists_model`: [Lean: lemma exists_model {E} [Field E] [CMBase E] {d₀} [HasQuadSubfield _ E] {R} {D : PEL E} (U : UniversalFamily D R) (hN : IsNeat D.Index D.𝔑) (hβ : D.β = algebraMap _ _ (QuadField.c₀ d₀)) (hG : ∀ w, IsSafe D.𝔑 w → D.IsGoodAt w.1) ν [NeZero ν] : Nonempty (Model D.Index d₀ D.𝔑 ν R)]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, instance [HasQuadSubfield _ E]
 
-pred leanExistsModelStatement()
+pred leanExistsModelStatement(B: CMBase, d0: Nat, nu: Nat)
 
 intheory leanExistsModel
 
@@ -30,7 +49,7 @@ intheory leanExistsModel
 hole leanExistsModelInternals:
   (forall w: adele_topology.FinitePlace;
      adele_topology.residueFieldSize(w) = adele_topology.placeNorm(w)) ->
-  idele_hilbert90.theQBinomialSubmoduleFactHolds() ->
+  (forall n: Nat; idele_hilbert90.theQBinomialSubmoduleFactHolds(n)) ->
   continuity_atlas.leanHVMapCompStatement() ->
   lefschetz.leanReducedClosureExistsLiftStatement() ->
   hodge.theHomExtFactHolds() ->
@@ -38,35 +57,54 @@ hole leanExistsModelInternals:
   lefschetz.leanIsGaloisCoveringOfComplexPointsStatement() ->
   section_lifts.theFunctionOfASectionIsRegularOnTheOpenHolds() ->
   separating_points.leanExistsCountableResiduePointStatement() ->
-  integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds() ->
-  universal_points.leanExistsLevelConjMemStatement() ->
-  universal_points.leanFibrePowerSpecStatement() ->
+  (forall E: NumberField; forall n: Nat; forall N: RingInteger;
+     isCMField(E) ->
+     fieldOfInteger(N) = E ->
+     integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(
+       E, n, N)) ->
+  (forall N: RingInteger; forall n: Nat;
+     isCMField(fieldOfInteger(N)) -> universal_points.leanExistsLevelConjMemStatement(N, n)) ->
+  (forall B: CMBase; forall nu: Nat; universal_points.leanFibrePowerSpecStatement(B, nu)) ->
   ball_model.leanExistsBallFamilyStatement() ->
-  riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement() ->
-  universal_family_e.leanUniversalFamilyIsHolImmersionAtDatumPointStatement() ->
-  universal_points_e.leanDatumPointEqIffStatement() ->
+  (forall B: CMBase; forall n: Nat;
+     riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement(B, n)) ->
+  (forall B: CMBase; forall nu: Nat;
+     nu != ZERO_NAT ->
+     universal_family_e.leanUniversalFamilyIsHolImmersionAtDatumPointStatement(B, nu)) ->
+  (forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+     fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+     universal_points_e.leanDatumPointEqIffStatement(B, m, nu)) ->
   holomorphic_family_e.leanIsFirstOrderConstIffStatement() ->
   holomorphic_family_r1.leanIsJetCompIffStatement() ->
   holomorphic_family_r1.leanHolomorphicAtExistsIsJetStatement() ->
-  universal_family.leanUniversalFamilyGraphClosureHolomorphicAtPointStatement() ->
-  universal_family.leanUniversalFamilyGraphClosurePointSurjectiveStatement() ->
-  congruence_step_e.leanUniversalFamilyCongruenceStepStatement() ->
-  universal_points_e.leanGraphClosureExistsLevelPointEqStatement() ->
-  universal_family.leanUniversalFamilyGraphClosureExistsArcStatement() ->
+  (forall B: CMBase; forall nu: Nat;
+     nu != ZERO_NAT ->
+     universal_family.leanUniversalFamilyGraphClosureHolomorphicAtPointStatement(B, nu)) ->
+  (forall B: CMBase; forall nu: Nat;
+     nu != ZERO_NAT ->
+     universal_family.leanUniversalFamilyGraphClosurePointSurjectiveStatement(B, nu)) ->
+  (forall B: CMBase; congruence_step_e.leanUniversalFamilyCongruenceStepStatement(B)) ->
+  (forall B: CMBase; forall nu: Nat;
+     universal_points_e.leanGraphClosureExistsLevelPointEqStatement(B, nu)) ->
+  (forall B: CMBase; forall nu: Nat;
+     nu != ZERO_NAT -> universal_family.leanUniversalFamilyGraphClosureExistsArcStatement(B, nu)) ->
   mathlib_r1e.theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembershipHolds() ->
   mathlib_r1e.theMoebiusInversionOnALatticeAndFibreCountingDetermineAnIntegerCombinationFromItsLowerSumsHolds() ->
   mathlib_r1e.anAlgebraicTowerPassesAlgebraicityAndMapsFromTheSpectrumOfAFieldArePointsWithResidueFieldMapsHolds() ->
-  leanExistsModelStatement()
+  forall B: CMBase; forall d0: Nat; forall nu: Nat;
+    nu != ZERO_NAT -> leanExistsModelStatement(B, d0, nu)
 
 // The statement of `exists_model`, as quoted above.
-theorem leanExistsModel: leanExistsModelStatement()
+theorem leanExistsModel:
+  forall B: CMBase; forall d0: Nat; forall nu: Nat;
+    nu != ZERO_NAT -> leanExistsModelStatement(B, d0, nu)
 proof
   @u1 |
     forall w: adele_topology.FinitePlace;
       adele_topology.residueFieldSize(w) = adele_topology.placeNorm(w)
     [using theory(adele_topology) theResidueFieldOfAFinitePlaceHasThePlaceNormAsItsSize]
   @u2 |
-    idele_hilbert90.theQBinomialSubmoduleFactHolds()
+    forall n: Nat; idele_hilbert90.theQBinomialSubmoduleFactHolds(n)
     [using theory(idele_hilbert90) theQBinomialSubmoduleFact]
   @u3 |
     continuity_atlas.leanHVMapCompStatement()
@@ -90,26 +128,36 @@ proof
     separating_points.leanExistsCountableResiduePointStatement()
     [using theory(separating_points) leanExistsCountableResiduePoint]
   @u10 |
-    integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+    forall E: NumberField; forall n: Nat; forall N: RingInteger;
+      isCMField(E) ->
+      fieldOfInteger(N) = E ->
+      integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(
+        E, n, N)
     [using theory(integral_model)
       anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplier]
   @u11 |
-    universal_points.leanExistsLevelConjMemStatement()
+    forall N: RingInteger; forall n: Nat;
+      isCMField(fieldOfInteger(N)) -> universal_points.leanExistsLevelConjMemStatement(N, n)
     [using theory(universal_points) leanExistsLevelConjMem]
   @u12 |
-    universal_points.leanFibrePowerSpecStatement()
+    forall B: CMBase; forall nu: Nat; universal_points.leanFibrePowerSpecStatement(B, nu)
     [using theory(universal_points) leanFibrePowerSpec]
   @u13 |
     ball_model.leanExistsBallFamilyStatement()
     [using theory(ball_model) leanExistsBallFamily]
   @u14 |
-    riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement()
+    forall B: CMBase; forall n: Nat;
+      riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement(B, n)
     [using theory(riemann_form_adelic_r1) leanIsPeriodMapFinrankEqAbelianDim]
   @u15 |
-    universal_family_e.leanUniversalFamilyIsHolImmersionAtDatumPointStatement()
+    forall B: CMBase; forall nu: Nat;
+      nu != ZERO_NAT ->
+      universal_family_e.leanUniversalFamilyIsHolImmersionAtDatumPointStatement(B, nu)
     [using theory(universal_family_e) leanUniversalFamilyIsHolImmersionAtDatumPoint]
   @u16 |
-    universal_points_e.leanDatumPointEqIffStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      universal_points_e.leanDatumPointEqIffStatement(B, m, nu)
     [using theory(universal_points_e) leanDatumPointEqIff]
   @u17 |
     holomorphic_family_e.leanIsFirstOrderConstIffStatement()
@@ -121,19 +169,25 @@ proof
     holomorphic_family_r1.leanHolomorphicAtExistsIsJetStatement()
     [using theory(holomorphic_family_r1) leanHolomorphicAtExistsIsJet]
   @u20 |
-    universal_family.leanUniversalFamilyGraphClosureHolomorphicAtPointStatement()
+    forall B: CMBase; forall nu: Nat;
+      nu != ZERO_NAT ->
+      universal_family.leanUniversalFamilyGraphClosureHolomorphicAtPointStatement(B, nu)
     [using theory(universal_family) leanUniversalFamilyGraphClosureHolomorphicAtPoint]
   @u21 |
-    universal_family.leanUniversalFamilyGraphClosurePointSurjectiveStatement()
+    forall B: CMBase; forall nu: Nat;
+      nu != ZERO_NAT ->
+      universal_family.leanUniversalFamilyGraphClosurePointSurjectiveStatement(B, nu)
     [using theory(universal_family) leanUniversalFamilyGraphClosurePointSurjective]
   @u22 |
-    congruence_step_e.leanUniversalFamilyCongruenceStepStatement()
+    forall B: CMBase; congruence_step_e.leanUniversalFamilyCongruenceStepStatement(B)
     [using theory(congruence_step_e) leanUniversalFamilyCongruenceStep]
   @u23 |
-    universal_points_e.leanGraphClosureExistsLevelPointEqStatement()
+    forall B: CMBase; forall nu: Nat;
+      universal_points_e.leanGraphClosureExistsLevelPointEqStatement(B, nu)
     [using theory(universal_points_e) leanGraphClosureExistsLevelPointEq]
   @u24 |
-    universal_family.leanUniversalFamilyGraphClosureExistsArcStatement()
+    forall B: CMBase; forall nu: Nat;
+      nu != ZERO_NAT -> universal_family.leanUniversalFamilyGraphClosureExistsArcStatement(B, nu)
     [using theory(universal_family) leanUniversalFamilyGraphClosureExistsArc]
   @u25 |
     mathlib_r1e.theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembershipHolds()
@@ -148,7 +202,8 @@ proof
     [using theory(mathlib_r1e)
       anAlgebraicTowerPassesAlgebraicityAndMapsFromTheSpectrumOfAFieldArePointsWithResidueFieldMaps]
   @conclusion |
-    leanExistsModelStatement()
+    forall B: CMBase; forall d0: Nat; forall nu: Nat;
+      nu != ZERO_NAT -> leanExistsModelStatement(B, d0, nu)
     [using specialize leanExistsModelInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15
       u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27]
 qed

@@ -9,11 +9,26 @@ theory period_lattice <<< "../shimura/period-lattice.b4m"
 theory section_lifts_r1 <<< "../shimura/section-lifts-r1.b4m"
 theory theta_family <<< "../shimura/theta-family.b4m"
 theory mathlib_r1b <<< "../../mathlib-r1b.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory frames <<< "../shimura/frames.b4m"
+
+sort Nat = peano.Nat
+sort NumberField = mathlib_lib.NumberField
+sort RingInteger = mathlib_dataexist.RingInteger
+sort CMBase = frames.CMBase
+
+const ZERO_NAT = peano.ZERO
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper cmFieldOfBase = frames.cmFieldOfBase
 
 // `Model.isNullHecke_of_isNullFamily`: [Lean: lemma Model.isNullHecke_of_isNullFamily (hN : IsNeat n 𝔑) {b : heckeAlgebra _ ℂ 𝔑} {h} (hF : ∀ᶠ i in .atTop, ∀ α, IsNullFamily (X.leg i ⟦·.out⟧ ≫ X.m α) (heckeCosetFn b) X.d h) : IsNullHecke ν h b] instance context: {S} {b : Spec ⟨ℂ⟩ ⟶ S} {J A : Type} [Finite J] {Z : J → _} (F : ∀ j, A → (Over.mk b ⟶ Z j)) {F} (C : ReducedClosure F) {J' Z' F'} [Finite J'] {C' : @ReducedClosure S b J' A _ Z' F'} {R : CommRingCat} {W Z : Over (Spec R)} [IsProper W.hom] [IsSeparated Z.hom] {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* End W} {E} [Field E] [CMBase E] {d₀ n} [Fintype n] [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν} {R : _} (X : Model n d₀ 𝔑 ν R) [Nonempty n]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, instance [HasQuadSubfield d₀ E], the Hecke model X : Model n d₀ 𝔑 ν R
 
-pred leanModelIsNullHeckeOfIsNullFamilyStatement()
+pred leanModelIsNullHeckeOfIsNullFamilyStatement(B: CMBase, n: Nat, d0: Nat, N: RingInteger)
 
 intheory leanModelIsNullHeckeOfIsNullFamily
 
@@ -21,20 +36,35 @@ intheory leanModelIsNullHeckeOfIsNullFamily
 hole leanModelIsNullHeckeOfIsNullFamilyInternals:
   fibre_sum.leanFinsumImageEqZeroOfFibersStatement() ->
   column_lattices_f.leanIsUnimodularIsIntMatrixStatement() ->
-  embeddings.leanProdEmbeddingsEqProdPairsStatement() ->
-  marked_pairs.leanCountTermMkStatement() ->
-  marked_pairs.leanHeckeAlgebraMemGUPlusOfNeZeroStatement() ->
-  marked_pairs.leanIsReflectionEigenReflectionStatement() ->
-  marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement() ->
-  period_lattice.theRealVecActionMemFrameLatticeFactHolds() ->
+  (forall E: NumberField; embeddings.leanProdEmbeddingsEqProdPairsStatement(E)) ->
+  (forall B: marked_pairs.CMBase; forall n: marked_pairs.Nat;
+     marked_pairs.leanCountTermMkStatement(B, n)) ->
+  (forall B: marked_pairs.CMBase; forall n: marked_pairs.Nat;
+     marked_pairs.leanHeckeAlgebraMemGUPlusOfNeZeroStatement(B, n)) ->
+  (forall B: marked_pairs.CMBase; forall n: marked_pairs.Nat;
+     marked_pairs.leanIsReflectionEigenReflectionStatement(B, n)) ->
+  (forall B: marked_pairs_e.CMBase; forall n: marked_pairs_e.Nat;
+   forall N: marked_pairs_e.RingInteger;
+     marked_pairs_e.fieldOfInteger(N) =
+       marked_pairs_e.numberFieldOf(marked_pairs_e.cmFieldOfBase(B)) ->
+     marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement(B, n, N)) ->
+  (forall E: period_lattice.CMField; forall n: period_lattice.Nat;
+     period_lattice.theRealVecActionMemFrameLatticeFactHolds(E, n)) ->
   section_lifts_r1.leanIsSectionLiftInjectiveStatement() ->
   theta_family.theIndexOfALatticeInThePreimageOfItUnderAnInjectiveEndomorphismIsTheSquaredAbsoluteDeterminantHolds() ->
   mathlib_r1b.theDeterminantOfOneMinusAScalarMultipleIsTheProductOverEigenvaluesAndCardinalitiesOfProductsMultiplyHolds() ->
   mathlib_r1b.twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelatedHolds() ->
-  leanModelIsNullHeckeOfIsNullFamilyStatement()
+  forall B: CMBase; forall n: Nat; forall d0: Nat; forall N: RingInteger;
+    fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+    n != ZERO_NAT ->
+    leanModelIsNullHeckeOfIsNullFamilyStatement(B, n, d0, N)
 
 // The statement of `Model.isNullHecke_of_isNullFamily`, as quoted above.
-theorem leanModelIsNullHeckeOfIsNullFamily: leanModelIsNullHeckeOfIsNullFamilyStatement()
+theorem leanModelIsNullHeckeOfIsNullFamily:
+  forall B: CMBase; forall n: Nat; forall d0: Nat; forall N: RingInteger;
+    fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+    n != ZERO_NAT ->
+    leanModelIsNullHeckeOfIsNullFamilyStatement(B, n, d0, N)
 proof
   @u1 |
     fibre_sum.leanFinsumImageEqZeroOfFibersStatement()
@@ -43,22 +73,30 @@ proof
     column_lattices_f.leanIsUnimodularIsIntMatrixStatement()
     [using theory(column_lattices_f) leanIsUnimodularIsIntMatrix]
   @u3 |
-    embeddings.leanProdEmbeddingsEqProdPairsStatement()
+    forall E: NumberField; embeddings.leanProdEmbeddingsEqProdPairsStatement(E)
     [using theory(embeddings) leanProdEmbeddingsEqProdPairs]
   @u4 |
-    marked_pairs.leanCountTermMkStatement()
+    forall B: marked_pairs.CMBase; forall n: marked_pairs.Nat;
+      marked_pairs.leanCountTermMkStatement(B, n)
     [using theory(marked_pairs) leanCountTermMk]
   @u5 |
-    marked_pairs.leanHeckeAlgebraMemGUPlusOfNeZeroStatement()
+    forall B: marked_pairs.CMBase; forall n: marked_pairs.Nat;
+      marked_pairs.leanHeckeAlgebraMemGUPlusOfNeZeroStatement(B, n)
     [using theory(marked_pairs) leanHeckeAlgebraMemGUPlusOfNeZero]
   @u6 |
-    marked_pairs.leanIsReflectionEigenReflectionStatement()
+    forall B: marked_pairs.CMBase; forall n: marked_pairs.Nat;
+      marked_pairs.leanIsReflectionEigenReflectionStatement(B, n)
     [using theory(marked_pairs) leanIsReflectionEigenReflection]
   @u7 |
-    marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement()
+    forall B: marked_pairs_e.CMBase; forall n: marked_pairs_e.Nat;
+    forall N: marked_pairs_e.RingInteger;
+      marked_pairs_e.fieldOfInteger(N) =
+        marked_pairs_e.numberFieldOf(marked_pairs_e.cmFieldOfBase(B)) ->
+      marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement(B, n, N)
     [using theory(marked_pairs_e) leanHeckeAlgebraHeckeCosetFnConj]
   @u8 |
-    period_lattice.theRealVecActionMemFrameLatticeFactHolds()
+    forall E: period_lattice.CMField; forall n: period_lattice.Nat;
+      period_lattice.theRealVecActionMemFrameLatticeFactHolds(E, n)
     [using theory(period_lattice) theRealVecActionMemFrameLatticeFact]
   @u9 |
     section_lifts_r1.leanIsSectionLiftInjectiveStatement()
@@ -75,7 +113,10 @@ proof
     mathlib_r1b.twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelatedHolds()
     [using theory(mathlib_r1b) twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelated]
   @conclusion |
-    leanModelIsNullHeckeOfIsNullFamilyStatement()
+    forall B: CMBase; forall n: Nat; forall d0: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+      n != ZERO_NAT ->
+      leanModelIsNullHeckeOfIsNullFamilyStatement(B, n, d0, N)
     [using specialize leanModelIsNullHeckeOfIsNullFamilyInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12]
 qed

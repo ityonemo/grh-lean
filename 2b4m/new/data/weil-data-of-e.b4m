@@ -82,6 +82,7 @@ oper starPlace = mathlib_dataexist.starPlace
 oper starInteger = mathlib_dataexist.starInteger
 oper natCastInteger = mathlib_dataexist.natCastInteger
 oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper cyclotomicField = different.cyclotomicField
 
 pred congruentMod = mathlib_dataexist.congruentMod
 pred placeContainsNat = mathlib_dataexist.placeContainsNat
@@ -104,8 +105,10 @@ intheory aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticField
 
 // `chiK_eq_one_of_modEq_one`.
 hole aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticFieldInternals:
-  aCongruenceModuloAProductHoldsModuloEachFactorHolds() ->
-  twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds() ->
+  (forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall m: mathlib_l5.Nat;
+   forall n: mathlib_l5.Nat; aCongruenceModuloAProductHoldsModuloEachFactorHolds(a, b, m, n)) ->
+  (forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall n: mathlib_l5.Nat;
+     twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds(a, b, n)) ->
   forall P: Parameters; forall s, p: Nat;
     congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
     chiKValue(primeOf(P), p) = ONE_INT
@@ -117,10 +120,12 @@ theorem aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticField:
     chiKValue(primeOf(P), p) = ONE_INT
 proof
   @a-congruence-modulo-a-product-holds-modulo-each-factor |
-    aCongruenceModuloAProductHoldsModuloEachFactorHolds()
+    forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall m: mathlib_l5.Nat;
+    forall n: mathlib_l5.Nat; aCongruenceModuloAProductHoldsModuloEachFactorHolds(a, b, m, n)
     [using theory(mathlib_l5) aCongruenceModuloAProductHoldsModuloEachFactor]
   @two-natural-numbers-have-the-same-residue-exactly-when-they-are-congruent |
-    twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds()
+    forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall n: mathlib_l5.Nat;
+      twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds(a, b, n)
     [using theory(mathlib_l5) twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruent]
   @conclusion |
     forall P: Parameters; forall s, p: Nat;
@@ -134,7 +139,9 @@ qed
 // `Parameters.nonempty_infinitePlace_equiv_finPlace`.
 hole theInfinitePlacesAreInBijectionWithThePlacesDividingThePiInternals:
   aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds() ->
-  theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds() ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.isCMField(coprime_valuation.fieldOfPlace(w)) ->
+     theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(w)) ->
   (forall F: NumberField; forall p: Nat;
      isPrime(p) -> (exists w: FinitePlace; fieldOfPlace(w) = F and placeContainsNat(w, p))) ->
   (forall P: IntegerIdeal; forall p: Nat;
@@ -185,7 +192,9 @@ proof
     [using theory(quad_field)
       aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesIt]
   @the-star-of-a-place-contains-the-conjugates-of-the-place-and-conjugation-fixes-natural-numbers |
-    theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.isCMField(coprime_valuation.fieldOfPlace(w)) ->
+      theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(w)
     [using theory(coprime_valuation)
       theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbers]
   @conclusion |
@@ -201,14 +210,18 @@ qed
 // `q_eq_of_modEq_one`: If p is a prime ≡ 1 mod N₁d, every finite place w of E above p has absolute norm p. [Lean: lemma q_eq_of_modEq_one : w.q = p]
 // opaque: w.q
 
-pred aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+pred aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(
+  P: Parameters,
+  s: Nat,
+  p: Nat,
+  w: FinitePlace)
 
 intheory aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNorm
 
 // `q_eq_pow` (`New/Data/WeilDataOfE`): Lean signature: lemma q_eq_pow (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : w.q = p ^ orderOf (P.frobElem s p)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanQEqPowHolds()
+pred leanQEqPowHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace)
 pred theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement = number_theory.theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement
 
 // `exists_q_eq_pow`: Lean signature: lemma FinPlace.exists_q_eq_pow (h : ↑p ∈ w.1) : ∃ f, w.q = p ^ f ∧ ∀ n, f ∣ n ↔ ∀ x, Ideal.Quotient.mk w.1 x ^ p ^ n = Ideal.Quotient.mk _ x
@@ -242,10 +255,21 @@ pred leanEqMapCPowIffHolds = number_theory.leanEqMapCPowIffHolds
 
 intheory leanEqMapCPowIff
 
-theorem leanEqMapCPowIff: leanEqMapCPowIffHolds()
+theorem leanEqMapCPowIff:
+  forall d: number_theory.Nat; forall p: number_theory.Nat; forall n: number_theory.Nat;
+    number_theory.isPrime(d) ->
+    number_theory.congruentMod(d, number_theory.SEVEN_NAT, number_theory.EIGHT_NAT) ->
+    number_theory.isPrime(p) ->
+    p != number_theory.TWO_NAT ->
+    leanEqMapCPowIffHolds(d, p, n)
 proof
   @conclusion |
-    leanEqMapCPowIffHolds()
+    forall d: number_theory.Nat; forall p: number_theory.Nat; forall n: number_theory.Nat;
+      number_theory.isPrime(d) ->
+      number_theory.congruentMod(d, number_theory.SEVEN_NAT, number_theory.EIGHT_NAT) ->
+      number_theory.isPrime(p) ->
+      p != number_theory.TWO_NAT ->
+      leanEqMapCPowIffHolds(d, p, n)
     [using theory(number_theory) leanEqMapCPowIff]
 qed
 
@@ -268,50 +292,86 @@ pred everyAutomorphismOfAFiniteFieldIsAPowerOfTheFrobeniusAndACyclotomicRootIsDe
 
 // `q_eq_pow`.
 hole theNormOfAPlaceAbovePrimeNotDividingTheLevelIsThePrimePowerTheOrderOfTheFrobeniusElementInternals:
-  theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement() ->
+  (forall F: number_theory.NumberField; forall p: number_theory.Nat;
+   forall w: number_theory.FinitePlace;
+     number_theory.isPrime(p) ->
+     number_theory.fieldOfPlace(w) = F ->
+     theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement(F, p, w)) ->
   leanExistsQEqPowHolds() ->
-  leanGalOfPlaceZetaHolds() ->
-  leanGalOfPlacePlaceOfIntZetaHolds() ->
-  leanEqMapCPowIffHolds() ->
-  leanStarCInEHolds() ->
-  leanRelDifferentSpecHolds() ->
+  (forall P: different.Parameters; forall s: different.Nat; leanGalOfPlaceZetaHolds(P, s)) ->
+  (forall P: different.Parameters; forall s: different.Nat;
+     leanGalOfPlacePlaceOfIntZetaHolds(P, s)) ->
+  (forall d: number_theory.Nat; forall p: number_theory.Nat; forall n: number_theory.Nat;
+     number_theory.isPrime(d) ->
+     number_theory.congruentMod(d, number_theory.SEVEN_NAT, number_theory.EIGHT_NAT) ->
+     number_theory.isPrime(p) ->
+     p != number_theory.TWO_NAT ->
+     leanEqMapCPowIffHolds(d, p, n)) ->
+  (forall P: different.Parameters; forall s: different.Nat; leanStarCInEHolds(P, s)) ->
+  (forall P: different.Parameters; forall s: different.Nat; leanRelDifferentSpecHolds(P, s)) ->
   (forall d: Nat;
      isPrime(d) ->
      congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
      (differentIsGeneratedBySqrtNegD(d) and integersAreGeneratedByC0(d))) ->
-  theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement() ->
-  theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement() ->
+  (forall d: number_theory.Nat;
+     number_theory.isPrime(d) ->
+     number_theory.congruentMod(d, number_theory.SEVEN_NAT, number_theory.EIGHT_NAT) ->
+     theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)) ->
+  (forall d: number_theory.Nat; forall p: number_theory.Nat;
+     number_theory.isPrime(p) ->
+     number_theory.isPrime(d) ->
+     theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(
+       d, p)) ->
   anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds() ->
   aPowerOfAPrimeDeterminesItsExponentAndDividesAnotherExactlyWhenTheExponentsDivideHolds() ->
   everyAutomorphismOfAFiniteFieldIsAPowerOfTheFrobeniusAndACyclotomicRootIsDeterminedByItsMinimalPolynomialRootsHolds() ->
-  leanQEqPowHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    placeContainsNat(w, p) ->
+    (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+    leanQEqPowHolds(P, s, p, w)
 
 // For a place w of E above a prime p not dividing the tower level times the prime, the norm of w is p to the order of the Frobenius element at p.
 theorem theNormOfAPlaceAbovePrimeNotDividingTheLevelIsThePrimePowerTheOrderOfTheFrobeniusElement:
-  leanQEqPowHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    placeContainsNat(w, p) ->
+    (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+    leanQEqPowHolds(P, s, p, w)
 proof
   @the-residue-field-of-aplace-above-aprime-has-that-characteristic |
-    theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement()
+    forall F: number_theory.NumberField; forall p: number_theory.Nat;
+    forall w: number_theory.FinitePlace;
+      number_theory.isPrime(p) ->
+      number_theory.fieldOfPlace(w) = F ->
+      theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement(F, p, w)
     [using theory(number_theory) theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristic]
   @lean-exists-qeq-pow |
     leanExistsQEqPowHolds()
     [by cite leanExistsQEqPow]
   @lean-gal-of-place-zeta |
-    leanGalOfPlaceZetaHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanGalOfPlaceZetaHolds(P, s)
     [using theory(different)
       theGaloisElementOfAnInfinitePlaceActsOnTheRootOfUnityByThePowerGivenByThePlaceClass]
   @lean-gal-of-place-place-of-int-zeta |
-    leanGalOfPlacePlaceOfIntZetaHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanGalOfPlacePlaceOfIntZetaHolds(P, s)
     [using theory(different)
       theGaloisElementOfThePlaceNamedByAnIntegerCoprimeToTheLevelRaisesTheRootOfUnityToThatInteger]
   @lean-eq-map-cpow-iff |
-    leanEqMapCPowIffHolds()
+    forall d: number_theory.Nat; forall p: number_theory.Nat; forall n: number_theory.Nat;
+      number_theory.isPrime(d) ->
+      number_theory.congruentMod(d, number_theory.SEVEN_NAT, number_theory.EIGHT_NAT) ->
+      number_theory.isPrime(p) ->
+      p != number_theory.TWO_NAT ->
+      leanEqMapCPowIffHolds(d, p, n)
     [by cite leanEqMapCPowIff]
   @lean-star-cin-e |
-    leanStarCInEHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanStarCInEHolds(P, s)
     [using theory(different) theConjugateOfTheFirstGeneratorOfTheDifferentIsOneMinusItself]
   @lean-rel-different-spec |
-    leanRelDifferentSpecHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanRelDifferentSpecHolds(P, s)
     [using theory(different)
       theCyclotomicDerivativeAtAPrimitiveRootGeneratesTheDifferentAndTheRingIsTheAdjunction]
   @the-different-is-generated-by-the-square-root-and-the-integers-by-the-generator |
@@ -321,10 +381,17 @@ proof
       (differentIsGeneratedBySqrtNegD(d) and integersAreGeneratedByC0(d))
     [using theory(quad_field) theDifferentIsGeneratedByTheSquareRootAndTheIntegersByTheGenerator]
   @the-image-of-the-square-root-of-minus-dsquares-to-minus-d |
-    theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement()
+    forall d: number_theory.Nat;
+      number_theory.isPrime(d) ->
+      number_theory.congruentMod(d, number_theory.SEVEN_NAT, number_theory.EIGHT_NAT) ->
+      theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)
     [using theory(number_theory) theImageOfTheSquareRootOfMinusDSquaresToMinusD]
   @the-quadratic-character-of-aprime-discriminant-is-zero-at-the-prime-and-aplus-or-minus-one-elsewhere |
-    theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement()
+    forall d: number_theory.Nat; forall p: number_theory.Nat;
+      number_theory.isPrime(p) ->
+      number_theory.isPrime(d) ->
+      theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(
+        d, p)
     [using theory(number_theory)
       theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhere]
   @an-element-of-agroup-has-order-dividing-nexactly-when-its-nth-power-is-the-identity-and-the-power-of-an-element-has-order-the-quotient |
@@ -340,7 +407,12 @@ proof
     [using theory(mathlib_f5)
       everyAutomorphismOfAFiniteFieldIsAPowerOfTheFrobeniusAndACyclotomicRootIsDeterminedByItsMinimalPolynomialRoots]
   @conclusion |
-    leanQEqPowHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      placeContainsNat(w, p) ->
+      (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+      leanQEqPowHolds(P, s, p, w)
     [using specialize theNormOfAPlaceAbovePrimeNotDividingTheLevelIsThePrimePowerTheOrderOfTheFrobeniusElementInternals
       the-residue-field-of-aplace-above-aprime-has-that-characteristic lean-exists-qeq-pow
       lean-gal-of-place-zeta lean-gal-of-place-place-of-int-zeta lean-eq-map-cpow-iff
@@ -358,20 +430,26 @@ intheory theNormOfAPlaceAbovePrimeNotDividingTheLevelIsThePrimePowerTheOrderOfTh
 // `frobElem_eq_one` (`New/Data/WeilDataOfE`): Lean signature: lemma frobElem_eq_one : P.frobElem s p = 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFrobElemEqOneHolds()
+pred leanFrobElemEqOneHolds(P: Parameters, s: Nat, p: Nat)
 
 // `frobElem_eq_one`.
 hole theFrobeniusElementAtAPrimeOneModuloTheTowerLevelTimesThePrimeIsTrivialInternals:
   (forall P: Parameters; forall s, p: Nat;
      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
      chiKValue(primeOf(P), p) = ONE_INT) ->
-  aCongruenceModuloAProductHoldsModuloEachFactorHolds() ->
-  twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds() ->
-  leanFrobElemEqOneHolds()
+  (forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall m: mathlib_l5.Nat;
+   forall n: mathlib_l5.Nat; aCongruenceModuloAProductHoldsModuloEachFactorHolds(a, b, m, n)) ->
+  (forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall n: mathlib_l5.Nat;
+     twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds(a, b, n)) ->
+  forall P: Parameters; forall s: Nat; forall p: Nat;
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    leanFrobElemEqOneHolds(P, s, p)
 
 // For a prime p congruent to 1 modulo the tower level times the prime, the Frobenius element at p is trivial.
 theorem theFrobeniusElementAtAPrimeOneModuloTheTowerLevelTimesThePrimeIsTrivial:
-  leanFrobElemEqOneHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat;
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    leanFrobElemEqOneHolds(P, s, p)
 proof
   @a-prime-one-mod-the-tower-level-times-the-prime-splits-in-the-quadratic-field |
     forall P: Parameters; forall s, p: Nat;
@@ -379,13 +457,17 @@ proof
       chiKValue(primeOf(P), p) = ONE_INT
     [by cite aPrimeOneModTheTowerLevelTimesThePrimeSplitsInTheQuadraticField]
   @a-congruence-modulo-aproduct-holds-modulo-each-factor |
-    aCongruenceModuloAProductHoldsModuloEachFactorHolds()
+    forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall m: mathlib_l5.Nat;
+    forall n: mathlib_l5.Nat; aCongruenceModuloAProductHoldsModuloEachFactorHolds(a, b, m, n)
     [using theory(mathlib_l5) aCongruenceModuloAProductHoldsModuloEachFactor]
   @two-natural-numbers-have-the-same-residue-exactly-when-they-are-congruent |
-    twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds()
+    forall a: mathlib_l5.Nat; forall b: mathlib_l5.Nat; forall n: mathlib_l5.Nat;
+      twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds(a, b, n)
     [using theory(mathlib_l5) twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruent]
   @conclusion |
-    leanFrobElemEqOneHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat;
+      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      leanFrobElemEqOneHolds(P, s, p)
     [using specialize theFrobeniusElementAtAPrimeOneModuloTheTowerLevelTimesThePrimeIsTrivialInternals
       a-prime-one-mod-the-tower-level-times-the-prime-splits-in-the-quadratic-field
       a-congruence-modulo-aproduct-holds-modulo-each-factor
@@ -396,23 +478,52 @@ intheory theFrobeniusElementAtAPrimeOneModuloTheTowerLevelTimesThePrimeIsTrivial
 
 // `q_eq_of_modEq_one`.
 hole aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormInternals:
-  leanQEqPowHolds() ->
-  leanFrobElemEqOneHolds() ->
-  aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+  (forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+     isPrime(p) ->
+     fieldOfPlace(w) = cyclotomicField(P, s) ->
+     placeContainsNat(w, p) ->
+     (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+     leanQEqPowHolds(P, s, p, w)) ->
+  (forall P: Parameters; forall s: Nat; forall p: Nat;
+     congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+     leanFrobElemEqOneHolds(P, s, p)) ->
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    placeContainsNat(w, p) ->
+    aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)
 
 // The statement of `q_eq_of_modEq_one`, as quoted above.
 theorem aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNorm:
-  aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    placeContainsNat(w, p) ->
+    aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)
 proof
   @lean-q-eq-pow |
-    leanQEqPowHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      placeContainsNat(w, p) ->
+      (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+      leanQEqPowHolds(P, s, p, w)
     [by cite
       theNormOfAPlaceAbovePrimeNotDividingTheLevelIsThePrimePowerTheOrderOfTheFrobeniusElement]
   @lean-frob-elem-eq-one |
-    leanFrobElemEqOneHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat;
+      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      leanFrobElemEqOneHolds(P, s, p)
     [by cite theFrobeniusElementAtAPrimeOneModuloTheTowerLevelTimesThePrimeIsTrivial]
   @conclusion |
-    aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      placeContainsNat(w, p) ->
+      aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)
     [using specialize aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormInternals lean-q-eq-pow
       lean-frob-elem-eq-one]
 qed
@@ -420,7 +531,7 @@ qed
 // `star_mem_iff`: Lean signature: lemma star_mem_iff : star a ∈ w.1 ↔ a ∉ w.1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanStarMemIffHolds()
+pred leanStarMemIffHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace, a: RingInteger)
 pred aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds = coprime_valuation.aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds
 pred aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds = mathlib_d2.aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds
 
@@ -430,13 +541,27 @@ hole aPlaceAboveAPrimeOneModuloTheLevelDividesExactlyOneOfAnIntegerAndItsConjuga
   (forall P: Parameters; forall s: Nat; conductorTimesThePrimeLiesInTheDifferent(P, s)) ->
   (forall P: IntegerIdeal; forall p: Nat;
      isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
-  aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds() ->
+  (forall w: coprime_valuation.FinitePlace; forall n: coprime_valuation.Nat;
+   forall m: coprime_valuation.Nat;
+     aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)) ->
   aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds() ->
-  leanStarMemIffHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace; forall a: RingInteger;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    fieldOfInteger(a) = cyclotomicField(P, s) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    placeContainsNat(w, p) ->
+    leanStarMemIffHolds(P, s, p, w, a)
 
 // Let w be a place of E above a prime p congruent to 1 modulo the tower level times the prime and a an integer of E with a times its conjugate equal to p times a cofactor c coprime to p. Then w divides exactly one of a and its conjugate.
 theorem aPlaceAboveAPrimeOneModuloTheLevelDividesExactlyOneOfAnIntegerAndItsConjugate:
-  leanStarMemIffHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace; forall a: RingInteger;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    fieldOfInteger(a) = cyclotomicField(P, s) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    placeContainsNat(w, p) ->
+    leanStarMemIffHolds(P, s, p, w, a)
 proof
   @a-natural-number-lies-in-afinite-place-exactly-when-the-residue-characteristic-divides-it |
     aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
@@ -450,14 +575,23 @@ proof
       isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)
     [using theory(analysis) anIdealWhoseSquareContainsAPrimeDividesTheDifferent]
   @a-place-containing-acoprime-natural-number-does-not-contain-the-level |
-    aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds()
+    forall w: coprime_valuation.FinitePlace; forall n: coprime_valuation.Nat;
+    forall m: coprime_valuation.Nat;
+      aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)
     [using theory(coprime_valuation) aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevel]
   @a-prime-ideal-containing-anatural-number-does-not-contain-acoprime-natural-number |
     aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds()
     [using theory(mathlib_d2)
       aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumber]
   @conclusion |
-    leanStarMemIffHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    forall a: RingInteger;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      fieldOfInteger(a) = cyclotomicField(P, s) ->
+      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      placeContainsNat(w, p) ->
+      leanStarMemIffHolds(P, s, p, w, a)
     [using specialize aPlaceAboveAPrimeOneModuloTheLevelDividesExactlyOneOfAnIntegerAndItsConjugateInternals
       a-natural-number-lies-in-afinite-place-exactly-when-the-residue-characteristic-divides-it
       the-conductor-times-the-prime-lies-in-the-different-of-the-cyclotomic-field
@@ -471,23 +605,45 @@ intheory aPlaceAboveAPrimeOneModuloTheLevelDividesExactlyOneOfAnIntegerAndItsCon
 // `intValuation_eq_of_mul_star`: Lean signature: lemma intValuation_eq_of_mul_star (k : a ∈ w.1) : w.intValuation a = .exp (-1)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntValuationEqOfMulStarHolds()
+pred leanIntValuationEqOfMulStarHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace, a: RingInteger)
 
 // `intValuation_eq_of_mul_star`.
 hole theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOneInternals:
   aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds() ->
-  leanIntValuationEqOfMulStarHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace; forall a: RingInteger;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    fieldOfInteger(a) = cyclotomicField(P, s) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    placeContainsNat(w, p) ->
+    placeContainsInteger(w, a) ->
+    leanIntValuationEqOfMulStarHolds(P, s, p, w, a)
 
 // If w divides a with a times its conjugate equal to p times a cofactor coprime to p, then a has valuation exactly exp(-1) at w.
 theorem theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOne:
-  leanIntValuationEqOfMulStarHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace; forall a: RingInteger;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    fieldOfInteger(a) = cyclotomicField(P, s) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    placeContainsNat(w, p) ->
+    placeContainsInteger(w, a) ->
+    leanIntValuationEqOfMulStarHolds(P, s, p, w, a)
 proof
   @a-natural-number-lies-in-afinite-place-exactly-when-the-residue-characteristic-divides-it |
     aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
     [using theory(quad_field)
       aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesIt]
   @conclusion |
-    leanIntValuationEqOfMulStarHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    forall a: RingInteger;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      fieldOfInteger(a) = cyclotomicField(P, s) ->
+      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      placeContainsNat(w, p) ->
+      placeContainsInteger(w, a) ->
+      leanIntValuationEqOfMulStarHolds(P, s, p, w, a)
     [using specialize theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOneInternals
       a-natural-number-lies-in-afinite-place-exactly-when-the-residue-characteristic-divides-it]
 qed
@@ -497,17 +653,17 @@ intheory theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOne
 // `N₁_mul_α_mem` (`New/Data/WeilDataOfE`): Lean signature: lemma Parameters.N₁_mul_α_mem : P.N₁ s * (P.α s).1 ∈ Ô _
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNMulMemHolds()
+pred leanNMulMemHolds(P: Parameters, s: Nat)
 
 // `N₁_mul_α_mem`.
-hole leanNMulMemInternals: leanNMulMemHolds()
+hole leanNMulMemInternals: forall P: Parameters; forall s: Nat; leanNMulMemHolds(P, s)
 
 intheory leanNMulMem
 
-theorem leanNMulMem: leanNMulMemHolds()
+theorem leanNMulMem: forall P: Parameters; forall s: Nat; leanNMulMemHolds(P, s)
 proof
   @conclusion |
-    leanNMulMemHolds()
+    forall P: Parameters; forall s: Nat; leanNMulMemHolds(P, s)
     [using specialize leanNMulMemInternals]
 qed
 
@@ -520,17 +676,24 @@ pred theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMulti
 // `not_dvd_N₁_mul_d_of_modEq_one`: Lean signature: lemma not_dvd_N₁_mul_d_of_modEq_one (g : p ≡ 1 [MOD P.N₁ s * P.d]) [Fact p.Prime] : ¬p ∣ P.N₁ s * P.d
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNotDvdNMulDOfModEqOneHolds()
+pred leanNotDvdNMulDOfModEqOneHolds(P: Parameters, s: Nat, p: Nat)
 
 // `not_dvd_N₁_mul_d_of_modEq_one`: `g.dvd_iff.mt (by simp [hp.1.ne_one])`.
 hole leanNotDvdNMulDOfModEqOneInternals:
   aCongruenceModuloANumberGivesTheSameDivisibilityByAnyDivisorOfTheModulusHolds() ->
   aPrimeNaturalNumberIsNotOneHolds() ->
-  leanNotDvdNMulDOfModEqOneHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat;
+    isPrime(p) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    leanNotDvdNMulDOfModEqOneHolds(P, s, p)
 
 intheory leanNotDvdNMulDOfModEqOne
 
-theorem leanNotDvdNMulDOfModEqOne: leanNotDvdNMulDOfModEqOneHolds()
+theorem leanNotDvdNMulDOfModEqOne:
+  forall P: Parameters; forall s: Nat; forall p: Nat;
+    isPrime(p) ->
+    congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+    leanNotDvdNMulDOfModEqOneHolds(P, s, p)
 proof
   @a-congruence-gives-the-same-divisibility-by-a-divisor-of-the-modulus |
     aCongruenceModuloANumberGivesTheSameDivisibilityByAnyDivisorOfTheModulusHolds()
@@ -540,7 +703,10 @@ proof
     aPrimeNaturalNumberIsNotOneHolds()
     [using theory(mathlib_k7) aPrimeNaturalNumberIsNotOne]
   @conclusion |
-    leanNotDvdNMulDOfModEqOneHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat;
+      isPrime(p) ->
+      congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+      leanNotDvdNMulDOfModEqOneHolds(P, s, p)
     [using specialize leanNotDvdNMulDOfModEqOneInternals
       a-congruence-gives-the-same-divisibility-by-a-divisor-of-the-modulus a-prime-is-not-one]
 qed
@@ -548,7 +714,7 @@ qed
 // `natCast_notMem_sq`: Lean signature: lemma natCast_notMem_sq (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : ↑p ∉ w.1 ^ 2
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNatCastNotMemSqHolds()
+pred leanNatCastNotMemSqHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace)
 
 // `natCast_notMem_sq`: `hc ∘ (w.natCast_mem_iff_dvd hw).1 ∘ (le_of_dvd · cycloConductor_mem_different) ∘ dvd_differentIdeal_of_mem_sq`.
 hole leanNatCastNotMemSqInternals:
@@ -557,11 +723,22 @@ hole leanNatCastNotMemSqInternals:
   (forall P: IntegerIdeal; forall p: Nat;
      isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
   anIdealDividingAnIdealContainsItHolds() ->
-  leanNatCastNotMemSqHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    placeContainsNat(w, p) ->
+    (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+    leanNatCastNotMemSqHolds(P, s, p, w)
 
 intheory leanNatCastNotMemSq
 
-theorem leanNatCastNotMemSq: leanNatCastNotMemSqHolds()
+theorem leanNatCastNotMemSq:
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    placeContainsNat(w, p) ->
+    (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+    leanNatCastNotMemSqHolds(P, s, p, w)
 proof
   @a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it |
     aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
@@ -578,7 +755,12 @@ proof
     anIdealDividingAnIdealContainsItHolds()
     [using theory(mathlib_k7) anIdealDividingAnIdealContainsIt]
   @conclusion |
-    leanNatCastNotMemSqHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      placeContainsNat(w, p) ->
+      (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+      leanNatCastNotMemSqHolds(P, s, p, w)
     [using specialize leanNatCastNotMemSqInternals
       a-natural-number-lies-in-a-finite-place-exactly-when-the-residue-characteristic-divides-it
       the-conductor-is-in-the-different the-square-ideal-divides-the-different
@@ -588,21 +770,42 @@ qed
 // `intValuation_p`: Lean signature: lemma intValuation_p (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : w.intValuation p = .exp (-1)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntValuationPHolds()
+pred leanIntValuationPHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace)
 
 // `intValuation_p`: `simp [*, natCast_notMem_sq, intValuation_eq_exp_neg_multiplicity, multiplicity_eq_of_dvd_of_not_dvd (k := 1)]`.
 hole leanIntValuationPInternals:
-  leanNatCastNotMemSqHolds() ->
+  (forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+     isPrime(p) ->
+     fieldOfPlace(w) = cyclotomicField(P, s) ->
+     placeContainsNat(w, p) ->
+     (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+     leanNatCastNotMemSqHolds(P, s, p, w)) ->
   theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds() ->
   aPowerDividingWhileTheNextPowerDoesNotGivesTheMultiplicityHolds() ->
-  leanIntValuationPHolds()
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    placeContainsNat(w, p) ->
+    (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+    leanIntValuationPHolds(P, s, p, w)
 
 intheory leanIntValuationP
 
-theorem leanIntValuationP: leanIntValuationPHolds()
+theorem leanIntValuationP:
+  forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    placeContainsNat(w, p) ->
+    (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+    leanIntValuationPHolds(P, s, p, w)
 proof
   @the-natural-number-is-not-in-the-square |
-    leanNatCastNotMemSqHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      placeContainsNat(w, p) ->
+      (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+      leanNatCastNotMemSqHolds(P, s, p, w)
     [by cite leanNatCastNotMemSq]
   @the-valuation-is-minus-the-multiplicity |
     theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds()
@@ -612,7 +815,12 @@ proof
     aPowerDividingWhileTheNextPowerDoesNotGivesTheMultiplicityHolds()
     [using theory(mathlib_k7) aPowerDividingWhileTheNextPowerDoesNotGivesTheMultiplicity]
   @conclusion |
-    leanIntValuationPHolds()
+    forall P: Parameters; forall s: Nat; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      placeContainsNat(w, p) ->
+      (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+      leanIntValuationPHolds(P, s, p, w)
     [using specialize leanIntValuationPInternals the-natural-number-is-not-in-the-square
       the-valuation-is-minus-the-multiplicity
       a-power-dividing-while-the-next-does-not-gives-the-multiplicity]
@@ -621,7 +829,10 @@ qed
 // `Parameters.valuation_map_relDifferentGen`: [Lean: lemma Parameters.valuation_map_relDifferentGen (f : _ →+* 𝓞 (P.E s)) (h : (⇑f).Injective) (w : FinPlace (P.E s)) : w.valuation _ (f (P.relDifferentGen s)).val = w.valuation _ (P.relDifferentGen s).val]
 // opaque: the valuation at a finite place, relDifferentGen, ring endomorphisms of the ring of integers of E; instance context: P : Parameters, s, f : an injective ring endomorphism of 𝓞 (P.E s), w : FinPlace (P.E s)
 
-pred theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement()
+pred theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement(
+  P: Parameters,
+  s: Nat,
+  w: FinitePlace)
 
 intheory theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphism
 
@@ -630,14 +841,21 @@ hole theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndo
   aFractionFieldElementIsAQuotientOfIntegersWithNonzeroDenominatorHolds() ->
   aPrincipalIdealIsZeroExactlyWhenItsGeneratorIsZeroHolds() ->
   theEvaluationAndTheDerivativeOfAPolynomialCommuteWithAMapOfItsCoefficientsHolds() ->
-  leanRelDifferentSpecHolds() ->
+  (forall P: different.Parameters; forall s: different.Nat; leanRelDifferentSpecHolds(P, s)) ->
   aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphismHolds() ->
-  leanIsPrimitiveRootZetaIntHolds() ->
-  theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement()
+  (forall P: different.Parameters; forall s: different.Nat;
+     leanIsPrimitiveRootZetaIntHolds(P, s)) ->
+  forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement(P,
+      s, w)
 
 // The statement of `Parameters.valuation_map_relDifferentGen`, as quoted above.
 theorem theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphism:
-  theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement()
+  forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement(P,
+      s, w)
 proof
   @the-valuation-of-an-integer-is-its-integral-valuation |
     aFractionFieldElementIsAQuotientOfIntegersWithNonzeroDenominatorHolds()
@@ -650,17 +868,20 @@ proof
     [using theory(mathlib_m5)
       theEvaluationAndTheDerivativeOfAPolynomialCommuteWithAMapOfItsCoefficients]
   @the-cyclotomic-derivative-generates-the-different |
-    leanRelDifferentSpecHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanRelDifferentSpecHolds(P, s)
     [using theory(different)
       theCyclotomicDerivativeAtAPrimitiveRootGeneratesTheDifferentAndTheRingIsTheAdjunction]
   @an-injective-map-preserves-a-primitive-root |
     aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphismHolds()
     [using theory(mathlib_m5) aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphism]
   @the-chosen-root-is-primitive |
-    leanIsPrimitiveRootZetaIntHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanIsPrimitiveRootZetaIntHolds(P, s)
     [using theory(different) leanIsPrimitiveRootZetaInt]
   @conclusion |
-    theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement()
+    forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement(
+        P, s, w)
     [using specialize theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismInternals
       the-valuation-of-an-integer-is-its-integral-valuation
       a-principal-ideal-is-zero-exactly-when-its-generator-is-zero
@@ -672,25 +893,33 @@ qed
 // `Parameters.v_alpha_mul_relDifferentGen`: [Lean: lemma Parameters.v_alpha_mul_relDifferentGen w : Valued.v ((P.α s * star (P.α s).1 * P.relDifferentGen s) w) = 1]
 // opaque: finite adeles, the valuation Valued.v at a finite place, P.α, star, relDifferentGen; instance context: P : Parameters, s, w : FinPlace (P.E s)
 
-pred theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement()
+pred theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement(
+  P: Parameters,
+  s: Nat,
+  w: FinitePlace)
 
 intheory theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlace
 
 // `Parameters.v_alpha_mul_relDifferentGen`: `simp [-star_add]; split_ifs <;> simp_all [w.1.sub_mem_iff_left, valuation_map_relDifferentGen _ star_injective _ ▸ valuation_star w _, one_notMem, mt (w.2.2 ∘ (c₀InE_mul_one_sub ..).substr ∘ w.2.mem_of_pow_mem (P.N₁ s) ∘ mem_of_dvd _ (.trans relDifferentGen_dvd_N₁ (mod_cast .natCast (by grind [(N₁ ..).dvd_pow_self_iff out, dvd_norm_c₀, lt_d]))))]`, with the simp set `valuation_le_one`, `Parameters.star_c₀InE`, `Parameters.α` (which uses `relDifferentGen_ne_zero`), `idem_apply`, `mem_Ô`, `mul_le_one'`.
 hole theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceInternals:
-  theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement() ->
+  (forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+     fieldOfPlace(w) = cyclotomicField(P, s) ->
+     theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement(P,
+       s, w)) ->
   theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds() ->
-  leanC0InEMulOneSubHolds() ->
-  leanRelDifferentGenDvdNOneHolds() ->
+  (forall P: different.Parameters; forall s: different.Nat; leanC0InEMulOneSubHolds(P, s)) ->
+  (forall P: different.Parameters; forall s: different.Nat;
+     leanRelDifferentGenDvdNOneHolds(P, s)) ->
   (forall P: Parameters; forall s, p: Nat;
      isPrime(p) ->
      divides(p, levelTower(P, s)) ->
      divides(mulNat(FOUR_NAT, p), addNat(primeOf(P), ONE_NAT))) ->
   (forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))) ->
-  leanStarCInEHolds() ->
-  theRelativeDifferentGeneratorIsNonzeroStatement() ->
-  theIdemApplyLemmaStatement() ->
-  theMemFactHolds() ->
+  (forall P: different.Parameters; forall s: different.Nat; leanStarCInEHolds(P, s)) ->
+  (forall P: different.Parameters; forall s: different.Nat;
+     theRelativeDifferentGeneratorIsNonzeroStatement(P, s)) ->
+  (forall w: adele_idempotent.FinitePlace; theIdemApplyLemmaStatement(w)) ->
+  (forall E: coprime_valuation.NumberField; theMemFactHolds(E)) ->
   anElementOfANumberFieldIsIntegralExactlyWhenItsValuationIsAtMostOneAtEveryFinitePlaceHolds() ->
   aMultipleOfAnElementOfAnIdealIsInTheIdealHolds() ->
   aDifferenceWithAMemberOfAnIdealIsInTheIdealExactlyWhenTheOtherTermIsHolds() ->
@@ -698,24 +927,33 @@ hole theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFi
   aNaturalNumberDividesItsOwnPowerOfAnotherExactlyWhenEachPrimeFactorDividesTheOtherHolds() ->
   divisibilityOfNaturalNumbersIsPreservedByTheirCastsIntoARingHolds() ->
   anInvolutiveStarIsInjectiveAndAProductOfElementsAtMostOneInAnOrderedMonoidIsAtMostOneHolds() ->
-  theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement()
+  forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement(P,
+      s, w)
 
 // The statement of `Parameters.v_alpha_mul_relDifferentGen`, as quoted above.
 theorem theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlace:
-  theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement()
+  forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(P, s) ->
+    theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement(P,
+      s, w)
 proof
   @the-valuation-of-the-different-generator-is-unchanged-by-conjugation |
-    theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement()
+    forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphismStatement(
+        P, s, w)
     [by cite theValuationOfTheRelativeDifferentGeneratorIsUnchangedByAnInjectiveRingEndomorphism]
   @the-valuation-of-a-conjugate-at-the-conjugate-place |
     theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds()
     [using theory(coprime_valuation_conjugate)
       theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElement]
   @the-product-of-the-first-generator-and-its-complement |
-    leanC0InEMulOneSubHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanC0InEMulOneSubHolds(P, s)
     [using theory(different) leanC0InEMulOneSub]
   @the-different-generator-divides-the-level |
-    leanRelDifferentGenDvdNOneHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanRelDifferentGenDvdNOneHolds(P, s)
     [using theory(different) leanRelDifferentGenDvdNOne]
   @a-prime-dividing-the-level-divides-the-norm-of-the-generator |
     forall P: Parameters; forall s, p: Nat;
@@ -727,16 +965,17 @@ proof
     forall P: Parameters; lessThanNat(SIXTY_FOUR_NAT, primeOf(P))
     [using theory(different) theParameterPrimeExceedsSixtyFour]
   @the-conjugate-of-the-first-generator |
-    leanStarCInEHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanStarCInEHolds(P, s)
     [using theory(different) theConjugateOfTheFirstGeneratorOfTheDifferentIsOneMinusItself]
   @the-relative-different-generator-is-nonzero |
-    theRelativeDifferentGeneratorIsNonzeroStatement()
+    forall P: different.Parameters; forall s: different.Nat;
+      theRelativeDifferentGeneratorIsNonzeroStatement(P, s)
     [using theory(different) theRelativeDifferentGeneratorIsNonzero]
   @the-idempotent-adele-at-a-place |
-    theIdemApplyLemmaStatement()
+    forall w: adele_idempotent.FinitePlace; theIdemApplyLemmaStatement(w)
     [using theory(adele_idempotent) theIdemApplyLemma]
   @the-integral-adeles-have-local-norm-at-most-one |
-    theMemFactHolds()
+    forall E: coprime_valuation.NumberField; theMemFactHolds(E)
     [using theory(coprime_valuation) theMemFact]
   @an-integer-has-valuation-at-most-one |
     anElementOfANumberFieldIsIntegralExactlyWhenItsValuationIsAtMostOneAtEveryFinitePlaceHolds()
@@ -764,7 +1003,10 @@ proof
     [using theory(mathlib_m5)
       anInvolutiveStarIsInjectiveAndAProductOfElementsAtMostOneInAnOrderedMonoidIsAtMostOne]
   @conclusion |
-    theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement()
+    forall P: Parameters; forall s: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(P, s) ->
+      theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceStatement(
+        P, s, w)
     [using specialize theAlphaTimesItsConjugateTimesTheRelativeDifferentGeneratorIsAUnitAtEveryFinitePlaceInternals
       the-valuation-of-the-different-generator-is-unchanged-by-conjugation
       the-valuation-of-a-conjugate-at-the-conjugate-place

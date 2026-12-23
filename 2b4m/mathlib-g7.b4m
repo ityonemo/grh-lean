@@ -17,6 +17,16 @@ theory branching_period <<< "lib/weil/branching-period.b4m"
 theory conjugate_generator <<< "new/curve/conjugate-generator.b4m"
 theory formal_parameter <<< "new/curve/formal-parameter.b4m"
 theory reciprocity <<< "lib/cm/reciprocity.b4m"
+theory admissible_data <<< "new/data/admissible-data.b4m"
+theory mathlib_lib <<< "mathlib-lib.b4m"
+theory number_theory <<< "lib/general/number-theory.b4m"
+
+sort CMField = mathlib_lib.CMField
+sort Nat = mathlib_lib.Nat
+sort NumberField = mathlib_lib.NumberField
+sort PadicPlace = mathlib_lib.PadicPlace
+sort Parameters = admissible_data.Parameters
+sort WeilData = number_theory.WeilData
 
 // `MeasureTheory.MeasurePreserving.of_semiconj`: if f and f' are semiconjugate through a measure preserving map g, then measure preservation of f' transfers to f
 // opaque: Measure, MeasureTheory.MeasurePreserving.of_semiconj
@@ -532,10 +542,10 @@ pred leanExistsLagrangeWeightsHolds = linear_algebra.theLagrangeWeightsOfAStrict
 
 intheory leanExistsLagrangeWeights
 
-theorem leanExistsLagrangeWeights: leanExistsLagrangeWeightsHolds()
+theorem leanExistsLagrangeWeights: forall M: linear_algebra.Nat; leanExistsLagrangeWeightsHolds(M)
 proof
   @conclusion |
-    leanExistsLagrangeWeightsHolds()
+    forall M: linear_algebra.Nat; leanExistsLagrangeWeightsHolds(M)
     [using theory(linear_algebra) theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExist]
 qed
 
@@ -725,10 +735,13 @@ pred leanJetScaleNeZeroHolds = conjugate_generator.theJetScaleIsNonzeroStatement
 
 intheory leanJetScaleNeZero
 
-theorem leanJetScaleNeZero: leanJetScaleNeZeroHolds()
+theorem leanJetScaleNeZero:
+  forall P: conjugate_generator.Parameters; forall s: conjugate_generator.Nat;
+    leanJetScaleNeZeroHolds(P, s)
 proof
   @conclusion |
-    leanJetScaleNeZeroHolds()
+    forall P: conjugate_generator.Parameters; forall s: conjugate_generator.Nat;
+      leanJetScaleNeZeroHolds(P, s)
     [using theory(conjugate_generator) theJetScaleIsNonzero]
 qed
 
@@ -791,12 +804,12 @@ qed
 // `v_algebraMap_eq_one` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma v_algebraMap_eq_one {x} (h : x ∉ w.1) : v (algebraMap K (LocField w) x) = 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanVAlgebraMapEqOneHolds()
+pred leanVAlgebraMapEqOneHolds(K: NumberField)
 
 // `exists_mul_mem_integralAbove` (`Lib/Adelic/CuspForms/ClassReps`): Lean signature: lemma exists_mul_mem_integralAbove (V
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsMulMemIntegralAboveHolds()
+pred leanExistsMulMemIntegralAboveHolds(E: CMField, n: Nat, p: Nat)
 
 // `jet_theta_prod_integral` (`New/Curve/FormalParameter`): Lean signature: lemma CMLattice.jet_theta_prod_integral {d} [PrimeSevenModEight d] (C : CMLattice d) {p} [Fact p.Prime] [PadicPlace p] {I σ} [Fintype I] [Fintype σ] {c : I → σ → _} {δ} (k : ∀ i x, ‖(ιₚ (conj δ))⁻¹ * c i x / d‖ ≤ 1) (u : δ ∈ quadInt d) (h0 : δ ≠ 0) {y : I → ℂ} (w : ∀ i, δ * y i ∈ C.Λ) Q : jet _ (.map ιₚ (.map ((valRingCp p).comap ιₚ).subtype Q)) (∏ i, (taylorVia ιₚ (C.twistedTranslate 1 (y i) C.θ)).subst (linearSeries (c i))) ∈ valRingCp p
 // opaque: the vocabulary of the quoted Lean statement
@@ -805,10 +818,16 @@ pred leanJetThetaProdIntegralHolds = formal_parameter.theJetOfAProductOfTranslat
 
 intheory leanJetThetaProdIntegral
 
-theorem leanJetThetaProdIntegral: leanJetThetaProdIntegralHolds()
+theorem leanJetThetaProdIntegral:
+  forall d: formal_parameter.Nat; forall iota: formal_parameter.PadicPlace;
+  forall cardI: formal_parameter.Nat; forall cardS: formal_parameter.Nat;
+    formal_parameter.isPrimeSevenModEight(d) -> leanJetThetaProdIntegralHolds(d, iota, cardI, cardS)
 proof
   @conclusion |
-    leanJetThetaProdIntegralHolds()
+    forall d: formal_parameter.Nat; forall iota: formal_parameter.PadicPlace;
+    forall cardI: formal_parameter.Nat; forall cardS: formal_parameter.Nat;
+      formal_parameter.isPrimeSevenModEight(d) ->
+      leanJetThetaProdIntegralHolds(d, iota, cardI, cardS)
     [using theory(formal_parameter)
       theJetOfAProductOfTranslatedThetaSeriesAlongAnIntegralPolynomialIsIntegral]
 qed
@@ -820,19 +839,19 @@ pred leanAreaEqOfEqScaledIdealHolds = sigma.leanAreaEqOfEqScaledIdealHolds
 
 intheory leanAreaEqOfEqScaledIdeal
 
-theorem leanAreaEqOfEqScaledIdeal: leanAreaEqOfEqScaledIdealHolds()
+theorem leanAreaEqOfEqScaledIdeal: forall d: sigma.Nat; leanAreaEqOfEqScaledIdealHolds(d)
 proof
   @conclusion |
-    leanAreaEqOfEqScaledIdealHolds()
+    forall d: sigma.Nat; leanAreaEqOfEqScaledIdealHolds(d)
     [using theory(sigma) leanAreaEqOfEqScaledIdeal]
 qed
 
 // `norm_intVacuum_le_one` (`New/Curve/IntegralVacuum`): Lean signature: lemma Parameters.norm_intVacuum_le_one {x p} [Fact p.Prime] [PadicPlace p] : ‖ιₚ (intVacuum V (finVec x))‖ ≤ 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormIntVacuumLeOneHolds()
+pred leanNormIntVacuumLeOneHolds(P: Parameters, s: Nat, iota: PadicPlace)
 
 // `exists_finiteImage_approx` (`Lib/Weil/Construction/FockThetaFunctions`): Lean signature: lemma exists_finiteImage_approx {V : Space E n ε} {F} (hF : F ∈ V.finitePart) x : ∃ γ, finiteImage γ - x ∈ stdLattice .. ∧ V.ϱ (finVec (finiteImage γ)) F = V.ϱ (finVec x) F
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsFiniteImageApproxHolds()
+pred leanExistsFiniteImageApproxHolds(W: WeilData)

@@ -8,6 +8,9 @@ theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory groups <<< "../general/groups.b4m"
 
 sort CMField = mathlib_lib.CMField
+sort NumberField = mathlib_lib.NumberField
+
+pred isCMField = mathlib_lib.isCMField
 
 // `class CMBase E [Field E] extends CMType E, Nontrivial (InfinitePlace E) where v₀ : InfinitePlace E`
 // A CM base is a member of this sort; `[CMBase E]` is one binder `B: CMBase`, and `cmFieldOfBase` recovers E.
@@ -20,7 +23,7 @@ oper cmFieldOfBase(B: CMBase) => CMField
 // lemma IsFrameFor.conj_iff : IsFrameFor (zᴴ * β * z.val) x ↔ IsFrameFor β (toFinGL z * x)
 // opaque: IsFrameFor.conj_iff
 
-pred theConjIffFactHolds()
+pred theConjIffFactHolds(B: CMBase)
 
 intheory theConjIffFact
 
@@ -42,40 +45,41 @@ proof
 qed
 
 // `conj_iff`.
-hole theConjIffFactInternals: theMapConjTransposeMulMulFactHolds() -> theConjIffFactHolds()
+hole theConjIffFactInternals:
+  theMapConjTransposeMulMulFactHolds() -> forall B: CMBase; theConjIffFactHolds(B)
 
 // The statement of `conj_iff`, as quoted above.
-theorem theConjIffFact: theConjIffFactHolds()
+theorem theConjIffFact: forall B: CMBase; theConjIffFactHolds(B)
 proof
   @the-map-conj-transpose-mul-mul-fact-need |
     theMapConjTransposeMulMulFactHolds()
     [by cite theMapConjTransposeMulMulFactNeed]
   @conclusion |
-    theConjIffFactHolds()
+    forall B: CMBase; theConjIffFactHolds(B)
     [using specialize theConjIffFactInternals the-map-conj-transpose-mul-mul-fact-need]
 qed
 
 // lemma IsFrameFor.conj_iff : IsFrameFor (zᴴ * β * z.val) x ↔ IsFrameFor β (toFinGL z * x)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds()
+pred aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B: CMBase)
 
 intheory aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIs
 
 // `IsFrameFor.conj_iff`.
 hole aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsInternals:
   theMapConjTransposeMulMulFactHolds() ->
-  aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds()
+  forall B: CMBase; aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)
 
 // The statement of `IsFrameFor.conj_iff`, as quoted above.
 theorem aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIs:
-  aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds()
+  forall B: CMBase; aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)
 proof
   @the-map-conj-transpose-mul-mul-fact |
     theMapConjTransposeMulMulFactHolds()
     [by cite theMapConjTransposeMulMulFactNeed]
   @conclusion |
-    aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds()
+    forall B: CMBase; aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)
     [using specialize aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsInternals
       the-map-conj-transpose-mul-mul-fact]
 qed
@@ -99,7 +103,8 @@ qed
 // lemma IsFrameFor.mul_iff {c : E} {g : GL n (𝔸f E)} (hx : IsFrameFor β x) : IsFrameFor (c • β) (x * g) ↔ IsFrameFor (c • 1) g
 // opaque: IsFrameFor, finite adeles 𝔸f E, GL n (𝔸f E), the unit group of the profinite integers
 
-pred theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+pred theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+  E: NumberField)
 
 intheory theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar
 
@@ -107,11 +112,17 @@ intheory theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatri
 hole theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarInternals:
   theGramMulFactHolds() ->
   aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiplesHolds() ->
-  theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+  forall E: NumberField;
+    isCMField(E) ->
+    theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+      E)
 
 // The statement of `IsFrameFor.mul_iff`, as quoted above.
 theorem theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar:
-  theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+  forall E: NumberField;
+    isCMField(E) ->
+    theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+      E)
 proof
   @the-gram-mul-fact |
     theGramMulFactHolds()
@@ -120,7 +131,10 @@ proof
     aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiplesHolds()
     [using theory(mathlib_f3) aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiples]
   @conclusion |
-    theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+        E)
     [using specialize theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarInternals
       the-gram-mul-fact a-unit-scalar-can-be-cancelled-from-an-equation-of-scalar-multiples]
 qed

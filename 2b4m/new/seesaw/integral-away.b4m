@@ -13,6 +13,7 @@ theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory construction <<< "../../lib/weil/construction.b4m"
 theory integral_model <<< "../../lib/shimura/integral-model.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds = integral_model.aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds
 pred theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeightsHolds = hecke_character.theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeightsHolds
@@ -76,20 +77,20 @@ oper quotientOfNaturals(d: Nat, c: Nat) => Complex
 // What this file proves:
 
 // `Padic.norm_natCast_eq_one`: the norm of a natural number prime to l in the l-adics is one
-// opaque: Padic.norm_natCast_eq_one
+// opaque: Padic.norm_natCast_eq_one, the l-adic completion, instance [Fact l.Prime] stated outside, n prime to l
 
-pred theNormOfANaturalNumberInTheCompletionIsOneHolds()
+pred theNormOfANaturalNumberInTheCompletionIsOneHolds(l: Nat, n: Nat)
 
 hole theNormOfANaturalNumberInTheCompletionIsOne cites "std/padic.b4m:theNormOfANaturalNumberInTheCompletionIsOne":
-  theNormOfANaturalNumberInTheCompletionIsOneHolds()
+  forall l: Nat; forall n: Nat; isPrime(l) -> theNormOfANaturalNumberInTheCompletionIsOneHolds(l, n)
 
 // `natCast_mem`: a natural number lies in a valuation ring
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aNaturalNumberLiesInTheValuationRingHolds()
+pred aNaturalNumberLiesInTheValuationRingHolds(l: Nat, n: Nat)
 
 hole aNaturalNumberLiesInTheValuationRing cites "std/field/valuation.b4m:aNaturalNumberLiesInTheValuationRing":
-  aNaturalNumberLiesInTheValuationRingHolds()
+  forall l: Nat; forall n: Nat; aNaturalNumberLiesInTheValuationRingHolds(l, n)
 
 intheory aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromIt
 intheory aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToIt
@@ -98,8 +99,9 @@ intheory theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnit
 
 // `div_mem_integralAway`.
 hole aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromItInternals:
-  theNormOfANaturalNumberInTheCompletionIsOneHolds() ->
-  aNaturalNumberLiesInTheValuationRingHolds() ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> theNormOfANaturalNumberInTheCompletionIsOneHolds(l, n)) ->
+  (forall l: Nat; forall n: Nat; aNaturalNumberLiesInTheValuationRingHolds(l, n)) ->
   forall c, d, q, k: Nat;
     peano.divides(c, mulNat(d, powerNat(q, k))) ->
     admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
@@ -111,10 +113,11 @@ theorem aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromIt:
     admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
 proof
   @the-norm-of-a-natural-number-in-the-completion-is-one |
-    theNormOfANaturalNumberInTheCompletionIsOneHolds()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> theNormOfANaturalNumberInTheCompletionIsOneHolds(l, n)
     [by cite theNormOfANaturalNumberInTheCompletionIsOne]
   @a-natural-number-lies-in-the-valuation-ring |
-    aNaturalNumberLiesInTheValuationRingHolds()
+    forall l: Nat; forall n: Nat; aNaturalNumberLiesInTheValuationRingHolds(l, n)
     [by cite aNaturalNumberLiesInTheValuationRing]
   @conclusion |
     forall c, d, q, k: Nat;
@@ -127,7 +130,9 @@ qed
 
 // `localLevel_le_integralAbove_of_coprime`.
 hole aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToItInternals:
-  aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds() ->
+  (forall w: coprime_valuation.FinitePlace; forall n: coprime_valuation.Nat;
+   forall m: coprime_valuation.Nat;
+     aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)) ->
   forall g: FinitePoint; forall l, q: Nat;
     peano.gcd(l, q) = ONE_NAT -> isIntegralAwayFromTheLevel(g, q) -> isIntegralAboveThePrime(g, l)
 
@@ -137,7 +142,9 @@ theorem aPointIntegralAwayFromTheLevelIsIntegralAboveEveryPrimeCoprimeToIt:
     peano.gcd(l, q) = ONE_NAT -> isIntegralAwayFromTheLevel(g, q) -> isIntegralAboveThePrime(g, l)
 proof
   @a-place-containing-a-coprime-natural-number-does-not-contain-the-level |
-    aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds()
+    forall w: coprime_valuation.FinitePlace; forall n: coprime_valuation.Nat;
+    forall m: coprime_valuation.Nat;
+      aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)
     [using theory(coprime_valuation) aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevel]
   @conclusion |
     forall g: FinitePoint; forall l, q: Nat;
@@ -148,9 +155,12 @@ qed
 
 // `Parameters.norm_finMultiplier_eq_one`.
 hole theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnitInternals:
-  theNormOfTheTwistedWeilDataCharacterIsTheProductOfItsWeightEmbeddingsOfTheIdeleHolds() ->
-  theDeterminantOfASaturatingElementHasTheValuationOfItsImageHolds() ->
-  aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds() ->
+  (forall W: hecke_character.WeilData;
+     theNormOfTheTwistedWeilDataCharacterIsTheProductOfItsWeightEmbeddingsOfTheIdeleHolds(W)) ->
+  (forall E: construction.CMField;
+     theDeterminantOfASaturatingElementHasTheValuationOfItsImageHolds(E)) ->
+  (forall n: integral_model.Nat;
+     aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n)) ->
   forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
     isPrime(l) ->
     isAnEmbeddingAtThePrime(iota, l) ->
@@ -166,14 +176,17 @@ theorem theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnit:
     padicAbsOfComplex(iota, finMultiplier(g)) = ONE_REAL
 proof
   @the-norm-of-the-twisted-weil-data-character-is-the-product-of-its-weight-embeddings-of-the-idele |
-    theNormOfTheTwistedWeilDataCharacterIsTheProductOfItsWeightEmbeddingsOfTheIdeleHolds()
+    forall W: hecke_character.WeilData;
+      theNormOfTheTwistedWeilDataCharacterIsTheProductOfItsWeightEmbeddingsOfTheIdeleHolds(W)
     [using theory(hecke_character)
       theNormOfTheTwistedWeilDataCharacterIsTheProductOfItsWeightEmbeddingsOfTheIdele]
   @the-determinant-of-a-saturating-element-has-the-valuation-of-its-image |
-    theDeterminantOfASaturatingElementHasTheValuationOfItsImageHolds()
+    forall E: construction.CMField;
+      theDeterminantOfASaturatingElementHasTheValuationOfItsImageHolds(E)
     [using theory(construction) theDeterminantOfASaturatingElementHasTheValuationOfItsImage]
   @a-member-of-the-integral-model-of-the-general-linear-group-has-integral-entries |
-    aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds()
+    forall n: integral_model.Nat;
+      aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n)
     [using theory(integral_model)
       aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntries]
   @conclusion |
@@ -190,8 +203,11 @@ qed
 
 // `AutChar.HasWeight.norm_padic_det`.
 hole theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnitInternals:
-  theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeightsHolds() ->
-  aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds() ->
+  (forall E: hecke_character.CMField; forall p: hecke_character.Nat;
+     mathlib_lib.isPrime(p) ->
+     theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeightsHolds(E, p)) ->
+  (forall n: integral_model.Nat;
+     aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n)) ->
   forall a: AutomorphicCharacter; forall g: FinitePoint; forall l: Nat; forall iota: ComplexToPadic;
     isPrime(l) ->
     isAnEmbeddingAtThePrime(iota, l) ->
@@ -210,11 +226,14 @@ theorem theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnit:
     padicAbsOfComplex(iota, characterAtTheDeterminant(a, g)) = ONE_REAL
 proof
   @the-norm-of-an-automorphic-character-at-the-padic-embedding-is-a-product-over-the-weights |
-    theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeightsHolds()
+    forall E: hecke_character.CMField; forall p: hecke_character.Nat;
+      mathlib_lib.isPrime(p) ->
+      theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeightsHolds(E, p)
     [using theory(hecke_character)
       theNormOfAnAutomorphicCharacterAtThePadicEmbeddingIsAProductOverTheWeights]
   @a-member-of-the-integral-model-of-the-general-linear-group-has-unit-determinant |
-    aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds()
+    forall n: integral_model.Nat;
+      aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n)
     [using theory(integral_model)
       aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminant]
   @conclusion |

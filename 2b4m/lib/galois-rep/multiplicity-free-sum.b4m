@@ -16,11 +16,24 @@ theory common_eigenvectors <<< "../general/common-eigenvectors.b4m"
 theory mathlib_r1j <<< "../../mathlib-r1j.b4m"
 theory global <<< "../class-field/global.b4m"
 theory mathlib_j1 <<< "../../mathlib-j1.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort CMField = mathlib_lib.CMField
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+
+const ZERO_NAT = peano.ZERO
+
+macro isPrime(n) = mathlib.isPrime(n)
 
 // `exists_rep_span_diagonal`: [Lean: lemma exists_rep_span_diagonal {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E} [Field E] [EmbeddedNumberField E] (F : Filter (FinPlace E)) J (P : FinPlace E → (PadicAlgCl ℓ)[X]) (h : ∀ τ, ∃ ρ : PadicRep Gal(Ω/E) ℓ, Continuous ρ.rep ∧ ∀ᶠ w in F, SphericalClause ρ.rep OccursIn (Set.indicator {τ} J) w (P w)) : ∃ b, ∃ r : GalRep ℓ E (Fin b), Continuous r ∧ (∀ v, diagonal v ∈ span (PadicAlgCl ℓ) (.range fun g ↦ (r g).1)) ∧ ∀ᶠ w in F, SphericalClause r OccursIn J w (P w)] instance context: {k K N R S A : Type} [NormedField k] [Fintype N] [CommRing R] [CommRing S] {m n} {e : Fin n → ℤ} (y : Matrix N N R) [NormedField K] [NormedAlgebra K k] [CommRing A] [Algebra A R] [Algebra A S] {E K₀ ℓ} [Field E] [EmbeddedNumberField E] [Field K₀] [NumberField K₀] [ThePrime ℓ]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: filters on FinPlace E, the Hecke polynomials P w over PadicAlgCl ℓ, PadicRep and Galois representations Gal(Ω/E) →* GL (Fin b) over PadicAlgCl ℓ, SphericalClause, diagonal matrices, spans, cofinite filters; instance [EmbeddedNumberField E]
 
-pred leanExistsRepSpanDiagonalStatement()
+pred leanExistsRepSpanDiagonalStatement(iota: PadicEmbedding, E: NumberField)
 
 intheory leanExistsRepSpanDiagonal
 
@@ -33,19 +46,30 @@ hole leanExistsRepSpanDiagonalInternals:
   pseudocharacter.leanTraceOfIdempotentHolds() ->
   pseudocharacter.leanIsIdempotentElemMapPiMatrixUnitHolds() ->
   pseudocharacter.theIsTraceNondegContinuousOfTraceLemmaStatement() ->
-  limit.theLocalClausesPassToTheLimitOfARepresentationWhoseTracesAreUniformLimitsOfGoodRepresentationsStatement() ->
-  characters.theLocalClausesPassToARetractOfAMatrixRepresentationStatement() ->
-  crystalline.aGaloisRepresentationIsGoodAtAPlaceExactlyWhenItIsOfFiniteTypeAndInertiaIsKilledByXMinusOneStatement() ->
-  crystalline.aJumpIsZeroExactlyWhenAllItsHodgeTateMapsVanishStatement() ->
+  (forall iota: limit.PadicEmbedding;
+     limit.theLocalClausesPassToTheLimitOfARepresentationWhoseTracesAreUniformLimitsOfGoodRepresentationsStatement(
+       iota)) ->
+  (forall iota: characters.PadicEmbedding; forall Eprime: characters.NumberField;
+   forall m: characters.Nat; forall mprime: characters.Nat;
+     characters.theLocalClausesPassToARetractOfAMatrixRepresentationStatement(iota, Eprime, m,
+       mprime)) ->
+  (forall l: crystalline.Nat;
+     mathlib_lib.isPrime(l) ->
+     crystalline.aGaloisRepresentationIsGoodAtAPlaceExactlyWhenItIsOfFiniteTypeAndInertiaIsKilledByXMinusOneStatement(
+       l)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.aJumpIsZeroExactlyWhenAllItsHodgeTateMapsVanishStatement(p)) ->
   semisimple_reps.leanIntertwinerMulPiMatrixUnitStatement() ->
   semisimple_reps.leanMulIntertwinerStatement() ->
   semisimple_reps.leanSumPiMatrixUnitStatement() ->
   mathlib_r1j.theTraceOfABlockDiagonalMatrixIsTheSumOfTheBlockTracesAndOuterProductsComposeWithMatricesHolds() ->
   mathlib_r1j.aConstantMultipleDividesAndEvaluationCommutesWithScalarsAndUnitValuedMapsAreContinuousWhenTheirCoercionIsHolds() ->
-  leanExistsRepSpanDiagonalStatement()
+  forall iota: PadicEmbedding; forall E: NumberField; leanExistsRepSpanDiagonalStatement(iota, E)
 
 // The statement of `exists_rep_span_diagonal`, as quoted above.
-theorem leanExistsRepSpanDiagonal: leanExistsRepSpanDiagonalStatement()
+theorem leanExistsRepSpanDiagonal:
+  forall iota: PadicEmbedding; forall E: NumberField; leanExistsRepSpanDiagonalStatement(iota, E)
 proof
   @u1 |
     pseudocharacter.leanExistsRepOfPseudoStatement()
@@ -69,18 +93,28 @@ proof
     pseudocharacter.theIsTraceNondegContinuousOfTraceLemmaStatement()
     [using theory(pseudocharacter) theIsTraceNondegContinuousOfTraceLemma]
   @u8 |
-    limit.theLocalClausesPassToTheLimitOfARepresentationWhoseTracesAreUniformLimitsOfGoodRepresentationsStatement()
+    forall iota: limit.PadicEmbedding;
+      limit.theLocalClausesPassToTheLimitOfARepresentationWhoseTracesAreUniformLimitsOfGoodRepresentationsStatement(
+        iota)
     [using theory(limit)
       theLocalClausesPassToTheLimitOfARepresentationWhoseTracesAreUniformLimitsOfGoodRepresentations]
   @u9 |
-    characters.theLocalClausesPassToARetractOfAMatrixRepresentationStatement()
+    forall iota: characters.PadicEmbedding; forall Eprime: characters.NumberField;
+    forall m: characters.Nat; forall mprime: characters.Nat;
+      characters.theLocalClausesPassToARetractOfAMatrixRepresentationStatement(iota, Eprime, m,
+        mprime)
     [using theory(characters) theLocalClausesPassToARetractOfAMatrixRepresentation]
   @u10 |
-    crystalline.aGaloisRepresentationIsGoodAtAPlaceExactlyWhenItIsOfFiniteTypeAndInertiaIsKilledByXMinusOneStatement()
+    forall l: crystalline.Nat;
+      mathlib_lib.isPrime(l) ->
+      crystalline.aGaloisRepresentationIsGoodAtAPlaceExactlyWhenItIsOfFiniteTypeAndInertiaIsKilledByXMinusOneStatement(
+        l)
     [using theory(crystalline)
       aGaloisRepresentationIsGoodAtAPlaceExactlyWhenItIsOfFiniteTypeAndInertiaIsKilledByXMinusOne]
   @u11 |
-    crystalline.aJumpIsZeroExactlyWhenAllItsHodgeTateMapsVanishStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      crystalline.aJumpIsZeroExactlyWhenAllItsHodgeTateMapsVanishStatement(p)
     [using theory(crystalline) aJumpIsZeroExactlyWhenAllItsHodgeTateMapsVanish]
   @u12 |
     semisimple_reps.leanIntertwinerMulPiMatrixUnitStatement()
@@ -100,87 +134,128 @@ proof
     [using theory(mathlib_r1j)
       aConstantMultipleDividesAndEvaluationCommutesWithScalarsAndUnitValuedMapsAreContinuousWhenTheirCoercionIs]
   @conclusion |
-    leanExistsRepSpanDiagonalStatement()
+    forall iota: PadicEmbedding; forall E: NumberField; leanExistsRepSpanDiagonalStatement(iota, E)
     [using specialize leanExistsRepSpanDiagonalInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16]
 qed
 
 // `exists_twist_algHeckeChar`: [Lean: lemma exists_twist_algHeckeChar [PadicIso ℓ] [CMType E] (ω : AlgHeckeChar E) (d : ℕ) {ρ : PadicRep _ ℓ} (hρ : Continuous ρ.rep) : ∃ ρ' : PadicRep _ ℓ, Continuous ρ'.rep ∧ ∀ w, (∀ σ, inducedPrime σ = w → ω.1.2.toAdd σ = d) → CharUnramifiedAt ω.1.1 w → let c := (ω.1.1 (locIdele w (uniformizer w))).1; ∀ {R J q a t}, SphericalClause ρ.rep R J w (heckePoly q a fun j ↦ ιℓ (t j * c⁻¹ ^ j)) → SphericalClause ρ'.rep R (fun τ ↦ (J τ).map (· + -ω.1.2.toAdd τ)) w ((heckePoly q a t).map ιℓ)] instance context: {k K N R S A : Type} [NormedField k] [Fintype N] [CommRing R] [CommRing S] {m n} {e : Fin n → ℤ} (y : Matrix N N R) [NormedField K] [NormedAlgebra K k] [CommRing A] [Algebra A R] [Algebra A S] {E K₀ ℓ} [Field E] [EmbeddedNumberField E] [Field K₀] [NumberField K₀] [ThePrime ℓ]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: AlgHeckeChar E, PadicRep, SphericalClause, heckePoly, locIdele, uniformizer, inducedPrime, the character values ω.1.2.toAdd σ, the Hecke twist by the unit character; instances [ThePrime ℓ], [EmbeddedNumberField E]
 
-pred leanExistsTwistAlgHeckeCharStatement()
+pred leanExistsTwistAlgHeckeCharStatement(iota: PadicEmbedding, E: CMField, d: Nat)
 
 intheory leanExistsTwistAlgHeckeChar
 
 // `exists_twist_algHeckeChar`.
 hole leanExistsTwistAlgHeckeCharInternals:
-  places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement() ->
-  places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement() ->
-  main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement() ->
+  (forall l: places.Nat; forall q: places.Nat;
+     mathlib.isPrime(l) ->
+     places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement(l, q)) ->
+  (forall l: places.Nat;
+     mathlib.isPrime(l) ->
+     places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement(
+       l)) ->
+  (forall E: NumberField; forall l: Nat;
+     isPrime(l) ->
+     main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement(
+       E, l)) ->
   local_embedding.leanPadicPlaceEmbeddingIsFrobIffStatement() ->
-  characters.theSphericalClauseOfUnramifiedLemmaStatement() ->
-  characters.theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement() ->
-  characters.theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement() ->
-  good_criterion.leanPolyKillsAtOfDvdStatement() ->
-  crystalline.theTateTwistLemmaStatement() ->
-  crystalline.theJumpOfACyclotomicTwistIsShiftedByTheTwistStatement() ->
-  crystalline.theLinearFrobeniusOfACyclotomicTwistIsScaledByThePowerOfPStatement() ->
+  (forall iota: characters.PadicEmbedding; forall w: characters.FinitePlace;
+     characters.theSphericalClauseOfUnramifiedLemmaStatement(iota, w)) ->
+  (forall iota: characters.PadicEmbedding; forall w: characters.FinitePlace;
+     characters.theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement(iota, w)) ->
+  (forall iota: characters.PadicEmbedding; forall m: characters.Nat;
+     characters.theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement(
+       iota, m)) ->
+  (forall l: good_criterion.Nat;
+     mathlib_lib.isPrime(l) -> good_criterion.leanPolyKillsAtOfDvdStatement(l)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theTateTwistLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.theJumpOfACyclotomicTwistIsShiftedByTheTwistStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.theLinearFrobeniusOfACyclotomicTwistIsScaledByThePowerOfPStatement(p)) ->
   wach_kisin.aFrobeniusOfAWeilPairIsAPowerOfTheResidueCharacteristicStatement() ->
-  global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds() ->
-  places.theCyclotomicCharacterIsContinuousStatement() ->
+  (forall K: global.NumberField;
+     global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)) ->
+  (forall l: places.Nat;
+     mathlib.isPrime(l) -> places.theCyclotomicCharacterIsContinuousStatement(l)) ->
   mathlib_r1j.theNormIsTheProductOverEmbeddingsAndFiniteProductsRegroupByFibresAndReindexAlongEquivalencesHolds() ->
   mathlib_r1j.aConstantMultipleDividesAndEvaluationCommutesWithScalarsAndUnitValuedMapsAreContinuousWhenTheirCoercionIsHolds() ->
   mathlib_j1.aFiniteProductOfIntegerPowersIsTheIntegerPowerOfTheProductAndIntegerPowersDistributeOverProductsAndTheDiagonalOfOnesIsTheIdentityStatement() ->
-  leanExistsTwistAlgHeckeCharStatement()
+  forall iota: PadicEmbedding; forall E: CMField; forall d: Nat;
+    leanExistsTwistAlgHeckeCharStatement(iota, E, d)
 
 // The statement of `exists_twist_algHeckeChar`, as quoted above.
-theorem leanExistsTwistAlgHeckeChar: leanExistsTwistAlgHeckeCharStatement()
+theorem leanExistsTwistAlgHeckeChar:
+  forall iota: PadicEmbedding; forall E: CMField; forall d: Nat;
+    leanExistsTwistAlgHeckeCharStatement(iota, E, d)
 proof
   @u1 |
-    places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement()
+    forall l: places.Nat; forall q: places.Nat;
+      mathlib.isPrime(l) ->
+      places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement(l, q)
     [using theory(places) aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinality]
   @u2 |
-    places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement()
+    forall l: places.Nat;
+      mathlib.isPrime(l) ->
+      places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement(
+        l)
     [using theory(places)
       theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristic]
   @u3 |
-    main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement()
+    forall E: NumberField; forall l: Nat;
+      isPrime(l) ->
+      main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement(
+        E, l)
     [using theory(main)
       theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElement]
   @u4 |
     local_embedding.leanPadicPlaceEmbeddingIsFrobIffStatement()
     [using theory(local_embedding) leanPadicPlaceEmbeddingIsFrobIff]
   @u5 |
-    characters.theSphericalClauseOfUnramifiedLemmaStatement()
+    forall iota: characters.PadicEmbedding; forall w: characters.FinitePlace;
+      characters.theSphericalClauseOfUnramifiedLemmaStatement(iota, w)
     [using theory(characters) theSphericalClauseOfUnramifiedLemma]
   @u6 |
-    characters.theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement()
+    forall iota: characters.PadicEmbedding; forall w: characters.FinitePlace;
+      characters.theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement(iota, w)
     [using theory(characters) theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishes]
   @u7 |
-    characters.theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement()
+    forall iota: characters.PadicEmbedding; forall m: characters.Nat;
+      characters.theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement(
+        iota, m)
     [using theory(characters)
       theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacter]
   @u8 |
-    good_criterion.leanPolyKillsAtOfDvdStatement()
+    forall l: good_criterion.Nat;
+      mathlib_lib.isPrime(l) -> good_criterion.leanPolyKillsAtOfDvdStatement(l)
     [using theory(good_criterion) leanPolyKillsAtOfDvd]
   @u9 |
-    crystalline.theTateTwistLemmaStatement()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> crystalline.theTateTwistLemmaStatement(p)
     [using theory(crystalline) theTateTwistLemma]
   @u10 |
-    crystalline.theJumpOfACyclotomicTwistIsShiftedByTheTwistStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theJumpOfACyclotomicTwistIsShiftedByTheTwistStatement(p)
     [using theory(crystalline) theJumpOfACyclotomicTwistIsShiftedByTheTwist]
   @u11 |
-    crystalline.theLinearFrobeniusOfACyclotomicTwistIsScaledByThePowerOfPStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      crystalline.theLinearFrobeniusOfACyclotomicTwistIsScaledByThePowerOfPStatement(p)
     [using theory(crystalline) theLinearFrobeniusOfACyclotomicTwistIsScaledByThePowerOfP]
   @u12 |
     wach_kisin.aFrobeniusOfAWeilPairIsAPowerOfTheResidueCharacteristicStatement()
     [using theory(wach_kisin) aFrobeniusOfAWeilPairIsAPowerOfTheResidueCharacteristic]
   @u13 |
-    global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+    forall K: global.NumberField;
+      global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
     [using theory(global)
       theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles]
   @u14 |
-    places.theCyclotomicCharacterIsContinuousStatement()
+    forall l: places.Nat;
+      mathlib.isPrime(l) -> places.theCyclotomicCharacterIsContinuousStatement(l)
     [using theory(places) theCyclotomicCharacterIsContinuous]
   @u15 |
     mathlib_r1j.theNormIsTheProductOverEmbeddingsAndFiniteProductsRegroupByFibresAndReindexAlongEquivalencesHolds()
@@ -195,36 +270,42 @@ proof
     [using theory(mathlib_j1)
       aFiniteProductOfIntegerPowersIsTheIntegerPowerOfTheProductAndIntegerPowersDistributeOverProductsAndTheDiagonalOfOnesIsTheIdentity]
   @conclusion |
-    leanExistsTwistAlgHeckeCharStatement()
+    forall iota: PadicEmbedding; forall E: CMField; forall d: Nat;
+      leanExistsTwistAlgHeckeCharStatement(iota, E, d)
     [using specialize leanExistsTwistAlgHeckeCharInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16 u17]
 qed
 
 // `rank_eq_and_charpoly_eq`: [Lean: lemma rank_eq_and_charpoly_eq [NeZero n] {E} [Field E] [NumberField E] [Algebra E Ω] (r : Gal(Ω/E) →* GL N K) (c : Continuous r) (d : ∀ v, diagonal v ∈ span K (.range (r · |>.1))) {P : _ → K[X]} (h₁ : ∀ᶠ y in mostFrobenii E, (P y).aeval (r y.frob).1 = 0 ∧ (P y).IsMonicOfDegree n) (Q : GL N k) κ (he : FreeInts e) (l : ∀ i, e i ∈ Set.range κ) (t : ∀ h : MvPolynomial _ k, (∀ᶠ g in nhds 1, h.aeval (Q.1 * (r g).1.map (algebraMap ..)).uncurry = 0) → h.aeval (diagonal (T ∘ κ) * Q.1.map LaurentPolynomial.C).uncurry = 0) : card N = n ∧ ∀ᶠ y in mostFrobenii E, (r y.frob).1.charpoly = P y] instance context: {k K N R S A : Type} [NormedField k] [Fintype N] [CommRing R] [CommRing S] {m n} {e : Fin n → ℤ} (y : Matrix N N R) [NormedField K] [NormedAlgebra K k] [CommRing A] [Algebra A R] [Algebra A S]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: Galois representation r : Gal(Ω/E) →* GL N K over a normed field K, Continuous, spans of diagonal matrices, mostFrobenii E, charpoly, aeval, FreeInts, MvPolynomial over k, LaurentPolynomial, nhds 1; the index type N is its cardinality
 
-pred leanRankEqAndCharpolyEqStatement()
+pred leanRankEqAndCharpolyEqStatement(E: NumberField, n: Nat, N: Nat)
 
 intheory leanRankEqAndCharpolyEq
 
 // `rank_eq_and_charpoly_eq`.
 hole leanRankEqAndCharpolyEqInternals:
   common_eigenvectors.leanMinorsEqZeroIffStatement() ->
-  chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement() ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement(E)) ->
   linear_algebra.theDeterminantOfAMatrixIsTheClassicalDeterminantStatement() ->
   mathlib_r1j.theTotalDegreeAndHomogeneityLawsOfMultivariatePolynomialsAndTheirOneVariableExpansionHolds() ->
   mathlib_r1j.theMinimalPolynomialOfAMatrixOverAFractionFieldOfAnIntegrallyClosedDomainLiftsAndDividesTheCharacteristicPolynomialHolds() ->
   mathlib_r1j.theMatrixPowersVandermondeAndClosednessFactsUsedToReadOffEigenvalueBlocksHolds() ->
-  leanRankEqAndCharpolyEqStatement()
+  forall E: NumberField; forall n: Nat; forall N: Nat;
+    n != ZERO_NAT -> leanRankEqAndCharpolyEqStatement(E, n, N)
 
 // The statement of `rank_eq_and_charpoly_eq`, as quoted above.
-theorem leanRankEqAndCharpolyEq: leanRankEqAndCharpolyEqStatement()
+theorem leanRankEqAndCharpolyEq:
+  forall E: NumberField; forall n: Nat; forall N: Nat;
+    n != ZERO_NAT -> leanRankEqAndCharpolyEqStatement(E, n, N)
 proof
   @u1 |
     common_eigenvectors.leanMinorsEqZeroIffStatement()
     [using theory(common_eigenvectors) leanMinorsEqZeroIff]
   @u2 |
-    chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement(E)
     [using theory(chebotarev) aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElements]
   @u3 |
     linear_algebra.theDeterminantOfAMatrixIsTheClassicalDeterminantStatement()
@@ -242,6 +323,7 @@ proof
     [using theory(mathlib_r1j)
       theMatrixPowersVandermondeAndClosednessFactsUsedToReadOffEigenvalueBlocks]
   @conclusion |
-    leanRankEqAndCharpolyEqStatement()
+    forall E: NumberField; forall n: Nat; forall N: Nat;
+      n != ZERO_NAT -> leanRankEqAndCharpolyEqStatement(E, n, N)
     [using specialize leanRankEqAndCharpolyEqInternals u1 u2 u3 u4 u5 u6]
 qed

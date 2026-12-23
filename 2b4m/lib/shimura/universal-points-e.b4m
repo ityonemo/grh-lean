@@ -1,9 +1,37 @@
 // examples/grh-lean/2b4m/lib/shimura/universal-points-e.b4m — further lemmas of the reference's `Lib/Shimura/IntegralModel/UniversalPoints` that other modules use.
 
+sort FinitePlace = mathlib_dataexist.FinitePlace
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper starPlace = mathlib_dataexist.starPlace
+
+sort CMBase = frames.CMBase
+
+oper cmFieldOfBase = frames.cmFieldOfBase
+
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+
+sort RingInteger = mathlib_dataexist.RingInteger
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
 theory adele_topology <<< "../adelic/adele-topology.b4m"
 theory base_change_support <<< "../galois-rep/base-change-support.b4m"
 theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
 theory frames <<< "frames.b4m"
+
+sort NumberField = frames.NumberField
+
+pred isCMField = frames.isCMField
+
 theory hodge <<< "../cohomology/hodge.b4m"
 theory idele_hilbert90 <<< "../adelic/idele-hilbert90.b4m"
 theory integral_model <<< "integral-model.b4m"
@@ -23,189 +51,290 @@ theory universal_points <<< "universal-points.b4m"
 // `GraphClosure.exists_level_point_eq`: [Lean: lemma GraphClosure.exists_level_point_eq : ∃ m : (𝓞 E)⁰, ∀ {a b z}, IsLevelIso (levelGU _ m) z a b → C.point a = C.point b] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left) {𝔪} {a} {b : ModuliPoint E D.Index ν} {t} {J : Type} [Finite J] (γ : J → (𝓞 E)⁰ × GUPlus E D.Index) {s u : Spec ⟨ℂ⟩ ⟶ _} {γ} (C : U.GraphClosure γ ν)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanGraphClosureExistsLevelPointEqStatement()
+pred leanGraphClosureExistsLevelPointEqStatement(B: CMBase, nu: Nat)
 
 intheory leanGraphClosureExistsLevelPointEq
 
 // `GraphClosure.exists_level_point_eq`.
 hole leanGraphClosureExistsLevelPointEqInternals:
-  universal_points.leanExistsLevelConjMemStatement() ->
-  universal_points_e.leanDatumPointEqIffStatement() ->
+  (forall N: RingInteger; forall n: Nat;
+     isCMField(fieldOfInteger(N)) -> universal_points.leanExistsLevelConjMemStatement(N, n)) ->
+  (forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+     fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+     universal_points_e.leanDatumPointEqIffStatement(B, m, nu)) ->
   hodge.theHomExtFactHolds() ->
-  period_lattice.theRealVecActionMemFrameLatticeFactHolds() ->
-  leanGraphClosureExistsLevelPointEqStatement()
+  (forall E: period_lattice.CMField; forall n: period_lattice.Nat;
+     period_lattice.theRealVecActionMemFrameLatticeFactHolds(E, n)) ->
+  forall B: CMBase; forall nu: Nat; leanGraphClosureExistsLevelPointEqStatement(B, nu)
 
 // The statement of `GraphClosure.exists_level_point_eq`, as quoted above.
-theorem leanGraphClosureExistsLevelPointEq: leanGraphClosureExistsLevelPointEqStatement()
+theorem leanGraphClosureExistsLevelPointEq:
+  forall B: CMBase; forall nu: Nat; leanGraphClosureExistsLevelPointEqStatement(B, nu)
 proof
   @u1 |
-    universal_points.leanExistsLevelConjMemStatement()
+    forall N: RingInteger; forall n: Nat;
+      isCMField(fieldOfInteger(N)) -> universal_points.leanExistsLevelConjMemStatement(N, n)
     [using theory(universal_points) leanExistsLevelConjMem]
   @u2 |
-    universal_points_e.leanDatumPointEqIffStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      universal_points_e.leanDatumPointEqIffStatement(B, m, nu)
     [using theory(universal_points_e) leanDatumPointEqIff]
   @u3 |
     hodge.theHomExtFactHolds()
     [using theory(hodge) theHomExtFact]
   @u4 |
-    period_lattice.theRealVecActionMemFrameLatticeFactHolds()
+    forall E: period_lattice.CMField; forall n: period_lattice.Nat;
+      period_lattice.theRealVecActionMemFrameLatticeFactHolds(E, n)
     [using theory(period_lattice) theRealVecActionMemFrameLatticeFact]
   @conclusion |
-    leanGraphClosureExistsLevelPointEqStatement()
+    forall B: CMBase; forall nu: Nat; leanGraphClosureExistsLevelPointEqStatement(B, nu)
     [using specialize leanGraphClosureExistsLevelPointEqInternals u1 u2 u3 u4]
 qed
 
 // `isScalarFrame_heckeIsogeny`: [Lean: lemma isScalarFrame_heckeIsogeny : IsScalarFrame (heckeIsogeny w C) (w.1.q ^ Module.finrank (ResField w.1) C : ℕ)] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsScalarFrameHeckeIsogenyStatement()
+pred leanIsScalarFrameHeckeIsogenyStatement(B: CMBase, n: Nat, w: FinitePlace)
 
 intheory leanIsScalarFrameHeckeIsogeny
 
 // `isScalarFrame_heckeIsogeny`.
 hole leanIsScalarFrameHeckeIsogenyInternals:
-  base_change_support.leanNormLocFieldEqQZpowStatement() ->
+  (forall w: base_change_support.FinitePlace;
+     base_change_support.leanNormLocFieldEqQZpowStatement(w)) ->
   norm_abs_value.theAdelicNormOfAFiniteIdelePreservesItsModuleHolds() ->
-  wild_type_r1.leanCentralScalarMemGUStatement() ->
-  frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds() ->
-  leanIsScalarFrameHeckeIsogenyStatement()
+  (forall E: NumberField; forall n: Nat;
+     isCMField(E) -> wild_type_r1.leanCentralScalarMemGUStatement(E, n)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+       E)) ->
+  forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+    starPlace(w) != w ->
+    leanIsScalarFrameHeckeIsogenyStatement(B, n, w)
 
 // The statement of `isScalarFrame_heckeIsogeny`, as quoted above.
-theorem leanIsScalarFrameHeckeIsogeny: leanIsScalarFrameHeckeIsogenyStatement()
+theorem leanIsScalarFrameHeckeIsogeny:
+  forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+    starPlace(w) != w ->
+    leanIsScalarFrameHeckeIsogenyStatement(B, n, w)
 proof
   @u1 |
-    base_change_support.leanNormLocFieldEqQZpowStatement()
+    forall w: base_change_support.FinitePlace;
+      base_change_support.leanNormLocFieldEqQZpowStatement(w)
     [using theory(base_change_support) leanNormLocFieldEqQZpow]
   @u2 |
     norm_abs_value.theAdelicNormOfAFiniteIdelePreservesItsModuleHolds()
     [using theory(norm_abs_value) theAdelicNormOfAFiniteIdelePreservesItsModule]
   @u3 |
-    wild_type_r1.leanCentralScalarMemGUStatement()
+    forall E: NumberField; forall n: Nat;
+      isCMField(E) -> wild_type_r1.leanCentralScalarMemGUStatement(E, n)
     [using theory(wild_type_r1) leanCentralScalarMemGU]
   @u4 |
-    frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+        E)
     [using theory(frames)
       theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar]
   @conclusion |
-    leanIsScalarFrameHeckeIsogenyStatement()
+    forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+      starPlace(w) != w ->
+      leanIsScalarFrameHeckeIsogenyStatement(B, n, w)
     [using specialize leanIsScalarFrameHeckeIsogenyInternals u1 u2 u3 u4]
 qed
 
 // `heckeIsogeny_torsionClass`: [Lean: lemma heckeIsogeny_torsionClass C v (hβ : D.β = algebraMap _ _ (c₀ d₀)) (hw : IsSafe D.𝔑 w) {b : ℤ} (co : IsCoprime (D.β - b) (star D.β - b)) (hb : D.β - b ∈ w.1.1) : let s := torsionClass ((heckeIsogeny w C)⁻¹.1 *ᵥ v); (torsionClass v ∈ D.levelTorsion → s = torsionClass v) ∧ ∀ N, (D.β - b) ^ N • torsionClass v = 0 → s = 0 → torsionClass v ∈ torsionBySet (𝓞 E) _ w.1.1] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHeckeIsogenyTorsionClassStatement()
+pred leanHeckeIsogenyTorsionClassStatement(B: CMBase, n: Nat, w: FinitePlace)
 
 intheory leanHeckeIsogenyTorsionClass
 
 // `heckeIsogeny_torsionClass`.
 hole leanHeckeIsogenyTorsionClassInternals:
-  coprime_valuation.leanVAlgebraMapEqIntValuationHolds() ->
-  idele_hilbert90.leanBelowStarStatement() ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     coprime_valuation.leanVAlgebraMapEqIntValuationHolds(w, x)) ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
   linear_algebra.theVMatrixMulLeFactHolds() ->
-  wild_type_r1.leanEvalAtCentralScalarOfNeStatement() ->
-  wild_type_r1.leanEvalAtConjAtSplitOfNeStatement() ->
-  wild_type_r1.leanHeckeIsogenyMemGUPlusStatement() ->
+  (forall w: FinitePlace; forall u: FinitePlace; forall n: Nat;
+     isCMField(fieldOfPlace(w)) ->
+     fieldOfPlace(u) = fieldOfPlace(w) ->
+     wild_type_r1.leanEvalAtCentralScalarOfNeStatement(w, u, n)) ->
+  (forall w: FinitePlace; forall u: FinitePlace; forall n: Nat;
+     isCMField(fieldOfPlace(w)) ->
+     starPlace(w) != w ->
+     fieldOfPlace(u) = fieldOfPlace(w) ->
+     wild_type_r1.leanEvalAtConjAtSplitOfNeStatement(w, u, n)) ->
+  (forall w: FinitePlace; forall n: Nat;
+     isCMField(fieldOfPlace(w)) ->
+     starPlace(w) != w ->
+     wild_type_r1.leanHeckeIsogenyMemGUPlusStatement(w, n)) ->
   neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement() ->
-  moduli_point_f.leanTorsionClassEqIffStatement() ->
-  moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds() ->
-  universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement() ->
+  (forall E: moduli_point_f.NumberField; forall n: moduli_point_f.Nat;
+     moduli_point_f.leanTorsionClassEqIffStatement(E, n)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n)) ->
+  (forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+     fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+     starPlace(w) != w ->
+     universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)) ->
   mathlib_r1e.theIntegralValuationOfADedekindDomainIsOneOffAPrimeAtMostOneAndBoundedByPowersOnPowersOfThePrimeHolds() ->
-  leanHeckeIsogenyTorsionClassStatement()
+  forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+    starPlace(w) != w ->
+    leanHeckeIsogenyTorsionClassStatement(B, n, w)
 
 // The statement of `heckeIsogeny_torsionClass`, as quoted above.
-theorem leanHeckeIsogenyTorsionClass: leanHeckeIsogenyTorsionClassStatement()
+theorem leanHeckeIsogenyTorsionClass:
+  forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+    starPlace(w) != w ->
+    leanHeckeIsogenyTorsionClassStatement(B, n, w)
 proof
   @u1 |
-    coprime_valuation.leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      coprime_valuation.leanVAlgebraMapEqIntValuationHolds(w, x)
     [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
   @u2 |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @u3 |
     linear_algebra.theVMatrixMulLeFactHolds()
     [using theory(linear_algebra) theVMatrixMulLeFact]
   @u4 |
-    wild_type_r1.leanEvalAtCentralScalarOfNeStatement()
+    forall w: FinitePlace; forall u: FinitePlace; forall n: Nat;
+      isCMField(fieldOfPlace(w)) ->
+      fieldOfPlace(u) = fieldOfPlace(w) ->
+      wild_type_r1.leanEvalAtCentralScalarOfNeStatement(w, u, n)
     [using theory(wild_type_r1) leanEvalAtCentralScalarOfNe]
   @u5 |
-    wild_type_r1.leanEvalAtConjAtSplitOfNeStatement()
+    forall w: FinitePlace; forall u: FinitePlace; forall n: Nat;
+      isCMField(fieldOfPlace(w)) ->
+      starPlace(w) != w ->
+      fieldOfPlace(u) = fieldOfPlace(w) ->
+      wild_type_r1.leanEvalAtConjAtSplitOfNeStatement(w, u, n)
     [using theory(wild_type_r1) leanEvalAtConjAtSplitOfNe]
   @u6 |
-    wild_type_r1.leanHeckeIsogenyMemGUPlusStatement()
+    forall w: FinitePlace; forall n: Nat;
+      isCMField(fieldOfPlace(w)) ->
+      starPlace(w) != w ->
+      wild_type_r1.leanHeckeIsogenyMemGUPlusStatement(w, n)
     [using theory(wild_type_r1) leanHeckeIsogenyMemGUPlus]
   @u7 |
     neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement()
     [using theory(neat_level_q2)
       aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugate]
   @u8 |
-    moduli_point_f.leanTorsionClassEqIffStatement()
+    forall E: moduli_point_f.NumberField; forall n: moduli_point_f.Nat;
+      moduli_point_f.leanTorsionClassEqIffStatement(E, n)
     [using theory(moduli_point_f) leanTorsionClassEqIff]
   @u9 |
-    moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n)
     [using theory(moduli_point) theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegral]
   @u10 |
-    universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement()
+    forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+      starPlace(w) != w ->
+      universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)
     [using theory(universal_points_e) leanHeckeIsogenyInvAtEqBasicCosetRep]
   @u11 |
     mathlib_r1e.theIntegralValuationOfADedekindDomainIsOneOffAPrimeAtMostOneAndBoundedByPowersOnPowersOfThePrimeHolds()
     [using theory(mathlib_r1e)
       theIntegralValuationOfADedekindDomainIsOneOffAPrimeAtMostOneAndBoundedByPowersOnPowersOfThePrime]
   @conclusion |
-    leanHeckeIsogenyTorsionClassStatement()
+    forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+      starPlace(w) != w ->
+      leanHeckeIsogenyTorsionClassStatement(B, n, w)
     [using specialize leanHeckeIsogenyTorsionClassInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11]
 qed
 
 // `heckeIsogeny_inv_at_eq_basicCosetRep`: [Lean: lemma heckeIsogeny_inv_at_eq_basicCosetRep {I} (hw : IsSafe I w.1) : (heckeIsogeny w C)⁻¹.1.map (evalAt _) = (basicCosetRep C).1] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHeckeIsogenyInvAtEqBasicCosetRepStatement()
+pred leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B: CMBase, n: Nat, w: FinitePlace)
 
 intheory leanHeckeIsogenyInvAtEqBasicCosetRep
 
 // `heckeIsogeny_inv_at_eq_basicCosetRep`.
 hole leanHeckeIsogenyInvAtEqBasicCosetRepInternals:
-  wild_type_r1.leanEvalAtCentralScalarOfNeStatement() ->
+  (forall w: FinitePlace; forall u: FinitePlace; forall n: Nat;
+     isCMField(fieldOfPlace(w)) ->
+     fieldOfPlace(u) = fieldOfPlace(w) ->
+     wild_type_r1.leanEvalAtCentralScalarOfNeStatement(w, u, n)) ->
   neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement() ->
-  leanHeckeIsogenyInvAtEqBasicCosetRepStatement()
+  forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+    starPlace(w) != w ->
+    leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)
 
 // The statement of `heckeIsogeny_inv_at_eq_basicCosetRep`, as quoted above.
-theorem leanHeckeIsogenyInvAtEqBasicCosetRep: leanHeckeIsogenyInvAtEqBasicCosetRepStatement()
+theorem leanHeckeIsogenyInvAtEqBasicCosetRep:
+  forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+    starPlace(w) != w ->
+    leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)
 proof
   @u1 |
-    wild_type_r1.leanEvalAtCentralScalarOfNeStatement()
+    forall w: FinitePlace; forall u: FinitePlace; forall n: Nat;
+      isCMField(fieldOfPlace(w)) ->
+      fieldOfPlace(u) = fieldOfPlace(w) ->
+      wild_type_r1.leanEvalAtCentralScalarOfNeStatement(w, u, n)
     [using theory(wild_type_r1) leanEvalAtCentralScalarOfNe]
   @u2 |
     neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement()
     [using theory(neat_level_q2)
       aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugate]
   @conclusion |
-    leanHeckeIsogenyInvAtEqBasicCosetRepStatement()
+    forall B: CMBase; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(cmFieldOfBase(B)) ->
+      starPlace(w) != w ->
+      leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)
     [using specialize leanHeckeIsogenyInvAtEqBasicCosetRepInternals u1 u2]
 qed
 
 // `exists_residue_torsion_emb`: [Lean: lemma exists_residue_torsion_emb w : ∃ ρ : _ →ₗ[𝓞 E] _, (⇑ρ).Injective ∧ ρ.range = .torsionBySet _ _ w.1 ∧ ∀ x, ∃ v, ρ x = torsionClass v ∧ ∀ g : Matrix n n (Ô E), torsionClass (g.map (·.1) *ᵥ v) = 0 ↔ x ∈ residueKer (g.map (·.1 w))] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsResidueTorsionEmbStatement()
+pred leanExistsResidueTorsionEmbStatement(w: FinitePlace, n: Nat)
 
 intheory leanExistsResidueTorsionEmb
 
 // `exists_residue_torsion_emb`.
 hole leanExistsResidueTorsionEmbInternals:
-  adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement() ->
+  (forall w: adele_topology.FinitePlace;
+     adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement(w)) ->
   (forall w: adele_topology.FinitePlace;
      adele_topology.residueFieldSize(w) = adele_topology.placeNorm(w)) ->
   unramified.theVUniformizerInvMulLeOneIffFactHolds() ->
-  theta_coords_r1.leanCardTorsionBySetAdelicTorsionStatement() ->
+  (forall E: theta_coords_r1.NumberField; forall n: theta_coords_r1.Nat;
+   forall I: theta_coords_r1.IntegerIdeal;
+     theta_coords_r1.fieldOfIdeal(I) = E ->
+     theta_coords_r1.leanCardTorsionBySetAdelicTorsionStatement(E, n, I)) ->
   mathlib_r1e.aFiniteSubsetOfAtLeastTheSameCardinalityIsTheWholeSetAndKernelQuotientsAndFunctionSpacesHaveTheExpectedSizeHolds() ->
-  leanExistsResidueTorsionEmbStatement()
+  forall w: FinitePlace; forall n: Nat; leanExistsResidueTorsionEmbStatement(w, n)
 
 // The statement of `exists_residue_torsion_emb`, as quoted above.
-theorem leanExistsResidueTorsionEmb: leanExistsResidueTorsionEmbStatement()
+theorem leanExistsResidueTorsionEmb:
+  forall w: FinitePlace; forall n: Nat; leanExistsResidueTorsionEmbStatement(w, n)
 proof
   @u1 |
-    adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement()
+    forall w: adele_topology.FinitePlace;
+      adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement(w)
     [using theory(adele_topology) theMapFromTheIntegersToAResidueFieldIsSurjective]
   @u2 |
     forall w: adele_topology.FinitePlace;
@@ -215,40 +344,53 @@ proof
     unramified.theVUniformizerInvMulLeOneIffFactHolds()
     [using theory(unramified) theVUniformizerInvMulLeOneIffFactNeed]
   @u4 |
-    theta_coords_r1.leanCardTorsionBySetAdelicTorsionStatement()
+    forall E: theta_coords_r1.NumberField; forall n: theta_coords_r1.Nat;
+    forall I: theta_coords_r1.IntegerIdeal;
+      theta_coords_r1.fieldOfIdeal(I) = E ->
+      theta_coords_r1.leanCardTorsionBySetAdelicTorsionStatement(E, n, I)
     [using theory(theta_coords_r1) leanCardTorsionBySetAdelicTorsion]
   @u5 |
     mathlib_r1e.aFiniteSubsetOfAtLeastTheSameCardinalityIsTheWholeSetAndKernelQuotientsAndFunctionSpacesHaveTheExpectedSizeHolds()
     [using theory(mathlib_r1e)
       aFiniteSubsetOfAtLeastTheSameCardinalityIsTheWholeSetAndKernelQuotientsAndFunctionSpacesHaveTheExpectedSize]
   @conclusion |
-    leanExistsResidueTorsionEmbStatement()
+    forall w: FinitePlace; forall n: Nat; leanExistsResidueTorsionEmbStatement(w, n)
     [using specialize leanExistsResidueTorsionEmbInternals u1 u2 u3 u4 u5]
 qed
 
 // `datumPoint_eq_iff`: [Lean: lemma datumPoint_eq_iff : U.datumPoint 𝔪 a = datumPoint 𝔪 b ↔ ∃ z, a.IsLevelIso (levelGU _ D.𝔑 ⊓ levelGU _ 𝔪) z b] instance context: {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] {𝔑 : 𝓞 E} (𝔪 : (𝓞 E)⁰) {E n : Type} [Field E] [NumberField E] [Fintype n] {E n : Type} [Field E] [CMBase E] [Fintype n] {D : PEL E} {d₀ : ℕ} [HasQuadSubfield d₀ E] {v : n → 𝔸f E} {w : SplitFinPlace E} {C : Submodule (ResField w.1) (n → ResField w.1)} {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) {κ} {ν : ℕ} [Finite κ] {T : AlgebraicGeometry.Scheme} {Z : AlgebraicGeometry.Scheme} {τ : Z ⟶ AlgebraicGeometry.Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ} {O : Type} [CommRing O] [ValuativeArc O] {D R} {U : UniversalFamily D R} (𝔪 : (𝓞 E)⁰) (y : ThetaObject X T) (Q : κ → (𝟙_ _ ⟶ y.groupScheme)) {y Q} (a : ModuliPoint E D.Index ν) (t : Spec ⟨O⟩ ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left) {𝔪} {a} {b : ModuliPoint E D.Index ν} {t} {J : Type} [Finite J] (γ : J → (𝓞 E)⁰ × GUPlus E D.Index) {s u : Spec ⟨ℂ⟩ ⟶ _} {γ} (C : U.GraphClosure γ ν)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDatumPointEqIffStatement()
+pred leanDatumPointEqIffStatement(B: CMBase, m: RingInteger, nu: Nat)
 
 intheory leanDatumPointEqIff
 
 // `datumPoint_eq_iff`.
 hole leanDatumPointEqIffInternals:
-  universal_points.leanIsPointOfDatumPointStatement() ->
-  integral_model.theEqIffFactHolds() ->
-  leanDatumPointEqIffStatement()
+  (forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+     fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+     universal_points.leanIsPointOfDatumPointStatement(B, m, nu)) ->
+  (forall B: integral_model.CMBase; forall nu: integral_model.Nat;
+     integral_model.theEqIffFactHolds(B, nu)) ->
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) -> leanDatumPointEqIffStatement(B, m, nu)
 
 // The statement of `datumPoint_eq_iff`, as quoted above.
-theorem leanDatumPointEqIff: leanDatumPointEqIffStatement()
+theorem leanDatumPointEqIff:
+  forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+    fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) -> leanDatumPointEqIffStatement(B, m, nu)
 proof
   @u1 |
-    universal_points.leanIsPointOfDatumPointStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) ->
+      universal_points.leanIsPointOfDatumPointStatement(B, m, nu)
     [using theory(universal_points) leanIsPointOfDatumPoint]
   @u2 |
-    integral_model.theEqIffFactHolds()
+    forall B: integral_model.CMBase; forall nu: integral_model.Nat;
+      integral_model.theEqIffFactHolds(B, nu)
     [using theory(integral_model) theEqIffFact]
   @conclusion |
-    leanDatumPointEqIffStatement()
+    forall B: CMBase; forall m: RingInteger; forall nu: Nat;
+      fieldOfInteger(m) = numberFieldOf(cmFieldOfBase(B)) -> leanDatumPointEqIffStatement(B, m, nu)
     [using specialize leanDatumPointEqIffInternals u1 u2]
 qed

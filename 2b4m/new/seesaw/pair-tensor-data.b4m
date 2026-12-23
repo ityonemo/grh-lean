@@ -11,32 +11,35 @@ theory different <<< "../data/different.b4m"
 theory sharp_data <<< "../../lib/siegel-weil/sharp-data.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
 
+sort Data = good_idempotent.Data
+sort Nat = index_types.Nat
+
 // `Data.spansLattice_gradingY`: for k, hk the grading gradingY k hk spans the lattice with ideleA, piIdele, latticeScale k
 // opaque: Data.spansLattice_gradingY
 
 pred leanDifferentEqSpanVarpiHolds = different.leanDifferentEqSpanVarpiHolds
 pred theValuedGeneratorFactHolds = mixed_model.theValuedGeneratorFactHolds
-pred theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds()
+pred theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds(D: Data, k: Nat)
 
 intheory theGradingOfEachLiftSpansTheLatticeOfTheChosenIdeles
 
 // `Data.spansLattice_gradingY`.
 hole theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesInternals:
-  theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds()
+  forall D: Data; forall k: Nat; theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds(D, k)
 
 // The statement of `Data.spansLattice_gradingY`, as quoted above.
 theorem theGradingOfEachLiftSpansTheLatticeOfTheChosenIdeles:
-  theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds()
+  forall D: Data; forall k: Nat; theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds(D, k)
 proof
   @conclusion |
-    theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds()
+    forall D: Data; forall k: Nat; theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds(D, k)
     [by cite theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesInternals]
 qed
 
 // `Data.v_chosenIdele`: v (chosenIdele w) = v (algebraMap piGBar w) at every place
 // opaque: Data.v_chosenIdele
 
-pred theChosenIdeleHasTheValuationOfThePiGeneratorHolds()
+pred theChosenIdeleHasTheValuationOfThePiGeneratorHolds(D: Data)
 
 intheory theChosenIdeleHasTheValuationOfThePiGenerator
 
@@ -49,10 +52,15 @@ pred leanVAlgebraMapEqIntValuationHolds = coprime_valuation.leanVAlgebraMapEqInt
 
 intheory leanVAlgebraMapEqIntValuation
 
-theorem leanVAlgebraMapEqIntValuation: leanVAlgebraMapEqIntValuationHolds()
+theorem leanVAlgebraMapEqIntValuation:
+  forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+    coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+    leanVAlgebraMapEqIntValuationHolds(w, x)
 proof
   @conclusion |
-    leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      leanVAlgebraMapEqIntValuationHolds(w, x)
     [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
 qed
 
@@ -64,31 +72,35 @@ pred theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMulti
 
 // `Data.v_chosenIdele`.
 hole theChosenIdeleHasTheValuationOfThePiGeneratorInternals:
-  thePiGeneratorOfTheChosenPlacesIsNonzeroHolds() ->
-  leanVAlgebraMapEqIntValuationHolds() ->
-  theValuedGeneratorFactHolds() ->
+  (forall D: index_types.Data; thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)) ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     leanVAlgebraMapEqIntValuationHolds(w, x)) ->
+  (forall E: mixed_model.CMField; theValuedGeneratorFactHolds(E)) ->
   theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds() ->
-  theChosenIdeleHasTheValuationOfThePiGeneratorHolds()
+  forall D: Data; theChosenIdeleHasTheValuationOfThePiGeneratorHolds(D)
 
 // The statement of `Data.v_chosenIdele`, as quoted above.
 theorem theChosenIdeleHasTheValuationOfThePiGenerator:
-  theChosenIdeleHasTheValuationOfThePiGeneratorHolds()
+  forall D: Data; theChosenIdeleHasTheValuationOfThePiGeneratorHolds(D)
 proof
   @the-pi-generator-of-the-chosen-places-is-nonzero |
-    thePiGeneratorOfTheChosenPlacesIsNonzeroHolds()
+    forall D: index_types.Data; thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)
     [using theory(index_types) thePiGeneratorOfTheChosenPlacesIsNonzero]
   @lean-v-algebra-map-eq-int-valuation |
-    leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      leanVAlgebraMapEqIntValuationHolds(w, x)
     [by cite leanVAlgebraMapEqIntValuation]
   @lean-valued-generator |
-    theValuedGeneratorFactHolds()
+    forall E: mixed_model.CMField; theValuedGeneratorFactHolds(E)
     [using theory(mixed_model) theValuedGeneratorFact]
   @the-integral-valuation-of-an-element-at-a-prime-ideal-is-the-exponential-of-minus-the-multiplicity-of-the-prime |
     theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds()
     [using theory(mathlib_d6)
       theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrime]
   @conclusion |
-    theChosenIdeleHasTheValuationOfThePiGeneratorHolds()
+    forall D: Data; theChosenIdeleHasTheValuationOfThePiGeneratorHolds(D)
     [using specialize theChosenIdeleHasTheValuationOfThePiGeneratorInternals
       the-pi-generator-of-the-chosen-places-is-nonzero lean-v-algebra-map-eq-int-valuation
       lean-valued-generator
@@ -98,28 +110,32 @@ qed
 // `spansLattice_gradingY`, `v_chosenIdele`: the grading of Y spans the lattice, and the chosen idele has the valuation named by the data
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds()
+pred theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds(D: Data, k: Nat)
 
 intheory theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuation
 
 // `Data.spansLattice_gradingY, Data.v_chosenIdele`.
 hole theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationInternals:
-  theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds() ->
-  theChosenIdeleHasTheValuationOfThePiGeneratorHolds() ->
-  theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds()
+  (forall D: Data; forall k: Nat;
+     theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds(D, k)) ->
+  (forall D: Data; theChosenIdeleHasTheValuationOfThePiGeneratorHolds(D)) ->
+  forall D: Data; forall k: Nat;
+    theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds(D, k)
 
 // The statement of `Data.spansLattice_gradingY, Data.v_chosenIdele`, as quoted above.
 theorem theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuation:
-  theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds()
+  forall D: Data; forall k: Nat;
+    theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds(D, k)
 proof
   @the-grading-of-each-lift-spans-the-lattice-of-the-chosen-ideles |
-    theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds()
+    forall D: Data; forall k: Nat; theGradingOfEachLiftSpansTheLatticeOfTheChosenIdelesHolds(D, k)
     [by cite theGradingOfEachLiftSpansTheLatticeOfTheChosenIdeles]
   @the-chosen-idele-has-the-valuation-of-the-pi-generator |
-    theChosenIdeleHasTheValuationOfThePiGeneratorHolds()
+    forall D: Data; theChosenIdeleHasTheValuationOfThePiGeneratorHolds(D)
     [by cite theChosenIdeleHasTheValuationOfThePiGenerator]
   @conclusion |
-    theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds()
+    forall D: Data; forall k: Nat;
+      theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationHolds(D, k)
     [using specialize theGradingOfYSpansTheLatticeAndTheChosenIdeleHasTheExpectedValuationInternals
       the-grading-of-each-lift-spans-the-lattice-of-the-chosen-ideles
       the-chosen-idele-has-the-valuation-of-the-pi-generator]
@@ -128,7 +144,7 @@ qed
 // `isEdgeFamily_grid`: Lean signature: lemma isEdgeFamily_grid {I} (ϑ : I → _) d {c l i' j'} (e : (c, l, i', j') = bif d then (z, i, i + 1, j) else (!z, j, i, j + 1)) (hi : i' ≤ D.m
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsEdgeFamilyGridHolds()
+pred leanIsEdgeFamilyGridHolds(D: Data, i: Nat, j: Nat)
 
 // `isEdgeFamily_of_paramsCorrespond`: Lean signature: lemma isEdgeFamily_of_paramsCorrespond [Nonempty n] [Nonempty n'] {γ : ∀ n [Fintype n], _} {ψ : _ → _} d [H : ∀ i n [Fintype n], (a i n).HasWeight (γ n) (ψ i)] (h : ParamsCorrespond (γ n) (γ n') (negIf d l) (negIf d l') s s') : IsEdgeFamily a (kernelPair l s) (kernelPair l' s') d
 // opaque: the vocabulary of the quoted Lean statement
@@ -151,20 +167,23 @@ pred theParametersOfTheGridCorrespondAtAdjacentRanksHolds = grid_parameters.theP
 // `isEdgeFamily_grid`.
 hole theGridHarmonicsFormAnEdgeFamilyInternals:
   leanIsEdgeFamilyOfParamsCorrespondHolds() ->
-  theParametersOfTheGridCorrespondAtAdjacentRanksHolds() ->
-  leanIsEdgeFamilyGridHolds()
+  (forall D: grid_parameters.Data; forall o, i, j: grid_parameters.Nat;
+     theParametersOfTheGridCorrespondAtAdjacentRanksHolds(D, o, i, j)) ->
+  forall D: Data; forall i: Nat; forall j: Nat; leanIsEdgeFamilyGridHolds(D, i, j)
 
 // The grid kernels at adjacent grid positions and the grid harmonic form an edge family for the grid characters.
-theorem theGridHarmonicsFormAnEdgeFamily: leanIsEdgeFamilyGridHolds()
+theorem theGridHarmonicsFormAnEdgeFamily:
+  forall D: Data; forall i: Nat; forall j: Nat; leanIsEdgeFamilyGridHolds(D, i, j)
 proof
   @lean-is-edge-family-of-params-correspond |
     leanIsEdgeFamilyOfParamsCorrespondHolds()
     [by cite leanIsEdgeFamilyOfParamsCorrespond]
   @the-parameters-of-the-grid-correspond-at-adjacent-ranks |
-    theParametersOfTheGridCorrespondAtAdjacentRanksHolds()
+    forall D: grid_parameters.Data; forall o, i, j: grid_parameters.Nat;
+      theParametersOfTheGridCorrespondAtAdjacentRanksHolds(D, o, i, j)
     [using theory(grid_parameters) theParametersOfTheGridCorrespondAtAdjacentRanks]
   @conclusion |
-    leanIsEdgeFamilyGridHolds()
+    forall D: Data; forall i: Nat; forall j: Nat; leanIsEdgeFamilyGridHolds(D, i, j)
     [using specialize theGridHarmonicsFormAnEdgeFamilyInternals
       lean-is-edge-family-of-params-correspond
       the-parameters-of-the-grid-correspond-at-adjacent-ranks]
@@ -175,21 +194,23 @@ intheory theGridHarmonicsFormAnEdgeFamily
 // `levelIndex_eq_untwisted`: Lean signature: lemma levelIndex_eq_untwisted (h : z ∨ a ≠ 0) : levelIndex ϑ z a b = Fintype.card (GL (D.GridIndex z a b) (D.gridModulus 1).ResRing)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanLevelIndexEqUntwistedHolds()
+pred leanLevelIndexEqUntwistedHolds(D: Data, a: Nat, b: Nat)
 pred theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds = mathlib_f5.theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds
 
 // `levelIndex_eq_untwisted`.
 hole theLevelIndexOfTheGridIsTheUntwistedIndexInternals:
-  theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds() -> leanLevelIndexEqUntwistedHolds()
+  theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds() ->
+  forall D: Data; forall a: Nat; forall b: Nat; leanLevelIndexEqUntwistedHolds(D, a, b)
 
 // The statement of its Lean lemma as quoted above.
-theorem theLevelIndexOfTheGridIsTheUntwistedIndex: leanLevelIndexEqUntwistedHolds()
+theorem theLevelIndexOfTheGridIsTheUntwistedIndex:
+  forall D: Data; forall a: Nat; forall b: Nat; leanLevelIndexEqUntwistedHolds(D, a, b)
 proof
   @the-index-of-the-kernel-of-ahomomorphism-is-the-order-of-its-image |
     theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds()
     [using theory(mathlib_f5) theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImage]
   @conclusion |
-    leanLevelIndexEqUntwistedHolds()
+    forall D: Data; forall a: Nat; forall b: Nat; leanLevelIndexEqUntwistedHolds(D, a, b)
     [using specialize theLevelIndexOfTheGridIsTheUntwistedIndexInternals
       the-index-of-the-kernel-of-ahomomorphism-is-the-order-of-its-image]
 qed
@@ -199,10 +220,7 @@ intheory theLevelIndexOfTheGridIsTheUntwistedIndex
 // `valuation_shift_const_eq_ideleA_norm`: Lean signature: lemma valuation_shift_const_eq_ideleA_norm {k hk} w : Valued.v (((D.gradingY k hk).c : 𝔸f _) w) = Valued.v ((D.ideleA * star D.ideleA.1) w)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanValuationShiftConstEqIdeleANormHolds()
-
-sort Data = good_idempotent.Data
-
+pred leanValuationShiftConstEqIdeleANormHolds(D: Data, k: Nat)
 pred theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime = good_idempotent.theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime
 
 // `ne_zero_of_differentIdeal_eq_span`: Lean signature: /-- If x generates the different of the ring of integers of a number field L over ℤ, then x ≠ 0. -/ lemma ne_zero_of_differentIdeal_eq_span : differentIdeal ℤ _ = span {x} → x ≠ 0
@@ -232,16 +250,19 @@ hole theValuationOfTheShiftConstantOfTheGradingOfYIsThatOfTheNormOfTheIdeleInter
   (forall D: Data;
      theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime(D)) ->
   leanNeZeroOfDifferentIdealEqSpanHolds() ->
-  leanDifferentEqSpanVarpiHolds() ->
-  leanVAlgebraMapEqIntValuationHolds() ->
-  theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds() ->
+  (forall P: different.Parameters; forall s: different.Nat; leanDifferentEqSpanVarpiHolds(P, s)) ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     leanVAlgebraMapEqIntValuationHolds(w, x)) ->
+  (forall w: coprime_valuation.FinitePlace;
+     theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)) ->
   theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds() ->
   theExponentialOfANegativeIsTheInverseOfTheExponentInAValuedGroupWithZeroAndAQuotientCancelsAProductHolds() ->
-  leanValuationShiftConstEqIdeleANormHolds()
+  forall D: Data; forall k: Nat; leanValuationShiftConstEqIdeleANormHolds(D, k)
 
 // At every finite place the valuation of the constant of the grading of y at k is the valuation of the idele A times its conjugate.
 theorem theValuationOfTheShiftConstantOfTheGradingOfYIsThatOfTheNormOfTheIdele:
-  leanValuationShiftConstEqIdeleANormHolds()
+  forall D: Data; forall k: Nat; leanValuationShiftConstEqIdeleANormHolds(D, k)
 proof
   @a-place-of-the-twist-set-lies-above-the-level-norm-and-off-the-pi-and-the-level-prime |
     forall D: Data;
@@ -252,14 +273,17 @@ proof
     leanNeZeroOfDifferentIdealEqSpanHolds()
     [by cite leanNeZeroOfDifferentIdealEqSpan]
   @lean-different-eq-span-varpi |
-    leanDifferentEqSpanVarpiHolds()
+    forall P: different.Parameters; forall s: different.Nat; leanDifferentEqSpanVarpiHolds(P, s)
     [using theory(different)
       theDifferentOfTheCyclotomicFieldOverTheRationalsIsGeneratedByTheDifferentGenerator]
   @lean-valgebra-map-eq-int-valuation |
-    leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      leanVAlgebraMapEqIntValuationHolds(w, x)
     [by cite leanVAlgebraMapEqIntValuation]
   @the-valuation-of-the-image-of-afield-element-in-the-completion-is-its-valuation-at-the-place |
-    theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+    forall w: coprime_valuation.FinitePlace;
+      theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)
     [using theory(coprime_valuation)
       theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace]
   @the-integral-valuation-of-an-element-at-aprime-ideal-is-the-exponential-of-minus-the-multiplicity-of-the-prime |
@@ -271,7 +295,7 @@ proof
     [using theory(mathlib_f5)
       theExponentialOfANegativeIsTheInverseOfTheExponentInAValuedGroupWithZeroAndAQuotientCancelsAProduct]
   @conclusion |
-    leanValuationShiftConstEqIdeleANormHolds()
+    forall D: Data; forall k: Nat; leanValuationShiftConstEqIdeleANormHolds(D, k)
     [using specialize theValuationOfTheShiftConstantOfTheGradingOfYIsThatOfTheNormOfTheIdeleInternals
       a-place-of-the-twist-set-lies-above-the-level-norm-and-off-the-pi-and-the-level-prime
       lean-ne-zero-of-different-ideal-eq-span lean-different-eq-span-varpi

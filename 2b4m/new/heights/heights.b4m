@@ -13,6 +13,8 @@ theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
 theory mathlib_d72 <<< "../../mathlib-d7.b4m"
 theory mathlib_g6 <<< "../../mathlib-g6.b4m"
 theory mathlib_g62 <<< "../../mathlib-g6.b4m"
+theory rational <<< "std/rational.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 pred aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds = mathlib_l3.aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds
 pred aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds = mathlib_l3.aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds
@@ -20,6 +22,7 @@ pred theExponentialOfASumIsTheProductOfTheExponentialsAndIsNonnegativeHolds = ma
 
 sort Nat = peano.Nat
 sort Real = real.Real
+sort Rat = rational.Rat
 
 const ZERO_REAL = real.ZERO
 
@@ -230,20 +233,21 @@ qed
 // `nonneg` (`new/heights/heights.b4m`): `lemma HeightLe.nonneg (h : HeightLe c 1) : 0 ≤ c`
 // opaque: HeightLe.nonneg
 
-pred theNonnegResultHolds()
+pred theNonnegResultHolds(c: Real)
 
 hole theNonnegResultInternals:
   mathlib_d7.theNormOfAnElementOfANumberFieldIsTheProductOfItsEmbeddingsHolds() ->
   mathlib_d72.theNormOnTheAlgebraicClosureOfThePadicsExtendsThePadicNormOfTheRationalsHolds() ->
-  theLemmaLogProductFormulaHolds() ->
+  (forall M: Nat; forall q: Rat; theLemmaLogProductFormulaHolds(M, q)) ->
   mathlib_g6.theLemmaExistsRingEquivExtendHolds() ->
   mathlib_g6.theLemmaIsAlgebraicOfPadicHolds() ->
-  mathlib_g62.theLemmaMkComplexEqMkPadicAlgClHolds() ->
-  theNonnegResultHolds()
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_g62.theLemmaMkComplexEqMkPadicAlgClHolds(p)) ->
+  forall c: Real; heightLe(c, oneFamily()) -> theNonnegResultHolds(c)
 
 intheory theNonnegResult
 
-theorem theNonnegResult: theNonnegResultHolds()
+theorem theNonnegResult: forall c: Real; heightLe(c, oneFamily()) -> theNonnegResultHolds(c)
 proof
   @s1 |
     mathlib_d7.theNormOfAnElementOfANumberFieldIsTheProductOfItsEmbeddingsHolds()
@@ -253,7 +257,7 @@ proof
     [using theory(mathlib_d72)
       theNormOnTheAlgebraicClosureOfThePadicsExtendsThePadicNormOfTheRationals]
   @s3 |
-    theLemmaLogProductFormulaHolds()
+    forall M: Nat; forall q: Rat; theLemmaLogProductFormulaHolds(M, q)
     [by cite theLemmaLogProductFormula]
   @s4 |
     mathlib_g6.theLemmaExistsRingEquivExtendHolds()
@@ -262,25 +266,28 @@ proof
     mathlib_g6.theLemmaIsAlgebraicOfPadicHolds()
     [using theory(mathlib_g6) theLemmaIsAlgebraicOfPadic]
   @s6 |
-    mathlib_g62.theLemmaMkComplexEqMkPadicAlgClHolds()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> mathlib_g62.theLemmaMkComplexEqMkPadicAlgClHolds(p)
     [using theory(mathlib_g62) theLemmaMkComplexEqMkPadicAlgCl]
   @conclusion |
-    theNonnegResultHolds()
+    forall c: Real; heightLe(c, oneFamily()) -> theNonnegResultHolds(c)
     [using specialize theNonnegResultInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `log_product_formula`: [Lean: lemma log_product_formula {M} {q : ℚ} (h : q.num.natAbs ⊔ q.den < M) : log q + ∑ p ∈ range M with p.Prime, log (padicNorm p q) = 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLogProductFormulaHolds()
+pred theLemmaLogProductFormulaHolds(M: Nat, q: Rat)
 
-hole theLemmaLogProductFormulaInternals: theLemmaLogProductFormulaHolds()
+hole theLemmaLogProductFormulaInternals:
+  forall M: Nat; forall q: Rat; theLemmaLogProductFormulaHolds(M, q)
 
 intheory theLemmaLogProductFormula
 
-theorem theLemmaLogProductFormula: theLemmaLogProductFormulaHolds()
+theorem theLemmaLogProductFormula:
+  forall M: Nat; forall q: Rat; theLemmaLogProductFormulaHolds(M, q)
 proof
   @conclusion |
-    theLemmaLogProductFormulaHolds()
+    forall M: Nat; forall q: Rat; theLemmaLogProductFormulaHolds(M, q)
     [by cite theLemmaLogProductFormulaInternals]
 qed

@@ -10,11 +10,16 @@ theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
 theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
 theory lift <<< "../../lib/weil/lift.b4m"
 theory unramified <<< "../../lib/weil/unramified.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
+theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
 
 pred aDifferenceOfScalarsActsAsTheDifferenceOfTheActionsHolds = mathlib_l3.aDifferenceOfScalarsActsAsTheDifferenceOfTheActionsHolds
 pred aUnitOfFiniteOrderHasFiniteOrderHolds = mathlib_l3.aUnitOfFiniteOrderHasFiniteOrderHolds
 
 sort Data = admissible_data.Data
+sort Nat = admissible_data.Nat
+sort DataTwist = index_types.DataTwist
 
 // `Data.MFoldTwist`: the twists a `Data` carries
 
@@ -69,9 +74,13 @@ qed
 // `Data.iSup_eigenPart`.
 hole theEigenspacesOfTheHeckeOperatorsSpanTheSpaceInternals:
   mathlib_d7.theLemmaIsUnitaryLeSpanHeckeEigenvectorsHolds() ->
-  mathlib_d7.theLemmaInnerFormRepHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaInnerFormRepHolds(E, n)) ->
   mathlib_d7.theLemmaLevelSpaceAntiHolds() ->
-  mathlib_d7.theLemmaMaxCompactAtLeLevelOfHolds() ->
+  (forall E: cusp_forms.NumberField; forall n: cusp_forms.Nat; forall w: cusp_forms.FinitePlace;
+     cusp_forms.isCMField(E) ->
+     cusp_forms.fieldOfPlace(w) = E ->
+     mathlib_d7.theLemmaMaxCompactAtLeLevelOfHolds(E, n, w)) ->
   mathlib_l2.aSubmoduleSpannedByASetIsBelowAnySubmoduleContainingTheSetStatement() ->
   forall D: Data; theEigenspacesSpanTheSpace(D)
 
@@ -82,13 +91,17 @@ proof
     mathlib_d7.theLemmaIsUnitaryLeSpanHeckeEigenvectorsHolds()
     [using theory(mathlib_d7) theLemmaIsUnitaryLeSpanHeckeEigenvectors]
   @the-lemma-inner-form-rep |
-    mathlib_d7.theLemmaInnerFormRepHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaInnerFormRepHolds(E, n)
     [using theory(mathlib_d7) theLemmaInnerFormRep]
   @the-lemma-level-space-anti |
     mathlib_d7.theLemmaLevelSpaceAntiHolds()
     [using theory(mathlib_d7) theLemmaLevelSpaceAnti]
   @the-lemma-max-compact-at-le-level-of |
-    mathlib_d7.theLemmaMaxCompactAtLeLevelOfHolds()
+    forall E: cusp_forms.NumberField; forall n: cusp_forms.Nat; forall w: cusp_forms.FinitePlace;
+      cusp_forms.isCMField(E) ->
+      cusp_forms.fieldOfPlace(w) = E ->
+      mathlib_d7.theLemmaMaxCompactAtLeLevelOfHolds(E, n, w)
     [using theory(mathlib_d7) theLemmaMaxCompactAtLeLevelOf]
   @a-submodule-spanned-by-a-set-is-below-any-submodule-containing-the-set |
     mathlib_l2.aSubmoduleSpannedByASetIsBelowAnySubmoduleContainingTheSetStatement()
@@ -132,8 +145,11 @@ intheory theHeckePolynomialPairingMovesToTheConjugatePlace
 // `innerAt_heckePolyOnForms`.
 hole theHeckePolynomialPairingMovesToTheConjugatePlaceInternals:
   mathlib_d7.theLemmaHeckePolyOpAdjointHolds() ->
-  mathlib_d7.theLemmaMemSphericalAtHolds() ->
-  mathlib_d7.theLemmaSmoothPairingFormTranslationHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall w: cusp_forms.FinitePlace;
+     cusp_forms.fieldOfPlace(w) = cusp_forms.numberFieldOf(E) ->
+     mathlib_d7.theLemmaMemSphericalAtHolds(E, n, w)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaSmoothPairingFormTranslationHolds(E, n)) ->
   forall D: Data; theInnerProductOfAHeckePolynomialOnFormsMovesToTheHeckePolynomialAtTheStarPlace(D)
 
 // The Hecke polynomial on forms is adjoint to the Hecke polynomial at the star place.
@@ -144,10 +160,13 @@ proof
     mathlib_d7.theLemmaHeckePolyOpAdjointHolds()
     [using theory(mathlib_d7) theLemmaHeckePolyOpAdjoint]
   @the-lemma-mem-spherical-at |
-    mathlib_d7.theLemmaMemSphericalAtHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall w: cusp_forms.FinitePlace;
+      cusp_forms.fieldOfPlace(w) = cusp_forms.numberFieldOf(E) ->
+      mathlib_d7.theLemmaMemSphericalAtHolds(E, n, w)
     [using theory(mathlib_d7) theLemmaMemSphericalAt]
   @the-lemma-smooth-pairing-form-translation |
-    mathlib_d7.theLemmaSmoothPairingFormTranslationHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaSmoothPairingFormTranslationHolds(E, n)
     [using theory(mathlib_d7) theLemmaSmoothPairingFormTranslation]
   @conclusion |
     forall D: Data;
@@ -193,8 +212,14 @@ intheory theResidueFieldSizeMinusOneDividesAChosenValue
 
 // `dvd_card_resField_sub_one`.
 hole theResidueFieldSizeMinusOneDividesAChosenValueInternals:
-  mathlib_d7.theLemmaNatLtOfHasLogBoundHolds() ->
-  mathlib_d7.theLemmaQEqGHolds() ->
+  (forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+     magnitudes.lessThanReal(l, l2) ->
+     mathlib_d7.theLemmaNatLtOfHasLogBoundHolds(D, A, B, l, l2)) ->
+  (forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+     mathlib_d7.theLemmaQEqGHolds(D, i, w)) ->
   mathlib_d7.theLemmaCardResFieldHolds() ->
   forall D: Data; theSizeOfTheResidueFieldAtAChosenPlaceMinusOneDividesTheStatedValue(D)
 
@@ -203,10 +228,16 @@ theorem theResidueFieldSizeMinusOneDividesAChosenValue:
   forall D: Data; theSizeOfTheResidueFieldAtAChosenPlaceMinusOneDividesTheStatedValue(D)
 proof
   @the-lemma-nat-lt-of-has-log-bound |
-    mathlib_d7.theLemmaNatLtOfHasLogBoundHolds()
+    forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+      magnitudes.lessThanReal(l, l2) ->
+      mathlib_d7.theLemmaNatLtOfHasLogBoundHolds(D, A, B, l, l2)
     [using theory(mathlib_d7) theLemmaNatLtOfHasLogBound]
   @the-lemma-q-eq-g |
-    mathlib_d7.theLemmaQEqGHolds()
+    forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+      mathlib_d7.theLemmaQEqGHolds(D, i, w)
     [using theory(mathlib_d7) theLemmaQEqG]
   @the-lemma-card-res-field |
     mathlib_d7.theLemmaCardResFieldHolds()
@@ -220,63 +251,91 @@ qed
 // `exists_theta_to_principalForms`: For each j there is a ℂ-linear map from the forms on V_j to the forms of principal level g on W_j which, when 1 ≤ j ≤ m, sends Ξ to the auxiliary theta lift θ_jΞ. [Lean: lemma Data.exists_theta_to_principalForms : ∃ L : _ →ₗ[ℂ] D.principalForms (D.spaceW j), j ∈ D.LiftIndex → ∀ Ξ, (L Ξ).1.1 = (D.auxPair ϑ j).θ Ξ]
 // opaque: LinearMap, D.LiftIndex, D.auxPair, D.principalForms, D.spaceW, Data.exists_theta_to_principalForms
 
-pred theLemmaExistsThetaToPrincipalFormsHolds()
+pred theLemmaExistsThetaToPrincipalFormsHolds(D: Data, theta: DataTwist, j: Nat)
 
 intheory theLemmaExistsThetaToPrincipalForms
 
 // `exists_theta_to_principalForms`.
 hole theLemmaExistsThetaToPrincipalFormsInternals:
-  mathlib_d7.theLemmaFitsParamsAuxPairHolds() ->
-  lift.theJointHarmonicOfCorrespondingParametersIsAnEdgeAndAnEdgeIsAnArrowHolds() ->
-  cusp_forms.theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds() ->
-  auxiliary_pair.theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement() ->
-  mathlib_d7.theLemmaThetaEqSmulStarLiftSwapHolds() ->
-  mathlib_d7.theLemmaPairThetaKernelSwapLiftEquivariantHolds() ->
-  mathlib_d7.theLemmaPairWeilUpsilonHolds() ->
-  mathlib_d7.theLemmaAlgFormCoeffAlgFormRepHolds() ->
-  mathlib_d7.theLemmaIsAutomorphicAlgFormCoeffHolds() ->
-  dual_pair.thePairWeilIntegratedFinFactHolds() ->
+  (forall D: algebraic_part_defs.Data; forall theta: algebraic_part_defs.TameCharacter;
+   forall j: algebraic_part_defs.Nat;
+     algebraic_part_defs.dataOfTameCharacter(theta) = D ->
+     algebraic_part_defs.lessOrEqualNat(algebraic_part_defs.ONE_NAT, j) ->
+     algebraic_part_defs.lessOrEqualNat(j, algebraic_part_defs.liftCount(D)) ->
+     mathlib_d7.theLemmaFitsParamsAuxPairHolds(D, theta, j)) ->
+  (forall W: lift.WeilData;
+     lift.theJointHarmonicOfCorrespondingParametersIsAnEdgeAndAnEdgeIsAnArrowHolds(W)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     cusp_forms.theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E, n)) ->
+  (forall E: auxiliary_pair.CMField; forall r, n: auxiliary_pair.Nat;
+     auxiliary_pair.theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement(E, r, n)) ->
+  (forall W: auxiliary_pair.WeilData; forall r, n: auxiliary_pair.Nat;
+     mathlib_d7.theLemmaThetaEqSmulStarLiftSwapHolds(W, r, n)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaKernelSwapLiftEquivariantHolds(E)) ->
+  (forall W: auxiliary_pair.WeilData; forall n, m: auxiliary_pair.Nat;
+     mathlib_d7.theLemmaPairWeilUpsilonHolds(W, n, m)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaAlgFormCoeffAlgFormRepHolds(E, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaIsAutomorphicAlgFormCoeffHolds(E, n)) ->
+  (forall E: dual_pair.CMField; dual_pair.thePairWeilIntegratedFinFactHolds(E)) ->
   (forall D: unramified.Data; unramified.reductionOfLiftedResiduesIsTheFamily(D)) ->
-  theLemmaExistsThetaToPrincipalFormsHolds()
+  forall D: Data; forall theta: DataTwist; forall j: Nat;
+    theLemmaExistsThetaToPrincipalFormsHolds(D, theta, j)
 
 // The statement of `exists_theta_to_principalForms`.
-theorem theLemmaExistsThetaToPrincipalForms: theLemmaExistsThetaToPrincipalFormsHolds()
+theorem theLemmaExistsThetaToPrincipalForms:
+  forall D: Data; forall theta: DataTwist; forall j: Nat;
+    theLemmaExistsThetaToPrincipalFormsHolds(D, theta, j)
 proof
   @the-lemma-fits-params-aux-pair |
-    mathlib_d7.theLemmaFitsParamsAuxPairHolds()
+    forall D: algebraic_part_defs.Data; forall theta: algebraic_part_defs.TameCharacter;
+    forall j: algebraic_part_defs.Nat;
+      algebraic_part_defs.dataOfTameCharacter(theta) = D ->
+      algebraic_part_defs.lessOrEqualNat(algebraic_part_defs.ONE_NAT, j) ->
+      algebraic_part_defs.lessOrEqualNat(j, algebraic_part_defs.liftCount(D)) ->
+      mathlib_d7.theLemmaFitsParamsAuxPairHolds(D, theta, j)
     [using theory(mathlib_d7) theLemmaFitsParamsAuxPair]
   @the-joint-harmonic-of-corresponding-parameters-is-an-edge-and-an-edge-is-an-arrow |
-    lift.theJointHarmonicOfCorrespondingParametersIsAnEdgeAndAnEdgeIsAnArrowHolds()
+    forall W: lift.WeilData;
+      lift.theJointHarmonicOfCorrespondingParametersIsAnEdgeAndAnEdgeIsAnArrowHolds(W)
     [using theory(lift) theJointHarmonicOfCorrespondingParametersIsAnEdgeAndAnEdgeIsAnArrow]
   @the-form-of-an-algebraic-form-is-a-form-of-the-type-kernel-type |
-    cusp_forms.theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      cusp_forms.theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E, n)
     [using theory(cusp_forms) theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelType]
   @the-parameter-of-an-auxiliary-pair-is-a-harish-chandra-parameter |
-    auxiliary_pair.theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement()
+    forall E: auxiliary_pair.CMField; forall r, n: auxiliary_pair.Nat;
+      auxiliary_pair.theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement(E, r, n)
     [using theory(auxiliary_pair) theParameterOfAnAuxiliaryPairIsAHarishChandraParameter]
   @the-lemma-theta-eq-smul-star-lift-swap |
-    mathlib_d7.theLemmaThetaEqSmulStarLiftSwapHolds()
+    forall W: auxiliary_pair.WeilData; forall r, n: auxiliary_pair.Nat;
+      mathlib_d7.theLemmaThetaEqSmulStarLiftSwapHolds(W, r, n)
     [using theory(mathlib_d7) theLemmaThetaEqSmulStarLiftSwap]
   @the-lemma-pair-theta-kernel-swap-lift-equivariant |
-    mathlib_d7.theLemmaPairThetaKernelSwapLiftEquivariantHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaKernelSwapLiftEquivariantHolds(E)
     [using theory(mathlib_d7) theLemmaPairThetaKernelSwapLiftEquivariant]
   @the-lemma-pair-weil-upsilon |
-    mathlib_d7.theLemmaPairWeilUpsilonHolds()
+    forall W: auxiliary_pair.WeilData; forall n, m: auxiliary_pair.Nat;
+      mathlib_d7.theLemmaPairWeilUpsilonHolds(W, n, m)
     [using theory(mathlib_d7) theLemmaPairWeilUpsilon]
   @the-lemma-alg-form-coeff-alg-form-rep |
-    mathlib_d7.theLemmaAlgFormCoeffAlgFormRepHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaAlgFormCoeffAlgFormRepHolds(E, n)
     [using theory(mathlib_d7) theLemmaAlgFormCoeffAlgFormRep]
   @the-lemma-is-automorphic-alg-form-coeff |
-    mathlib_d7.theLemmaIsAutomorphicAlgFormCoeffHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaIsAutomorphicAlgFormCoeffHolds(E, n)
     [using theory(mathlib_d7) theLemmaIsAutomorphicAlgFormCoeff]
   @the-pair-weil-integrated-fin-fact |
-    dual_pair.thePairWeilIntegratedFinFactHolds()
+    forall E: dual_pair.CMField; dual_pair.thePairWeilIntegratedFinFactHolds(E)
     [using theory(dual_pair) thePairWeilIntegratedFinFact]
   @the-reduction-of-a-lifted-residue-family-is-the-family |
     forall D: unramified.Data; unramified.reductionOfLiftedResiduesIsTheFamily(D)
     [using theory(unramified) theReductionOfALiftedResidueFamilyIsTheFamily]
   @conclusion |
-    theLemmaExistsThetaToPrincipalFormsHolds()
+    forall D: Data; forall theta: DataTwist; forall j: Nat;
+      theLemmaExistsThetaToPrincipalFormsHolds(D, theta, j)
     [using specialize theLemmaExistsThetaToPrincipalFormsInternals the-lemma-fits-params-aux-pair
       the-joint-harmonic-of-corresponding-parameters-is-an-edge-and-an-edge-is-an-arrow
       the-form-of-an-algebraic-form-is-a-form-of-the-type-kernel-type

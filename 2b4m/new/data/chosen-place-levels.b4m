@@ -49,6 +49,8 @@ oper parametersOf = admissible_data.parametersOf
 oper sizeConstant = admissible_data.sizeConstant
 oper toReal = real.toReal
 oper cyclotomicField = different.cyclotomicField
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper towerExponent = admissible_data.towerExponent
 
 const TWO_NAT = numerals.TWO_NAT
 const ZERO_REAL = real.ZERO
@@ -63,6 +65,7 @@ sort CMField = mathlib_lib.CMField
 sort PlaceFamily = mathlib_dataexist.PlaceFamily
 sort NumberField = mathlib_dataexist.NumberField
 sort Parameters = different.Parameters
+sort FinitePlace = mathlib_dataexist.FinitePlace
 
 // `K ≤ D.chosenLevel`: K lies inside the level at the chosen places
 
@@ -150,7 +153,7 @@ qed
 // `isChosen_star_iff`: [Lean: lemma isChosen_star_iff {i} : ↑(D.g i) ∈ w.1 → (D.IsChosen (star w) ↔ ¬D.IsChosen w)]
 // opaque: D.IsChosen, D.g
 
-pred aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds()
+pred aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds(D: Data, w: FinitePlace)
 
 intheory aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNot
 
@@ -162,24 +165,46 @@ intheory aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNot
 
 // `isChosen_star_iff`.
 hole aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotInternals:
-  leanStarMemIffHolds() ->
-  leanExistsCofactorHolds() ->
-  aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds()
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace; forall a: weil_data_of_e.RingInteger;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.fieldOfInteger(a) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     leanStarMemIffHolds(P, s, p, w, a)) ->
+  (forall D: index_types.Data; forall i: index_types.Nat; leanExistsCofactorHolds(D, i)) ->
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds(D, w)
 
 // The statement of `isChosen_star_iff`, as quoted above.
 theorem aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNot:
-  aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds()
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds(D, w)
 proof
   @lean-star-mem-iff |
-    leanStarMemIffHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace; forall a: weil_data_of_e.RingInteger;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.fieldOfInteger(a) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      leanStarMemIffHolds(P, s, p, w, a)
     [using theory(weil_data_of_e)
       aPlaceAboveAPrimeOneModuloTheLevelDividesExactlyOneOfAnIntegerAndItsConjugate]
   @lean-exists-cofactor |
-    leanExistsCofactorHolds()
+    forall D: index_types.Data; forall i: index_types.Nat; leanExistsCofactorHolds(D, i)
     [using theory(index_types)
       theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCofactor]
   @conclusion |
-    aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds()
+    forall D: Data; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+      aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds(D, w)
     [using specialize aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotInternals
       lean-star-mem-iff lean-exists-cofactor]
 qed
@@ -187,7 +212,9 @@ qed
 // `omega_zpow_ne_one`: For an integer n with 0 < |n| ≤ 8m and a finite place w of E, the residue character ω_w^n is non-trivial if and only if w is a chosen place (`Data.IsChosen`). [Lean: lemma omega_zpow_ne_one (n : ℤ) (h : n ≠ 0 ∧ n.natAbs ≤ 8 * D.m := by omega) w : (D.ω ^ n) w ≠ 1 ↔ D.IsChosen w]
 // opaque: D.m, Data.IsChosen, n.natAbs
 
-pred aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds()
+pred aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds(
+  D: Data,
+  w: FinitePlace)
 
 intheory aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlaces
 
@@ -202,33 +229,49 @@ pred theOrderOfAGroupElementDividesAnIntegerExactlyWhenThePowerIsTrivialAndANonz
 
 // `omega_zpow_ne_one`.
 hole aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesInternals:
-  leanOrderOfOmegaHolds() ->
+  (forall D: index_types.Data; forall w: index_types.FinitePlace; leanOrderOfOmegaHolds(D, w)) ->
   (forall P: Parameters; forall s: Nat;
      divides(mulNat(levelTower(P, s), primeOf(P)), levelOmega(P, s))) ->
-  aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds() ->
+  (forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+     magnitudes.lessThanReal(l, l2) ->
+     aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)) ->
   theOrderOfAGroupElementDividesAnIntegerExactlyWhenThePowerIsTrivialAndANonzeroSmallNumberIsNotDivisibleHolds() ->
-  aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds()
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds(D, w)
 
 // The statement of `omega_zpow_ne_one`, as quoted above.
 theorem aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlaces:
-  aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds()
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds(D, w)
 proof
   @lean-order-of-omega |
-    leanOrderOfOmegaHolds()
+    forall D: index_types.Data; forall w: index_types.FinitePlace; leanOrderOfOmegaHolds(D, w)
     [using theory(index_types) theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevel]
   @lean-n-one-mul-d-dvd-m-omega |
     (forall P: Parameters; forall s: Nat;
        divides(mulNat(levelTower(P, s), primeOf(P)), levelOmega(P, s)))
     [using theory(different) theTowerLevelTimesThePrimeDividesTheOmegaLevel]
   @a-natural-with-an-upper-log-bound-is-below-a-natural-with-a-higher-lower-log-bound |
-    aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+    forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+      magnitudes.lessThanReal(l, l2) ->
+      aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)
     [using theory(magnitudes) aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBound]
   @the-order-of-a-group-element-divides-an-integer-exactly-when-the-power-is-trivial-and-a-nonzero-small-number-is-not-divisible |
     theOrderOfAGroupElementDividesAnIntegerExactlyWhenThePowerIsTrivialAndANonzeroSmallNumberIsNotDivisibleHolds()
     [using theory(mathlib_e5)
       theOrderOfAGroupElementDividesAnIntegerExactlyWhenThePowerIsTrivialAndANonzeroSmallNumberIsNotDivisible]
   @conclusion |
-    aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds()
+    forall D: Data; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+      aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesHolds(D, w)
     [using specialize aNonzeroSmallPowerOfTheResidueCharacterIsNontrivialExactlyAtTheChosenPlacesInternals
       lean-order-of-omega lean-n-one-mul-d-dvd-m-omega
       a-natural-with-an-upper-log-bound-is-below-a-natural-with-a-higher-lower-log-bound
@@ -238,7 +281,7 @@ qed
 // `principalLevel_le_chosenLevel`: [Lean: lemma principalLevel_le_chosenLevel {a} (h : D.piGBar ∣ a) : principalLevel n a ≤ D.chosenLevel]
 // opaque: D.chosenLevel, D.piGBar
 
-pred thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds()
+pred thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds(D: Data, n: Nat)
 
 intheory thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevel
 
@@ -264,11 +307,13 @@ pred aMultipleOfAnElementOfAnIdealIsInTheIdealHolds = mathlib_e5.aMultipleOfAnEl
 hole thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelInternals:
   leanPrincipalLevelLeLevelOfHolds() ->
   aMultipleOfAnElementOfAnIdealIsInTheIdealHolds() ->
-  thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds()
+  forall D: Data; forall n: Nat;
+    thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds(D, n)
 
 // The statement of `principalLevel_le_chosenLevel`, as quoted above.
 theorem thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevel:
-  thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds()
+  forall D: Data; forall n: Nat;
+    thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds(D, n)
 proof
   @lean-principal-level-le-level-of |
     leanPrincipalLevelLeLevelOfHolds()
@@ -277,7 +322,8 @@ proof
     aMultipleOfAnElementOfAnIdealIsInTheIdealHolds()
     [using theory(mathlib_e5) aMultipleOfAnElementOfAnIdealIsInTheIdeal]
   @conclusion |
-    thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds()
+    forall D: Data; forall n: Nat;
+      thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds(D, n)
     [using specialize thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelInternals
       lean-principal-level-le-level-of a-multiple-of-an-element-of-an-ideal-is-in-the-ideal]
 qed
@@ -285,21 +331,24 @@ qed
 // `isConjApart_chosen`: Lean signature: instance isConjApart_chosen : IsConjApart D.chosen
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsConjApartChosenHolds()
+pred leanIsConjApartChosenHolds(D: Data)
 pred aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds = index_types.aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds
 
 // `isConjApart_chosen`.
 hole theChosenPlacesAreConjugateApartInternals:
-  aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds() -> leanIsConjApartChosenHolds()
+  (forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+     aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)) ->
+  forall D: Data; leanIsConjApartChosenHolds(D)
 
 // The set of chosen places is conjugate apart.
-theorem theChosenPlacesAreConjugateApart: leanIsConjApartChosenHolds()
+theorem theChosenPlacesAreConjugateApart: forall D: Data; leanIsConjApartChosenHolds(D)
 proof
   @a-finite-place-above-alevel-prime-has-that-prime-as-its-norm |
-    aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds()
+    forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+      aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)
     [using theory(index_types) aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNorm]
   @conclusion |
-    leanIsConjApartChosenHolds()
+    forall D: Data; leanIsConjApartChosenHolds(D)
     [using specialize theChosenPlacesAreConjugateApartInternals
       a-finite-place-above-alevel-prime-has-that-prime-as-its-norm]
 qed
@@ -309,21 +358,22 @@ intheory theChosenPlacesAreConjugateApart
 // `range_chosen`: Lean signature: lemma range_chosen : .range D.chosen = {w | D.IsChosen w}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanRangeChosenHolds()
+pred leanRangeChosenHolds(D: Data)
 pred leanIsChosenIffHolds = index_types.leanIsChosenIffHolds
 
 // `range_chosen`.
 hole theRangeOfTheChosenPlacesIsTheSetOfChosenPlacesInternals:
-  leanIsChosenIffHolds() -> leanRangeChosenHolds()
+  (forall D: index_types.Data; forall w: index_types.FinitePlace; leanIsChosenIffHolds(D, w)) ->
+  forall D: Data; leanRangeChosenHolds(D)
 
 // The range of the chosen-place enumeration is the set of chosen places.
-theorem theRangeOfTheChosenPlacesIsTheSetOfChosenPlaces: leanRangeChosenHolds()
+theorem theRangeOfTheChosenPlacesIsTheSetOfChosenPlaces: forall D: Data; leanRangeChosenHolds(D)
 proof
   @a-chosen-place-contains-one-of-the-level-primes |
-    leanIsChosenIffHolds()
+    forall D: index_types.Data; forall w: index_types.FinitePlace; leanIsChosenIffHolds(D, w)
     [using theory(index_types) aChosenPlaceContainsOneOfTheLevelPrimes]
   @conclusion |
-    leanRangeChosenHolds()
+    forall D: Data; leanRangeChosenHolds(D)
     [using specialize theRangeOfTheChosenPlacesIsTheSetOfChosenPlacesInternals
       a-chosen-place-contains-one-of-the-level-primes]
 qed
@@ -333,7 +383,7 @@ intheory theRangeOfTheChosenPlacesIsTheSetOfChosenPlaces
 // `intValuation_pi` (`New/Data/ChosenPlaceLevels`): Lean signature: lemma intValuation_pi (h : D.π ∈ w.1) : w.intValuation D.π = .exp (-1)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntValuationPiHolds()
+pred leanIntValuationPiHolds(D: Data, w: FinitePlace)
 pred leanIntValuationEqOfMulStarHolds = weil_data_of_e.leanIntValuationEqOfMulStarHolds
 pred theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor = index_types.theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor
 pred leanMulStarHolds = index_types.leanMulStarHolds
@@ -341,30 +391,55 @@ pred anIdealIsClosedUnderMultiplicationByAnyElementHolds = mathlib_f5.anIdealIsC
 
 // `intValuation_pi`.
 hole leanIntValuationPiInternals:
-  leanIntValuationEqOfMulStarHolds() ->
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace; forall a: weil_data_of_e.RingInteger;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.fieldOfInteger(a) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     weil_data_of_e.placeContainsInteger(w, a) ->
+     leanIntValuationEqOfMulStarHolds(P, s, p, w, a)) ->
   (forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)) ->
-  leanMulStarHolds() ->
+  (forall D: index_types.Data; leanMulStarHolds(D)) ->
   anIdealIsClosedUnderMultiplicationByAnyElementHolds() ->
-  leanIntValuationPiHolds()
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    leanIntValuationPiHolds(D, w)
 
 intheory leanIntValuationPi
 
-theorem leanIntValuationPi: leanIntValuationPiHolds()
+theorem leanIntValuationPi:
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    leanIntValuationPiHolds(D, w)
 proof
   @the-integer-valuation-of-an-integer-at-place-dividing-it-is-exp-minus-one |
-    leanIntValuationEqOfMulStarHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace; forall a: weil_data_of_e.RingInteger;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.fieldOfInteger(a) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      weil_data_of_e.placeContainsInteger(w, a) ->
+      leanIntValuationEqOfMulStarHolds(P, s, p, w, a)
     [using theory(weil_data_of_e) theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOne]
   @the-level-prime-is-one-modulo-the-cyclotomic-conductor |
     forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
     [using theory(index_types) theLevelPrimeIsOneModuloTheCyclotomicConductor]
   @lean-mul-star |
-    leanMulStarHolds()
+    forall D: index_types.Data; leanMulStarHolds(D)
     [using theory(index_types) leanMulStar]
   @an-ideal-is-closed-under-multiplication-by-any-element |
     anIdealIsClosedUnderMultiplicationByAnyElementHolds()
     [using theory(mathlib_f5) anIdealIsClosedUnderMultiplicationByAnyElement]
   @conclusion |
-    leanIntValuationPiHolds()
+    forall D: Data; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+      leanIntValuationPiHolds(D, w)
     [using specialize leanIntValuationPiInternals
       the-integer-valuation-of-an-integer-at-place-dividing-it-is-exp-minus-one
       the-level-prime-is-one-modulo-the-cyclotomic-conductor lean-mul-star
@@ -382,34 +457,67 @@ pred leanExtendGLSpecHolds = mathlib_h3.leanExtendGLSpecHolds
 // `v_N_eq_exp_neg_one`: Lean signature: lemma v_N_eq_exp_neg_one (h : ↑D.N ∈ w.1) : Valued.v (D.N : LocField w) = .exp (-1)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanVNEqExpNegOneHolds()
+pred leanVNEqExpNegOneHolds(D: Data, w: FinitePlace)
 
 // `v_N_eq_exp_neg_one`: `simp [← Parameters.intValuation_p h (Parameters.not_dvd_N₁_mul_d_of_modEq_one D.N_modEq_one), ← v_algebraMap_eq_intValuation]`.
 hole leanVNEqExpNegOneInternals:
-  leanIntValuationPHolds() ->
-  leanNotDvdNMulDOfModEqOneHolds() ->
-  leanVAlgebraMapEqIntValuationHolds() ->
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     (not weil_data_of_e.divides(p,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P)))) ->
+     leanIntValuationPHolds(P, s, p, w)) ->
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     leanNotDvdNMulDOfModEqOneHolds(P, s, p)) ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     leanVAlgebraMapEqIntValuationHolds(w, x)) ->
   (forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)) ->
-  leanVNEqExpNegOneHolds()
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    leanVNEqExpNegOneHolds(D, w)
 
 intheory leanVNEqExpNegOne
 
-theorem leanVNEqExpNegOne: leanVNEqExpNegOneHolds()
+theorem leanVNEqExpNegOne:
+  forall D: Data; forall w: FinitePlace;
+    fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+    leanVNEqExpNegOneHolds(D, w)
 proof
   @the-integer-valuation-of-a-prime-away-from-the-level |
-    leanIntValuationPHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      (not weil_data_of_e.divides(p,
+         weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P)))) ->
+      leanIntValuationPHolds(P, s, p, w)
     [using theory(weil_data_of_e) leanIntValuationP]
   @a-prime-one-modulo-the-level-does-not-divide-it |
-    leanNotDvdNMulDOfModEqOneHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      leanNotDvdNMulDOfModEqOneHolds(P, s, p)
     [using theory(weil_data_of_e) leanNotDvdNMulDOfModEqOne]
   @the-valuation-of-a-field-element-is-its-integer-valuation |
-    leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      leanVAlgebraMapEqIntValuationHolds(w, x)
     [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
   @the-level-prime-is-one-modulo-the-cyclotomic-conductor |
     forall D: Data; theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor(D)
     [using theory(index_types) theLevelPrimeIsOneModuloTheCyclotomicConductor]
   @conclusion |
-    leanVNEqExpNegOneHolds()
+    forall D: Data; forall w: FinitePlace;
+      fieldOfPlace(w) = cyclotomicField(parametersOf(D), towerExponent(D)) ->
+      leanVNEqExpNegOneHolds(D, w)
     [using specialize leanVNEqExpNegOneInternals
       the-integer-valuation-of-a-prime-away-from-the-level
       a-prime-one-modulo-the-level-does-not-divide-it
@@ -426,7 +534,7 @@ pred theChosenPlacesAboveEachGroupOrderPrimeAreAsManyAsTheInfinitePlaces(D: Data
 // `Parameters.nonempty_infinitePlace_equiv_finPlace` and `exists_cofactor`.
 hole theChosenPlacesAboveAGroupOrderPrimeAreAsManyAsTheInfinitePlacesInternals:
   (forall D: Data; weil_data_of_e.infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)) ->
-  leanExistsCofactorHolds() ->
+  (forall D: index_types.Data; forall i: index_types.Nat; leanExistsCofactorHolds(D, i)) ->
   aBijectionBetweenFiniteSetsPreservesTheNumberOfElementsHolds() ->
   forall D: Data; theChosenPlacesAboveEachGroupOrderPrimeAreAsManyAsTheInfinitePlaces(D)
 
@@ -439,7 +547,7 @@ proof
     forall D: Data; weil_data_of_e.infinitePlacesAreInBijectionWithThePlacesDividingThePi(D)
     [using theory(weil_data_of_e) theInfinitePlacesAreInBijectionWithThePlacesDividingThePi]
   @lean-exists-cofactor |
-    leanExistsCofactorHolds()
+    forall D: index_types.Data; forall i: index_types.Nat; leanExistsCofactorHolds(D, i)
     [using theory(index_types)
       theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCofactor]
   @a-bijection-between-finite-sets-preserves-the-number-of-elements |

@@ -6,6 +6,19 @@ theory mathlib_l1 <<< "../../mathlib-l1.b4m"
 theory adele_topology <<< "adele-topology.b4m"
 theory mathlib_k1 <<< "../../mathlib-k1.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort NumberField = mathlib_dataexist.NumberField
+sort RingInteger = mathlib_dataexist.RingInteger
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+
+pred isCMField = mathlib_lib.isCMField
+
+oper starPlace = mathlib_dataexist.starPlace
 
 pred aBijectionBetweenTwoTypesPreservesTheirCardinalityHolds = mathlib_l1.aBijectionBetweenTwoTypesPreservesTheirCardinalityHolds
 pred aRingIsomorphismInducesAnIsomorphismOfQuotientsByAnIdealAndItsPreimageHolds = mathlib_d2.aRingIsomorphismInducesAnIsomorphismOfQuotientsByAnIdealAndItsPreimageHolds
@@ -17,28 +30,28 @@ pred twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfThe
 // `idem_mem_Ô`. The idempotent adele of a set of places lies in the integral adeles Ô E.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement()
+pred theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E: NumberField)
 
 intheory theIdempotentOfAFinitePlaceIsAnIntegralAdele
 
 // `idem_mem_Ô`.
 hole theIdempotentOfAFinitePlaceIsAnIntegralAdeleInternals:
-  anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds() ->
+  (forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E)) ->
   aValuationTakesZeroToZeroAndOneToOneHolds() ->
-  theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement()
+  forall E: NumberField; theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)
 
 // The statement of `idem_mem_Ô`, as quoted above.
 theorem theIdempotentOfAFinitePlaceIsAnIntegralAdele:
-  theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement()
+  forall E: NumberField; theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)
 proof
   @an-element-of-the-integral-adeles-has-valuation-at-most-one-at-every-place |
-    anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds()
+    forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E)
     [using theory(coprime_valuation) anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace]
   @a-valuation-takes-zero-to-zero-and-one-to-one |
     aValuationTakesZeroToZeroAndOneToOneHolds()
     [using theory(mathlib_d2) aValuationTakesZeroToZeroAndOneToOne]
   @conclusion |
-    theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement()
+    forall E: NumberField; theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)
     [using specialize theIdempotentOfAFinitePlaceIsAnIntegralAdeleInternals
       an-element-of-the-integral-adeles-has-valuation-at-most-one-at-every-place
       a-valuation-takes-zero-to-zero-and-one-to-one]
@@ -47,7 +60,7 @@ qed
 // `q_star`. (star w).q = w.q.
 // opaque: w.q
 
-pred theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement()
+pred theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement(w: FinitePlace)
 
 intheory theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlace
 
@@ -55,11 +68,13 @@ intheory theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlace
 hole theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceInternals:
   aBijectionBetweenTwoTypesPreservesTheirCardinalityHolds() ->
   aRingIsomorphismInducesAnIsomorphismOfQuotientsByAnIdealAndItsPreimageHolds() ->
-  theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement()
+  forall w: FinitePlace;
+    isCMField(fieldOfPlace(w)) -> theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement(w)
 
 // The statement of `q_star`, as quoted above.
 theorem theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlace:
-  theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement()
+  forall w: FinitePlace;
+    isCMField(fieldOfPlace(w)) -> theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement(w)
 proof
   @a-bijection-between-two-types-preserves-their-cardinality |
     aBijectionBetweenTwoTypesPreservesTheirCardinalityHolds()
@@ -69,7 +84,9 @@ proof
     [using theory(mathlib_d2)
       aRingIsomorphismInducesAnIsomorphismOfQuotientsByAnIdealAndItsPreimage]
   @conclusion |
-    theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement()
+    forall w: FinitePlace;
+      isCMField(fieldOfPlace(w)) ->
+      theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement(w)
     [using specialize theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceInternals
       a-bijection-between-two-types-preserves-their-cardinality
       a-ring-isomorphism-induces-an-isomorphism-of-quotients-by-an-ideal-and-its-preimage]
@@ -79,191 +96,210 @@ qed
 // Hypotheses of the Lean statement not quoted above: (huw : star u = w).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement()
+pred theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement(
+  u: FinitePlace,
+  w: FinitePlace)
 
 intheory theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlace
 
 // `star_singleAdele`.
 hole theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceInternals:
-  theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement()
+  forall u: FinitePlace; forall w: FinitePlace;
+    isCMField(fieldOfPlace(u)) ->
+    starPlace(u) = w ->
+    theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement(u, w)
 
 // The statement of `star_singleAdele`, as quoted above.
 theorem theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlace:
-  theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement()
+  forall u: FinitePlace; forall w: FinitePlace;
+    isCMField(fieldOfPlace(u)) ->
+    starPlace(u) = w ->
+    theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement(u, w)
 proof
   @conclusion |
-    theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement()
+    forall u: FinitePlace; forall w: FinitePlace;
+      isCMField(fieldOfPlace(u)) ->
+      starPlace(u) = w ->
+      theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceStatement(u, w)
     [by cite theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlaceInternals]
 qed
 
 // `idem_apply`: [Lean: lemma idem_apply : idem S w = ite (w ∈ S) 1 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemApplyLemmaStatement()
+pred theIdemApplyLemmaStatement(w: FinitePlace)
 
 intheory theIdemApplyLemma
 
 // `idem_apply`.
-hole theIdemApplyLemmaInternals: theIdemApplyLemmaStatement()
+hole theIdemApplyLemmaInternals: forall w: FinitePlace; theIdemApplyLemmaStatement(w)
 
 // The statement of `idem_apply`, as quoted above.
-theorem theIdemApplyLemma: theIdemApplyLemmaStatement()
+theorem theIdemApplyLemma: forall w: FinitePlace; theIdemApplyLemmaStatement(w)
 proof
   @conclusion |
-    theIdemApplyLemmaStatement()
+    forall w: FinitePlace; theIdemApplyLemmaStatement(w)
     [by cite theIdemApplyLemmaInternals]
 qed
 
 // `idem_mul_mem_Ô`: lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemMulMemFactHolds()
+pred theIdemMulMemFactHolds(E: NumberField)
 
-hole theIdemMulMemFactInternals: theIdemMulMemFactHolds()
+hole theIdemMulMemFactInternals: forall E: NumberField; theIdemMulMemFactHolds(E)
 
 intheory theIdemMulMemFact
 
-theorem theIdemMulMemFact: theIdemMulMemFactHolds()
+theorem theIdemMulMemFact: forall E: NumberField; theIdemMulMemFactHolds(E)
 proof
   @conclusion |
-    theIdemMulMemFactHolds()
+    forall E: NumberField; theIdemMulMemFactHolds(E)
     [by cite theIdemMulMemFactInternals]
 qed
 
 // `idem_mul_self`: lemma idem_mul_self : idem S * idem S = idem S
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemMulSelfFactHolds()
+pred theIdemMulSelfFactHolds(E: NumberField)
 
-hole theIdemMulSelfFactInternals: theIdemMulSelfFactHolds()
+hole theIdemMulSelfFactInternals: forall E: NumberField; theIdemMulSelfFactHolds(E)
 
 intheory theIdemMulSelfFact
 
-theorem theIdemMulSelfFact: theIdemMulSelfFactHolds()
+theorem theIdemMulSelfFact: forall E: NumberField; theIdemMulSelfFactHolds(E)
 proof
   @conclusion |
-    theIdemMulSelfFactHolds()
+    forall E: NumberField; theIdemMulSelfFactHolds(E)
     [by cite theIdemMulSelfFactInternals]
 qed
 
 // `idem_compl`: lemma idem_compl : idem Sᶜ = 1 - idem S
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemComplFactHolds()
+pred theIdemComplFactHolds(E: NumberField)
 
-hole theIdemComplFactInternals: theIdemComplFactHolds()
+hole theIdemComplFactInternals: forall E: NumberField; theIdemComplFactHolds(E)
 
 intheory theIdemComplFact
 
-theorem theIdemComplFact: theIdemComplFactHolds()
+theorem theIdemComplFact: forall E: NumberField; theIdemComplFactHolds(E)
 proof
   @conclusion |
-    theIdemComplFactHolds()
+    forall E: NumberField; theIdemComplFactHolds(E)
     [by cite theIdemComplFactInternals]
 qed
 
 // `v_star_apply` (`lib/adelic/adele-idempotent.b4m`): `@[simp] lemma v_star_apply : v (star x w) = v (x (star w))`
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theVStarApplyResultHolds()
+pred theVStarApplyResultHolds(w: FinitePlace)
 
-hole theVStarApplyResultInternals: theVStarApplyResultHolds()
+hole theVStarApplyResultInternals:
+  forall w: FinitePlace; isCMField(fieldOfPlace(w)) -> theVStarApplyResultHolds(w)
 
 intheory theVStarApplyResult
 
-theorem theVStarApplyResult: theVStarApplyResultHolds()
+theorem theVStarApplyResult:
+  forall w: FinitePlace; isCMField(fieldOfPlace(w)) -> theVStarApplyResultHolds(w)
 proof
   @conclusion |
-    theVStarApplyResultHolds()
+    forall w: FinitePlace; isCMField(fieldOfPlace(w)) -> theVStarApplyResultHolds(w)
     [by cite theVStarApplyResultInternals]
 qed
 
 // `v_inv`: Lean signature: variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [Fintype ι'] [Fintype X] {s s' N ε ε'} {V : Space E ι ε} {V' : Space E ι' ε'} {Y : Grading V N X s} attribute [local simp] gradedGram ite_apply division_def v_inv smul_smul atPlace
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanVInvHolds()
+pred leanVInvHolds(w: FinitePlace)
 
-hole leanVInvInternals: leanEvalAtApplyHolds() -> leanVInvHolds()
+hole leanVInvInternals:
+  (forall w: FinitePlace; leanEvalAtApplyHolds(w)) -> forall w: FinitePlace; leanVInvHolds(w)
 
 intheory leanVInv
 
-theorem leanVInv: leanVInvHolds()
+theorem leanVInv: forall w: FinitePlace; leanVInvHolds(w)
 proof
   @lean-eval-at-apply |
-    leanEvalAtApplyHolds()
+    forall w: FinitePlace; leanEvalAtApplyHolds(w)
     [using theory(coprime_valuation) leanEvalAtApply]
   @conclusion |
-    leanVInvHolds()
+    forall w: FinitePlace; leanVInvHolds(w)
     [using specialize leanVInvInternals lean-eval-at-apply]
 qed
 
 // `star_idem`: lemma star_idem S : star (idem S : 𝔸f E) = idem (star ⁻¹' S)
 // opaque: finite adeles 𝔸f E, idem, star ⁻¹' S
 
-pred theStarIdemFactHolds()
+pred theStarIdemFactHolds(E: NumberField)
 
-hole theStarIdemFactInternals: theStarIdemFactHolds()
+hole theStarIdemFactInternals: forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)
 
 intheory theStarIdemFact
 
-theorem theStarIdemFact: theStarIdemFactHolds()
+theorem theStarIdemFact: forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)
 proof
   @conclusion |
-    theStarIdemFactHolds()
+    forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)
     [by cite theStarIdemFactInternals]
 qed
 
 // `idem_apply`: @[local simp] lemma idem_apply : idem S w = ite (w ∈ S) 1 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemApplyFactHolds()
+pred theIdemApplyFactHolds(w: FinitePlace)
 
-hole theIdemApplyFactInternals: theIdemApplyFactHolds()
+hole theIdemApplyFactInternals: forall w: FinitePlace; theIdemApplyFactHolds(w)
 
 intheory theIdemApplyFact
 
-theorem theIdemApplyFact: theIdemApplyFactHolds()
+theorem theIdemApplyFact: forall w: FinitePlace; theIdemApplyFactHolds(w)
 proof
   @conclusion |
-    theIdemApplyFactHolds()
+    forall w: FinitePlace; theIdemApplyFactHolds(w)
     [by cite theIdemApplyFactInternals]
 qed
 
 // `reduceAt_algebraMap` (`Lib.Adelic.Adeles.AdeleIdempotent`): @[simp] lemma reduceAt_algebraMap x : reduceAt w (algebraMap (𝓞 E) _ x) = algebraMap _ _ x
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanReduceAtAlgebraMapHolds()
+pred leanReduceAtAlgebraMapHolds(w: FinitePlace, x: RingInteger)
 
-hole leanReduceAtAlgebraMapInternals: leanReduceAtAlgebraMapHolds()
+hole leanReduceAtAlgebraMapInternals:
+  forall w: FinitePlace; forall x: RingInteger;
+    fieldOfInteger(x) = fieldOfPlace(w) -> leanReduceAtAlgebraMapHolds(w, x)
 
 intheory leanReduceAtAlgebraMap
 
-theorem leanReduceAtAlgebraMap: leanReduceAtAlgebraMapHolds()
+theorem leanReduceAtAlgebraMap:
+  forall w: FinitePlace; forall x: RingInteger;
+    fieldOfInteger(x) = fieldOfPlace(w) -> leanReduceAtAlgebraMapHolds(w, x)
 proof
   @conclusion |
-    leanReduceAtAlgebraMapHolds()
+    forall w: FinitePlace; forall x: RingInteger;
+      fieldOfInteger(x) = fieldOfPlace(w) -> leanReduceAtAlgebraMapHolds(w, x)
     [by cite leanReduceAtAlgebraMapInternals]
 qed
 
 // `reduceAt_eq_zero` (`Lib.Adelic.Adeles.AdeleIdempotent`): @[simp] lemma reduceAt_eq_zero {x} : reduceAt w x = 0 ↔ v (x.1 w) < 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanReduceAtEqZeroHolds()
+pred leanReduceAtEqZeroHolds(w: FinitePlace)
 
 hole leanReduceAtEqZeroInternals:
   twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds() ->
-  leanReduceAtEqZeroHolds()
+  forall w: FinitePlace; leanReduceAtEqZeroHolds(w)
 
 intheory leanReduceAtEqZero
 
-theorem leanReduceAtEqZero: leanReduceAtEqZeroHolds()
+theorem leanReduceAtEqZero: forall w: FinitePlace; leanReduceAtEqZeroHolds(w)
 proof
   @two-elements-of-the-valuation-ring-have-the-same-residue-exactly-when-the-valuation-of-their-difference-is-below-one |
     twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds()
     [using theory(adele_topology)
       twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOne]
   @conclusion |
-    leanReduceAtEqZeroHolds()
+    forall w: FinitePlace; leanReduceAtEqZeroHolds(w)
     [using specialize leanReduceAtEqZeroInternals
       two-elements-of-the-valuation-ring-have-the-same-residue-exactly-when-the-valuation-of-their-difference-is-below-one]
 qed
@@ -271,17 +307,22 @@ qed
 // `exists_idele_eq_uniformizer_zpow`: for an integer valued function d on the finite places with finite support there is a finite idele whose valuation at each place w is the d w-th power of a uniformiser (as Lean states: lemma exists_idele_eq_uniformizer_zpow (d : _ → ℤ) (hd : d.HasFiniteSupport) : ∃ x : (𝔸f E)ˣ, ∀ w, ...)
 // opaque: finite ideles, uniformiser
 
-pred everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds()
+pred everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+  E: NumberField)
 
 hole everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesInternals:
   mathlib_k1.aFamilyOfLocalUnitsThatAreIntegralAtAllButFinitelyManyPlacesDefinesAFiniteIdeleHolds() ->
   mathlib_l4.aSubsetOfAFiniteSetIsFiniteStatement() ->
-  everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds()
+  forall E: NumberField;
+    everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+      E)
 
 intheory everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlaces
 
 theorem everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlaces:
-  everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds()
+  forall E: NumberField;
+    everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+      E)
 proof
   @a-family-of-local-units-that-are-integral-at-all-but-finitely-many-places-defines-a-finite-idele |
     mathlib_k1.aFamilyOfLocalUnitsThatAreIntegralAtAllButFinitelyManyPlacesDefinesAFiniteIdeleHolds()
@@ -291,7 +332,9 @@ proof
     mathlib_l4.aSubsetOfAFiniteSetIsFiniteStatement()
     [using theory(mathlib_l4) aSubsetOfAFiniteSetIsFinite]
   @conclusion |
-    everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds()
+    forall E: NumberField;
+      everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+        E)
     [using specialize everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesInternals
       a-family-of-local-units-that-are-integral-at-all-but-finitely-many-places-defines-a-finite-idele
       a-subset-of-a-finite-set-is-finite]

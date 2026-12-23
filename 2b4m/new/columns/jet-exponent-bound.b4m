@@ -5,6 +5,11 @@ theory mathlib_l3 <<< "../../mathlib-l3.b4m"
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory places <<< "../../lib/class-field/places.b4m"
 theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory peano <<< "std/peano.b4m"
+theory magnitudes <<< "../data/magnitudes.b4m"
+theory depth_pairs <<< "../curve/depth-pairs.b4m"
+theory different <<< "../data/different.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
 pred aMultipleOfAnEvenNumberIsEvenHolds = mathlib_l3.aMultipleOfAnEvenNumberIsEvenHolds
 pred aNonemptySetOfNaturalsHasALeastElementHolds = mathlib_l3.aNonemptySetOfNaturalsHasALeastElementHolds
@@ -12,6 +17,7 @@ pred aSurjectionBoundsTheCardinalityOfTheTargetHolds = mathlib_l3.aSurjectionBou
 pred killedIffOrderDividesHolds = mathlib_l3.killedIffOrderDividesHolds
 
 sort Data = admissible_data.Data
+sort Nat = peano.Nat
 
 // for a served prime p < x₁ there is a marked set Λ of places (`IsMarked`) that is full: every
 // top place above p has its jets counted in Λ
@@ -62,7 +68,7 @@ qed
 
 // `Data.le_loss`.
 hole theLossAtAPrimeIsAtLeastTheBudgetPerPrimeScaleInternals:
-  mathlib_d7.theLemmaLeMHolds() ->
+  (forall D: magnitudes.Data; mathlib_d7.theLemmaLeMHolds(D)) ->
   forall D: Data; theLossAtAPrimeIsBoundedBelowByTheRowBudgetAtThePrime(D)
 
 // The loss at a prime is at least f·(log b)² times a divided by p.
@@ -70,7 +76,7 @@ theorem theLossAtAPrimeIsAtLeastTheBudgetPerPrimeScale:
   forall D: Data; theLossAtAPrimeIsBoundedBelowByTheRowBudgetAtThePrime(D)
 proof
   @the-lemma-le-m |
-    mathlib_d7.theLemmaLeMHolds()
+    forall D: magnitudes.Data; mathlib_d7.theLemmaLeMHolds(D)
     [using theory(mathlib_d7) theLemmaLeM]
   @conclusion |
     forall D: Data; theLossAtAPrimeIsBoundedBelowByTheRowBudgetAtThePrime(D)
@@ -79,10 +85,21 @@ qed
 
 // `Data.mul_collisionSum_le_loss`.
 hole theCollisionSumAtAnUnservedSmallNonsplitPrimeIsBoundedByTheLossInternals:
-  mathlib_d7.theLemmaLeOfHasLogBoundHolds() ->
-  number_theory.theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement() ->
-  mathlib_d7.theLemmaNeDOfPlaceClassEqHolds() ->
-  mathlib_d7.theLemmaPlaceOfIntPowHolds() ->
+  (forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+     magnitudes.lessThanReal(l, l2) ->
+     mathlib_d7.theLemmaLeOfHasLogBoundHolds(D, F, G, l, l2)) ->
+  (forall d: number_theory.Nat; forall p: number_theory.Nat;
+     number_theory.isPrime(p) ->
+     number_theory.isPrime(d) ->
+     number_theory.theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(
+       d, p)) ->
+  (forall D: depth_pairs.Data; forall p: depth_pairs.Nat; forall e: depth_pairs.Nat;
+     mathlib_d7.theLemmaNeDOfPlaceClassEqHolds(D, p, e)) ->
+  (forall P: different.Parameters; forall s: different.Nat;
+     mathlib_d7.theLemmaPlaceOfIntPowHolds(P, s)) ->
   mathlib_d7.aSeriesWithTermsBoundedByAGeometricSeriesIsBoundedByItsSumAndASeriesIsUnchangedByAnInjectiveShiftOfTheIndexHolds() ->
   mathlib_d7.anOddNumberHasOnlyOddDivisorsAndAPowerOfAnOrderIsOneExactlyWhenTheOrderDividesTheExponentHolds() ->
   forall D: Data; theCollisionSumOfAnUnservedSmallNonsplitPrimeTimesTheLiftCountIsAtMostTheLoss(D)
@@ -93,17 +110,28 @@ theorem theCollisionSumAtAnUnservedSmallNonsplitPrimeIsBoundedByTheLoss:
   forall D: Data; theCollisionSumOfAnUnservedSmallNonsplitPrimeTimesTheLiftCountIsAtMostTheLoss(D)
 proof
   @the-lemma-le-of-has-log-bound |
-    mathlib_d7.theLemmaLeOfHasLogBoundHolds()
+    forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+      magnitudes.lessThanReal(l, l2) ->
+      mathlib_d7.theLemmaLeOfHasLogBoundHolds(D, F, G, l, l2)
     [using theory(mathlib_d7) theLemmaLeOfHasLogBound]
   @the-lemma-chi-k-cases |
-    number_theory.theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement()
+    forall d: number_theory.Nat; forall p: number_theory.Nat;
+      number_theory.isPrime(p) ->
+      number_theory.isPrime(d) ->
+      number_theory.theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(
+        d, p)
     [using theory(number_theory)
       theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhere]
   @the-lemma-ne-d-of-place-class-eq |
-    mathlib_d7.theLemmaNeDOfPlaceClassEqHolds()
+    forall D: depth_pairs.Data; forall p: depth_pairs.Nat; forall e: depth_pairs.Nat;
+      mathlib_d7.theLemmaNeDOfPlaceClassEqHolds(D, p, e)
     [using theory(mathlib_d7) theLemmaNeDOfPlaceClassEq]
   @the-lemma-place-of-int-pow |
-    mathlib_d7.theLemmaPlaceOfIntPowHolds()
+    forall P: different.Parameters; forall s: different.Nat;
+      mathlib_d7.theLemmaPlaceOfIntPowHolds(P, s)
     [using theory(mathlib_d7) theLemmaPlaceOfIntPow]
   @a-series-with-terms-bounded-by-a-geometric-series-is-bounded-by-its-sum-and-a-series-is-unchanged-by-an-injective-shift-of-the-index |
     mathlib_d7.aSeriesWithTermsBoundedByAGeometricSeriesIsBoundedByItsSumAndASeriesIsUnchangedByAnInjectiveShiftOfTheIndexHolds()
@@ -149,21 +177,24 @@ qed
 // `p_mem_inducedPlace`: [Lean: lemma Data.p_mem_inducedPlace σ : ↑p ∈ (D'.inducedPlace σ).1]
 // opaque: D'.inducedPlace, Data.p_mem_inducedPlace
 
-pred theLemmaPMemInducedPlaceHolds()
+pred theLemmaPMemInducedPlaceHolds(D: Data, p: Nat)
 
 intheory theLemmaPMemInducedPlace
 
 // `p_mem_inducedPlace`.
 hole theLemmaPMemInducedPlaceInternals:
-  places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement() -> theLemmaPMemInducedPlaceHolds()
+  (forall E: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement(E, p)) ->
+  forall D: Data; forall p: Nat; theLemmaPMemInducedPlaceHolds(D, p)
 
 // The statement of `p_mem_inducedPlace`.
-theorem theLemmaPMemInducedPlace: theLemmaPMemInducedPlaceHolds()
+theorem theLemmaPMemInducedPlace: forall D: Data; forall p: Nat; theLemmaPMemInducedPlaceHolds(D, p)
 proof
   @the-lemma-nat-cast-mem-place-of-emb |
-    places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement(E, p)
     [using theory(places) theNaturalPrimeLiesInThePlaceOfAnEmbedding]
   @conclusion |
-    theLemmaPMemInducedPlaceHolds()
+    forall D: Data; forall p: Nat; theLemmaPMemInducedPlaceHolds(D, p)
     [using specialize theLemmaPMemInducedPlaceInternals the-lemma-nat-cast-mem-place-of-emb]
 qed

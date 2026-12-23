@@ -107,6 +107,28 @@ theory adele_topology <<< "adele-topology.b4m"
 theory mathlib_p1 <<< "../../mathlib-p1.b4m"
 theory rational_points <<< "rational-points.b4m"
 theory mathlib_q4 <<< "../../mathlib-q4.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort NumberField = mathlib_dataexist.NumberField
+sort PadicPlace = mathlib_lib.PadicPlace
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper placeNorm = mathlib_dataexist.placeNorm
+
+sort WeilData = number_theory.WeilData
+
+oper cmFieldOf = number_theory.cmFieldOf
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+pred isCMField = mathlib_lib.isCMField
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+const ZERO_NAT = peano.ZERO
 
 sort CMField = coprime_valuation.CMField
 sort StablyUnramifiedCMField = coprime_valuation.StablyUnramifiedCMField
@@ -229,7 +251,7 @@ intheory anElementOfTheLevelActsTriviallyOnAFormOfThatLevel
 // preserves the Petersson inner product.
 hole thePrincipalRepresentationIsUnitaryInternals:
   orbitMeasureIsDistributedAsItsRightTranslate() ->
-  rightTranslatesOfFormsAreForms() ->
+  (forall E: CMField; forall n: Nat; rightTranslatesOfFormsAreForms(E, n)) ->
   forall D: Data; isUnitary(principalRepOf(D))
 
 // The principal representation on forms is unitary.
@@ -239,7 +261,7 @@ proof
     orbitMeasureIsDistributedAsItsRightTranslate()
     [using theory(quotient_measure) theOrbitMeasureIsDistributedAsItsRightTranslate]
   @translate |
-    rightTranslatesOfFormsAreForms()
+    forall E: CMField; forall n: Nat; rightTranslatesOfFormsAreForms(E, n)
     [using theory(reduction) aRightTranslateOfAFormIsAForm]
   @conclusion |
     forall D: Data; isUnitary(principalRepOf(D))
@@ -429,18 +451,20 @@ qed
 
 // weylGauge κ e g (c • ξ) = ‖ιₚ c‖ · weylGauge κ e g ξ for every scalar c
 
-pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E: CMField, n: Nat, iota: PadicPlace)
 
 // `weylGauge_smul`.
 hole theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalarInternals:
   theNormOfAScalarMultipleIsTheNormOfTheScalarTimesTheNormHolds() ->
   theProductOfAMatrixWithAScalarMultipleOfAVectorIsTheScalarMultipleOfTheProductHolds() ->
-  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)
 
 // The Weyl gauge of a scalar multiple of a form is the local norm of the scalar times the gauge
 // of the form.
 theorem theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar:
-  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)
 proof
   @the-norm-of-a-scalar-multiple-is-the-norm-of-the-scalar-times-the-norm |
     theNormOfAScalarMultipleIsTheNormOfTheScalarTimesTheNormHolds()
@@ -450,7 +474,8 @@ proof
     [using theory(mathlib_l1)
       theProductOfAMatrixWithAScalarMultipleOfAVectorIsTheScalarMultipleOfTheProduct]
   @conclusion |
-    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)
     [using specialize theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalarInternals
       the-norm-of-a-scalar-multiple-is-the-norm-of-the-scalar-times-the-norm
       the-product-of-a-matrix-with-a-scalar-multiple-of-a-vector-is-the-scalar-multiple-of-the-product]
@@ -459,19 +484,27 @@ qed
 // weylGauge κ e (g · k) ξ = weylGauge κ e g ξ when k lies in the integral elements above the
 // level
 
-pred theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+pred theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel(
+  E: CMField,
+  n: Nat,
+  iota: PadicPlace)
 
 // `weylGauge_mul`.
 hole theGaugeIsUnchangedByTranslatingByAnIntegralElementAboveInternals:
   aSubgroupIsClosedUnderInversesHolds() ->
   aGroupElementTimesItsInverseOnTheRightCancelsHolds() ->
-  aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds() ->
+  (forall c: Real;
+     lessOrEqualReal(ZERO_REAL, c) ->
+     aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds(
+       c)) ->
   theEntriesOfTheWeightRepresentationOfAnElementOfTheIntegralModelAreIntegralHolds() ->
-  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel(E, n, iota)
 
 // The Weyl gauge at g·k equals the gauge at g for k integral above the level.
 theorem theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove:
-  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel(E, n, iota)
 proof
   @a-subgroup-is-closed-under-inverses |
     aSubgroupIsClosedUnderInversesHolds()
@@ -480,7 +513,9 @@ proof
     aGroupElementTimesItsInverseOnTheRightCancelsHolds()
     [using theory(mathlib_l1) aGroupElementTimesItsInverseOnTheRightCancels]
   @a-matrix-with-entries-of-bounded-norm-over-an-ultrametric-field-multiplies-vectors-within-the-bound |
-    aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds()
+    forall c: Real;
+      lessOrEqualReal(ZERO_REAL, c) ->
+      aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds(c)
     [using theory(linear_algebra)
       aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBound]
   @the-entries-of-the-weight-representation-of-an-element-of-the-integral-model-are-integral |
@@ -488,7 +523,8 @@ proof
     [using theory(schur_module)
       theEntriesOfTheWeightRepresentationOfAnElementOfTheIntegralModelAreIntegral]
   @conclusion |
-    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel(E, n, iota)
     [using specialize theGaugeIsUnchangedByTranslatingByAnIntegralElementAboveInternals
       a-subgroup-is-closed-under-inverses a-group-element-times-its-inverse-on-the-right-cancels
       a-matrix-with-entries-of-bounded-norm-over-an-ultrametric-field-multiplies-vectors-within-the-bound
@@ -498,18 +534,20 @@ qed
 // for C ≥ 0 and weylGauge κ e g (f a) ≤ C for every a in a finite set s, weylGauge κ e g
 // (∑ f a) ≤ C
 
-pred theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+pred theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E: CMField, n: Nat, iota: PadicPlace)
 
 // `weylGauge_sum_le`.
 hole theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTermsInternals:
   theProductOfAMatrixWithASumOfVectorsIsTheSumOfTheProductsHolds() ->
   aFiniteSumOfFunctionsEvaluatesPointwiseHolds() ->
   anUltrametricSumIsBoundedByTheCommonBoundOfItsTermsHolds() ->
-  theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)
 
 // The Weyl gauge of a finite sum is at most a common bound of the gauges of its terms.
 theorem theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms:
-  theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)
 proof
   @the-product-of-a-matrix-with-a-sum-of-vectors-is-the-sum-of-the-products |
     theProductOfAMatrixWithASumOfVectorsIsTheSumOfTheProductsHolds()
@@ -521,7 +559,8 @@ proof
     anUltrametricSumIsBoundedByTheCommonBoundOfItsTermsHolds()
     [using theory(mathlib_l1) anUltrametricSumIsBoundedByTheCommonBoundOfItsTerms]
   @conclusion |
-    theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)
     [using specialize theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTermsInternals
       the-product-of-a-matrix-with-a-sum-of-vectors-is-the-sum-of-the-products
       a-finite-sum-of-functions-evaluates-pointwise
@@ -531,30 +570,33 @@ qed
 // Kf E n ≤ localLevel n S for every set S of places
 
 pred anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes = local_components.anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes
-pred theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+pred theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces(E: CMField, n: Nat)
 
 // `Kf_le_localLevel`.
 hole theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals:
   anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes() ->
-  theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+  forall E: CMField; forall n: Nat;
+    theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces(E, n)
 
 // The standard compact subgroup lies in the local level of every set of places.
 theorem theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySet:
-  theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+  forall E: CMField; forall n: Nat;
+    theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces(E, n)
 proof
   @local |
     anElementLiesInTheStandardCompactSubgroupExactlyWhenEachLocalComponentDoes()
     [using theory(local_components)
       anElementIsInTheStandardCompactSubgroupExactlyWhenEachLocalComponentIsInTheLocalOne]
   @conclusion |
-    theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces()
+    forall E: CMField; forall n: Nat;
+      theStandardCompactSubgroupLiesInTheLocalLevelOfAnySetOfPlaces(E, n)
     [using specialize theLevelOfTheFormsIsContainedInTheLocalLevelOfEverySetInternals local]
 qed
 
 // for a finite family f of functions, √(weylNormSq (σ ∘ ∑ f a)) ≤ ∑ √(weylNormSq (σ
 // ∘ f a))
 
-pred theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+pred theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots(n: Nat)
 
 // `coe_weylNormSq`: the squared Weyl norm of a vector is the hermitian form of the Weyl Gram matrix
 // over the base ring (`Lib/GLn/Branching/BranchingVector`)
@@ -564,17 +606,17 @@ pred theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix = branching.theSqua
 // `sqrt_weylNormSq_sum_le`.
 hole theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals:
   theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix() ->
-  theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+  forall n: Nat; theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots(n)
 
 // The Weyl norm of a finite sum is at most the sum of the norms of its terms.
 theorem theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTerms:
-  theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+  forall n: Nat; theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots(n)
 proof
   @gram |
     theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix()
     [using theory(branching) theSquaredWeylNormOfAVectorIsTheHermitianFormOfTheWeylGramMatrix]
   @conclusion |
-    theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots()
+    forall n: Nat; theSquareRootOfTheWeylNormSquaredOfASumIsAtMostTheSumOfTheSquareRoots(n)
     [using specialize theSquareRootOfTheWeylNormOfASumIsBoundedBySumOfTheSquareRootsOfTheNormsOfItsTermsInternals
       gram]
 qed
@@ -583,7 +625,7 @@ qed
 // and left Γ-invariant on G, f(g) = ∫_{G_∞} F(x, g) dx, and K an open subgroup of K₀ fixing f on
 // the right; then ∫_{Γ\G} F is [K₀ : K]⁻¹ times the class sum of f over Γ\G_f/K
 
-pred theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+pred theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity(E: CMField, n: Nat)
 
 // `Space.integral_quotMeasure_eq_classSum`.
 // `isCompact_Kf`: the maximal compact subgroup Kf E n of the finite adelic general linear group is compact
@@ -631,12 +673,14 @@ hole theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegralInternals:
   theIntegralOfAScalarMultipleIsTheScalarMultipleOfTheIntegralHolds() ->
   theIntegralOverAGroupIsInvariantUnderLeftTranslationHolds() ->
   aFinitelySupportedSumOverAFiniteTypeIsTheFiniteSumHolds() ->
-  theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+  forall E: CMField; forall n: Nat;
+    theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity(E, n)
 
 // For a definite space, the integral of a continuous left-invariant function over the quotient is
 // the inverse index of a level times the class sum of its integral at infinity.
 theorem theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegral:
-  theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+  forall E: CMField; forall n: Nat;
+    theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity(E, n)
 proof
   @the-transporters-between-two-double-cosets-are-counted-by-the-automorphism-group |
     theTransportersBetweenTwoDoubleCosetsFormAFiniteSetOfTheCardinalityOfTheAutomorphismGroup()
@@ -670,7 +714,8 @@ proof
     aFinitelySupportedSumOverAFiniteTypeIsTheFiniteSumHolds()
     [using theory(mathlib_d2) aFinitelySupportedSumOverAFiniteTypeIsTheFiniteSum]
   @conclusion |
-    theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity()
+    forall E: CMField; forall n: Nat;
+      theIntegralOverTheQuotientIsTheScaledClassSumOfTheIntegralAtInfinity(E, n)
     [using specialize theIntegralOverTheQuotientIsTheScaledClassSumOfTheFiniteIntegralInternals
       the-transporters-between-two-double-cosets-are-counted-by-the-automorphism-group
       the-orbit-measure-unfolds-the-measure-as-a-product the-maximal-compact-subgroup-is-compact
@@ -686,27 +731,46 @@ qed
 // for a form f of maximal level that is a spherical Hecke eigenform with polynomial P at every split place outside S and its conjugates, there is an isotypic space x with f ∈ x and f ≠ 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds()
+pred aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds(
+  E: CMField,
+  n: Nat)
 
 // `exists_isotypic_of_isSphericalOff`.
 hole aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceInternals:
-  eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds() ->
-  aFormHasTheHeckePolynomialAtASplitPlaceExactlyWhenItsLocalFormRepresentationDoesHolds() ->
-  aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds()
+  (forall E: NumberField; forall l: Nat;
+     isCMField(E) ->
+     l != ZERO_NAT ->
+     eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)) ->
+  (forall E: CMField; forall n: Nat; forall w: FinitePlace;
+     fieldOfPlace(w) = numberFieldOf(E) ->
+     aFormHasTheHeckePolynomialAtASplitPlaceExactlyWhenItsLocalFormRepresentationDoesHolds(E, n,
+       w)) ->
+  forall E: CMField; forall n: Nat;
+    aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds(
+      E, n)
 
 // A nonzero form that is a spherical Hecke eigenform off a finite set of places lies in some isotypic space.
 theorem aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpace:
-  aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds()
+  forall E: CMField; forall n: Nat;
+    aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds(
+      E, n)
 proof
   @eventually-a-finite-place-and-its-conjugate-avoid-a-finite-set |
-    eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds()
+    forall E: NumberField; forall l: Nat;
+      isCMField(E) ->
+      l != ZERO_NAT ->
+      eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)
     [using theory(galois_rep_main) eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet]
   @a-form-has-the-hecke-polynomial-at-a-split-place-exactly-when-its-local-form-representation-does |
-    aFormHasTheHeckePolynomialAtASplitPlaceExactlyWhenItsLocalFormRepresentationDoesHolds()
+    forall E: CMField; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      aFormHasTheHeckePolynomialAtASplitPlaceExactlyWhenItsLocalFormRepresentationDoesHolds(E, n, w)
     [using theory(local_global)
       aFormHasTheHeckePolynomialAtASplitPlaceExactlyWhenItsLocalFormRepresentationDoes]
   @conclusion |
-    aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds()
+    forall E: CMField; forall n: Nat;
+      aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceHolds(
+        E, n)
     [using specialize aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpaceInternals
       eventually-a-finite-place-and-its-conjugate-avoid-a-finite-set
       a-form-has-the-hecke-polynomial-at-a-split-place-exactly-when-its-local-form-representation-does]
@@ -715,17 +779,17 @@ qed
 // for k ∈ levelOf S.placeAt ⊥ and a form φ of level H with character χ, algFormRep κ e k φ.1 = φ.1
 // opaque: S.placeAt
 
-pred anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds()
+pred anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds(E: CMField, n: Nat)
 
 // `LevelForm.algFormRep_eq_self_of_mem`.
 hole anElementOfTheLevelActsTriviallyOnAFormOfThatLevelInternals:
   aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds() ->
   anElementOfALevelIsAnElementOfTheMaximalCompactSubgroupWhoseReductionLiesInTheSubgroup() ->
-  anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds()
+  forall E: CMField; forall n: Nat; anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds(E, n)
 
 // An element of the level at the places of S acts trivially on a form of that level.
 theorem anElementOfTheLevelActsTriviallyOnAFormOfThatLevel:
-  anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds()
+  forall E: CMField; forall n: Nat; anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds(E, n)
 proof
   @a-vector-of-the-level-space-is-acted-on-by-an-element-of-the-level-through-the-character-of-its-reduction |
     aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds()
@@ -735,7 +799,7 @@ proof
     anElementOfALevelIsAnElementOfTheMaximalCompactSubgroupWhoseReductionLiesInTheSubgroup()
     [using theory(unitary) membershipInALevelIsMembershipOfTheReductionInTheSubgroup]
   @conclusion |
-    anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds()
+    forall E: CMField; forall n: Nat; anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds(E, n)
     [using specialize anElementOfTheLevelActsTriviallyOnAFormOfThatLevelInternals
       a-vector-of-the-level-space-is-acted-on-by-an-element-of-the-level-through-the-character-of-its-reduction
       membership-in-a-level-is-membership-of-the-reduction-in-the-subgroup]
@@ -744,33 +808,33 @@ qed
 // `IsHCParam.hasGap`. For an `IsHCParam κ e l`, (l w).HasGap c at every place w.
 // opaque: IsHCParam.hasGap
 
-pred aHarishChandraParameterHasAGapStatement()
+pred aHarishChandraParameterHasAGapStatement(n: Nat)
 
 intheory aHarishChandraParameterHasAGap
 
 // `IsHCParam.hasGap`.
 hole aHarishChandraParameterHasAGapInternals:
   aMapFromAFiniteTypeIsBijectiveExactlyWhenItIsInjectiveAndTheCardinalitiesAgreeHolds() ->
-  aHarishChandraParameterHasAGapStatement()
+  forall n: Nat; aHarishChandraParameterHasAGapStatement(n)
 
 // The statement of `IsHCParam.hasGap`, as quoted above.
-theorem aHarishChandraParameterHasAGap: aHarishChandraParameterHasAGapStatement()
+theorem aHarishChandraParameterHasAGap: forall n: Nat; aHarishChandraParameterHasAGapStatement(n)
 proof
   @a-map-from-a-finite-type-is-bijective-exactly-when-it-is-injective-and-the-cardinalities-agree |
     aMapFromAFiniteTypeIsBijectiveExactlyWhenItIsInjectiveAndTheCardinalitiesAgreeHolds()
     [using theory(mathlib_d2)
       aMapFromAFiniteTypeIsBijectiveExactlyWhenItIsInjectiveAndTheCardinalitiesAgree]
   @conclusion |
-    aHarishChandraParameterHasAGapStatement()
+    forall n: Nat; aHarishChandraParameterHasAGapStatement(n)
     [using specialize aHarishChandraParameterHasAGapInternals
       a-map-from-a-finite-type-is-bijective-exactly-when-it-is-injective-and-the-cardinalities-agree]
 qed
 
 // `IsHCParam.exists_decrPosition_eq`. For q < card n there is i with decrPosition (l w) i = q, l w
 // i = hcParameter κ e (card n) w q, and for x < l w i, q < #{k | x < l w k}.
-// opaque: IsHCParam.exists_decrPosition_eq
+// opaque: IsHCParam.exists_decrPosition_eq, q < card n
 
-pred aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement()
+pred aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement(n: Nat)
 
 intheory aHarishChandraParameterHasAnIndexAtEveryDecreasingPosition
 
@@ -797,11 +861,11 @@ hole aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionInternals:
   theWeightsOfADecreasingParameterAreIndexedByTheirDecreasingPositionsHolds() ->
   theCardinalityOfAProperSubsetOfAFiniteSetIsSmallerHolds() ->
   aMapFromAFiniteTypeIsBijectiveExactlyWhenItIsInjectiveAndTheCardinalitiesAgreeHolds() ->
-  aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement()
+  forall n: Nat; aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement(n)
 
 // The statement of `IsHCParam.exists_decrPosition_eq`, as quoted above.
 theorem aHarishChandraParameterHasAnIndexAtEveryDecreasingPosition:
-  aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement()
+  forall n: Nat; aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement(n)
 proof
   @the-weights-of-a-decreasing-parameter-are-indexed-by-their-decreasing-positions |
     theWeightsOfADecreasingParameterAreIndexedByTheirDecreasingPositionsHolds()
@@ -814,7 +878,7 @@ proof
     [using theory(mathlib_d2)
       aMapFromAFiniteTypeIsBijectiveExactlyWhenItIsInjectiveAndTheCardinalitiesAgree]
   @conclusion |
-    aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement()
+    forall n: Nat; aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionStatement(n)
     [using specialize aHarishChandraParameterHasAnIndexAtEveryDecreasingPositionInternals
       the-weights-of-a-decreasing-parameter-are-indexed-by-their-decreasing-positions
       the-cardinality-of-a-proper-subset-of-a-finite-set-is-smaller
@@ -846,7 +910,7 @@ qed
 // (`measureReal_pos_of_isLevel`)
 // opaque: SetLike.coe, volume.real
 
-pred aLevelHasPositiveRealMeasureStatement()
+pred aLevelHasPositiveRealMeasureStatement(E: CMField, n: Nat)
 
 intheory aLevelHasPositiveRealMeasure
 
@@ -855,10 +919,11 @@ hole aLevelHasPositiveRealMeasureInternals:
   aNonemptyOpenSetHasNonzeroHaarMeasureHolds() ->
   aCompactSetHasFiniteMeasureHolds() ->
   aNonzeroFiniteExtendedNonnegativeRealHasPositiveRealValueHolds() ->
-  aLevelHasPositiveRealMeasureStatement()
+  forall E: CMField; forall n: Nat; aLevelHasPositiveRealMeasureStatement(E, n)
 
 // The statement of `measureReal_pos_of_isLevel`, as quoted above.
-theorem aLevelHasPositiveRealMeasure: aLevelHasPositiveRealMeasureStatement()
+theorem aLevelHasPositiveRealMeasure:
+  forall E: CMField; forall n: Nat; aLevelHasPositiveRealMeasureStatement(E, n)
 proof
   @a-nonempty-open-set-has-nonzero-haar-measure |
     aNonemptyOpenSetHasNonzeroHaarMeasureHolds()
@@ -870,7 +935,7 @@ proof
     aNonzeroFiniteExtendedNonnegativeRealHasPositiveRealValueHolds()
     [using theory(mathlib_l1) aNonzeroFiniteExtendedNonnegativeRealHasPositiveRealValue]
   @conclusion |
-    aLevelHasPositiveRealMeasureStatement()
+    forall E: CMField; forall n: Nat; aLevelHasPositiveRealMeasureStatement(E, n)
     [using specialize aLevelHasPositiveRealMeasureInternals
       a-nonempty-open-set-has-nonzero-haar-measure a-compact-set-has-finite-measure
       a-nonzero-finite-extended-nonnegative-real-has-positive-real-value]
@@ -882,7 +947,7 @@ qed
 // opaque: finite sums over a Finset, Space.exists_kernel_form, V.formRep
 // opaque: Finset, finite sums over a Finset, Space.exists_kernel_form, V.formRep
 
-pred aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement()
+pred aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement(E: CMField, n: Nat)
 
 intheory aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatType
 
@@ -895,11 +960,13 @@ hole aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeInternals:
   theIntegralOfASumOfNonnegativeFunctionsIsTheSumOfTheIntegralsHolds() ->
   theUnconditionalSumIsInvariantUnderReindexingByAnEquivalenceHolds() ->
   theIntegralAgainstTheCountingMeasureIsTheSumHolds() ->
-  aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement()
+  forall E: CMField; forall n: Nat;
+    aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement(E, n)
 
 // The statement of `Space.exists_kernel_form`, as quoted above.
 theorem aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatType:
-  aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement()
+  forall E: CMField; forall n: Nat;
+    aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement(E, n)
 proof
   @the-integral-over-a-group-is-invariant-under-left-translation |
     theIntegralOverAGroupIsInvariantUnderLeftTranslationHolds()
@@ -924,7 +991,8 @@ proof
     theIntegralAgainstTheCountingMeasureIsTheSumHolds()
     [using theory(mathlib_d2) theIntegralAgainstTheCountingMeasureIsTheSum]
   @conclusion |
-    aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement()
+    forall E: CMField; forall n: Nat;
+      aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeStatement(E, n)
     [using specialize aPoincareSeriesOfACuspKernelIsAKFixedFormOfThatTypeInternals
       the-integral-over-a-group-is-invariant-under-left-translation
       a-proper-action-has-compact-transporter-sets
@@ -941,7 +1009,7 @@ qed
 // eigenvectors.
 // opaque: IsUnitary.le_span_hecke_eigenvectors
 
-pred aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds()
+pred aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds(E: CMField, n: Nat)
 
 intheory aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectors
 
@@ -957,25 +1025,27 @@ pred theGramMatrixOfTheWeylModuleIsPositiveDefiniteHolds = schur_module.theWeylG
 pred aUnitaryRepresentationHasASpanningSetOfHeckeEigenvectorsInAFiniteHeckeStableSpaceHolds = unramified.theLemmaIsUnitaryLeSpanHeckeEigenvectorsHolds
 
 hole aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsInternals:
-  thePairingOfTwoFormsIsASmoothInvariantHolds() ->
-  theSmoothPairingIsInvariantUnderFormTranslationHolds() ->
+  (forall E: CMField; forall n: Nat; thePairingOfTwoFormsIsASmoothInvariantHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)) ->
   aClassSumOfANonnegativeFunctionWithAPositiveValueIsPositiveHolds() ->
   aFunctionOnDoubleCosetsTakesTheSameValueAtTheRepresentativeHolds() ->
   theGramMatrixOfTheWeylModuleIsPositiveDefiniteHolds() ->
   aUnitaryRepresentationHasASpanningSetOfHeckeEigenvectorsInAFiniteHeckeStableSpaceHolds() ->
   aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds() ->
   anOpenSubgroupOfACompactSubgroupHasNonzeroIndexStatement() ->
-  aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds()
+  forall E: CMField; forall n: Nat;
+    aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds(E, n)
 
 // The statement of `exists_isUnitary_formTranslation, IsUnitary.le_span_hecke_eigenvectors`, as quoted above.
 theorem aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectors:
-  aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds()
+  forall E: CMField; forall n: Nat;
+    aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds(E, n)
 proof
   @the-pairing-of-two-forms-is-a-smooth-invariant |
-    thePairingOfTwoFormsIsASmoothInvariantHolds()
+    forall E: CMField; forall n: Nat; thePairingOfTwoFormsIsASmoothInvariantHolds(E, n)
     [by cite thePairingOfTwoFormsIsASmoothInvariant]
   @the-smooth-pairing-is-invariant-under-form-translation |
-    theSmoothPairingIsInvariantUnderFormTranslationHolds()
+    forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)
     [by cite theSmoothPairingIsInvariantUnderFormTranslation]
   @a-class-sum-of-a-nonnegative-function-with-a-positive-value-is-positive |
     aClassSumOfANonnegativeFunctionWithAPositiveValueIsPositiveHolds()
@@ -996,7 +1066,8 @@ proof
     anOpenSubgroupOfACompactSubgroupHasNonzeroIndexStatement()
     [using theory(linear_algebra) anOpenSubgroupOfACompactSubgroupHasNonzeroIndex]
   @conclusion |
-    aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds()
+    forall E: CMField; forall n: Nat;
+      aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds(E, n)
     [using specialize aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsInternals
       the-pairing-of-two-forms-is-a-smooth-invariant
       the-smooth-pairing-is-invariant-under-form-translation
@@ -1032,23 +1103,24 @@ qed
 // for forms φ, ψ of type κ on the space V and an invariant bilinear form B, g ↦ B (φ g) (ψ g) is a smooth invariant of Γf
 // opaque: the vocabulary of the quoted Lean statement
 
-pred thePairingOfTwoFormsIsASmoothInvariantHolds()
+pred thePairingOfTwoFormsIsASmoothInvariantHolds(E: CMField, n: Nat)
 
 intheory thePairingOfTwoFormsIsASmoothInvariant
 
 // `pairing_mem_smoothInvariants`.
 hole thePairingOfTwoFormsIsASmoothInvariantInternals:
   aSubgroupContainingAnOpenSubgroupIsOpenStatement() ->
-  thePairingOfTwoFormsIsASmoothInvariantHolds()
+  forall E: CMField; forall n: Nat; thePairingOfTwoFormsIsASmoothInvariantHolds(E, n)
 
 // for forms φ, ψ of type κ on the space V and an invariant bilinear form B, g ↦ B (φ g) (ψ g) is a smooth invariant of Γf
-theorem thePairingOfTwoFormsIsASmoothInvariant: thePairingOfTwoFormsIsASmoothInvariantHolds()
+theorem thePairingOfTwoFormsIsASmoothInvariant:
+  forall E: CMField; forall n: Nat; thePairingOfTwoFormsIsASmoothInvariantHolds(E, n)
 proof
   @a-subgroup-containing-an-open-subgroup-is-open |
     aSubgroupContainingAnOpenSubgroupIsOpenStatement()
     [using theory(mathlib_l2) aSubgroupContainingAnOpenSubgroupIsOpen]
   @conclusion |
-    thePairingOfTwoFormsIsASmoothInvariantHolds()
+    forall E: CMField; forall n: Nat; thePairingOfTwoFormsIsASmoothInvariantHolds(E, n)
     [using specialize thePairingOfTwoFormsIsASmoothInvariantInternals
       a-subgroup-containing-an-open-subgroup-is-open]
 qed
@@ -1056,24 +1128,24 @@ qed
 // smoothPairing B hB (formTranslation a φ) (formTranslation a φ') = smoothPairing B hB φ φ'
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSmoothPairingIsInvariantUnderFormTranslationHolds()
+pred theSmoothPairingIsInvariantUnderFormTranslationHolds(E: CMField, n: Nat)
 
 intheory theSmoothPairingIsInvariantUnderFormTranslation
 
 // `smoothPairing_formTranslation`.
 hole theSmoothPairingIsInvariantUnderFormTranslationInternals:
   theClassIntegralCommutesWithALinearMapAndATranslationHolds() ->
-  theSmoothPairingIsInvariantUnderFormTranslationHolds()
+  forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)
 
 // smoothPairing B hB (formTranslation a φ) (formTranslation a φ') = smoothPairing B hB φ φ'
 theorem theSmoothPairingIsInvariantUnderFormTranslation:
-  theSmoothPairingIsInvariantUnderFormTranslationHolds()
+  forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)
 proof
   @the-class-integral-commutes-with-a-linear-map-and-a-translation |
     theClassIntegralCommutesWithALinearMapAndATranslationHolds()
     [using theory(class_mean) theClassIntegralCommutesWithALinearMapAndATranslation]
   @conclusion |
-    theSmoothPairingIsInvariantUnderFormTranslationHolds()
+    forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)
     [using specialize theSmoothPairingIsInvariantUnderFormTranslationInternals
       the-class-integral-commutes-with-a-linear-map-and-a-translation]
 qed
@@ -1082,7 +1154,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (h : IsHCParam κ e l).
 // opaque: IsHCParam.eq_hcParameter
 
-pred aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds()
+pred aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n: Nat)
 
 intheory aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositions
 
@@ -1090,11 +1162,11 @@ intheory aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositions
 hole aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsInternals:
   theStandardHarishChandraParameterIsStrictlyDecreasingHolds() ->
   aFiniteSetOfIndicesInBijectionWithAnInitialSegmentHasThatCardinalityHolds() ->
-  aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds()
+  forall n: Nat; aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)
 
 // `eq_hcParameter`: IsHCParam.eq_hcParameter i : l w i = hcParameter κ e (card n) w (decrPosition (l w) i)
 theorem aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositions:
-  aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds()
+  forall n: Nat; aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)
 proof
   @the-standard-harish-chandra-parameter-is-strictly-decreasing |
     theStandardHarishChandraParameterIsStrictlyDecreasingHolds()
@@ -1103,7 +1175,7 @@ proof
     aFiniteSetOfIndicesInBijectionWithAnInitialSegmentHasThatCardinalityHolds()
     [using theory(mathlib_e2) aFiniteSetOfIndicesInBijectionWithAnInitialSegmentHasThatCardinality]
   @conclusion |
-    aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds()
+    forall n: Nat; aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)
     [using specialize aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsInternals
       the-standard-harish-chandra-parameter-is-strictly-decreasing
       a-finite-set-of-indices-in-bijection-with-an-initial-segment-has-that-cardinality]
@@ -1114,7 +1186,9 @@ qed
 // Hypotheses of the Lean statement not quoted above: [hV : V.IsStd].
 // opaque: Fintype, LinearMap, Measure, the Bochner integral, Fintype.card, V.IsAutomorphic, V.quotMeasure, instance [IsLevel K]
 
-pred theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds()
+pred theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds(
+  E: CMField,
+  n: Nat)
 
 intheory theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactor
 
@@ -1122,11 +1196,13 @@ intheory theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFacto
 hole theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorInternals:
   theIntegralOfAFunctionFixedByALevelIsTheClassIntegralHolds() ->
   theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicHolds() ->
-  theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds()
+  forall E: CMField; forall n: Nat;
+    theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds(E, n)
 
 // `integral_mul_eq_classIntegral`: K [IsLevel K] {Φ} (hΦ : V.IsAutomorphic Φ) (L : _ → _ →ₗ[ℂ] ℂ) (H : ∀ x g, Φ (x, g) = L g (conjWeylRep κ e x (highestVector κ l))) : ∫ g, Φ g * ofAlgForm l s φ g ∂V.quotMeasure = (Fintype.card (WeylIndex n κ) * stdLevelIndex K : ℂ)⁻¹ * classIntegral stdRatPoints K fun g ↦ L g (φ.1 g)
 theorem theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactor:
-  theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds()
+  forall E: CMField; forall n: Nat;
+    theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds(E, n)
 proof
   @the-integral-of-afunction-fixed-by-alevel-is-the-class-integral |
     theIntegralOfAFunctionFixedByALevelIsTheClassIntegralHolds()
@@ -1135,7 +1211,8 @@ proof
     theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicHolds()
     [using theory(algebraic_forms) theCoefficientFunctionOfAnAlgebraicFormIsAutomorphic]
   @conclusion |
-    theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds()
+    forall E: CMField; forall n: Nat;
+      theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds(E, n)
     [using specialize theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorInternals
       the-integral-of-afunction-fixed-by-alevel-is-the-class-integral
       the-coefficient-function-of-an-algebraic-form-is-automorphic]
@@ -1145,7 +1222,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (h : ∀ w : NumberField.InfinitePlace E, (toHCParam s (l w)).HasLargeGap B).
 // opaque: instance [Nonempty n]
 
-pred theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds()
+pred theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds(E: CMField, n: Nat)
 
 intheory theTypeKernelOfAParameterWithALargeGapIsACuspKernel
 
@@ -1211,11 +1288,13 @@ hole theTypeKernelOfAParameterWithALargeGapIsACuspKernelInternals:
   thePowerOfTheNormTimesTheDiscreteSeriesKernelIsIntegrableHolds() ->
   theDiscreteSeriesKernelIsAConvolutionOfABumpWithItselfHolds() ->
   theDiscreteSeriesCoefficientIsBoundedByAPowerOfTheHeightHolds() ->
-  theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds()
+  forall E: CMField; forall n: Nat;
+    n != ZERO_NAT -> theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds(E, n)
 
 // `isCuspKernel_typeKernel`: [Nonempty n] {l B} (h : â w, (toHCParam s (l w)).HasLargeGap B) : IsCuspKernel B (typeKernel (E := E) l s)
 theorem theTypeKernelOfAParameterWithALargeGapIsACuspKernel:
-  theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds()
+  forall E: CMField; forall n: Nat;
+    n != ZERO_NAT -> theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds(E, n)
 proof
   @the-discrete-series-kernel-is-an-idempotent-kernel |
     theDiscreteSeriesKernelIsAnIdempotentKernelHolds()
@@ -1231,7 +1310,8 @@ proof
     [using theory(flensted_jensen)
       theNormOfTheDiscreteSeriesCoefficientIsAtMostThePowerOfTwoOverTheNormOfTheGroupElement]
   @conclusion |
-    theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds()
+    forall E: CMField; forall n: Nat;
+      n != ZERO_NAT -> theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds(E, n)
     [using specialize theTypeKernelOfAParameterWithALargeGapIsACuspKernelInternals
       the-discrete-series-kernel-is-an-idempotent-kernel
       the-power-of-the-norm-times-the-discrete-series-kernel-is-integrable
@@ -1243,24 +1323,26 @@ qed
 // Hypotheses of the Lean statement not quoted above: [hV : V.IsStd].
 // opaque: V.IsForm
 
-pred theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds()
+pred theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E: CMField, n: Nat)
 
 intheory theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelType
 
 // `isForm_ofAlgForm`.
 hole theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeInternals:
-  anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds() ->
+  (forall E: CMField; forall n: Nat;
+     anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)) ->
   theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicHolds() ->
   theGramFormOfTheConjugateWeylRepresentationAtTheHighestVectorIsTheDiscreteSeriesCoefficientHolds() ->
   theProductOfTheFormalDegreesOfTheComponentsIsTheFormalDegreeHolds() ->
-  theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds()
+  forall E: CMField; forall n: Nat; theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E, n)
 
 // `isForm_ofAlgForm`: V.IsForm (typeKernel l s) (ofAlgForm l s ψ)
 theorem theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelType:
-  theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds()
+  forall E: CMField; forall n: Nat; theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E, n)
 proof
   @an-automorphic-function-of-definite-signs-is-rapidly-decreasing |
-    anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds()
+    forall E: CMField; forall n: Nat;
+      anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)
     [by cite anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasing]
   @the-coefficient-function-of-an-algebraic-form-is-automorphic |
     theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicHolds()
@@ -1273,7 +1355,7 @@ proof
     theProductOfTheFormalDegreesOfTheComponentsIsTheFormalDegreeHolds()
     [using theory(weight_parameter) theProductOfTheFormalDegreesOfTheComponentsIsTheFormalDegree]
   @conclusion |
-    theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds()
+    forall E: CMField; forall n: Nat; theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E, n)
     [using specialize theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeInternals
       an-automorphic-function-of-definite-signs-is-rapidly-decreasing
       the-coefficient-function-of-an-algebraic-form-is-automorphic
@@ -1284,24 +1366,24 @@ qed
 // `isHCParam_hcParameter`: n [Fintype n] κ e : IsHCParam κ e fun (w : Φ) i ↦ hcParameter κ e (card n) w (equivFin n i)
 // opaque: Fin n, Fintype, instance [Fintype n]
 
-pred theStandardParameterIsAHarishChandraParameterHolds()
+pred theStandardParameterIsAHarishChandraParameterHolds(n: Nat)
 
 intheory theStandardParameterIsAHarishChandraParameter
 
 // `isHCParam_hcParameter`.
 hole theStandardParameterIsAHarishChandraParameterInternals:
   theStandardHarishChandraParameterIsStrictlyDecreasingHolds() ->
-  theStandardParameterIsAHarishChandraParameterHolds()
+  forall n: Nat; theStandardParameterIsAHarishChandraParameterHolds(n)
 
 // `isHCParam_hcParameter`: n [Fintype n] κ e : IsHCParam κ e fun (w : Φ) i ↦ hcParameter κ e (card n) w (equivFin n i)
 theorem theStandardParameterIsAHarishChandraParameter:
-  theStandardParameterIsAHarishChandraParameterHolds()
+  forall n: Nat; theStandardParameterIsAHarishChandraParameterHolds(n)
 proof
   @the-standard-harish-chandra-parameter-is-strictly-decreasing |
     theStandardHarishChandraParameterIsStrictlyDecreasingHolds()
     [using theory(weight_parameter) theStandardHarishChandraParameterIsStrictlyDecreasing]
   @conclusion |
-    theStandardParameterIsAHarishChandraParameterHolds()
+    forall n: Nat; theStandardParameterIsAHarishChandraParameterHolds(n)
     [using specialize theStandardParameterIsAHarishChandraParameterInternals
       the-standard-harish-chandra-parameter-is-strictly-decreasing]
 qed
@@ -1331,7 +1413,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (h : IsHCParam κ e l).
 // opaque: IsHCParam.lowestKType_eq
 
-pred theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds()
+pred theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n: Nat)
 
 intheory theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeight
 
@@ -1354,22 +1436,22 @@ qed
 
 // `lowestKType_eq`.
 hole theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightInternals:
-  aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds() ->
+  (forall n: Nat; aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)) ->
   theNumberOfSmallerPlusLargerIndicesIsTheCountMinusOneHolds() ->
-  theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds()
+  forall n: Nat; theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n)
 
 // `lowestKType_eq`: IsHCParam.lowestKType_eq i : (l w).lowestKType i = e w + diagramWeight (rankAt n) κ (w, decrPosition (l w) i)
 theorem theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeight:
-  theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds()
+  forall n: Nat; theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n)
 proof
   @a-harish-chandra-parameter-is-the-standard-parameter-at-its-decreasing-positions |
-    aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds()
+    forall n: Nat; aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)
     [by cite aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositions]
   @the-number-of-smaller-plus-larger-indices-is-the-count-minus-one |
     theNumberOfSmallerPlusLargerIndicesIsTheCountMinusOneHolds()
     [by cite theNumberOfSmallerPlusLargerIndicesIsTheCountMinusOneNeed]
   @conclusion |
-    theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds()
+    forall n: Nat; theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n)
     [using specialize theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightInternals
       a-harish-chandra-parameter-is-the-standard-parameter-at-its-decreasing-positions
       the-number-of-smaller-plus-larger-indices-is-the-count-minus-one]
@@ -1378,32 +1460,35 @@ qed
 // `mem_rapidFunctions`: Space.IsAutomorphic.mem_rapidFunctions (h : V.IsAutomorphic F) (d : â i j, s i = s j := by simp) : F â V.rapidFunctions
 // opaque: Space.IsAutomorphic.mem_rapidFunctions, V.IsAutomorphic, V.rapidFunctions
 
-pred anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds()
+pred anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E: CMField, n: Nat)
 
 intheory anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasing
 
 // `mem_rapidFunctions`.
 hole anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingInternals:
   aFunctionAutomorphicAndBoundedOnACocompactSetIsRapidlyDecreasingHolds() ->
-  aDefiniteSpaceHasACompactFundamentalSetHolds() ->
+  (forall E: CMField; forall n: Nat; aDefiniteSpaceHasACompactFundamentalSetHolds(E, n)) ->
   aFormOfATypeKernelIsRapidlyDecreasingHolds() ->
-  anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds()
+  forall E: CMField; forall n: Nat;
+    anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)
 
 // `mem_rapidFunctions`: Space.IsAutomorphic.mem_rapidFunctions (h : V.IsAutomorphic F) (d : â i j, s i = s j := by simp) : F â V.rapidFunctions
 theorem anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasing:
-  anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds()
+  forall E: CMField; forall n: Nat;
+    anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)
 proof
   @a-function-automorphic-and-bounded-on-acocompact-set-is-rapidly-decreasing |
     aFunctionAutomorphicAndBoundedOnACocompactSetIsRapidlyDecreasingHolds()
     [using theory(definite) aFunctionAutomorphicAndBoundedOnACocompactSetIsRapidlyDecreasing]
   @a-definite-space-has-acompact-fundamental-set |
-    aDefiniteSpaceHasACompactFundamentalSetHolds()
+    forall E: CMField; forall n: Nat; aDefiniteSpaceHasACompactFundamentalSetHolds(E, n)
     [using theory(mass_basic) aDefiniteSpaceHasACompactFundamentalSet]
   @a-form-of-atype-kernel-is-rapidly-decreasing |
     aFormOfATypeKernelIsRapidlyDecreasingHolds()
     [using theory(reproducing_kernel) aFormOfATypeKernelIsRapidlyDecreasing]
   @conclusion |
-    anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds()
+    forall E: CMField; forall n: Nat;
+      anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)
     [using specialize anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingInternals
       a-function-automorphic-and-bounded-on-acocompact-set-is-rapidly-decreasing
       a-definite-space-has-acompact-fundamental-set a-form-of-atype-kernel-is-rapidly-decreasing]
@@ -1413,19 +1498,20 @@ qed
 // Hypotheses of the Lean statement not quoted above: [V.IsStd].
 // opaque: V.toAlgForm
 
-pred theFormOfTheAlgebraicFormOfAFormIsTheFormHolds()
+pred theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E: CMField, n: Nat)
 
 intheory theFormOfTheAlgebraicFormOfAFormIsTheForm
 
 // `ofAlgForm_toAlgForm`.
 hole theFormOfTheAlgebraicFormOfAFormIsTheFormInternals:
-  theFormOfTheAlgebraicFormOfAFormIsTheFormHolds()
+  forall E: CMField; forall n: Nat; theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E, n)
 
 // `ofAlgForm_toAlgForm`: y : ofAlgForm l s (V.toAlgForm h y) = y
-theorem theFormOfTheAlgebraicFormOfAFormIsTheForm: theFormOfTheAlgebraicFormOfAFormIsTheFormHolds()
+theorem theFormOfTheAlgebraicFormOfAFormIsTheForm:
+  forall E: CMField; forall n: Nat; theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E, n)
 proof
   @conclusion |
-    theFormOfTheAlgebraicFormOfAFormIsTheFormHolds()
+    forall E: CMField; forall n: Nat; theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E, n)
     [by cite theFormOfTheAlgebraicFormOfAFormIsTheFormInternals]
 qed
 
@@ -1525,7 +1611,7 @@ qed
 // `star_ofAlgForm`: (h : s = 1) x g : star (ofAlgForm l s φ (x, g)) = gramForm (φ.1 g) (conjWeylRep κ e x (highestVector κ l))
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds()
+pred theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds(E: CMField, n: Nat)
 
 intheory theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVector
 
@@ -1588,11 +1674,13 @@ qed
 hole theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorInternals:
   theGramFormIsInvariantUnderTheConjugateWeylRepresentationOfTheInverseHolds() ->
   theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesHolds() ->
-  theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds()
+  forall E: CMField; forall n: Nat;
+    theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds(E, n)
 
 // `star_ofAlgForm`: (h : s = 1) x g : star (ofAlgForm l s φ (x, g)) = gramForm (φ.1 g) (conjWeylRep κ e x (highestVector κ l))
 theorem theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVector:
-  theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds()
+  forall E: CMField; forall n: Nat;
+    theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds(E, n)
 proof
   @the-gram-form-is-invariant-under-the-conjugate-weyl-representation-of-the-inverse |
     theGramFormIsInvariantUnderTheConjugateWeylRepresentationOfTheInverseHolds()
@@ -1601,7 +1689,8 @@ proof
     theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesHolds()
     [by cite theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesNeed]
   @conclusion |
-    theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds()
+    forall E: CMField; forall n: Nat;
+      theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds(E, n)
     [using specialize theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorInternals
       the-gram-form-is-invariant-under-the-conjugate-weyl-representation-of-the-inverse
       the-conjugate-of-the-gram-form-is-the-gram-form-of-the-conjugates]
@@ -1611,28 +1700,48 @@ qed
 // Hypotheses of the Lean statement not quoted above: [HasPrimitiveRoot5040 E] ; (hf : f ∈ x.val).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement()
+pred aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement(
+  E: CMField,
+  n: Nat)
 
 intheory aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomials
 
 // `isEigenform`.
 hole aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsInternals:
-  theHasHeckePolyAtOfMemEigenformsAtLemmaStatement() ->
-  mathlib_f2.theLemmaIsSplitOfQPrimeHolds() ->
-  aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement()
+  (forall E: CMField; forall n: Nat; forall w: FinitePlace;
+     fieldOfPlace(w) = numberFieldOf(E) ->
+     theHasHeckePolyAtOfMemEigenformsAtLemmaStatement(E, n, w)) ->
+  (forall E: CMField; forall w: FinitePlace;
+     isStablyUnramified(E) ->
+     fieldOfPlace(w) = numberFieldOf(E) ->
+     isPrime(placeNorm(w)) ->
+     mathlib_f2.theLemmaIsSplitOfQPrimeHolds(E, w)) ->
+  forall E: CMField; forall n: Nat;
+    isStablyUnramified(E) ->
+    aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement(E, n)
 
 // The statement of `isEigenform`, as quoted above.
 theorem aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomials:
-  aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement()
+  forall E: CMField; forall n: Nat;
+    isStablyUnramified(E) ->
+    aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement(E, n)
 proof
   @the-lemma-has-hecke-poly-at-of-mem-eigenforms-at |
-    theHasHeckePolyAtOfMemEigenformsAtLemmaStatement()
+    forall E: CMField; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      theHasHeckePolyAtOfMemEigenformsAtLemmaStatement(E, n, w)
     [by cite theHasHeckePolyAtOfMemEigenformsAtLemma]
   @the-lemma-is-split-of-q-prime |
-    mathlib_f2.theLemmaIsSplitOfQPrimeHolds()
+    forall E: CMField; forall w: FinitePlace;
+      isStablyUnramified(E) ->
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      isPrime(placeNorm(w)) ->
+      mathlib_f2.theLemmaIsSplitOfQPrimeHolds(E, w)
     [using theory(mathlib_f2) theLemmaIsSplitOfQPrime]
   @conclusion |
-    aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement()
+    forall E: CMField; forall n: Nat;
+      isStablyUnramified(E) ->
+      aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement(E, n)
     [using specialize aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsInternals
       the-lemma-has-hecke-poly-at-of-mem-eigenforms-at the-lemma-is-split-of-q-prime]
 qed
@@ -1641,32 +1750,50 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hf : f ∈ x.val).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement()
+pred theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement(
+  E: CMField,
+  n: Nat)
 
 intheory theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomials
 
 // `attached_galRep`.
 hole theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsInternals:
-  aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement() ->
+  (forall E: CMField; forall n: Nat;
+     isStablyUnramified(E) ->
+     aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement(E, n)) ->
   mathlib_f2.theLemmaSpaceIsStdEqStdSpaceHolds() ->
-  mathlib_f2.theLemmaSphericalCompatStdHolds() ->
-  theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement()
+  (forall iota: PadicEmbedding; forall W: WeilData; forall n: Nat; forall w: FinitePlace;
+     n != ZERO_NAT ->
+     fieldOfPlace(w) = numberFieldOf(cmFieldOf(W)) ->
+     mathlib_f2.theLemmaSphericalCompatStdHolds(iota, W, n, w)) ->
+  forall E: CMField; forall n: Nat;
+    n != ZERO_NAT ->
+    theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement(E, n)
 
 // The statement of `attached_galRep`, as quoted above.
 theorem theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomials:
-  theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement()
+  forall E: CMField; forall n: Nat;
+    n != ZERO_NAT ->
+    theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement(E, n)
 proof
   @a-nonzero-form-of-an-isotypic-component-is-an-eigenform-for-its-hecke-polynomials |
-    aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement()
+    forall E: CMField; forall n: Nat;
+      isStablyUnramified(E) ->
+      aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomialsStatement(E, n)
     [by cite aNonzeroFormOfAnIsotypicComponentIsAnEigenformForItsHeckePolynomials]
   @the-lemma-space-is-std-eq-std-space |
     mathlib_f2.theLemmaSpaceIsStdEqStdSpaceHolds()
     [using theory(mathlib_f2) theLemmaSpaceIsStdEqStdSpace]
   @the-lemma-spherical-compat-std |
-    mathlib_f2.theLemmaSphericalCompatStdHolds()
+    forall iota: PadicEmbedding; forall W: WeilData; forall n: Nat; forall w: FinitePlace;
+      n != ZERO_NAT ->
+      fieldOfPlace(w) = numberFieldOf(cmFieldOf(W)) ->
+      mathlib_f2.theLemmaSphericalCompatStdHolds(iota, W, n, w)
     [using theory(mathlib_f2) theLemmaSphericalCompatStd]
   @conclusion |
-    theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement()
+    forall E: CMField; forall n: Nat;
+      n != ZERO_NAT ->
+      theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsStatement(E, n)
     [using specialize theGaloisRepresentationOfAnIsotypicComponentIsAttachedToItsHeckePolynomialsInternals
       a-nonzero-form-of-an-isotypic-component-is-an-eigenform-for-its-hecke-polynomials
       the-lemma-space-is-std-eq-std-space the-lemma-spherical-compat-std]
@@ -1675,24 +1802,27 @@ qed
 // `inner_formRep`: [Lean: lemma inner_formRep k y y' : ⟪V.formRep e k y, V.formRep e k y'⟫_ℂ = ⟪y, y'⟫_ℂ]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theFormRepresentationPreservesThePeterssonInnerProductStatement()
+pred theFormRepresentationPreservesThePeterssonInnerProductStatement(E: CMField, n: Nat)
 
 intheory theFormRepresentationPreservesThePeterssonInnerProduct
 
 // `inner_formRep`.
 hole theFormRepresentationPreservesThePeterssonInnerProductInternals:
-  theIsAutomorphicPeterssonCompMulRightLemmaStatement() ->
-  theFormRepresentationPreservesThePeterssonInnerProductStatement()
+  (forall E: CMField; forall n: Nat; theIsAutomorphicPeterssonCompMulRightLemmaStatement(E, n)) ->
+  forall E: CMField; forall n: Nat;
+    theFormRepresentationPreservesThePeterssonInnerProductStatement(E, n)
 
 // The statement of `inner_formRep`, as quoted above.
 theorem theFormRepresentationPreservesThePeterssonInnerProduct:
-  theFormRepresentationPreservesThePeterssonInnerProductStatement()
+  forall E: CMField; forall n: Nat;
+    theFormRepresentationPreservesThePeterssonInnerProductStatement(E, n)
 proof
   @the-lemma-is-automorphic-petersson-comp-mul-right |
-    theIsAutomorphicPeterssonCompMulRightLemmaStatement()
+    forall E: CMField; forall n: Nat; theIsAutomorphicPeterssonCompMulRightLemmaStatement(E, n)
     [by cite theIsAutomorphicPeterssonCompMulRightLemma]
   @conclusion |
-    theFormRepresentationPreservesThePeterssonInnerProductStatement()
+    forall E: CMField; forall n: Nat;
+      theFormRepresentationPreservesThePeterssonInnerProductStatement(E, n)
     [using specialize theFormRepresentationPreservesThePeterssonInnerProductInternals
       the-lemma-is-automorphic-petersson-comp-mul-right]
 qed
@@ -1700,25 +1830,37 @@ qed
 // `maxCompactAt_le_levelOf`: [Lean: lemma maxCompactAt_le_levelOf {ι} {u : ι → FinPlace E} {w H} (h : w ∉ (Set.range u).conjClosure) : maxCompactAt n w ≤ levelOf u H]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement()
+pred theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement(
+  E: NumberField,
+  n: Nat,
+  w: FinitePlace)
 
 intheory theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevel
 
 // `maxCompactAt_le_levelOf`.
 hole theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelInternals:
   unitary.theMaximalCompactSubgroupMeetingTheElementsTrivialAtThePlacesLiesInTheLevelHolds() ->
-  theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement()
+  forall E: NumberField; forall n: Nat; forall w: FinitePlace;
+    isCMField(E) ->
+    fieldOfPlace(w) = E ->
+    theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement(E, n, w)
 
 // The statement of `maxCompactAt_le_levelOf`, as quoted above.
 theorem theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevel:
-  theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement()
+  forall E: NumberField; forall n: Nat; forall w: FinitePlace;
+    isCMField(E) ->
+    fieldOfPlace(w) = E ->
+    theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement(E, n, w)
 proof
   @the-maximal-compact-subgroup-meeting-the-elements-trivial-at-the-places-lies-in-the-level |
     unitary.theMaximalCompactSubgroupMeetingTheElementsTrivialAtThePlacesLiesInTheLevelHolds()
     [using theory(unitary)
       theMaximalCompactSubgroupMeetingTheElementsTrivialAtThePlacesLiesInTheLevel]
   @conclusion |
-    theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement()
+    forall E: NumberField; forall n: Nat; forall w: FinitePlace;
+      isCMField(E) ->
+      fieldOfPlace(w) = E ->
+      theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement(E, n, w)
     [using specialize theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelInternals
       the-maximal-compact-subgroup-meeting-the-elements-trivial-at-the-places-lies-in-the-level]
 qed
@@ -1726,28 +1868,41 @@ qed
 // `mem_sphericalAt`: [Lean: lemma LevelForm.mem_sphericalAt {w} (hS : w ∉ S.places.conjClosure) : φ.1 ∈ sphericalAt (algFormRep ..) w]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement()
+pred aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement(E: CMField, n: Nat, w: FinitePlace)
 
 intheory aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlaces
 
 // `mem_sphericalAt`.
 hole aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesInternals:
-  theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement() ->
-  anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds() ->
-  aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement()
+  (forall E: NumberField; forall n: Nat; forall w: FinitePlace;
+     isCMField(E) ->
+     fieldOfPlace(w) = E ->
+     theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement(E, n, w)) ->
+  (forall E: CMField; forall n: Nat;
+     anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds(E, n)) ->
+  forall E: CMField; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) ->
+    aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement(E, n, w)
 
 // The statement of `mem_sphericalAt`, as quoted above.
 theorem aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlaces:
-  aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement()
+  forall E: CMField; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) ->
+    aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement(E, n, w)
 proof
   @the-maximal-compact-subgroup-at-a-place-outside-the-level-places-lies-in-the-level |
-    theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement()
+    forall E: NumberField; forall n: Nat; forall w: FinitePlace;
+      isCMField(E) ->
+      fieldOfPlace(w) = E ->
+      theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevelStatement(E, n, w)
     [by cite theMaximalCompactSubgroupAtAPlaceOutsideTheLevelPlacesLiesInTheLevel]
   @the-lemma-alg-form-rep-eq-self-of-mem |
-    anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds()
+    forall E: CMField; forall n: Nat; anElementOfTheLevelActsTriviallyOnAFormOfThatLevelHolds(E, n)
     [by cite anElementOfTheLevelActsTriviallyOnAFormOfThatLevel]
   @conclusion |
-    aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement()
+    forall E: CMField; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesStatement(E, n, w)
     [using specialize aLevelFormIsSphericalAtAPlaceOutsideTheLevelPlacesInternals
       the-maximal-compact-subgroup-at-a-place-outside-the-level-places-lies-in-the-level
       the-lemma-alg-form-rep-eq-self-of-mem]
@@ -1757,24 +1912,27 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ), B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v').
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSmoothPairingIsInvariantUnderTheFormTranslationStatement()
+pred theSmoothPairingIsInvariantUnderTheFormTranslationStatement(E: CMField, n: Nat)
 
 intheory theSmoothPairingIsInvariantUnderTheFormTranslation
 
 // `smoothPairing_formTranslation`.
 hole theSmoothPairingIsInvariantUnderTheFormTranslationInternals:
   class_mean.theClassIntegralCommutesWithALinearMapAndATranslationHolds() ->
-  theSmoothPairingIsInvariantUnderTheFormTranslationStatement()
+  forall E: CMField; forall n: Nat;
+    theSmoothPairingIsInvariantUnderTheFormTranslationStatement(E, n)
 
 // The statement of `smoothPairing_formTranslation`, as quoted above.
 theorem theSmoothPairingIsInvariantUnderTheFormTranslation:
-  theSmoothPairingIsInvariantUnderTheFormTranslationStatement()
+  forall E: CMField; forall n: Nat;
+    theSmoothPairingIsInvariantUnderTheFormTranslationStatement(E, n)
 proof
   @the-class-integral-commutes-with-a-linear-map-and-a-translation |
     class_mean.theClassIntegralCommutesWithALinearMapAndATranslationHolds()
     [using theory(class_mean) theClassIntegralCommutesWithALinearMapAndATranslation]
   @conclusion |
-    theSmoothPairingIsInvariantUnderTheFormTranslationStatement()
+    forall E: CMField; forall n: Nat;
+      theSmoothPairingIsInvariantUnderTheFormTranslationStatement(E, n)
     [using specialize theSmoothPairingIsInvariantUnderTheFormTranslationInternals
       the-class-integral-commutes-with-a-linear-map-and-a-translation]
 qed
@@ -1783,40 +1941,54 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hχ : ∀ k : K, IsOfFinOrder (χ k)).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement()
+pred theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement(
+  E: CMField,
+  n: Nat,
+  iota: PadicPlace)
 
 intheory theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSource
 
 // `weylGauge_deltaForm_le`.
 hole theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceInternals:
-  theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms() ->
-  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar() ->
-  theWeylGaugeEmbFinLemmaStatement() ->
-  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel() ->
+  (forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+     theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)) ->
+  (forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+     theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)) ->
+  (forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+     theWeylGaugeEmbFinLemmaStatement(E, n, iota)) ->
+  (forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+     theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel(E, n, iota)) ->
   unitary.theKfLeLocalLevelLemmaStatement() ->
-  theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement(E, n, iota)
 
 // The statement of `weylGauge_deltaForm_le`, as quoted above.
 theorem theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSource:
-  theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement(E, n, iota)
 proof
   @the-gauge-of-a-sum-is-bounded-by-any-common-bound-of-the-gauges-of-its-terms |
-    theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)
     [by cite theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms]
   @the-gauge-of-a-scalar-multiple-scales-by-the-local-norm-of-the-scalar |
-    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)
     [by cite theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar]
   @the-lemma-weyl-gauge-emb-fin |
-    theWeylGaugeEmbFinLemmaStatement()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeEmbFinLemmaStatement(E, n, iota)
     [by cite theWeylGaugeEmbFinLemma]
   @the-gauge-is-unchanged-by-translating-by-an-integral-element-above |
-    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel(E, n, iota)
     [by cite theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove]
   @the-lemma-kf-le-local-level |
     unitary.theKfLeLocalLevelLemmaStatement()
     [using theory(unitary) theKfLeLocalLevelLemma]
   @conclusion |
-    theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceStatement(E, n, iota)
     [using specialize theWeylGaugeOfADeltaFormIsBoundedByTheGaugeOfItsSourceInternals
       the-gauge-of-a-sum-is-bounded-by-any-common-bound-of-the-gauges-of-its-terms
       the-gauge-of-a-scalar-multiple-scales-by-the-local-norm-of-the-scalar
@@ -1829,7 +2001,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hχ : ∀ k : K, IsOfFinOrder (χ k)).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement()
+pred theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement(E: CMField, n: Nat)
 
 intheory theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSource
 
@@ -1838,11 +2010,13 @@ hole theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceInternals:
   mathlib_f2.theLemmaWeylNormSqCompSmulHolds() ->
   mathlib_f2.theLemmaGramFormApplyHolds() ->
   schur_module.theGramFormIsInvariantUnderTheWeightRepresentation() ->
-  theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement()
+  forall E: CMField; forall n: Nat;
+    theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement(E, n)
 
 // The statement of `weylNormSq_deltaForm_le`, as quoted above.
 theorem theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSource:
-  theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement()
+  forall E: CMField; forall n: Nat;
+    theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement(E, n)
 proof
   @the-lemma-weyl-norm-sq-comp-smul |
     mathlib_f2.theLemmaWeylNormSqCompSmulHolds()
@@ -1854,7 +2028,8 @@ proof
     schur_module.theGramFormIsInvariantUnderTheWeightRepresentation()
     [using theory(schur_module) theGramFormOfWeightVectorsIsInvariantUnderTheWeightRepresentation]
   @conclusion |
-    theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement()
+    forall E: CMField; forall n: Nat;
+      theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceStatement(E, n)
     [using specialize theWeylNormOfAConjugateOfADeltaFormIsBoundedByTheNormOfItsSourceInternals
       the-lemma-weyl-norm-sq-comp-smul the-lemma-gram-form-apply
       the-gram-form-of-weight-vectors-is-invariant-under-the-weight-representation]
@@ -1911,7 +2086,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (h_dual : ∀ c : WeylIndex n κ → ℂ, (∀ w : WeylIndex n κ → ℂ, ‖σ (c ⬝ᵥ w)‖ ≤ √(weylNormSq (σ ∘ w))) → ‖σ (c ⬝ᵥ v)‖ ≤ C).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theWeylNormIsBoundedByTheDualPairingBoundsStatement()
+pred theWeylNormIsBoundedByTheDualPairingBoundsStatement(n: Nat)
 
 intheory theWeylNormIsBoundedByTheDualPairingBounds
 
@@ -1920,11 +2095,11 @@ hole theWeylNormIsBoundedByTheDualPairingBoundsInternals:
   branching.theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix() ->
   mathlib_f2.theLemmaPosDefCauchySchwarzHolds() ->
   schur_module.theWeylGramMatrixIsPositiveDefiniteStatement() ->
-  theWeylNormIsBoundedByTheDualPairingBoundsStatement()
+  forall n: Nat; theWeylNormIsBoundedByTheDualPairingBoundsStatement(n)
 
 // The statement of `sqrt_weylNormSq_le_of_dual`, as quoted above.
 theorem theWeylNormIsBoundedByTheDualPairingBounds:
-  theWeylNormIsBoundedByTheDualPairingBoundsStatement()
+  forall n: Nat; theWeylNormIsBoundedByTheDualPairingBoundsStatement(n)
 proof
   @the-squared-weyl-norm-of-a-vector-is-the-hermitian-form-of-the-weyl-gram-matrix |
     branching.theSquaredWeylNormIsTheHermitianFormOfTheWeylGramMatrix()
@@ -1936,7 +2111,7 @@ proof
     schur_module.theWeylGramMatrixIsPositiveDefiniteStatement()
     [using theory(schur_module) theWeylGramMatrixIsPositiveDefinite]
   @conclusion |
-    theWeylNormIsBoundedByTheDualPairingBoundsStatement()
+    forall n: Nat; theWeylNormIsBoundedByTheDualPairingBoundsStatement(n)
     [using specialize theWeylNormIsBoundedByTheDualPairingBoundsInternals
       the-squared-weyl-norm-of-a-vector-is-the-hermitian-form-of-the-weyl-gram-matrix
       the-lemma-pos-def-cauchy-schwarz the-lemma-weyl-gram-pos-def]
@@ -1945,27 +2120,32 @@ qed
 // `algFormCoeff_algFormRep`: [Lean: lemma algFormCoeff_algFormRep L a g : algFormCoeff s L (algFormRep κ e a φ) g = algFormCoeff s L φ (g * (1, a))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement()
+pred theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement(E: CMField, n: Nat)
 
 intheory theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficient
 
 // `algFormCoeff_algFormRep`.
 hole theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientInternals:
-  theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement()
+  forall E: CMField; forall n: Nat;
+    theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement(E, n)
 
 // The statement of `algFormCoeff_algFormRep`, as quoted above.
 theorem theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficient:
-  theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement()
+  forall E: CMField; forall n: Nat;
+    theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement(E, n)
 proof
   @conclusion |
-    theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement()
+    forall E: CMField; forall n: Nat;
+      theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement(E, n)
     [by cite theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientInternals]
 qed
 
 // `isAutomorphic_algFormCoeff`: Let V be standard and φ an algebraic form of weight (κ, e) with open stabiliser under right translation. For every linear functional L, the function g ↦ L(ḡ_∞⁻¹ φ(g_f)) on G (`algFormCoeff`) is automorphic. [Lean: lemma isAutomorphic_algFormCoeff {L} : V.IsAutomorphic (algFormCoeff s L ψ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement()
+pred theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement(
+  E: CMField,
+  n: Nat)
 
 intheory theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpace
 
@@ -1973,11 +2153,13 @@ intheory theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpace
 hole theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceInternals:
   mathlib_f2.theLemmaSpaceIsStdStdInductionHolds() ->
   linear_algebra.aFunctionInvariantUnderANeighbourhoodOfTheIdentityIsLocallyConstantStatement() ->
-  theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement()
+  forall E: CMField; forall n: Nat;
+    theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement(E, n)
 
 // The statement of `isAutomorphic_algFormCoeff`, as quoted above.
 theorem theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpace:
-  theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement()
+  forall E: CMField; forall n: Nat;
+    theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement(E, n)
 proof
   @the-lemma-space-is-std-std-induction |
     mathlib_f2.theLemmaSpaceIsStdStdInductionHolds()
@@ -1987,7 +2169,8 @@ proof
     [using theory(linear_algebra)
       aFunctionInvariantUnderANeighbourhoodOfTheIdentityIsLocallyConstant]
   @conclusion |
-    theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement()
+    forall E: CMField; forall n: Nat;
+      theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceStatement(E, n)
     [using specialize theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicForTheStandardSpaceInternals
       the-lemma-space-is-std-std-induction
       a-function-invariant-under-a-neighbourhood-of-the-identity-is-locally-constant]
@@ -1997,14 +2180,14 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hF_avg : ∀ g : Gf E n, ∫ x : GInf E (1 : n → ℤˣ), F (x, g) = f g) ; [hK : IsLevel K] ; (hf_stab : K ≤ rightStabilizer f).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIntegralOverTheQuotientIsTheClassSumForALevelStatement()
+pred theIntegralOverTheQuotientIsTheClassSumForALevelStatement(E: CMField, n: Nat)
 
 intheory theIntegralOverTheQuotientIsTheClassSumForALevel
 
 // `Space.integral_quotMeasure_eq_classSum`.
 hole theIntegralOverTheQuotientIsTheClassSumForALevelInternals:
   class_mean.theExistsTransporterLemmaStatement() ->
-  theIsCompactKfLemmaStatement() ->
+  (forall E: NumberField; forall n: Nat; theIsCompactKfLemmaStatement(E, n)) ->
   mathlib_f2.theLemmaMeasureTheoryMeasurePreservingFubiniHolds() ->
   groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
   mathlib_f2.theLemmaIsCompactIntegrableOnHolds() ->
@@ -2012,17 +2195,17 @@ hole theIntegralOverTheQuotientIsTheClassSumForALevelInternals:
   mathlib_f2.theLemmaIsIntMatrixSmulHolds() ->
   theMeasureInterEqInvRelIndexLemmaStatement() ->
   mathlib_f2.theLemmaMemClassAutHolds() ->
-  theIntegralOverTheQuotientIsTheClassSumForALevelStatement()
+  forall E: CMField; forall n: Nat; theIntegralOverTheQuotientIsTheClassSumForALevelStatement(E, n)
 
 // The statement of `Space.integral_quotMeasure_eq_classSum`, as quoted above.
 theorem theIntegralOverTheQuotientIsTheClassSumForALevel:
-  theIntegralOverTheQuotientIsTheClassSumForALevelStatement()
+  forall E: CMField; forall n: Nat; theIntegralOverTheQuotientIsTheClassSumForALevelStatement(E, n)
 proof
   @the-lemma-exists-transporter |
     class_mean.theExistsTransporterLemmaStatement()
     [using theory(class_mean) theExistsTransporterLemma]
   @the-lemma-is-compact-kf |
-    theIsCompactKfLemmaStatement()
+    forall E: NumberField; forall n: Nat; theIsCompactKfLemmaStatement(E, n)
     [by cite theIsCompactKfLemma]
   @the-lemma-measure-theory-measure-preserving-fubini |
     mathlib_f2.theLemmaMeasureTheoryMeasurePreservingFubiniHolds()
@@ -2046,7 +2229,8 @@ proof
     mathlib_f2.theLemmaMemClassAutHolds()
     [using theory(mathlib_f2) theLemmaMemClassAut]
   @conclusion |
-    theIntegralOverTheQuotientIsTheClassSumForALevelStatement()
+    forall E: CMField; forall n: Nat;
+      theIntegralOverTheQuotientIsTheClassSumForALevelStatement(E, n)
     [using specialize theIntegralOverTheQuotientIsTheClassSumForALevelInternals
       the-lemma-exists-transporter the-lemma-is-compact-kf
       the-lemma-measure-theory-measure-preserving-fubini
@@ -2058,24 +2242,27 @@ qed
 // `integral_comp_mul_right`: [Lean: lemma integral_comp_mul_right x (a : V.Γ.FixesLeft F) (c : Continuous F]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement()
+pred theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement(E: CMField, n: Nat)
 
 intheory theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslation
 
 // `integral_comp_mul_right`.
 hole theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationInternals:
   quotient_measure.orbitMeasureIsDistributedAsItsRightTranslate() ->
-  theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement()
+  forall E: CMField; forall n: Nat;
+    theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement(E, n)
 
 // The statement of `integral_comp_mul_right`, as quoted above.
 theorem theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslation:
-  theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement()
+  forall E: CMField; forall n: Nat;
+    theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement(E, n)
 proof
   @the-orbit-measure-is-distributed-as-its-right-translate |
     quotient_measure.orbitMeasureIsDistributedAsItsRightTranslate()
     [using theory(quotient_measure) theOrbitMeasureIsDistributedAsItsRightTranslate]
   @conclusion |
-    theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement()
+    forall E: CMField; forall n: Nat;
+      theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationStatement(E, n)
     [using specialize theQuotientIntegralOfAFunctionIsInvariantUnderRightTranslationInternals
       the-orbit-measure-is-distributed-as-its-right-translate]
 qed
@@ -2083,27 +2270,36 @@ qed
 // `inf_le_firstMinimum_sum`: The shortest vector length, cut off at 1 (`Space.firstMinimum`), of the lattice of V ⊕ W at (g, h) is at least the minimum of those of V at g and W at h. [Lean: lemma inf_le_firstMinimum_sum {E n n'} [Field E] [CMType E] [Fintype n] [Fintype n'] {s s' g h} {V : Space E n s} {W : Space E n' s'} : (V.move g).firstMinimum ⊓ (W.move h).firstMinimum ≤ ((V.sum W).move (.sum (g, h))).firstMinimum]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement()
+pred theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement(
+  E: CMField,
+  n: Nat,
+  m: Nat)
 
 intheory theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimum
 
 // `inf_le_firstMinimum_sum`.
 hole theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumInternals:
   (forall E: CMField; theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector(E)) ->
-  reduction.aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement() ->
+  (forall E: CMField; forall n: Nat;
+     reduction.aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement(
+       E, n)) ->
   (forall E: CMField;
      theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds(E)) ->
-  theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement()
+  forall E: CMField; forall n: Nat; forall m: Nat;
+    theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement(E, n, m)
 
 // The statement of `inf_le_firstMinimum_sum`, as quoted above.
 theorem theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimum:
-  theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement()
+  forall E: CMField; forall n: Nat; forall m: Nat;
+    theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement(E, n, m)
 proof
   @the-lemma-first-minimum-le |
     forall E: CMField; theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector(E)
     [using theory(first_minimum) theFirstMinimumIsBoundedByTheNormOfEveryNonzeroLatticeVector]
   @the-lemma-le-first-minimum-iff |
-    reduction.aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement()
+    forall E: CMField; forall n: Nat;
+      reduction.aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement(
+        E, n)
     [using theory(reduction)
       aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePoints]
   @the-lemma-move-vec-at-point |
@@ -2112,7 +2308,8 @@ proof
     [using theory(first_minimum)
       theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElement]
   @conclusion |
-    theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement()
+    forall E: CMField; forall n: Nat; forall m: Nat;
+      theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumStatement(E, n, m)
     [using specialize theFirstMinimumOfASumOfSpacesIsAtLeastTheSmallerFirstMinimumInternals
       the-lemma-first-minimum-le the-lemma-le-first-minimum-iff the-lemma-move-vec-at-point]
 qed
@@ -2120,26 +2317,28 @@ qed
 // `exists_isUnitary_formTranslation`: [Lean: lemma exists_isUnitary_formTranslation : ∃ B, IsUnitary (V.formTranslation κ) B]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement()
+pred aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement(E: CMField, n: Nat)
 
 intheory aSpaceFormTranslationIsUnitaryForSomeSmoothPairing
 
 // `exists_isUnitary_formTranslation`.
 hole aSpaceFormTranslationIsUnitaryForSomeSmoothPairingInternals:
-  theSmoothPairingIsInvariantUnderFormTranslationHolds() ->
+  (forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)) ->
   class_mean.aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds() ->
   class_mean.aFunctionOnDoubleCosetsTakesTheSameValueAtTheRepresentativeHolds() ->
   class_mean.aClassSumOfANonnegativeFunctionWithAPositiveValueIsPositiveHolds() ->
   unitary.theStandardCompactSubgroupOfTheFiniteGroupIsOpenStatement() ->
   linear_algebra.anOpenSubgroupOfACompactSubgroupHasNonzeroIndexStatement() ->
-  aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement()
+  forall E: CMField; forall n: Nat;
+    aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement(E, n)
 
 // The statement of `exists_isUnitary_formTranslation`, as quoted above.
 theorem aSpaceFormTranslationIsUnitaryForSomeSmoothPairing:
-  aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement()
+  forall E: CMField; forall n: Nat;
+    aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement(E, n)
 proof
   @the-smooth-pairing-is-invariant-under-form-translation |
-    theSmoothPairingIsInvariantUnderFormTranslationHolds()
+    forall E: CMField; forall n: Nat; theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n)
     [by cite theSmoothPairingIsInvariantUnderFormTranslation]
   @a-subgroup-of-finite-type-contains-open-subgroups-below-it-of-finite-type |
     class_mean.aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds()
@@ -2157,7 +2356,8 @@ proof
     linear_algebra.anOpenSubgroupOfACompactSubgroupHasNonzeroIndexStatement()
     [using theory(linear_algebra) anOpenSubgroupOfACompactSubgroupHasNonzeroIndex]
   @conclusion |
-    aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement()
+    forall E: CMField; forall n: Nat;
+      aSpaceFormTranslationIsUnitaryForSomeSmoothPairingStatement(E, n)
     [using specialize aSpaceFormTranslationIsUnitaryForSomeSmoothPairingInternals
       the-smooth-pairing-is-invariant-under-form-translation
       a-subgroup-of-finite-type-contains-open-subgroups-below-it-of-finite-type
@@ -2171,22 +2371,30 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hw : star w ≠ w).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theHasHeckePolyAtOfMemEigenformsAtLemmaStatement()
+pred theHasHeckePolyAtOfMemEigenformsAtLemmaStatement(E: CMField, n: Nat, w: FinitePlace)
 
 intheory theHasHeckePolyAtOfMemEigenformsAtLemma
 
 // `hasHeckePolyAt_of_mem_eigenformsAt`.
 hole theHasHeckePolyAtOfMemEigenformsAtLemmaInternals:
-  mathlib_f2.theLemmaHasHeckePolyAtIffHolds() -> theHasHeckePolyAtOfMemEigenformsAtLemmaStatement()
+  (forall E: CMField; forall n: Nat; forall w: FinitePlace;
+     fieldOfPlace(w) = numberFieldOf(E) -> mathlib_f2.theLemmaHasHeckePolyAtIffHolds(E, n, w)) ->
+  forall E: CMField; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) -> theHasHeckePolyAtOfMemEigenformsAtLemmaStatement(E, n, w)
 
 // The statement of `hasHeckePolyAt_of_mem_eigenformsAt`, as quoted above.
-theorem theHasHeckePolyAtOfMemEigenformsAtLemma: theHasHeckePolyAtOfMemEigenformsAtLemmaStatement()
+theorem theHasHeckePolyAtOfMemEigenformsAtLemma:
+  forall E: CMField; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) -> theHasHeckePolyAtOfMemEigenformsAtLemmaStatement(E, n, w)
 proof
   @the-lemma-has-hecke-poly-at-iff |
-    mathlib_f2.theLemmaHasHeckePolyAtIffHolds()
+    forall E: CMField; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) -> mathlib_f2.theLemmaHasHeckePolyAtIffHolds(E, n, w)
     [using theory(mathlib_f2) theLemmaHasHeckePolyAtIff]
   @conclusion |
-    theHasHeckePolyAtOfMemEigenformsAtLemmaStatement()
+    forall E: CMField; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      theHasHeckePolyAtOfMemEigenformsAtLemmaStatement(E, n, w)
     [using specialize theHasHeckePolyAtOfMemEigenformsAtLemmaInternals
       the-lemma-has-hecke-poly-at-iff]
 qed
@@ -2194,27 +2402,27 @@ qed
 // `IsAutomorphic.petersson_comp_mul_right`: [Lean: lemma petersson_comp_mul_right : V.IsAutomorphic F → V.IsAutomorphic F' → ∀ x, V.petersson (F <| · * x) F' = V.petersson F (F' <| · * x⁻¹) | {..}, {..}, x => .trans (]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIsAutomorphicPeterssonCompMulRightLemmaStatement()
+pred theIsAutomorphicPeterssonCompMulRightLemmaStatement(E: CMField, n: Nat)
 
 intheory theIsAutomorphicPeterssonCompMulRightLemma
 
 // `IsAutomorphic.petersson_comp_mul_right`.
 hole theIsAutomorphicPeterssonCompMulRightLemmaInternals:
-  theIsAutomorphicPeterssonCompMulRightLemmaStatement()
+  forall E: CMField; forall n: Nat; theIsAutomorphicPeterssonCompMulRightLemmaStatement(E, n)
 
 // The statement of `IsAutomorphic.petersson_comp_mul_right`, as quoted above.
 theorem theIsAutomorphicPeterssonCompMulRightLemma:
-  theIsAutomorphicPeterssonCompMulRightLemmaStatement()
+  forall E: CMField; forall n: Nat; theIsAutomorphicPeterssonCompMulRightLemmaStatement(E, n)
 proof
   @conclusion |
-    theIsAutomorphicPeterssonCompMulRightLemmaStatement()
+    forall E: CMField; forall n: Nat; theIsAutomorphicPeterssonCompMulRightLemmaStatement(E, n)
     [by cite theIsAutomorphicPeterssonCompMulRightLemmaInternals]
 qed
 
 // `weylGauge_embFin`: [Lean: lemma weylGauge_embFin : weylGauge κ e ((stdSpace ..).embFin γ * g) (weightRep κ e _ γ ξ) = weylGauge κ e g ξ]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theWeylGaugeEmbFinLemmaStatement()
+pred theWeylGaugeEmbFinLemmaStatement(E: CMField, n: Nat, iota: PadicPlace)
 
 intheory theWeylGaugeEmbFinLemma
 
@@ -2222,10 +2430,13 @@ intheory theWeylGaugeEmbFinLemma
 hole theWeylGaugeEmbFinLemmaInternals:
   mathlib_f2.theLemmaMapWeightRepHolds() ->
   mathlib_f2.theLemmaIsIntMatrixAddHolds() ->
-  theWeylGaugeEmbFinLemmaStatement()
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeEmbFinLemmaStatement(E, n, iota)
 
 // The statement of `weylGauge_embFin`, as quoted above.
-theorem theWeylGaugeEmbFinLemma: theWeylGaugeEmbFinLemmaStatement()
+theorem theWeylGaugeEmbFinLemma:
+  forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+    theWeylGaugeEmbFinLemmaStatement(E, n, iota)
 proof
   @the-lemma-map-weight-rep |
     mathlib_f2.theLemmaMapWeightRepHolds()
@@ -2234,7 +2445,8 @@ proof
     mathlib_f2.theLemmaIsIntMatrixAddHolds()
     [using theory(mathlib_f2) theLemmaIsIntMatrixAdd]
   @conclusion |
-    theWeylGaugeEmbFinLemmaStatement()
+    forall E: CMField; forall n: Nat; forall iota: PadicPlace;
+      theWeylGaugeEmbFinLemmaStatement(E, n, iota)
     [using specialize theWeylGaugeEmbFinLemmaInternals the-lemma-map-weight-rep
       the-lemma-is-int-matrix-add]
 qed
@@ -2242,7 +2454,7 @@ qed
 // `isCompact_Kf`: [Lean: lemma isCompact_Kf : IsCompact (SetLike.coe (Kf E n))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIsCompactKfLemmaStatement()
+pred theIsCompactKfLemmaStatement(E: NumberField, n: Nat)
 
 intheory theIsCompactKfLemma
 
@@ -2250,10 +2462,11 @@ intheory theIsCompactKfLemma
 hole theIsCompactKfLemmaInternals:
   mathlib_f2.theLemmaIsCompactPreimageValHolds() ->
   finite_place_density.theIsClosedULemmaStatement() ->
-  theIsCompactKfLemmaStatement()
+  forall E: NumberField; forall n: Nat; theIsCompactKfLemmaStatement(E, n)
 
 // The statement of `isCompact_Kf`, as quoted above.
-theorem theIsCompactKfLemma: theIsCompactKfLemmaStatement()
+theorem theIsCompactKfLemma:
+  forall E: NumberField; forall n: Nat; theIsCompactKfLemmaStatement(E, n)
 proof
   @the-lemma-is-compact-preimage-val |
     mathlib_f2.theLemmaIsCompactPreimageValHolds()
@@ -2262,7 +2475,7 @@ proof
     finite_place_density.theIsClosedULemmaStatement()
     [using theory(finite_place_density) theIsClosedULemma]
   @conclusion |
-    theIsCompactKfLemmaStatement()
+    forall E: NumberField; forall n: Nat; theIsCompactKfLemmaStatement(E, n)
     [using specialize theIsCompactKfLemmaInternals the-lemma-is-compact-preimage-val
       the-lemma-is-closed-u]
 qed
@@ -2289,14 +2502,15 @@ qed
 // `Space.IsForm.norm_le_of_firstMinimum_lt`: [Lean: lemma norm_le_of_firstMinimum_lt (hF : V.IsForm e F) (he : IsCuspKernel B e) {N} [NeZero N] (hN' : ↑N ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} (hM : M ≠ 0) (hK : HasLevel F (principalLevel n M)) {δ} (h0 : 0 < δ) (h1 : δ ≤ 1) {g C} (h : (V.move g).firstMinimum < (δ / (M * cuspConst E n N ^ 2)) ^ card n) (c : ∀ x, dist x 1 ≤ δ → ‖F (g * (x, 1)) - F g‖ ≤ C) : ‖F g‖ ≤ C]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement()
+pred theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement(E: CMField, n: Nat, N: Nat, M: Nat)
 
 intheory theSpaceIsFormNormLeOfFirstMinimumLtLemma
 
 // `Space.IsForm.norm_le_of_firstMinimum_lt`.
 hole theSpaceIsFormNormLeOfFirstMinimumLtLemmaInternals:
-  theSpaceIsFormNormLeOfDistLeLemmaStatement() ->
-  reduction.theIdeleAbsDetXLemmaStatement() ->
+  (forall E: CMField; forall n: Nat;
+     n != ZERO_NAT -> theSpaceIsFormNormLeOfDistLeLemmaStatement(E, n)) ->
+  (forall E: CMField; forall n: Nat; reduction.theIdeleAbsDetXLemmaStatement(E, n)) ->
   first_minimum.theEqZeroOfVecAtPointFstLemmaStatement() ->
   first_minimum.theFormEqZeroOfNormMulLtOneLemmaStatement() ->
   minkowski_second.theMinkowskiSecondLemmaStatement() ->
@@ -2304,29 +2518,34 @@ hole theSpaceIsFormNormLeOfFirstMinimumLtLemmaInternals:
   mathlib_f2.theLemmaExistsRatNearOfMemDifferentIdealHolds() ->
   unitary.theIsOpenPrincipalLevelLemmaStatement() ->
   unitary.thePrincipalLevelLeKfLemmaStatement() ->
-  mathlib_f2.theLemmaGMatMulHolds() ->
+  (forall E: CMField; mathlib_f2.theLemmaGMatMulHolds(E)) ->
   unitary.theIsLevelIsCompactLemmaStatement() ->
   mathlib_f2.theLemmaMemKfHolds() ->
   mathlib_f2.theLemmaHasLeadingTermProdHolds() ->
-  analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement() ->
-  mathlib_f2.theLemmaL2OpNormLeOfApplyHolds() ->
-  mathlib_f2.theLemmaRootDiscrPosHolds() ->
+  (forall m: Nat; forall n: Nat; forall M: Real;
+     analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)) ->
+  (forall m: Nat; forall n: Nat; forall M: Real;
+     mathlib_f2.theLemmaL2OpNormLeOfApplyHolds(m, n, M)) ->
+  (forall K: NumberField; mathlib_f2.theLemmaRootDiscrPosHolds(K)) ->
   mathlib_f2.theLemmaZpowSumOfNeZeroHolds() ->
   mathlib_f2.theLemmaIsIntMatrixAddHolds() ->
   mathlib_f2.theLemmaExistsMulAddMulEqHolds() ->
-  mathlib_f2.theLemmaNormApplyLeHolds() ->
+  (forall E: CMField; mathlib_f2.theLemmaNormApplyLeHolds(E)) ->
   mathlib_f2.theLemmaCardSubRankHolds() ->
-  theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement()
+  forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+    N != ZERO_NAT -> M != ZERO_NAT -> theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement(E, n, N, M)
 
 // The statement of `Space.IsForm.norm_le_of_firstMinimum_lt`, as quoted above.
 theorem theSpaceIsFormNormLeOfFirstMinimumLtLemma:
-  theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement()
+  forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+    N != ZERO_NAT -> M != ZERO_NAT -> theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement(E, n, N, M)
 proof
   @the-lemma-space-is-form-norm-le-of-dist-le |
-    theSpaceIsFormNormLeOfDistLeLemmaStatement()
+    forall E: CMField; forall n: Nat;
+      n != ZERO_NAT -> theSpaceIsFormNormLeOfDistLeLemmaStatement(E, n)
     [by cite theSpaceIsFormNormLeOfDistLeLemma]
   @the-lemma-idele-abs-det-x |
-    reduction.theIdeleAbsDetXLemmaStatement()
+    forall E: CMField; forall n: Nat; reduction.theIdeleAbsDetXLemmaStatement(E, n)
     [using theory(reduction) theIdeleAbsDetXLemma]
   @the-lemma-eq-zero-of-vec-at-point-fst |
     first_minimum.theEqZeroOfVecAtPointFstLemmaStatement()
@@ -2350,7 +2569,7 @@ proof
     unitary.thePrincipalLevelLeKfLemmaStatement()
     [using theory(unitary) thePrincipalLevelLeKfLemma]
   @the-lemma-g-mat-mul |
-    mathlib_f2.theLemmaGMatMulHolds()
+    forall E: CMField; mathlib_f2.theLemmaGMatMulHolds(E)
     [using theory(mathlib_f2) theLemmaGMatMul]
   @the-lemma-is-level-is-compact |
     unitary.theIsLevelIsCompactLemmaStatement()
@@ -2362,13 +2581,14 @@ proof
     mathlib_f2.theLemmaHasLeadingTermProdHolds()
     [using theory(mathlib_f2) theLemmaHasLeadingTermProd]
   @the-operator-norm-of-a-matrix-is-bounded-by-size-times-the-largest-entry |
-    analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+    forall m: Nat; forall n: Nat; forall M: Real;
+      analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
     [using theory(analysis) theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntry]
   @the-lemma-l2-op-norm-le-of-apply |
-    mathlib_f2.theLemmaL2OpNormLeOfApplyHolds()
+    forall m: Nat; forall n: Nat; forall M: Real; mathlib_f2.theLemmaL2OpNormLeOfApplyHolds(m, n, M)
     [using theory(mathlib_f2) theLemmaL2OpNormLeOfApply]
   @the-lemma-root-discr-pos |
-    mathlib_f2.theLemmaRootDiscrPosHolds()
+    forall K: NumberField; mathlib_f2.theLemmaRootDiscrPosHolds(K)
     [using theory(mathlib_f2) theLemmaRootDiscrPos]
   @the-lemma-zpow-sum-of-ne-zero |
     mathlib_f2.theLemmaZpowSumOfNeZeroHolds()
@@ -2380,13 +2600,16 @@ proof
     mathlib_f2.theLemmaExistsMulAddMulEqHolds()
     [using theory(mathlib_f2) theLemmaExistsMulAddMulEq]
   @the-lemma-norm-apply-le |
-    mathlib_f2.theLemmaNormApplyLeHolds()
+    forall E: CMField; mathlib_f2.theLemmaNormApplyLeHolds(E)
     [using theory(mathlib_f2) theLemmaNormApplyLe]
   @the-lemma-card-sub-rank |
     mathlib_f2.theLemmaCardSubRankHolds()
     [using theory(mathlib_f2) theLemmaCardSubRank]
   @conclusion |
-    theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement()
+    forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+      N != ZERO_NAT ->
+      M != ZERO_NAT ->
+      theSpaceIsFormNormLeOfFirstMinimumLtLemmaStatement(E, n, N, M)
     [using specialize theSpaceIsFormNormLeOfFirstMinimumLtLemmaInternals
       the-lemma-space-is-form-norm-le-of-dist-le the-lemma-idele-abs-det-x
       the-lemma-eq-zero-of-vec-at-point-fst the-form-eq-zero-of-norm-mul-lt-one-lemma
@@ -2405,7 +2628,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hα : Integrable α).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theEventuallyNormRealConvSubLeLemmaStatement()
+pred theEventuallyNormRealConvSubLeLemmaStatement(E: CMField, n: Nat)
 
 intheory theEventuallyNormRealConvSubLeLemma
 
@@ -2417,10 +2640,11 @@ hole theEventuallyNormRealConvSubLeLemmaInternals:
   mathlib_f2.theLemmaIsBoundedMeasurableIntegrableMulCompHolds() ->
   mathlib_f2.theLemmaHasCompactSupportIntegrableHolds() ->
   mathlib_f2.theLemmaIsIntMatrixSubHolds() ->
-  theEventuallyNormRealConvSubLeLemmaStatement()
+  forall E: CMField; forall n: Nat; theEventuallyNormRealConvSubLeLemmaStatement(E, n)
 
 // The statement of `eventually_norm_realConv_sub_le`, as quoted above.
-theorem theEventuallyNormRealConvSubLeLemma: theEventuallyNormRealConvSubLeLemmaStatement()
+theorem theEventuallyNormRealConvSubLeLemma:
+  forall E: CMField; forall n: Nat; theEventuallyNormRealConvSubLeLemmaStatement(E, n)
 proof
   @the-is-rapid-bounded-lemma |
     definite.theIsRapidBoundedLemmaStatement()
@@ -2441,7 +2665,7 @@ proof
     mathlib_f2.theLemmaIsIntMatrixSubHolds()
     [using theory(mathlib_f2) theLemmaIsIntMatrixSub]
   @conclusion |
-    theEventuallyNormRealConvSubLeLemmaStatement()
+    forall E: CMField; forall n: Nat; theEventuallyNormRealConvSubLeLemmaStatement(E, n)
     [using specialize theEventuallyNormRealConvSubLeLemmaInternals the-is-rapid-bounded-lemma
       the-lemma-is-rapid-integrable the-lemma-is-bounded-measurable-comp
       the-lemma-is-bounded-measurable-integrable-mul-comp the-lemma-has-compact-support-integrable
@@ -2452,7 +2676,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hF : IsBoundedMeasurable F).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRealConvRealConvLemmaStatement()
+pred theRealConvRealConvLemmaStatement(E: CMField, n: Nat)
 
 intheory theRealConvRealConvLemma
 
@@ -2460,10 +2684,11 @@ intheory theRealConvRealConvLemma
 hole theRealConvRealConvLemmaInternals:
   mathlib_f2.theLemmaIsBoundedMeasurableCompHolds() ->
   mathlib_f2.theLemmaIntegralConvHolds() ->
-  theRealConvRealConvLemmaStatement()
+  forall E: CMField; forall n: Nat; theRealConvRealConvLemmaStatement(E, n)
 
 // The statement of `realConv_realConv`, as quoted above.
-theorem theRealConvRealConvLemma: theRealConvRealConvLemmaStatement()
+theorem theRealConvRealConvLemma:
+  forall E: CMField; forall n: Nat; theRealConvRealConvLemmaStatement(E, n)
 proof
   @the-lemma-is-bounded-measurable-comp |
     mathlib_f2.theLemmaIsBoundedMeasurableCompHolds()
@@ -2472,7 +2697,7 @@ proof
     mathlib_f2.theLemmaIntegralConvHolds()
     [using theory(mathlib_f2) theLemmaIntegralConv]
   @conclusion |
-    theRealConvRealConvLemmaStatement()
+    forall E: CMField; forall n: Nat; theRealConvRealConvLemmaStatement(E, n)
     [using specialize theRealConvRealConvLemmaInternals the-lemma-is-bounded-measurable-comp
       the-lemma-integral-conv]
 qed
@@ -2481,33 +2706,36 @@ qed
 // Hypotheses of the Lean statement not quoted above: (ha_ne : ∀ w : InfinitePlace E, a.map (evalInf w) ≠ 0) ; (h_cover : ∀ u ∈ unipotentRadical s a, ∃ γ ∈ W.Γ ⊓ unipotentRadical s a, γ * u ∈ K) ; (h_cont : Continuous F) ; (hC : ∀ x : G E s, ‖F x‖ ≤ C) ; (h_fix : realConv e F = F) ; (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft fun x : G E s ↦ F (g * x)) ; (hD : ∀ x ∈ K, dist (F (g * (x * (y, 1)))) (F (g * (y, 1))) ≤ D).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSpaceIsFormNormLeOfDistLeLemmaStatement()
+pred theSpaceIsFormNormLeOfDistLeLemmaStatement(E: CMField, n: Nat)
 
 intheory theSpaceIsFormNormLeOfDistLeLemma
 
 // `Space.IsForm.norm_le_of_dist_le`.
 hole theSpaceIsFormNormLeOfDistLeLemmaInternals:
-  theIntegralMulRealConvLemmaStatement() ->
-  theLeProdOpNormLemmaStatement() ->
+  (forall E: CMField; forall n: Nat; theIntegralMulRealConvLemmaStatement(E, n)) ->
+  (forall E: CMField; forall n: Nat; n != ZERO_NAT -> theLeProdOpNormLemmaStatement(E, n)) ->
   quotient_measure.orbitMeasureIsDistributedAsItsRightTranslate() ->
   mathlib_f2.theLemmaIdentDistribOrbitMeasureMulRightHolds() ->
   quotient_measure.theIsFiniteMeasureQuotMeasureOfCocompactLemmaStatement() ->
   quotient_measure.theIsMulRightInvariantOfFiniteCovolumeLemmaStatement() ->
-  reduction.theIsFormIsBoundedMeasurableLemmaStatement() ->
+  (forall E: CMField; forall n: Nat; reduction.theIsFormIsBoundedMeasurableLemmaStatement(E, n)) ->
   mathlib_f2.theLemmaIntegralIdemMulEqZeroHolds() ->
   mathlib_f2.theLemmaUNormInvHolds() ->
   mathlib_f2.theLemmaIsCompactPreimageValHolds() ->
   mathlib_f2.theLemmaBlockDiagAlgInvMemHolds() ->
-  theSpaceIsFormNormLeOfDistLeLemmaStatement()
+  forall E: CMField; forall n: Nat;
+    n != ZERO_NAT -> theSpaceIsFormNormLeOfDistLeLemmaStatement(E, n)
 
 // The statement of `Space.IsForm.norm_le_of_dist_le`, as quoted above.
-theorem theSpaceIsFormNormLeOfDistLeLemma: theSpaceIsFormNormLeOfDistLeLemmaStatement()
+theorem theSpaceIsFormNormLeOfDistLeLemma:
+  forall E: CMField; forall n: Nat;
+    n != ZERO_NAT -> theSpaceIsFormNormLeOfDistLeLemmaStatement(E, n)
 proof
   @the-lemma-integral-mul-real-conv |
-    theIntegralMulRealConvLemmaStatement()
+    forall E: CMField; forall n: Nat; theIntegralMulRealConvLemmaStatement(E, n)
     [by cite theIntegralMulRealConvLemma]
   @the-lemma-le-prod-op-norm |
-    theLeProdOpNormLemmaStatement()
+    forall E: CMField; forall n: Nat; n != ZERO_NAT -> theLeProdOpNormLemmaStatement(E, n)
     [by cite theLeProdOpNormLemma]
   @the-orbit-measure-is-distributed-as-its-right-translate |
     quotient_measure.orbitMeasureIsDistributedAsItsRightTranslate()
@@ -2522,7 +2750,7 @@ proof
     quotient_measure.theIsMulRightInvariantOfFiniteCovolumeLemmaStatement()
     [using theory(quotient_measure) theIsMulRightInvariantOfFiniteCovolumeLemma]
   @the-is-form-is-bounded-measurable-lemma |
-    reduction.theIsFormIsBoundedMeasurableLemmaStatement()
+    forall E: CMField; forall n: Nat; reduction.theIsFormIsBoundedMeasurableLemmaStatement(E, n)
     [using theory(reduction) theIsFormIsBoundedMeasurableLemma]
   @the-lemma-integral-idem-mul-eq-zero |
     mathlib_f2.theLemmaIntegralIdemMulEqZeroHolds()
@@ -2537,7 +2765,8 @@ proof
     mathlib_f2.theLemmaBlockDiagAlgInvMemHolds()
     [using theory(mathlib_f2) theLemmaBlockDiagAlgInvMem]
   @conclusion |
-    theSpaceIsFormNormLeOfDistLeLemmaStatement()
+    forall E: CMField; forall n: Nat;
+      n != ZERO_NAT -> theSpaceIsFormNormLeOfDistLeLemmaStatement(E, n)
     [using specialize theSpaceIsFormNormLeOfDistLeLemmaInternals the-lemma-integral-mul-real-conv
       the-lemma-le-prod-op-norm the-orbit-measure-is-distributed-as-its-right-translate
       the-lemma-ident-distrib-orbit-measure-mul-right
@@ -2550,23 +2779,24 @@ qed
 // `integral_mul_realConv`: [Lean: lemma integral_mul_realConv {Z} [MeasurableSpace Z] {ν : Measure Z} [SFinite ν] {c} (i : Integrable c ν) j (h : Measurable j]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIntegralMulRealConvLemmaStatement()
+pred theIntegralMulRealConvLemmaStatement(E: CMField, n: Nat)
 
 intheory theIntegralMulRealConvLemma
 
 // `integral_mul_realConv`.
 hole theIntegralMulRealConvLemmaInternals:
   mathlib_f2.theLemmaIsBoundedMeasurableIntegrableMulCompHolds() ->
-  theIntegralMulRealConvLemmaStatement()
+  forall E: CMField; forall n: Nat; theIntegralMulRealConvLemmaStatement(E, n)
 
 // The statement of `integral_mul_realConv`, as quoted above.
-theorem theIntegralMulRealConvLemma: theIntegralMulRealConvLemmaStatement()
+theorem theIntegralMulRealConvLemma:
+  forall E: CMField; forall n: Nat; theIntegralMulRealConvLemmaStatement(E, n)
 proof
   @the-lemma-is-bounded-measurable-integrable-mul-comp |
     mathlib_f2.theLemmaIsBoundedMeasurableIntegrableMulCompHolds()
     [using theory(mathlib_f2) theLemmaIsBoundedMeasurableIntegrableMulComp]
   @conclusion |
-    theIntegralMulRealConvLemmaStatement()
+    forall E: CMField; forall n: Nat; theIntegralMulRealConvLemmaStatement(E, n)
     [using specialize theIntegralMulRealConvLemmaInternals
       the-lemma-is-bounded-measurable-integrable-mul-comp]
 qed
@@ -2574,7 +2804,7 @@ qed
 // `le_prod_opNorm`: [Lean: lemma le_prod_opNorm [Nonempty n] (g : GInf E s) : 1 ≤ ∏ w, ‖(g w).1.1‖ ∧ ∀ w, ‖(g w).1.1‖ ≤ ∏ w, ‖(g w).1.1‖]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLeProdOpNormLemmaStatement()
+pred theLeProdOpNormLemmaStatement(E: CMField, n: Nat)
 
 intheory theLeProdOpNormLemma
 
@@ -2583,12 +2813,13 @@ hole theLeProdOpNormLemmaInternals:
   definite.theIsRapidBoundedLemmaStatement() ->
   definite.theIsRapidIntegrableLemmaStatement() ->
   mathlib_f2.theLemmaSmoothUContinuousHolds() ->
-  mathlib_f2.theLemmaIsHolOfWeightContinuousHolds() ->
+  (forall n: Nat; forall Phi: Nat; mathlib_f2.theLemmaIsHolOfWeightContinuousHolds(n, Phi)) ->
   mathlib_f2.theLemmaHasCompactSupportIntegrableHolds() ->
-  theLeProdOpNormLemmaStatement()
+  forall E: CMField; forall n: Nat; n != ZERO_NAT -> theLeProdOpNormLemmaStatement(E, n)
 
 // The statement of `le_prod_opNorm`, as quoted above.
-theorem theLeProdOpNormLemma: theLeProdOpNormLemmaStatement()
+theorem theLeProdOpNormLemma:
+  forall E: CMField; forall n: Nat; n != ZERO_NAT -> theLeProdOpNormLemmaStatement(E, n)
 proof
   @the-is-rapid-bounded-lemma |
     definite.theIsRapidBoundedLemmaStatement()
@@ -2600,13 +2831,13 @@ proof
     mathlib_f2.theLemmaSmoothUContinuousHolds()
     [using theory(mathlib_f2) theLemmaSmoothUContinuous]
   @the-lemma-is-hol-of-weight-continuous |
-    mathlib_f2.theLemmaIsHolOfWeightContinuousHolds()
+    forall n: Nat; forall Phi: Nat; mathlib_f2.theLemmaIsHolOfWeightContinuousHolds(n, Phi)
     [using theory(mathlib_f2) theLemmaIsHolOfWeightContinuous]
   @the-lemma-has-compact-support-integrable |
     mathlib_f2.theLemmaHasCompactSupportIntegrableHolds()
     [using theory(mathlib_f2) theLemmaHasCompactSupportIntegrable]
   @conclusion |
-    theLeProdOpNormLemmaStatement()
+    forall E: CMField; forall n: Nat; n != ZERO_NAT -> theLeProdOpNormLemmaStatement(E, n)
     [using specialize theLeProdOpNormLemmaInternals the-is-rapid-bounded-lemma
       the-is-rapid-integrable-lemma the-lemma-smooth-u-continuous
       the-lemma-is-hol-of-weight-continuous the-lemma-has-compact-support-integrable]
@@ -2615,21 +2846,22 @@ qed
 // `exists_norm_le_of_isCompact`: lemma exists_norm_le_of_isCompact {K} (hK : IsCompact K) : ∃ C, ∀ k ∈ K, ‖Θ.ω k‖ ≤ C
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theExistsNormLeOfIsCompactFactHolds()
+pred theExistsNormLeOfIsCompactFactHolds(E: CMField, n: Nat, m: Nat)
 
 hole theExistsNormLeOfIsCompactFactInternals:
   mathlib_g4.aPointwiseBoundedFamilyOfContinuousLinearMapsIsUniformlyBoundedHolds() ->
-  theExistsNormLeOfIsCompactFactHolds()
+  forall E: CMField; forall n: Nat; forall m: Nat; theExistsNormLeOfIsCompactFactHolds(E, n, m)
 
 intheory theExistsNormLeOfIsCompactFact
 
-theorem theExistsNormLeOfIsCompactFact: theExistsNormLeOfIsCompactFactHolds()
+theorem theExistsNormLeOfIsCompactFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; theExistsNormLeOfIsCompactFactHolds(E, n, m)
 proof
   @a-pointwise-bounded-family-of-continuous-linear-maps-is-uniformly-bounded |
     mathlib_g4.aPointwiseBoundedFamilyOfContinuousLinearMapsIsUniformlyBoundedHolds()
     [using theory(mathlib_g4) aPointwiseBoundedFamilyOfContinuousLinearMapsIsUniformlyBounded]
   @conclusion |
-    theExistsNormLeOfIsCompactFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theExistsNormLeOfIsCompactFactHolds(E, n, m)
     [using specialize theExistsNormLeOfIsCompactFactInternals
       a-pointwise-bounded-family-of-continuous-linear-maps-is-uniformly-bounded]
 qed
@@ -2638,30 +2870,35 @@ qed
 // Hypotheses of the Lean statement not quoted above: (he : IsCuspKernel B e) ; (h_int : ∀ g : GInf E s × Gf E n, Integrable fun x : GInf E s ↦ e x * F (g * (x, 1))).
 // opaque: integrability, Space.isForm_realConv, V.IsAutomorphic, V.IsForm
 
-pred theIsFormRealConvFactHolds()
+pred theIsFormRealConvFactHolds(E: CMField, n: Nat)
 
 hole theIsFormRealConvFactInternals:
-  leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds() ->
+  (forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+     N != ZERO_NAT ->
+     M != ZERO_NAT ->
+     leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds(E, n, N, M)) ->
   theIsRapidBoundedLemmaStatement() ->
   theIsRapidIntegrableLemmaStatement() ->
   theExistsHeightLeMulLemmaStatement() ->
   leanHeightPosHolds() ->
-  leanSpaceExistsFormEqRealConvHolds() ->
-  theEventuallyNormRealConvSubLeLemmaStatement() ->
-  theRealConvRealConvLemmaStatement() ->
-  theIsFormIsBoundedMeasurableLemmaStatement() ->
-  theSpaceMahlerCriterionLemmaStatement() ->
+  (forall E: CMField; forall n: Nat; leanSpaceExistsFormEqRealConvHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; theEventuallyNormRealConvSubLeLemmaStatement(E, n)) ->
+  (forall E: CMField; forall n: Nat; theRealConvRealConvLemmaStatement(E, n)) ->
+  (forall E: CMField; forall n: Nat; theIsFormIsBoundedMeasurableLemmaStatement(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall R: Real;
+     theSpaceMahlerCriterionLemmaStatement(E, n, R)) ->
   theExistsPrincipalLevelSubsetLemmaStatement() ->
   unitary.theIsCompactKfLemmaStatement() ->
   mathlib_g4.theIntegralOverAnIncreasingCoverTendsToTheIntegralOverTheWholeSpaceHolds() ->
-  theIsFormRealConvFactHolds()
+  forall E: CMField; forall n: Nat; theIsFormRealConvFactHolds(E, n)
 
 intheory theIsFormRealConvFact
 
-theorem theIsFormRealConvFact: theIsFormRealConvFactHolds()
+theorem theIsFormRealConvFact: forall E: CMField; forall n: Nat; theIsFormRealConvFactHolds(E, n)
 proof
   @lean-root-space-is-form-norm-le-of-first-minimum-lt |
-    leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds()
+    forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+      N != ZERO_NAT -> M != ZERO_NAT -> leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds(E, n, N, M)
     [by cite leanRootSpaceIsFormNormLeOfFirstMinimumLt]
   @the-is-rapid-bounded-lemma |
     theIsRapidBoundedLemmaStatement()
@@ -2676,19 +2913,19 @@ proof
     leanHeightPosHolds()
     [using theory(definite) leanHeightPos]
   @lean-space-exists-form-eq-real-conv |
-    leanSpaceExistsFormEqRealConvHolds()
+    forall E: CMField; forall n: Nat; leanSpaceExistsFormEqRealConvHolds(E, n)
     [by cite leanSpaceExistsFormEqRealConv]
   @the-eventually-norm-real-conv-sub-le-lemma |
-    theEventuallyNormRealConvSubLeLemmaStatement()
+    forall E: CMField; forall n: Nat; theEventuallyNormRealConvSubLeLemmaStatement(E, n)
     [by cite theEventuallyNormRealConvSubLeLemma]
   @the-real-conv-real-conv-lemma |
-    theRealConvRealConvLemmaStatement()
+    forall E: CMField; forall n: Nat; theRealConvRealConvLemmaStatement(E, n)
     [by cite theRealConvRealConvLemma]
   @the-is-form-is-bounded-measurable-lemma |
-    theIsFormIsBoundedMeasurableLemmaStatement()
+    forall E: CMField; forall n: Nat; theIsFormIsBoundedMeasurableLemmaStatement(E, n)
     [using theory(reduction) theIsFormIsBoundedMeasurableLemma]
   @the-space-mahler-criterion-lemma |
-    theSpaceMahlerCriterionLemmaStatement()
+    forall E: CMField; forall n: Nat; forall R: Real; theSpaceMahlerCriterionLemmaStatement(E, n, R)
     [using theory(reduction) theSpaceMahlerCriterionLemma]
   @the-exists-principal-level-subset-lemma |
     theExistsPrincipalLevelSubsetLemmaStatement()
@@ -2700,7 +2937,7 @@ proof
     mathlib_g4.theIntegralOverAnIncreasingCoverTendsToTheIntegralOverTheWholeSpaceHolds()
     [using theory(mathlib_g4) theIntegralOverAnIncreasingCoverTendsToTheIntegralOverTheWholeSpace]
   @conclusion |
-    theIsFormRealConvFactHolds()
+    forall E: CMField; forall n: Nat; theIsFormRealConvFactHolds(E, n)
     [using specialize theIsFormRealConvFactInternals
       lean-root-space-is-form-norm-le-of-first-minimum-lt the-is-rapid-bounded-lemma
       the-is-rapid-integrable-lemma the-exists-height-le-mul-lemma lean-height-pos
@@ -2714,7 +2951,7 @@ qed
 // `exists_rat_norm_le_height`: lemma exists_rat_norm_le_height g₀ : ∀ᶠ a in .atTop, ∀ g, ∃ γ ∈ V.Γ, ‖Θ.ω (g₀, γ * g)‖ ≤ 2 ^ a * V.height g ^ a
 // opaque: V.height
 
-pred theExistsRatNormLeHeightFactHolds()
+pred theExistsRatNormLeHeightFactHolds(E: CMField, n: Nat, m: Nat)
 
 // `form_mul_inv_eq` (`Lib.General.Groups.ValuationPair`): lemma form_mul_inv_eq : J * g⁻¹ = g.1.1ᴴ * J
 // opaque: the vocabulary of the quoted Lean statement
@@ -2733,22 +2970,28 @@ qed
 hole theExistsRatNormLeHeightFactInternals:
   theIsRapidBoundedLemmaStatement() ->
   leanOneLeHeightHolds() ->
-  theFirstMinimumOfALatticeIsPositiveStatement() ->
+  (forall E: CMField; forall n: Nat; theFirstMinimumOfALatticeIsPositiveStatement(E, n)) ->
   theFormEqZeroOfNormMulLtOneLemmaStatement() ->
-  aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement() ->
-  aPointOfASpaceIsInTheLatticeWhenItsImageIsAndHasNormAtMostTheBoundedProductStatement() ->
+  (forall E: CMField; forall n: Nat;
+     aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement(
+       E, n)) ->
+  (forall E: CMField; forall n: Nat; forall m: Nat; forall N: Nat;
+     aPointOfASpaceIsInTheLatticeWhenItsImageIsAndHasNormAtMostTheBoundedProductStatement(E, n, m,
+       N)) ->
   (forall E: CMField;
      theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds(E)) ->
-  theSpaceMahlerCriterionLemmaStatement() ->
+  (forall E: CMField; forall n: Nat; forall R: Real;
+     theSpaceMahlerCriterionLemmaStatement(E, n, R)) ->
   (forall E: CMField; theStandardFormOfTheVectorsAtTwoPointsIsTheFormOfTheSpace(E)) ->
   leanFormMulInvEqNeedHolds() ->
   mathlib_g4.aPointwiseBoundedFamilyOfContinuousLinearMapsIsUniformlyBoundedHolds() ->
   mathlib_g4.everyPositiveRealLiesBetweenConsecutivePowersOfAnIntegerBaseHolds() ->
-  theExistsRatNormLeHeightFactHolds()
+  forall E: CMField; forall n: Nat; forall m: Nat; theExistsRatNormLeHeightFactHolds(E, n, m)
 
 intheory theExistsRatNormLeHeightFact
 
-theorem theExistsRatNormLeHeightFact: theExistsRatNormLeHeightFactHolds()
+theorem theExistsRatNormLeHeightFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; theExistsRatNormLeHeightFactHolds(E, n, m)
 proof
   @the-is-rapid-bounded-lemma |
     theIsRapidBoundedLemmaStatement()
@@ -2757,17 +3000,21 @@ proof
     leanOneLeHeightHolds()
     [using theory(definite) leanOneLeHeight]
   @the-first-minimum-of-a-lattice-is-positive |
-    theFirstMinimumOfALatticeIsPositiveStatement()
+    forall E: CMField; forall n: Nat; theFirstMinimumOfALatticeIsPositiveStatement(E, n)
     [using theory(reduction) theFirstMinimumOfALatticeIsPositive]
   @the-form-eq-zero-of-norm-mul-lt-one-lemma |
     theFormEqZeroOfNormMulLtOneLemmaStatement()
     [using theory(first_minimum) theFormEqZeroOfNormMulLtOneLemma]
   @a-bound-is-below-the-first-minimum-exactly-when-it-is-below-one-and-the-norms-of-the-nonzero-lattice-points |
-    aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement()
+    forall E: CMField; forall n: Nat;
+      aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement(
+        E, n)
     [using theory(reduction)
       aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePoints]
   @a-point-of-a-space-is-in-the-lattice-when-its-image-is-and-has-norm-at-most-the-bounded-product |
-    aPointOfASpaceIsInTheLatticeWhenItsImageIsAndHasNormAtMostTheBoundedProductStatement()
+    forall E: CMField; forall n: Nat; forall m: Nat; forall N: Nat;
+      aPointOfASpaceIsInTheLatticeWhenItsImageIsAndHasNormAtMostTheBoundedProductStatement(E, n, m,
+        N)
     [using theory(reduction)
       aPointOfASpaceIsInTheLatticeWhenItsImageIsAndHasNormAtMostTheBoundedProduct]
   @the-moved-space-has-the-vectors-of-the-original-space-transformed-by-the-inverse-element |
@@ -2776,7 +3023,7 @@ proof
     [using theory(first_minimum)
       theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElement]
   @the-space-mahler-criterion-lemma |
-    theSpaceMahlerCriterionLemmaStatement()
+    forall E: CMField; forall n: Nat; forall R: Real; theSpaceMahlerCriterionLemmaStatement(E, n, R)
     [using theory(reduction) theSpaceMahlerCriterionLemma]
   @the-standard-form-of-two-vectors-at-points-is-the-form-of-the-space-at-the-points |
     forall E: CMField; theStandardFormOfTheVectorsAtTwoPointsIsTheFormOfTheSpace(E)
@@ -2791,7 +3038,7 @@ proof
     mathlib_g4.everyPositiveRealLiesBetweenConsecutivePowersOfAnIntegerBaseHolds()
     [using theory(mathlib_g4) everyPositiveRealLiesBetweenConsecutivePowersOfAnIntegerBase]
   @conclusion |
-    theExistsRatNormLeHeightFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theExistsRatNormLeHeightFactHolds(E, n, m)
     [using specialize theExistsRatNormLeHeightFactInternals the-is-rapid-bounded-lemma
       lean-one-le-height the-first-minimum-of-a-lattice-is-positive
       the-form-eq-zero-of-norm-mul-lt-one-lemma
@@ -2809,36 +3056,37 @@ qed
 // Hypotheses of the Lean statement not quoted above: (h_step : ∀ p : ℕ, p + 1 < N → L p = L (p + 1) + 2 * κ w (p + 1) + 2).
 // opaque: hcParameter, the weight κ w, the integer sequence L
 
-pred theHcParameterEqOfStepsResultHolds()
+pred theHcParameterEqOfStepsResultHolds(N: Nat)
 
-hole theHcParameterEqOfStepsResultInternals: theHcParameterEqOfStepsResultHolds()
+hole theHcParameterEqOfStepsResultInternals: forall N: Nat; theHcParameterEqOfStepsResultHolds(N)
 
 intheory theHcParameterEqOfStepsResult
 
-theorem theHcParameterEqOfStepsResult: theHcParameterEqOfStepsResultHolds()
+theorem theHcParameterEqOfStepsResult: forall N: Nat; theHcParameterEqOfStepsResultHolds(N)
 proof
   @conclusion |
-    theHcParameterEqOfStepsResultHolds()
+    forall N: Nat; theHcParameterEqOfStepsResultHolds(N)
     [by cite theHcParameterEqOfStepsResultInternals]
 qed
 
 // `isOfFinOrder_level_char`: Lean signature: lemma isOfFinOrder_level_char k : IsOfFinOrder (χ.comp (levelOf.reduction ..) k)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsOfFinOrderLevelCharHolds()
+pred leanIsOfFinOrderLevelCharHolds(E: CMField, n: Nat)
 
 hole leanIsOfFinOrderLevelCharInternals:
-  leanIsOpenLevelOfHolds() -> leanIsOfFinOrderLevelCharHolds()
+  leanIsOpenLevelOfHolds() -> forall E: CMField; forall n: Nat; leanIsOfFinOrderLevelCharHolds(E, n)
 
 intheory leanIsOfFinOrderLevelChar
 
-theorem leanIsOfFinOrderLevelChar: leanIsOfFinOrderLevelCharHolds()
+theorem leanIsOfFinOrderLevelChar:
+  forall E: CMField; forall n: Nat; leanIsOfFinOrderLevelCharHolds(E, n)
 proof
   @lean-is-open-level-of |
     leanIsOpenLevelOfHolds()
     [using theory(unitary) leanIsOpenLevelOf]
   @conclusion |
-    leanIsOfFinOrderLevelCharHolds()
+    forall E: CMField; forall n: Nat; leanIsOfFinOrderLevelCharHolds(E, n)
     [using specialize leanIsOfFinOrderLevelCharInternals lean-is-open-level-of]
 qed
 
@@ -2846,40 +3094,48 @@ qed
 // Hypotheses of the Lean statement not quoted above: (hF : IsBoundedMeasurable F) ; (hF_rat : V.Γ.FixesLeft F) ; (hF_level : HasLevel F K).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanSpaceExistsFormEqRealConvHolds()
+pred leanSpaceExistsFormEqRealConvHolds(E: CMField, n: Nat)
 
-hole leanSpaceExistsFormEqRealConvInternals: leanSpaceExistsFormEqRealConvHolds()
+hole leanSpaceExistsFormEqRealConvInternals:
+  forall E: CMField; forall n: Nat; leanSpaceExistsFormEqRealConvHolds(E, n)
 
 intheory leanSpaceExistsFormEqRealConv
 
-theorem leanSpaceExistsFormEqRealConv: leanSpaceExistsFormEqRealConvHolds()
+theorem leanSpaceExistsFormEqRealConv:
+  forall E: CMField; forall n: Nat; leanSpaceExistsFormEqRealConvHolds(E, n)
 proof
   @conclusion |
-    leanSpaceExistsFormEqRealConvHolds()
+    forall E: CMField; forall n: Nat; leanSpaceExistsFormEqRealConvHolds(E, n)
     [by cite leanSpaceExistsFormEqRealConvInternals]
 qed
 
 // `_root_.Space.IsForm.norm_le_of_firstMinimum_lt` (`Lib.Adelic.CuspForms.CuspStep`): lemma _root_.Space.IsForm.norm_le_of_firstMinimum_lt (hF : V.IsForm e F) (he : IsCuspKernel B e) {N} [NeZero N] (hN' : ↑N ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} (hM : M ≠ 0) (hK : HasLevel F (principalLevel n M)) {δ} (h0 : 0 < δ) (h1 : δ ≤ 1) {g C} (h : (V.move g).firstMinimum < (δ / (M * cuspConst E n N ^ 2)) ^ card n) (c : ∀ x, dist x 1 ≤ δ → ‖F (g * (x, 1)) - F g‖ ≤ C) : ‖F g‖ ≤ C
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds()
+pred leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds(E: CMField, n: Nat, N: Nat, M: Nat)
 
 hole leanRootSpaceIsFormNormLeOfFirstMinimumLtInternals:
-  leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds()
+  forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+    N != ZERO_NAT -> M != ZERO_NAT -> leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds(E, n, N, M)
 
 intheory leanRootSpaceIsFormNormLeOfFirstMinimumLt
 
-theorem leanRootSpaceIsFormNormLeOfFirstMinimumLt: leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds()
+theorem leanRootSpaceIsFormNormLeOfFirstMinimumLt:
+  forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+    N != ZERO_NAT -> M != ZERO_NAT -> leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds(E, n, N, M)
 proof
   @conclusion |
-    leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds()
+    forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat;
+      N != ZERO_NAT -> M != ZERO_NAT -> leanRootSpaceIsFormNormLeOfFirstMinimumLtHolds(E, n, N, M)
     [by cite leanRootSpaceIsFormNormLeOfFirstMinimumLtInternals]
 qed
 
 // `eventually_norm_realConv_sub_le`: [Lean: lemma eventually_norm_realConv_sub_le {ε} (p : 0 < ε) : ∀ᶠ z in nhds 1, ∀ {F} C, IsBoundedMeasurable F → HasLevel F K → ∀ g, (∀ x, α (z.1⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) → ‖realConv α F (g * z) - realConv α F g‖ ≤ ε * ‖C‖]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement()
+pred theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement(
+  E: CMField,
+  n: Nat)
 
 intheory theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslate
 
@@ -2892,11 +3148,13 @@ hole theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateIntern
   mathlib_m1.theL1NormOfAnIntegrableFunctionIsTheIntegralOfItsNormAndTheIntegralOfADifferenceIsTheDifferenceOfIntegralsHolds() ->
   mathlib_m1.aFunctionWhoseIncrementsTendToZeroAtEveryPointIsContinuousAndABoundForEveryPositiveEpsilonGivesLittleOHolds() ->
   cusp_kernel.theLemmaIsBoundedMeasurableIntegrableMulCompHolds() ->
-  theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement()
+  forall E: CMField; forall n: Nat;
+    theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement(E, n)
 
 // The statement of `eventually_norm_realConv_sub_le`, as quoted above.
 theorem theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslate:
-  theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement()
+  forall E: CMField; forall n: Nat;
+    theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement(E, n)
 proof
   @the-lp-pairing-of-an-integrable-function-with-a-bounded-function-is-th-0 |
     mathlib_g3.theLpPairingOfAnIntegrableFunctionWithABoundedFunctionIsTheIntegralOfTheirProductAndDependsContinuouslyOnTheTranslateStatement()
@@ -2926,7 +3184,8 @@ proof
     cusp_kernel.theLemmaIsBoundedMeasurableIntegrableMulCompHolds()
     [using theory(cusp_kernel) theLemmaIsBoundedMeasurableIntegrableMulComp]
   @conclusion |
-    theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement()
+    forall E: CMField; forall n: Nat;
+      theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement(E, n)
     [using specialize theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateInternals
       the-lp-pairing-of-an-integrable-function-with-a-bounded-function-is-th-0
       the-integral-against-an-invariant-haar-measure-is-unchanged-by-transla-1
@@ -2940,7 +3199,9 @@ qed
 // `integral_mul_realConv`: [Lean: lemma integral_mul_realConv {Z} [MeasurableSpace Z] {ν : Measure Z} [SFinite ν] {c} (i : Integrable c ν) j (h : Measurable j) : ∫ z, c z * realConv α F (j z) ∂ν = ∫ x, α x * ∫ z, c z * F (j z * (x, 1)) ∂ν]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement()
+pred theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement(
+  E: CMField,
+  n: Nat)
 
 intheory theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegrals
 
@@ -2950,11 +3211,13 @@ hole theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsInte
   mathlib_g3.anIntegrableFunctionTimesABoundedStronglyMeasurableFunctionIsIntegrableAndTheProductOfIntegrableFunctionsIsIntegrableOnTheProductStatement() ->
   mathlib_g3.theNormOfABochnerIntegralIsAtMostTheIntegralOfADominatingFunctionAndConstantFactorsAndConjugatesMoveThroughItStatement() ->
   cusp_kernel.theLemmaIsBoundedMeasurableIntegrableMulCompHolds() ->
-  theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement()
+  forall E: CMField; forall n: Nat;
+    theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement(E, n)
 
 // The statement of `integral_mul_realConv`, as quoted above.
 theorem theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegrals:
-  theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement()
+  forall E: CMField; forall n: Nat;
+    theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement(E, n)
 proof
   @an-integrable-function-on-a-product-measure-has-iterated-integrals-equ-0 |
     mathlib_g3.anIntegrableFunctionOnAProductMeasureHasIteratedIntegralsEqualToItsIntegralInEitherOrderStatement()
@@ -2972,7 +3235,8 @@ proof
     cusp_kernel.theLemmaIsBoundedMeasurableIntegrableMulCompHolds()
     [using theory(cusp_kernel) theLemmaIsBoundedMeasurableIntegrableMulComp]
   @conclusion |
-    theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement()
+    forall E: CMField; forall n: Nat;
+      theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement(E, n)
     [using specialize theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsInternals
       an-integrable-function-on-a-product-measure-has-iterated-integrals-equ-0
       an-integrable-function-times-a-bounded-strongly-measurable-function-is-1
@@ -2983,24 +3247,30 @@ qed
 // `Space.isAutomorphic_realConv`: [Lean: lemma Space.isAutomorphic_realConv : V.IsAutomorphic (realConv α F) ∧ IsBoundedMeasurable (realConv α F)]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement()
+pred theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement(
+  E: CMField,
+  n: Nat)
 
 intheory theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphic
 
 // `Space.isAutomorphic_realConv`.
 hole theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicInternals:
-  theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement() ->
+  (forall E: CMField; forall n: Nat;
+     theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement(E, n)) ->
   cusp_kernel.theLemmaIsBoundedMeasurableOfHolds() ->
   mathlib_g3.theNormOfABochnerIntegralIsAtMostTheIntegralOfADominatingFunctionAndConstantFactorsAndConjugatesMoveThroughItStatement() ->
   mathlib_m1.aFunctionWhoseIncrementsTendToZeroAtEveryPointIsContinuousAndABoundForEveryPositiveEpsilonGivesLittleOHolds() ->
-  theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement()
+  forall E: CMField; forall n: Nat;
+    theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement(E, n)
 
 // The statement of `Space.isAutomorphic_realConv`, as quoted above.
 theorem theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphic:
-  theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement()
+  forall E: CMField; forall n: Nat;
+    theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement(E, n)
 proof
   @the-real-convolution-of-a-bounded-function-changes-little-under-a-smal-0 |
-    theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement()
+    forall E: CMField; forall n: Nat;
+      theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslateStatement(E, n)
     [by cite theRealConvolutionOfABoundedFunctionChangesLittleUnderASmallTranslate]
   @the-lemma-is-bounded-measurable-of-1 |
     cusp_kernel.theLemmaIsBoundedMeasurableOfHolds()
@@ -3014,7 +3284,8 @@ proof
     [using theory(mathlib_m1)
       aFunctionWhoseIncrementsTendToZeroAtEveryPointIsContinuousAndABoundForEveryPositiveEpsilonGivesLittleO]
   @conclusion |
-    theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement()
+    forall E: CMField; forall n: Nat;
+      theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicStatement(E, n)
     [using specialize theRealConvolutionOfABoundedAutomorphicFunctionIsBoundedAndAutomorphicInternals
       the-real-convolution-of-a-bounded-function-changes-little-under-a-smal-0
       the-lemma-is-bounded-measurable-of-1
@@ -3025,23 +3296,29 @@ qed
 // `Space.petersson_realConv_right`: [Lean: lemma Space.petersson_realConv_right {F'} (c : IsBoundedMeasurable F') : V.petersson F' (realConv α F) = ∫ x, α x * V.petersson F' (F <| · * (x, 1)) := ]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement()
+pred thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement(
+  E: CMField,
+  n: Nat)
 
 intheory thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProducts
 
 // `Space.petersson_realConv_right`.
 hole thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsInternals:
-  theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement() ->
+  (forall E: CMField; forall n: Nat;
+     theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement(E, n)) ->
   cusp_kernel.theLemmaIsBoundedMeasurableMemLpTopHolds() ->
   mathlib_m1.theStarOfAnEssentiallyBoundedFunctionIsEssentiallyBoundedAndAnLpFunctionOnAFiniteMeasureSpaceIsIntegrableHolds() ->
-  thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement()
+  forall E: CMField; forall n: Nat;
+    thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement(E, n)
 
 // The statement of `Space.petersson_realConv_right`, as quoted above.
 theorem thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProducts:
-  thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement()
+  forall E: CMField; forall n: Nat;
+    thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement(E, n)
 proof
   @the-integral-of-a-weight-times-a-real-convolution-is-the-convolution-o-0 |
-    theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement()
+    forall E: CMField; forall n: Nat;
+      theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegralsStatement(E, n)
     [by cite theIntegralOfAWeightTimesARealConvolutionIsTheConvolutionOfTheIntegrals]
   @the-lemma-is-bounded-measurable-mem-lp-top-1 |
     cusp_kernel.theLemmaIsBoundedMeasurableMemLpTopHolds()
@@ -3051,7 +3328,8 @@ proof
     [using theory(mathlib_m1)
       theStarOfAnEssentiallyBoundedFunctionIsEssentiallyBoundedAndAnLpFunctionOnAFiniteMeasureSpaceIsIntegrable]
   @conclusion |
-    thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement()
+    forall E: CMField; forall n: Nat;
+      thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsStatement(E, n)
     [using specialize thePeterssonProductWithARealConvolutionIsTheConvolutionOfThePeterssonProductsInternals
       the-integral-of-a-weight-times-a-real-convolution-is-the-convolution-o-0
       the-lemma-is-bounded-measurable-mem-lp-top-1
@@ -3061,25 +3339,30 @@ qed
 // `conj_petersson`: [Lean: @[simp] lemma conj_petersson : conj (V.petersson F F') = V.petersson F' F]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement()
+pred theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement(
+  E: CMField,
+  n: Nat)
 
 intheory theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwapped
 
 // `conj_petersson`.
 hole theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedInternals:
   mathlib_g3.theNormOfABochnerIntegralIsAtMostTheIntegralOfADominatingFunctionAndConstantFactorsAndConjugatesMoveThroughItStatement() ->
-  theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement()
+  forall E: CMField; forall n: Nat;
+    theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement(E, n)
 
 // The statement of `conj_petersson`, as quoted above.
 theorem theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwapped:
-  theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement()
+  forall E: CMField; forall n: Nat;
+    theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement(E, n)
 proof
   @the-norm-of-a-bochner-integral-is-at-most-the-integral-of-a-dominating-0 |
     mathlib_g3.theNormOfABochnerIntegralIsAtMostTheIntegralOfADominatingFunctionAndConstantFactorsAndConjugatesMoveThroughItStatement()
     [using theory(mathlib_g3)
       theNormOfABochnerIntegralIsAtMostTheIntegralOfADominatingFunctionAndConstantFactorsAndConjugatesMoveThroughIt]
   @conclusion |
-    theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement()
+    forall E: CMField; forall n: Nat;
+      theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedStatement(E, n)
     [using specialize theConjugateOfAPeterssonProductIsThePeterssonProductWithTheArgumentsSwappedInternals
       the-norm-of-a-bochner-integral-is-at-most-the-integral-of-a-dominating-0]
 qed
@@ -3087,7 +3370,7 @@ qed
 // `IsAutomorphic.eq_zero_of_petersson_self`: [Lean: lemma IsAutomorphic.eq_zero_of_petersson_self (h : V.IsAutomorphic F) (b : MemLp F 2 V.quotMeasure) (e : V.petersson F F = 0) : F = 0]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement()
+pred anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement(E: CMField, n: Nat)
 
 intheory anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZero
 
@@ -3096,11 +3379,13 @@ hole anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroInternals:
   quotient_measure.leanDenseOfAeOrbitMeasureHolds() ->
   mathlib_m1.twoContinuousFunctionsAgreeingOnADenseSetAreEqualHolds() ->
   mathlib_m1.aNonnegativeIntegrableFunctionHasZeroIntegralExactlyWhenItVanishesAlmostEverywhereHolds() ->
-  anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement()
+  forall E: CMField; forall n: Nat;
+    anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement(E, n)
 
 // The statement of `IsAutomorphic.eq_zero_of_petersson_self`, as quoted above.
 theorem anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZero:
-  anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement()
+  forall E: CMField; forall n: Nat;
+    anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement(E, n)
 proof
   @lean-dense-of-ae-orbit-measure-0 |
     quotient_measure.leanDenseOfAeOrbitMeasureHolds()
@@ -3113,7 +3398,8 @@ proof
     [using theory(mathlib_m1)
       aNonnegativeIntegrableFunctionHasZeroIntegralExactlyWhenItVanishesAlmostEverywhere]
   @conclusion |
-    anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement()
+    forall E: CMField; forall n: Nat;
+      anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroStatement(E, n)
     [using specialize anAutomorphicSquareIntegrableFunctionWithZeroPeterssonNormIsZeroInternals
       lean-dense-of-ae-orbit-measure-0 two-continuous-functions-agreeing-on-a-dense-set-are-equal-1
       a-nonnegative-integrable-function-has-zero-integral-exactly-when-it-va-2]
@@ -3122,70 +3408,77 @@ qed
 // `eval_heckePoly` (`Lib/Adelic/CuspForms/HeckePolyEval.lean`): [Lean: lemma eval_heckePoly {E n} [Field E] [NumberField E] [Fintype n] (w : FinPlace E) t {x} (h : x ≠ 0) : (heckePoly w.q (Fintype.card n) t).eval x = x ^ Fintype.card n * heckePolyEval n w t x⁻¹]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEvalHeckePolyStatement()
+pred leanEvalHeckePolyStatement(n: Nat, w: FinitePlace)
 
 intheory leanEvalHeckePoly
 
-hole leanEvalHeckePolyInternals: leanEvalHeckePolyStatement()
+hole leanEvalHeckePolyInternals:
+  forall n: Nat; forall w: FinitePlace; leanEvalHeckePolyStatement(n, w)
 
-theorem leanEvalHeckePoly: leanEvalHeckePolyStatement()
+theorem leanEvalHeckePoly: forall n: Nat; forall w: FinitePlace; leanEvalHeckePolyStatement(n, w)
 proof
   @conclusion |
-    leanEvalHeckePolyStatement()
+    forall n: Nat; forall w: FinitePlace; leanEvalHeckePolyStatement(n, w)
     [by cite leanEvalHeckePolyInternals]
 qed
 
 // `toAlgForm_formRep` (`Lib/Adelic/CuspForms/AlgebraicForms.lean`): [Lean: lemma toAlgForm_formRep a y : V.toAlgForm h (V.formRep _ a y) = algFormRep κ e a (V.toAlgForm h y)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanToAlgFormFormRepStatement()
+pred leanToAlgFormFormRepStatement(E: CMField, n: Nat)
 
 intheory leanToAlgFormFormRep
 
 hole leanToAlgFormFormRepInternals:
-  theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement() ->
-  theFormOfTheAlgebraicFormOfAFormIsTheFormHolds() ->
+  (forall E: CMField; forall n: Nat;
+     theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement(E, n)) ->
+  (forall E: CMField; forall n: Nat; theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E, n)) ->
   mathlib_p1.aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfYHolds() ->
-  leanToAlgFormFormRepStatement()
+  forall E: CMField; forall n: Nat; leanToAlgFormFormRepStatement(E, n)
 
-theorem leanToAlgFormFormRep: leanToAlgFormFormRepStatement()
+theorem leanToAlgFormFormRep: forall E: CMField; forall n: Nat; leanToAlgFormFormRepStatement(E, n)
 proof
   @alg-form-coeff-rep |
-    theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement()
+    forall E: CMField; forall n: Nat;
+      theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficientStatement(E, n)
     [by cite theCoefficientOfATranslatedAlgebraicFormIsTheTranslatedCoefficient]
   @of-to-alg-form |
-    theFormOfTheAlgebraicFormOfAFormIsTheFormHolds()
+    forall E: CMField; forall n: Nat; theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E, n)
     [by cite theFormOfTheAlgebraicFormOfAFormIsTheForm]
   @eq-symm-apply |
     mathlib_p1.aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfYHolds()
     [using theory(mathlib_p1) aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfY]
   @conclusion |
-    leanToAlgFormFormRepStatement()
+    forall E: CMField; forall n: Nat; leanToAlgFormFormRepStatement(E, n)
     [using specialize leanToAlgFormFormRepInternals alg-form-coeff-rep of-to-alg-form eq-symm-apply]
 qed
 
 // `isSphericalWith_toAlgForm_iff` (`Lib/Adelic/CuspForms/AlgebraicForms.lean`): [Lean: lemma _root_.isSphericalWith_toAlgForm_iff [WeilData E] {y w p} {u : _ ≠ w} : IsSphericalWith (rightRegular ..) u p (V.toAlgForm h y).1 ↔ IsSphericalWith (V.formRep _) u p y]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsSphericalWithToAlgFormIffStatement()
+pred leanIsSphericalWithToAlgFormIffStatement(E: CMField, n: Nat, w: FinitePlace)
 
 intheory leanIsSphericalWithToAlgFormIff
 
 hole leanIsSphericalWithToAlgFormIffInternals:
-  leanToAlgFormFormRepStatement() ->
+  (forall E: CMField; forall n: Nat; leanToAlgFormFormRepStatement(E, n)) ->
   unramified.theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds() ->
-  leanIsSphericalWithToAlgFormIffStatement()
+  forall E: CMField; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) -> leanIsSphericalWithToAlgFormIffStatement(E, n, w)
 
-theorem leanIsSphericalWithToAlgFormIff: leanIsSphericalWithToAlgFormIffStatement()
+theorem leanIsSphericalWithToAlgFormIff:
+  forall E: CMField; forall n: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) -> leanIsSphericalWithToAlgFormIffStatement(E, n, w)
 proof
   @to-alg-form-form-rep |
-    leanToAlgFormFormRepStatement()
+    forall E: CMField; forall n: Nat; leanToAlgFormFormRepStatement(E, n)
     [by cite leanToAlgFormFormRep]
   @map-hecke-split |
     unramified.theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds()
     [using theory(unramified) theMapHeckeSplitFact]
   @conclusion |
-    leanIsSphericalWithToAlgFormIffStatement()
+    forall E: CMField; forall n: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) -> leanIsSphericalWithToAlgFormIffStatement(E, n, w)
     [using specialize leanIsSphericalWithToAlgFormIffInternals to-alg-form-form-rep map-hecke-split]
 qed
 
@@ -3246,21 +3539,22 @@ qed
 // `finite_formTranslation_levelSpace`: [Lean: lemma finite_formTranslation_levelSpace {K : Subgroup _} (hK : K.IsOpen) (χ : K →* ℂ := 1) : Module.Finite ℂ (levelSpace (V.formTranslation κ) K χ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFiniteFormTranslationLevelSpaceStatement()
+pred leanFiniteFormTranslationLevelSpaceStatement(E: CMField, n: Nat)
 
 intheory leanFiniteFormTranslationLevelSpace
 
 hole leanFiniteFormTranslationLevelSpaceInternals:
   leanFiniteLevelSpaceSmoothFormRepStatement() ->
   class_mean.aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds() ->
-  mass_basic.leanHasFiniteTypeOfIsLevelStatement() ->
+  (forall E: CMField; forall n: Nat; mass_basic.leanHasFiniteTypeOfIsLevelStatement(E, n)) ->
   unitary.theStandardCompactSubgroupOfTheFiniteGroupIsOpenStatement() ->
-  rational_points.leanFactEmbFinInjectiveStatement() ->
+  (forall E: CMField; forall n: Nat; rational_points.leanFactEmbFinInjectiveStatement(E, n)) ->
   mathlib_q4.aSubspaceOfAFiniteDimensionalSpaceIsFiniteDimensionalHolds() ->
   mathlib_q4.aSpaceWithAnInjectiveLinearMapIntoAFiniteDimensionalSpaceIsFiniteDimensionalHolds() ->
-  leanFiniteFormTranslationLevelSpaceStatement()
+  forall E: CMField; forall n: Nat; leanFiniteFormTranslationLevelSpaceStatement(E, n)
 
-theorem leanFiniteFormTranslationLevelSpace: leanFiniteFormTranslationLevelSpaceStatement()
+theorem leanFiniteFormTranslationLevelSpace:
+  forall E: CMField; forall n: Nat; leanFiniteFormTranslationLevelSpaceStatement(E, n)
 proof
   @finite-level-space-smooth-form-rep |
     leanFiniteLevelSpaceSmoothFormRepStatement()
@@ -3269,13 +3563,13 @@ proof
     class_mean.aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds()
     [using theory(class_mean) aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteType]
   @has-finite-type-of-is-level |
-    mass_basic.leanHasFiniteTypeOfIsLevelStatement()
+    forall E: CMField; forall n: Nat; mass_basic.leanHasFiniteTypeOfIsLevelStatement(E, n)
     [using theory(mass_basic) leanHasFiniteTypeOfIsLevel]
   @the-standard-compact-subgroup-of-the-finite-group-is-open |
     unitary.theStandardCompactSubgroupOfTheFiniteGroupIsOpenStatement()
     [using theory(unitary) theStandardCompactSubgroupOfTheFiniteGroupIsOpen]
   @fact-emb-fin-injective |
-    rational_points.leanFactEmbFinInjectiveStatement()
+    forall E: CMField; forall n: Nat; rational_points.leanFactEmbFinInjectiveStatement(E, n)
     [using theory(rational_points) leanFactEmbFinInjective]
   @a-subspace-of-a-finite-dimensional-space-is-finite-dimensional |
     mathlib_q4.aSubspaceOfAFiniteDimensionalSpaceIsFiniteDimensionalHolds()
@@ -3285,7 +3579,7 @@ proof
     [using theory(mathlib_q4)
       aSpaceWithAnInjectiveLinearMapIntoAFiniteDimensionalSpaceIsFiniteDimensional]
   @conclusion |
-    leanFiniteFormTranslationLevelSpaceStatement()
+    forall E: CMField; forall n: Nat; leanFiniteFormTranslationLevelSpaceStatement(E, n)
     [using specialize leanFiniteFormTranslationLevelSpaceInternals
       finite-level-space-smooth-form-rep
       a-subgroup-of-finite-type-contains-open-subgroups-below-it-of-finite-type

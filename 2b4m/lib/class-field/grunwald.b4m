@@ -1,6 +1,14 @@
 // examples/grh-lean/2b4m/lib/class-field/grunwald.b4m — the reference's `Lib/ClassField/Grunwald/Grunwald`: Grunwald's theorem in prime exponent over a totally complex field; symmetrised characters.
 
 theory algebra <<< "../general/algebra.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = mathlib_lib.Nat
+sort NumberField = mathlib_lib.NumberField
+
+pred isCMField = mathlib_lib.isCMField
+
 theory chebotarev <<< "chebotarev.b4m"
 theory global <<< "global.b4m"
 theory greenberg_wiles <<< "greenberg-wiles.b4m"
@@ -10,66 +18,79 @@ theory local <<< "local.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory places <<< "places.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
 // `QZChar.abelianLift_symmetrise`: for a character χ of the absolute Galois group of a CM field, the lift of the symmetrised character at the Artin symbol of an idele a is the product of the lift of χ at the symbol of a and at the symbol of its conjugate idele. [Lean: lemma QZChar.abelianLift_symmetrise a : abelianLift (symmetrise χ) (artinMap _ a) = abelianLift χ (artinMap _ a) * abelianLift χ (artinMap _ (star a))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanQZCharAbelianLiftSymmetriseStatement()
+pred leanQZCharAbelianLiftSymmetriseStatement(E: NumberField)
 
 intheory leanQZCharAbelianLiftSymmetrise
 
 hole leanQZCharAbelianLiftSymmetriseInternals:
-  global.leanArtinMapStarStatement() -> leanQZCharAbelianLiftSymmetriseStatement()
+  (forall E: NumberField; isCMField(E) -> global.leanArtinMapStarStatement(E)) ->
+  forall E: NumberField; isCMField(E) -> leanQZCharAbelianLiftSymmetriseStatement(E)
 
-theorem leanQZCharAbelianLiftSymmetrise: leanQZCharAbelianLiftSymmetriseStatement()
+theorem leanQZCharAbelianLiftSymmetrise:
+  forall E: NumberField; isCMField(E) -> leanQZCharAbelianLiftSymmetriseStatement(E)
 proof
   @lean-artin-map-star |
-    global.leanArtinMapStarStatement()
+    forall E: NumberField; isCMField(E) -> global.leanArtinMapStarStatement(E)
     [using theory(global) leanArtinMapStar]
   @conclusion |
-    leanQZCharAbelianLiftSymmetriseStatement()
+    forall E: NumberField; isCMField(E) -> leanQZCharAbelianLiftSymmetriseStatement(E)
     [using specialize leanQZCharAbelianLiftSymmetriseInternals lean-artin-map-star]
 qed
 
 // `grunwald`: Grunwald in prime exponent: for E totally complex, S finite, ψ a ℚ/ℤ-valued character of the finite ideles with open kernel, pψ = 0, some Galois character χ, pχ = 0, has χ∘Art = ψ on E_u^× for u ∈ S and on local units where N u is not prime. [Lean: lemma grunwald [NumberField.IsTotallyComplex E] {p S} (hp : p.Prime) (hS : Set.Finite S) (ψ : _ →* _) (c : ψ.ker.IsOpen) (t : ∀ a, ψ a ^ p = 1) : ∃ χ, p • χ = 0 ∧ ∀ u x, u ∈ S ∨ ¬u.q.Prime ∧ Valued.v x.1 = 1 → QZChar.abelianLift χ (artinMap Gal(Ω/E) (locIdele u x)) = ψ (locIdele u x)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanGrunwaldStatement()
+pred leanGrunwaldStatement(E: NumberField)
 
 intheory leanGrunwald
 
 hole leanGrunwaldInternals:
-  places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement() ->
-  algebra.theLemmaExistsPowEqHolds() ->
-  chebotarev.theLemmaChebotarevHolds() ->
+  (forall K: places.NumberField;
+     places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement(
+       K)) ->
+  (forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)) ->
+  (forall K: NumberField; chebotarev.theLemmaChebotarevHolds(K)) ->
   places.theLemmaFinrankFixedFieldOfHolds() ->
   mathlib_d2.theIndexOfTheKernelOfAHomomorphismIsTheCardinalityOfItsImageHolds() ->
   mathlib_p2.theOrderOfASubgroupDividesTheOrderOfALargerOneAndTheIndexOneSubgroupIsTheWholeGroupHolds() ->
   mathlib_p2.inAFiniteGroupEveryElementIsAnNthPowerWhenNIsCoprimeToTheOrderHolds() ->
   mathlib_p2.theNormOfABaseFieldElementIsItsPowerByTheDegreeAndTheUnitsOfAFiniteFieldHaveOneFewerElementThanTheFieldHolds() ->
-  global.leanIsPlaceOverSmulRootEqOfLocalPowStatement() ->
-  places.theLemmaDirichletUnitTheoremHolds() ->
-  greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds() ->
-  global.leanIndexRangePowEqStatement() ->
+  (forall K: NumberField; forall n: Nat;
+     n != peano.ZERO -> global.leanIsPlaceOverSmulRootEqOfLocalPowStatement(K, n)) ->
+  (forall K: places.NumberField; places.theLemmaDirichletUnitTheoremHolds(K)) ->
+  (forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)) ->
+  (forall n: Nat; forall t: Nat; n != peano.ZERO -> global.leanIndexRangePowEqStatement(n, t)) ->
   greenberg_wiles.aCharacterOfAGroupFactoringThroughAHomomorphismExtendsToACharacterTrivialOnTheSubgroupHolds() ->
-  global.theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds() ->
-  hecke_l.theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement() ->
-  local.theLemmaIsOpenOfForallPowMemHolds() ->
+  (forall K: NumberField;
+     global.theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+       K)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K ->
+     n != mathlib.ZERO_NAT ->
+     local.theLemmaIsOpenOfForallPowMemHolds(K, w, n)) ->
   groups.thePreimageOfContinuousFactHolds() ->
-  global.theGlobalArtinMapIsSurjectiveStatement() ->
-  leanGrunwaldStatement()
+  (forall K: NumberField; global.theGlobalArtinMapIsSurjectiveStatement(K)) ->
+  forall E: NumberField; leanGrunwaldStatement(E)
 
-theorem leanGrunwald: leanGrunwaldStatement()
+theorem leanGrunwald: forall E: NumberField; leanGrunwaldStatement(E)
 proof
   @the-ideles-are-a-product-of-a-principal-idele-and-an-idele-that-is-a-unit-outside-a-finite-set |
-    places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement()
+    forall K: places.NumberField;
+      places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement(K)
     [using theory(places)
       theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSet]
   @the-lemma-exists-pow-eq |
-    algebra.theLemmaExistsPowEqHolds()
+    forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)
     [using theory(algebra) theLemmaExistsPowEq]
   @the-lemma-chebotarev |
-    chebotarev.theLemmaChebotarevHolds()
+    forall K: NumberField; chebotarev.theLemmaChebotarevHolds(K)
     [using theory(chebotarev) theLemmaChebotarev]
   @the-lemma-finrank-fixed-field-of |
     places.theLemmaFinrankFixedFieldOfHolds()
@@ -89,39 +110,46 @@ proof
     [using theory(mathlib_p2)
       theNormOfABaseFieldElementIsItsPowerByTheDegreeAndTheUnitsOfAFiniteFieldHaveOneFewerElementThanTheField]
   @lean-is-place-over-smul-root-eq-of-local-pow |
-    global.leanIsPlaceOverSmulRootEqOfLocalPowStatement()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO -> global.leanIsPlaceOverSmulRootEqOfLocalPowStatement(K, n)
     [using theory(global) leanIsPlaceOverSmulRootEqOfLocalPow]
   @the-lemma-dirichlet-unit-theorem |
-    places.theLemmaDirichletUnitTheoremHolds()
+    forall K: places.NumberField; places.theLemmaDirichletUnitTheoremHolds(K)
     [using theory(places) theLemmaDirichletUnitTheorem]
   @the-lemma-coker-ker-index-eq-pow-finrank |
-    greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds()
+    forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)
     [using theory(greenberg_wiles) theLemmaCokerKerIndexEqPowFinrank]
   @lean-index-range-pow-eq |
-    global.leanIndexRangePowEqStatement()
+    forall n: Nat; forall t: Nat; n != peano.ZERO -> global.leanIndexRangePowEqStatement(n, t)
     [using theory(global) leanIndexRangePowEq]
   @a-character-of-a-group-factoring-through-a-homomorphism-extends-to-a-character-trivial-on-the-subgroup |
     greenberg_wiles.aCharacterOfAGroupFactoringThroughAHomomorphismExtendsToACharacterTrivialOnTheSubgroupHolds()
     [using theory(greenberg_wiles)
       aCharacterOfAGroupFactoringThroughAHomomorphismExtendsToACharacterTrivialOnTheSubgroup]
   @the-existence-of-a-character-of-the-galois-group-agreeing-with-a-continuous-character-of-the-ideles-through-the-artin-map |
-    global.theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+    forall K: NumberField;
+      global.theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+        K)
     [using theory(global)
       theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMap]
   @the-ideles-that-are-units-off-a-set-form-an-open-subgroup |
-    hecke_l.theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement()
+    forall K: hecke_l.NumberField;
+      hecke_l.theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)
     [using theory(hecke_l) theIdelesThatAreUnitsOffASetFormAnOpenSubgroup]
   @the-lemma-is-open-of-forall-pow-mem |
-    local.theLemmaIsOpenOfForallPowMemHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K ->
+      n != mathlib.ZERO_NAT ->
+      local.theLemmaIsOpenOfForallPowMemHolds(K, w, n)
     [using theory(local) theLemmaIsOpenOfForallPowMem]
   @the-preimage-of-continuous-fact |
     groups.thePreimageOfContinuousFactHolds()
     [using theory(groups) thePreimageOfContinuousFact]
   @the-global-artin-map-is-surjective |
-    global.theGlobalArtinMapIsSurjectiveStatement()
+    forall K: NumberField; global.theGlobalArtinMapIsSurjectiveStatement(K)
     [using theory(global) theGlobalArtinMapIsSurjective]
   @conclusion |
-    leanGrunwaldStatement()
+    forall E: NumberField; leanGrunwaldStatement(E)
     [using specialize leanGrunwaldInternals
       the-ideles-are-a-product-of-a-principal-idele-and-an-idele-that-is-a-unit-outside-a-finite-set
       the-lemma-exists-pow-eq the-lemma-chebotarev the-lemma-finrank-fixed-field-of

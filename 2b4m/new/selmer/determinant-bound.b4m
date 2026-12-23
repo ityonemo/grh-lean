@@ -8,6 +8,11 @@ theory local_height <<< "../../lib/cm/local-height.b4m"
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory places <<< "../../lib/class-field/places.b4m"
 theory main <<< "../../lib/galois-rep/main.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
+theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
+theory tate_sen <<< "../../lib/padic-hodge/tate-sen.b4m"
 
 pred aMatrixWithEntriesInASubringHasDeterminantInTheSubringHolds = algebra.aMatrixWithEntriesInASubringHasDeterminantInTheSubringHolds
 pred aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds = mathlib_l3.aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds
@@ -20,6 +25,13 @@ pred theExponentialOfANegativeIsTheReciprocalAndTheExponentialOfANaturalMultiple
 pred theNormOfAFiniteProductIsTheProductOfTheNormsHolds = mathlib_l3.theNormOfAFiniteProductIsTheProductOfTheNormsHolds
 
 sort Data = admissible_data.Data
+sort Nat = admissible_data.Nat
+sort CMField = mathlib_d7.CMField
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
 
 // for a spanning set A of Z, a map j and operators G agreeing with j up to scalars of bounded
 // size and integral dual pairings, the ℓ-adic norm of the determinant of the pairing matrix of
@@ -140,9 +152,11 @@ intheory theSumOfAFunctionOverTheComplexEmbeddingsOfTheLocalPlacesIsAtMostItsSum
 
 // `sum_complexEmbOf_le`.
 hole theSumOfAFunctionOverTheComplexEmbeddingsOfTheLocalPlacesIsAtMostItsSumOverAllEmbeddingsInternals:
-  places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement() ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)) ->
   places.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement() ->
-  mathlib_d7.theLemmaSmulCoeCpHolds() ->
+  (forall p: period_rings.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaSmulCoeCpHolds(p)) ->
   mathlib_d7.aSumOverADisjointUnionOfFinitelyManyFinitePiecesIsTheSumOfTheSumsOfThePiecesHolds() ->
   forall D: Data;
     theSumOverPlacesDividingTheResidueCharacteristicOfTheSumsOverComplexEmbeddingsIsAtMostTheSumOverAllComplexEmbeddings(
@@ -155,14 +169,16 @@ theorem theSumOfAFunctionOverTheComplexEmbeddingsOfTheLocalPlacesIsAtMostItsSumO
       D)
 proof
   @the-chosen-valuation-subring-over-a-finite-place-lies-over-it |
-    places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)
     [using theory(places) theChosenValuationSubringOverAFinitePlaceLiesOverIt]
   @the-lemma-val-comap-lt-one |
     places.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement()
     [using theory(places)
       theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIs]
   @the-lemma-smul-coe-cp |
-    mathlib_d7.theLemmaSmulCoeCpHolds()
+    forall p: period_rings.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaSmulCoeCpHolds(p)
     [using theory(mathlib_d7) theLemmaSmulCoeCp]
   @a-sum-over-a-disjoint-union-of-finitely-many-finite-pieces-is-the-sum-of-the-sums-of-the-pieces |
     mathlib_d7.aSumOverADisjointUnionOfFinitelyManyFinitePiecesIsTheSumOfTheSumsOfThePiecesHolds()
@@ -179,54 +195,65 @@ proof
 qed
 
 // `tateTwist_smul`: [Lean: lemma tateTwist_smul {A} {h : PadicPlaceEmbedding E A ℓ} c g (x : Unit → ↑O) : tateTwist ℓ E O c g.1 • x = cyclotomicGp (h.toGp g) ^ (-c : ℤ) • x]
-// opaque: h.toGp
+// opaque: h.toGp, the coefficient ring O, the integer exponent c, the twist, the embedding h, instance [UnramCMField E] stated outside
 
-pred theLemmaTateTwistSmulHolds()
+pred theLemmaTateTwistSmulHolds(E: CMField, ell: Nat)
 
 intheory theLemmaTateTwistSmul
 
 // `tateTwist_smul`.
 hole theLemmaTateTwistSmulInternals:
-  main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement() ->
-  theLemmaTateTwistSmulHolds()
+  (forall E: main.NumberField; forall l: main.Nat;
+     main.isPrime(l) ->
+     main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement(
+       E, l)) ->
+  forall E: CMField; forall ell: Nat;
+    isPrime(ell) -> isStablyUnramified(E) -> theLemmaTateTwistSmulHolds(E, ell)
 
 // The statement of `tateTwist_smul`.
-theorem theLemmaTateTwistSmul: theLemmaTateTwistSmulHolds()
+theorem theLemmaTateTwistSmul:
+  forall E: CMField; forall ell: Nat;
+    isPrime(ell) -> isStablyUnramified(E) -> theLemmaTateTwistSmulHolds(E, ell)
 proof
   @the-lemma-cyclotomic-gp-eq-cyc-char |
-    main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement()
+    forall E: main.NumberField; forall l: main.Nat;
+      main.isPrime(l) ->
+      main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement(
+        E, l)
     [using theory(main)
       theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElement]
   @conclusion |
-    theLemmaTateTwistSmulHolds()
+    forall E: CMField; forall ell: Nat;
+      isPrime(ell) -> isStablyUnramified(E) -> theLemmaTateTwistSmulHolds(E, ell)
     [using specialize theLemmaTateTwistSmulInternals the-lemma-cyclotomic-gp-eq-cyc-char]
 qed
 
 // `IsCompletionGroup.index_eq_card_range`: [Lean: lemma IsCompletionGroup.index_eq_card_range (hj : IsCompletionGroup e j) : j.range.index = .card (Set.range (complexEmbOf e))]
 // opaque: Set, IsCompletionGroup.index_eq_card_range, Set.range, j.range.index
 
-pred theLemmaIsCompletionGroupIndexEqCardRangeHolds()
+pred theLemmaIsCompletionGroupIndexEqCardRangeHolds(iota: PadicEmbedding)
 
 intheory theLemmaIsCompletionGroupIndexEqCardRange
 
 // `IsCompletionGroup.index_eq_card_range`.
 hole theLemmaIsCompletionGroupIndexEqCardRangeInternals:
-  theLemmaIsCompletionGroupComplexEmbOfEqIffHolds() ->
+  (forall iota: PadicEmbedding; theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota)) ->
   mathlib_d7.theIndexOfASubgroupIsTheCardinalityOfTheRangeOfAnyMapWhoseFibresAreItsCosetsHolds() ->
-  theLemmaIsCompletionGroupIndexEqCardRangeHolds()
+  forall iota: PadicEmbedding; theLemmaIsCompletionGroupIndexEqCardRangeHolds(iota)
 
 // The statement of `IsCompletionGroup.index_eq_card_range`.
-theorem theLemmaIsCompletionGroupIndexEqCardRange: theLemmaIsCompletionGroupIndexEqCardRangeHolds()
+theorem theLemmaIsCompletionGroupIndexEqCardRange:
+  forall iota: PadicEmbedding; theLemmaIsCompletionGroupIndexEqCardRangeHolds(iota)
 proof
   @the-lemma-is-completion-group-complex-emb-of-eq-iff |
-    theLemmaIsCompletionGroupComplexEmbOfEqIffHolds()
+    forall iota: PadicEmbedding; theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota)
     [by cite theLemmaIsCompletionGroupComplexEmbOfEqIff]
   @the-index-of-a-subgroup-is-the-cardinality-of-the-range-of-any-map-whose-fibres-are-its-cosets |
     mathlib_d7.theIndexOfASubgroupIsTheCardinalityOfTheRangeOfAnyMapWhoseFibresAreItsCosetsHolds()
     [using theory(mathlib_d7)
       theIndexOfASubgroupIsTheCardinalityOfTheRangeOfAnyMapWhoseFibresAreItsCosets]
   @conclusion |
-    theLemmaIsCompletionGroupIndexEqCardRangeHolds()
+    forall iota: PadicEmbedding; theLemmaIsCompletionGroupIndexEqCardRangeHolds(iota)
     [using specialize theLemmaIsCompletionGroupIndexEqCardRangeInternals
       the-lemma-is-completion-group-complex-emb-of-eq-iff
       the-index-of-a-subgroup-is-the-cardinality-of-the-range-of-any-map-whose-fibres-are-its-cosets]
@@ -235,48 +262,49 @@ qed
 // `IsCompletionGroup.complexEmbOf_eq_iff`: [Lean: lemma IsCompletionGroup.complexEmbOf_eq_iff {E Γ} [Field E] [Group Γ] [TopologicalSpace Γ] {e : E →+* PadicAlgCl ℓ} {j : Γ →* Gp ℓ} [PadicIso ℓ] (hj : IsCompletionGroup e j) {g g'} : complexEmbOf e g = complexEmbOf e g' ↔ g * g'⁻¹ ∈ j.range]
 // opaque: RingHom, IsCompletionGroup.complexEmbOf_eq_iff, j.range, instance [Field E], instance [Group Γ], instance [TopologicalSpace Γ], instance [PadicIso ℓ]
 
-pred theLemmaIsCompletionGroupComplexEmbOfEqIffHolds()
+pred theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota: PadicEmbedding)
 
 intheory theLemmaIsCompletionGroupComplexEmbOfEqIff
 
 // `IsCompletionGroup.complexEmbOf_eq_iff`.
 hole theLemmaIsCompletionGroupComplexEmbOfEqIffInternals:
-  theLemmaIsCompletionGroupComplexEmbOfEqIffHolds()
+  forall iota: PadicEmbedding; theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota)
 
 // The statement of `IsCompletionGroup.complexEmbOf_eq_iff`.
 theorem theLemmaIsCompletionGroupComplexEmbOfEqIff:
-  theLemmaIsCompletionGroupComplexEmbOfEqIffHolds()
+  forall iota: PadicEmbedding; theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota)
 proof
   @conclusion |
-    theLemmaIsCompletionGroupComplexEmbOfEqIffHolds()
+    forall iota: PadicEmbedding; theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota)
     [by cite theLemmaIsCompletionGroupComplexEmbOfEqIffInternals]
 qed
 
 // `coeffEmb_surjective`: [Lean: lemma coeffEmb_surjective : (coeffEmb O).Surjective]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCoeffEmbSurjectiveHolds()
+pred theLemmaCoeffEmbSurjectiveHolds(ell: Nat)
 
 intheory theLemmaCoeffEmbSurjective
 
 // `coeffEmb_surjective`.
 hole theLemmaCoeffEmbSurjectiveInternals:
-  mathlib_d7.theLemmaExistsGpEqAlgHomHolds() ->
+  (forall p: tate_sen.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaExistsGpEqAlgHomHolds(p)) ->
   mathlib_d7.aCoefficientRingOfThePadicIntegersIsAlgebraicAndFaithfulInTheTowerToTheCompletedClosureHolds() ->
-  theLemmaCoeffEmbSurjectiveHolds()
+  forall ell: Nat; isPrime(ell) -> theLemmaCoeffEmbSurjectiveHolds(ell)
 
 // The statement of `coeffEmb_surjective`.
-theorem theLemmaCoeffEmbSurjective: theLemmaCoeffEmbSurjectiveHolds()
+theorem theLemmaCoeffEmbSurjective:
+  forall ell: Nat; isPrime(ell) -> theLemmaCoeffEmbSurjectiveHolds(ell)
 proof
   @the-lemma-exists-gp-eq-alg-hom |
-    mathlib_d7.theLemmaExistsGpEqAlgHomHolds()
+    forall p: tate_sen.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaExistsGpEqAlgHomHolds(p)
     [using theory(mathlib_d7) theLemmaExistsGpEqAlgHom]
   @a-coefficient-ring-of-the-padic-integers-is-algebraic-and-faithful-in-the-tower-to-the-completed-closure |
     mathlib_d7.aCoefficientRingOfThePadicIntegersIsAlgebraicAndFaithfulInTheTowerToTheCompletedClosureHolds()
     [using theory(mathlib_d7)
       aCoefficientRingOfThePadicIntegersIsAlgebraicAndFaithfulInTheTowerToTheCompletedClosure]
   @conclusion |
-    theLemmaCoeffEmbSurjectiveHolds()
+    forall ell: Nat; isPrime(ell) -> theLemmaCoeffEmbSurjectiveHolds(ell)
     [using specialize theLemmaCoeffEmbSurjectiveInternals the-lemma-exists-gp-eq-alg-hom
       a-coefficient-ring-of-the-padic-integers-is-algebraic-and-faithful-in-the-tower-to-the-completed-closure]
 qed

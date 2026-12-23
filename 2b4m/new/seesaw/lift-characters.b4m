@@ -12,6 +12,24 @@ theory chain_valuation <<< "../columns/chain-valuation.b4m"
 theory places <<< "../../lib/class-field/places.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory index_types <<< "index-types.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort Nat = peano.Nat
+sort PadicPlace = mathlib_lib.PadicPlace
+sort DataTwist = index_types.DataTwist
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort Place = column_defs.Place
+sort Data = column_defs.Data
+
+pred placeContainsNat = mathlib_dataexist.placeContainsNat
+
+oper levelPrime = index_types.levelPrime
+
+pred piPlacesAreASplitLevel = column_defs.piPlacesAreASplitLevel
 
 // examples/grh-lean/2b4m/new/seesaw/lift-characters.b4m — the reference's module for this mirror.
 
@@ -21,7 +39,11 @@ theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
 pred leanExistsInclGLEqHolds = names_at_split_level.leanExistsInclGLEqHolds
 pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar = cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar
 pred aLevelIsInTheMaximalCompactSubgroup = unitary.aLevelIsInTheMaximalCompactSubgroup
-pred theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds()
+pred theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds(
+  D: Data,
+  pp: PadicPlace,
+  j: Nat,
+  tau: Place)
 
 intheory theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonal
 
@@ -44,17 +66,23 @@ qed
 // `adeleExtension_map_diagN`.
 hole theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalInternals:
   leanAtPlaceAtSplitsHolds() ->
-  theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds()
+  forall D: Data; forall pp: PadicPlace; forall j: Nat; forall tau: Place;
+    piPlacesAreASplitLevel(D) ->
+    theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds(D, pp, j, tau)
 
 // The statement of `adeleExtension_map_diagN`, as quoted above.
 theorem theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonal:
-  theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds()
+  forall D: Data; forall pp: PadicPlace; forall j: Nat; forall tau: Place;
+    piPlacesAreASplitLevel(D) ->
+    theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds(D, pp, j, tau)
 proof
   @lean-at-place-at-splits |
     leanAtPlaceAtSplitsHolds()
     [by cite leanAtPlaceAtSplits]
   @conclusion |
-    theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds()
+    forall D: Data; forall pp: PadicPlace; forall j: Nat; forall tau: Place;
+      piPlacesAreASplitLevel(D) ->
+      theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds(D, pp, j, tau)
     [using specialize theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalInternals
       lean-at-place-at-splits]
 qed
@@ -62,14 +90,14 @@ qed
 // `atPlaces_conj_mem_mirabolic`: [Lean: lemma Data.atPlaces_conj_mem_mirabolic {j} (k : D.columnLevel j) : atPlaces _ ((D.diagPointN j)⁻¹ * k.1 * D.diagPointN j) ∈ l.mirabolic]
 // opaque: D.diagPointN, D.columnLevel, Data.atPlaces_conj_mem_mirabolic, l.mirabolic
 
-pred aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds()
+pred aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds(D: Data, j: Nat)
 
 intheory aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlaces
 
 // `lastColDatum_conj_ne_zero_iff` (`New/Seesaw/LiftCharacters`): Lean signature: lemma Data.lastColDatum_conj_ne_zero_iff {j} (k : Gf _ (D.X j)) : l.lastColDatum lastBasisVector (atPlaces _ ((D.diagPointN j)⁻¹ * k * D.diagPointN j)).1 ≠ 0 ↔ ∀ w ∈ D.nonInducedPlaces, (∀ b c, v (k.atPlace w b c) ≤ 1) ∧ (star w ∈ D.piPlaces → ∀ b, v (((k⁻¹.atPlace (star w)).1 - 1) (.inr ()) b) ≤ exp (-1)) ∧ (w ∈ D.piPlaces → ∀ b, v (((k.atPlace w).1 - 1) (.inr ()) b) ≤ exp (-1))
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanLastColDatumConjNeZeroIffHolds()
+pred leanLastColDatumConjNeZeroIffHolds(D: Data, j: Nat)
 
 // `atPlace_star`: Lean signature: lemma Gf.atPlace_star {u} {w : FinPlace E} (h : star u = w) : g.atPlace w = ((g.atPlace u)⁻¹.1.map (conjLoc h))ᵀ
 // opaque: the vocabulary of the quoted Lean statement
@@ -94,43 +122,51 @@ sort Filling = global_to_local.Filling
 
 pred reductionOfTwoElementsAgreesExactlyWhenTheirQuotientIsInTheCongruenceGroup = global_to_local.reductionOfTwoElementsAgreesExactlyWhenTheirQuotientIsInTheCongruenceGroup
 pred theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds = coprime_valuation.theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds
-
-sort Data = column_defs.Data
-
-pred piPlacesAreASplitLevel = column_defs.piPlacesAreASplitLevel
 pred aQuotientByAPositiveRealIsAtMostOneExactlyWhenTheNumeratorIsAtMostTheDenominatorAndAProductOfFactorsAtMostOneIsAtMostOneHolds = mathlib_f5.aQuotientByAPositiveRealIsAtMostOneExactlyWhenTheNumeratorIsAtMostTheDenominatorAndAProductOfFactorsAtMostOneIsAtMostOneHolds
 
 // `lastColDatum_conj_ne_zero_iff`.
 hole theLastColumnDatumAtAConjugateIsNonzeroExactlyWhenTheConjugateIsIntegralAndCongruentToOneAtThePiPlacesInternals:
   leanAtPlaceStarHolds() ->
-  theLevelIsInEveryPlaceOfTheSplitSetHolds() ->
-  anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement() ->
+  (forall E: names_at_split_level.CMField; forall N: names_at_split_level.Nat;
+     theLevelIsInEveryPlaceOfTheSplitSetHolds(E, N)) ->
+  (forall E: number_theory.NumberField;
+     anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)) ->
   (forall S: Filling;
      reductionOfTwoElementsAgreesExactlyWhenTheirQuotientIsInTheCongruenceGroup(S)) ->
-  theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds() ->
+  (forall u: coprime_valuation.FinitePlace; forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.isCMField(coprime_valuation.fieldOfPlace(u)) ->
+     coprime_valuation.starPlace(u) = w ->
+     theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)) ->
   (forall D: Data; piPlacesAreASplitLevel(D)) ->
   aQuotientByAPositiveRealIsAtMostOneExactlyWhenTheNumeratorIsAtMostTheDenominatorAndAProductOfFactorsAtMostOneIsAtMostOneHolds() ->
-  leanLastColDatumConjNeZeroIffHolds()
+  forall D: Data; forall j: Nat;
+    piPlacesAreASplitLevel(D) -> leanLastColDatumConjNeZeroIffHolds(D, j)
 
 // The last-column datum at the conjugate of k by the diagonal point is nonzero exactly when k is integral at the non-induced places and its last column is congruent to the unit vector modulo the prime above the pi places.
 theorem theLastColumnDatumAtAConjugateIsNonzeroExactlyWhenTheConjugateIsIntegralAndCongruentToOneAtThePiPlaces:
-  leanLastColDatumConjNeZeroIffHolds()
+  forall D: Data; forall j: Nat;
+    piPlacesAreASplitLevel(D) -> leanLastColDatumConjNeZeroIffHolds(D, j)
 proof
   @lean-at-place-star |
     leanAtPlaceStarHolds()
     [by cite leanAtPlaceStar]
   @the-level-is-in-every-place-of-the-split-set |
-    theLevelIsInEveryPlaceOfTheSplitSetHolds()
+    forall E: names_at_split_level.CMField; forall N: names_at_split_level.Nat;
+      theLevelIsInEveryPlaceOfTheSplitSetHolds(E, N)
     [using theory(names_at_split_level) theLevelIsInEveryPlaceOfTheSplitSet]
   @an-element-of-asemilocal-product-is-integral-exactly-when-every-component-is |
-    anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+    forall E: number_theory.NumberField;
+      anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)
     [using theory(number_theory) anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIs]
   @the-reduction-of-two-elements-agrees-exactly-when-their-quotient-is-in-the-congruence-group |
     forall S: Filling; reductionOfTwoElementsAgreesExactlyWhenTheirQuotientIsInTheCongruenceGroup(S)
     [using theory(global_to_local)
       theReductionOfTwoElementsAgreesExactlyWhenTheirQuotientIsInTheCongruenceGroup]
   @the-local-norm-is-preserved-by-complex-conjugation-between-conjugate-places |
-    theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+    forall u: coprime_valuation.FinitePlace; forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.isCMField(coprime_valuation.fieldOfPlace(u)) ->
+      coprime_valuation.starPlace(u) = w ->
+      theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)
     [using theory(coprime_valuation)
       theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlaces]
   @the-places-dividing-the-pi-are-asplit-level-for-the-level-prime |
@@ -141,7 +177,8 @@ proof
     [using theory(mathlib_f5)
       aQuotientByAPositiveRealIsAtMostOneExactlyWhenTheNumeratorIsAtMostTheDenominatorAndAProductOfFactorsAtMostOneIsAtMostOne]
   @conclusion |
-    leanLastColDatumConjNeZeroIffHolds()
+    forall D: Data; forall j: Nat;
+      piPlacesAreASplitLevel(D) -> leanLastColDatumConjNeZeroIffHolds(D, j)
     [using specialize theLastColumnDatumAtAConjugateIsNonzeroExactlyWhenTheConjugateIsIntegralAndCongruentToOneAtThePiPlacesInternals
       lean-at-place-star the-level-is-in-every-place-of-the-split-set
       an-element-of-asemilocal-product-is-integral-exactly-when-every-component-is
@@ -165,10 +202,11 @@ pred leanMemColumnLevelHolds = chain_valuation.leanMemColumnLevelHolds
 
 intheory leanMemColumnLevel
 
-theorem leanMemColumnLevel: leanMemColumnLevelHolds()
+theorem leanMemColumnLevel:
+  forall D: chain_valuation.Data; forall j: chain_valuation.Nat; leanMemColumnLevelHolds(D, j)
 proof
   @conclusion |
-    leanMemColumnLevelHolds()
+    forall D: chain_valuation.Data; forall j: chain_valuation.Nat; leanMemColumnLevelHolds(D, j)
     [using theory(chain_valuation) leanMemColumnLevel]
 qed
 
@@ -177,32 +215,44 @@ qed
 
 // `atPlaces_conj_mem_mirabolic`.
 hole aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesInternals:
-  leanLastColDatumConjNeZeroIffHolds() ->
+  (forall D: Data; forall j: Nat;
+     piPlacesAreASplitLevel(D) -> leanLastColDatumConjNeZeroIffHolds(D, j)) ->
   aLevelIsInTheMaximalCompactSubgroup() ->
-  leanMemColumnLevelHolds() ->
-  leanExistsInclGLEqHolds() ->
-  aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds()
+  (forall D: chain_valuation.Data; forall j: chain_valuation.Nat; leanMemColumnLevelHolds(D, j)) ->
+  (forall W: names_at_split_level.WeilData; forall n: names_at_split_level.Nat;
+   forall N: names_at_split_level.Nat;
+     names_at_split_level.isPrime(N) -> leanExistsInclGLEqHolds(W, n, N)) ->
+  forall D: Data; forall j: Nat;
+    piPlacesAreASplitLevel(D) ->
+    aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds(D, j)
 
 // The statement of `atPlaces_conj_mem_mirabolic`, as quoted above.
 theorem aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlaces:
-  aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds()
+  forall D: Data; forall j: Nat;
+    piPlacesAreASplitLevel(D) ->
+    aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds(D, j)
 proof
   @lean-last-col-datum-conj-ne-zero-iff |
-    leanLastColDatumConjNeZeroIffHolds()
+    forall D: Data; forall j: Nat;
+      piPlacesAreASplitLevel(D) -> leanLastColDatumConjNeZeroIffHolds(D, j)
     [by cite
       theLastColumnDatumAtAConjugateIsNonzeroExactlyWhenTheConjugateIsIntegralAndCongruentToOneAtThePiPlaces]
   @lean-level-of-le-kf |
     aLevelIsInTheMaximalCompactSubgroup()
     [using theory(unitary) aLevelIsContainedInTheMaximalCompactSubgroup]
   @lean-mem-column-level |
-    leanMemColumnLevelHolds()
+    forall D: chain_valuation.Data; forall j: chain_valuation.Nat; leanMemColumnLevelHolds(D, j)
     [by cite leanMemColumnLevel]
   @lean-exists-incl-g-l-eq |
-    leanExistsInclGLEqHolds()
+    forall W: names_at_split_level.WeilData; forall n: names_at_split_level.Nat;
+    forall N: names_at_split_level.Nat;
+      names_at_split_level.isPrime(N) -> leanExistsInclGLEqHolds(W, n, N)
     [using theory(names_at_split_level)
       aGroupElementWithNonzeroLiftAtItselfAndItsInverseIsTheInclusionOfAnIntegralElement]
   @conclusion |
-    aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds()
+    forall D: Data; forall j: Nat;
+      piPlacesAreASplitLevel(D) ->
+      aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesHolds(D, j)
     [using specialize aColumnLevelElementConjugatedByTheDiagonalPointIsMirabolicAtThePlacesInternals
       lean-last-col-datum-conj-ne-zero-iff lean-level-of-le-kf lean-mem-column-level
       lean-exists-incl-g-l-eq]
@@ -211,7 +261,9 @@ qed
 // `restrictToY_of_diag`: [Lean: lemma Data.GaugeLe.restrictToY_of_diag {d : Gf _ _} (hs : ∀ τ, .map (adeleExtension (weightEmbedding ιₚ τ)) d.1 = diagGL (ite ·.isLeft 1 (ite (star (inducedPlace τ) ∈ D.piPlaces) (.mk0 ↑D.N out) 1))) {c φ} (h : GaugeLe d c φ) : GaugeLe 1 c (D.restrictToY φ)]
 // opaque: D.N, D.piPlaces, D.restrictToY, Data.GaugeLe.restrictToY_of_diag
 
-pred theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds()
+pred theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds(
+  D: Data,
+  pp: PadicPlace)
 
 intheory theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOne
 
@@ -227,10 +279,13 @@ pred leanIsEquivPlaceOfEmbHolds = places.leanIsEquivPlaceOfEmbHolds
 
 intheory leanIsEquivPlaceOfEmb
 
-theorem leanIsEquivPlaceOfEmb: leanIsEquivPlaceOfEmbHolds()
+theorem leanIsEquivPlaceOfEmb:
+  forall E: places.NumberField; forall p: places.Nat;
+    mathlib.isPrime(p) -> leanIsEquivPlaceOfEmbHolds(E, p)
 proof
   @conclusion |
-    leanIsEquivPlaceOfEmbHolds()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> leanIsEquivPlaceOfEmbHolds(E, p)
     [using theory(places) leanIsEquivPlaceOfEmb]
 qed
 
@@ -239,26 +294,33 @@ qed
 
 // `restrictToY_of_diag`.
 hole theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneInternals:
-  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar() ->
-  leanIsEquivPlaceOfEmbHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+     theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)) ->
+  (forall E: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> leanIsEquivPlaceOfEmbHolds(E, p)) ->
   (forall D: Data; piPlacesAreASplitLevel(D)) ->
-  theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds()
+  forall D: Data; forall pp: PadicPlace;
+    theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds(D, pp)
 
 // The statement of `restrictToY_of_diag`, as quoted above.
 theorem theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOne:
-  theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds()
+  forall D: Data; forall pp: PadicPlace;
+    theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds(D, pp)
 proof
   @lean-weyl-gauge-smul |
-    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+      theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)
     [using theory(cusp_forms) theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar]
   @lean-is-equiv-place-of-emb |
-    leanIsEquivPlaceOfEmbHolds()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> leanIsEquivPlaceOfEmbHolds(E, p)
     [by cite leanIsEquivPlaceOfEmb]
   @lean-is-split-level-pi-places |
     (forall D: Data; piPlacesAreASplitLevel(D))
     [using theory(column_defs) thePlacesDividingThePiAreASplitLevelForTheLevelPrime]
   @conclusion |
-    theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds()
+    forall D: Data; forall pp: PadicPlace;
+      theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds(D, pp)
     [using specialize theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneInternals
       lean-weyl-gauge-smul lean-is-equiv-place-of-emb lean-is-split-level-pi-places]
 qed
@@ -266,7 +328,7 @@ qed
 // `spaceChar_rankTwist`: Lean signature: lemma Data.spaceChar_rankTwist {P} (D : Data P) ϑ j i : (rankTwist (D.chainChar ϑ i) (D.X j)).spaceChar (Fintype.card (D.X j)) = (D.chainChar ϑ i).baseChange
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanSpaceCharRankTwistHolds()
+pred leanSpaceCharRankTwistHolds(D: Data, theta: DataTwist, j: Nat, i: Nat)
 
 // `baseChange`: Lean signature: @[simps! -isSimp] def AutChar.baseChange : AutChar E →* HeckeChar E
 // opaque: the vocabulary of the quoted Lean statement
@@ -290,11 +352,13 @@ pred aBlockOfTheColumnChainHasAsManyIndicesAsItsRank = column_defs.aBlockOfTheCo
 hole theSpaceCharacterOfARankTwistIsTheTwistOfTheBaseChangeCharacterInternals:
   leanBaseChangeHolds() ->
   (forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)) ->
-  leanSpaceCharRankTwistHolds()
+  forall D: Data; forall theta: DataTwist; forall j: Nat; forall i: Nat;
+    leanSpaceCharRankTwistHolds(D, theta, j, i)
 
 // The space character of the rank twist of a chain character over the index set of j is the base change of the chain character.
 theorem theSpaceCharacterOfARankTwistIsTheTwistOfTheBaseChangeCharacter:
-  leanSpaceCharRankTwistHolds()
+  forall D: Data; forall theta: DataTwist; forall j: Nat; forall i: Nat;
+    leanSpaceCharRankTwistHolds(D, theta, j, i)
 proof
   @lean-base-change |
     leanBaseChangeHolds()
@@ -303,7 +367,8 @@ proof
     forall D: Data; aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
     [using theory(column_defs) theColumnBlocksHaveAsManyIndicesAsTheirRank]
   @conclusion |
-    leanSpaceCharRankTwistHolds()
+    forall D: Data; forall theta: DataTwist; forall j: Nat; forall i: Nat;
+      leanSpaceCharRankTwistHolds(D, theta, j, i)
     [using specialize theSpaceCharacterOfARankTwistIsTheTwistOfTheBaseChangeCharacterInternals
       lean-base-change the-column-blocks-have-as-many-indices-as-their-rank]
 qed
@@ -313,7 +378,12 @@ intheory theSpaceCharacterOfARankTwistIsTheTwistOfTheBaseChangeCharacter
 // `charUnramifiedAt_rankTwist_of_N_mem`: Lean signature: lemma Data.charUnramifiedAt_rankTwist_of_N_mem {P} (D : Data P) ϑ j n [Fintype n] w (h : ↑D.N ∈ w.1) : CharUnramifiedAt (rankTwist (D.chainChar ϑ j) n).baseChange.finPart w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanCharUnramifiedAtRankTwistOfNMemHolds()
+pred leanCharUnramifiedAtRankTwistOfNMemHolds(
+  D: Data,
+  theta: DataTwist,
+  j: Nat,
+  n: Nat,
+  w: FinitePlace)
 
 // `charUnramifiedAt`: Lean signature: lemma charUnramifiedAt : CharUnramifiedAt ν.baseChange.finPart w
 // opaque: the vocabulary of the quoted Lean statement
@@ -324,10 +394,10 @@ pred leanCharUnramifiedAtHolds = hecke_l.leanCharUnramifiedAtHolds
 
 intheory leanCharUnramifiedAt
 
-theorem leanCharUnramifiedAt: leanCharUnramifiedAtHolds()
+theorem leanCharUnramifiedAt: forall E: hecke_l.CMField; leanCharUnramifiedAtHolds(E)
 proof
   @conclusion |
-    leanCharUnramifiedAtHolds()
+    forall E: hecke_l.CMField; leanCharUnramifiedAtHolds(E)
     [using theory(hecke_l) leanCharUnramifiedAt]
 qed
 
@@ -342,27 +412,31 @@ pred leanNotIsChosenOfNMemHolds = chain_valuation.leanNotIsChosenOfNMemHolds
 
 intheory leanNotIsChosenOfNMem
 
-theorem leanNotIsChosenOfNMem: leanNotIsChosenOfNMemHolds()
+theorem leanNotIsChosenOfNMem: forall D: chain_valuation.Data; leanNotIsChosenOfNMemHolds(D)
 proof
   @conclusion |
-    leanNotIsChosenOfNMemHolds()
+    forall D: chain_valuation.Data; leanNotIsChosenOfNMemHolds(D)
     [using theory(chain_valuation) leanNotIsChosenOfNMem]
 qed
 
 // `charUnramifiedAt_rankTwist_of_N_mem`.
 hole theRankTwistOfAChainCharacterIsUnramifiedAtEveryPlaceContainingTheLevelInternals:
-  leanCharUnramifiedAtHolds() ->
+  (forall E: hecke_l.CMField; leanCharUnramifiedAtHolds(E)) ->
   (forall D: Data;
      theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime(D)) ->
-  leanNotIsChosenOfNMemHolds() ->
-  leanCharUnramifiedAtRankTwistOfNMemHolds()
+  (forall D: chain_valuation.Data; leanNotIsChosenOfNMemHolds(D)) ->
+  forall D: Data; forall theta: DataTwist; forall j: Nat; forall n: Nat; forall w: FinitePlace;
+    placeContainsNat(w, levelPrime(D)) ->
+    leanCharUnramifiedAtRankTwistOfNMemHolds(D, theta, j, n, w)
 
 // The base change of a rank twist of the chain character is unramified at every place containing the level N.
 theorem theRankTwistOfAChainCharacterIsUnramifiedAtEveryPlaceContainingTheLevel:
-  leanCharUnramifiedAtRankTwistOfNMemHolds()
+  forall D: Data; forall theta: DataTwist; forall j: Nat; forall n: Nat; forall w: FinitePlace;
+    placeContainsNat(w, levelPrime(D)) ->
+    leanCharUnramifiedAtRankTwistOfNMemHolds(D, theta, j, n, w)
 proof
   @lean-char-unramified-at |
-    leanCharUnramifiedAtHolds()
+    forall E: hecke_l.CMField; leanCharUnramifiedAtHolds(E)
     [by cite leanCharUnramifiedAt]
   @a-place-of-the-twist-set-lies-above-the-level-norm-and-off-the-pi-and-the-level-prime |
     forall D: Data;
@@ -370,10 +444,12 @@ proof
     [using theory(good_idempotent)
       aPlaceOfTheTwistSetLiesAboveTheLevelNormAndOffThePiAndTheLevelPrime]
   @lean-not-is-chosen-of-nmem |
-    leanNotIsChosenOfNMemHolds()
+    forall D: chain_valuation.Data; leanNotIsChosenOfNMemHolds(D)
     [by cite leanNotIsChosenOfNMem]
   @conclusion |
-    leanCharUnramifiedAtRankTwistOfNMemHolds()
+    forall D: Data; forall theta: DataTwist; forall j: Nat; forall n: Nat; forall w: FinitePlace;
+      placeContainsNat(w, levelPrime(D)) ->
+      leanCharUnramifiedAtRankTwistOfNMemHolds(D, theta, j, n, w)
     [using specialize theRankTwistOfAChainCharacterIsUnramifiedAtEveryPlaceContainingTheLevelInternals
       lean-char-unramified-at
       a-place-of-the-twist-set-lies-above-the-level-norm-and-off-the-pi-and-the-level-prime

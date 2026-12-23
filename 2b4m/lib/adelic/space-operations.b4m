@@ -1,4 +1,8 @@
 theory coprime_valuation <<< "coprime-valuation.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort Nat = mathlib_lib.Nat
+
 theory hilbert90 <<< "../galois-rep/hilbert90.b4m"
 theory unitary <<< "unitary.b4m"
 theory groups <<< "../general/groups.b4m"
@@ -46,25 +50,35 @@ pred theTrivialLevelIsTameForTheTrivialDataHolds = hilbert90.theTrivialLevelIsTa
 // lemma exists_isUnit_sub_star_Ohat : ∃ z : Ô E, IsUnit (z - star z)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds()
+pred theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E: CMField)
 
 intheory theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnit
 
 // `exists_isUnit_sub_star_Ohat`.
 hole theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitInternals:
-  aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds() ->
-  theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds()
+  (forall E: coprime_valuation.NumberField;
+     coprime_valuation.isCMField(E) ->
+     aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(E)) ->
+  forall E: CMField;
+    isStablyUnramified(E) ->
+    theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
 
 // The statement of `exists_isUnit_sub_star_Ohat`, as quoted above.
 theorem theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnit:
-  theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds()
+  forall E: CMField;
+    isStablyUnramified(E) ->
+    theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
 proof
   @a-stably-unramified-field-has-an-integral-element-whose-difference-with-its-star-is-aunit |
-    aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds()
+    forall E: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(E) ->
+      aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
     [using theory(coprime_valuation)
       aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnit]
   @conclusion |
-    theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds()
+    forall E: CMField;
+      isStablyUnramified(E) ->
+      theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
     [using specialize theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitInternals
       a-stably-unramified-field-has-an-integral-element-whose-difference-with-its-star-is-aunit]
 qed
@@ -89,10 +103,13 @@ qed
 
 // `exists_orthonormal_Ô`.
 hole aUnimodularMatrixOverTheIntegralAdelesHasAnOrthonormalFrameInternals:
-  aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapHolds() ->
-  theIntegralAdelesAreAProfiniteRingHolds() ->
+  (forall n: hilbert90.Nat; forall p: hilbert90.Nat;
+     aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapHolds(n, p)) ->
+  (forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingHolds(E)) ->
   theTrivialLevelIsTameForTheTrivialDataHolds() ->
-  theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds() ->
+  (forall E: CMField;
+     isStablyUnramified(E) ->
+     theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)) ->
   aMapCommutingWithTheStarCarriesAConjugateOfAMatrixToTheConjugateOfTheImageHolds() ->
   (forall E: CMField;
      isStablyUnramified(E) -> aUnimodularMatrixOverTheIntegralAdelesHasAnOrthonormalFrameHolds(E))
@@ -103,16 +120,19 @@ theorem aUnimodularMatrixOverTheIntegralAdelesHasAnOrthonormalFrame:
      isStablyUnramified(E) -> aUnimodularMatrixOverTheIntegralAdelesHasAnOrthonormalFrameHolds(E))
 proof
   @a-unit-hermitian-matrix-fixed-by-amap-has-an-orthonormal-frame-fixed-by-the-map |
-    aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapHolds()
+    forall n: hilbert90.Nat; forall p: hilbert90.Nat;
+      aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapHolds(n, p)
     [using theory(hilbert90) aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMap]
   @the-integral-adeles-are-aprofinite-ring |
-    theIntegralAdelesAreAProfiniteRingHolds()
+    forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingHolds(E)
     [using theory(hilbert90) theIntegralAdelesAreAProfiniteRing]
   @the-trivial-level-is-tame-for-the-trivial-data |
     theTrivialLevelIsTameForTheTrivialDataHolds()
     [using theory(hilbert90) theTrivialLevelIsTameForTheTrivialData]
   @the-integral-adeles-contain-an-element-whose-difference-with-its-star-is-aunit |
-    theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds()
+    forall E: CMField;
+      isStablyUnramified(E) ->
+      theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
     [by cite theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnit]
   @a-map-commuting-with-the-star-carries-aconjugate-of-amatrix-to-the-conjugate-of-the-image |
     aMapCommutingWithTheStarCarriesAConjugateOfAMatrixToTheConjugateOfTheImageHolds()
@@ -131,7 +151,7 @@ qed
 // Hypotheses of the Lean statement not quoted above: (ha : ∀ w : InfinitePlace E, (a w).valᴴ * map J (Φ w) * (a w).val = signMatrix s) ; (hb : b.valᴴ * J.map (algebraMap E (𝔸f E)) * b.val = 1).
 // opaque: Matrix, J.map, instance [Field E], instance [CMType E]
 
-pred theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds()
+pred theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds(E: CMField, n: Nat)
 
 intheory theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardForm
 
@@ -143,18 +163,21 @@ pred twoAdelicMatricesAreEqualWhenTheirImagesAtEveryInfinitePlaceAndTheirFiniteP
 // `gram_mkAdelicGL`.
 hole theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormInternals:
   twoAdelicMatricesAreEqualWhenTheirImagesAtEveryInfinitePlaceAndTheirFinitePartsAreHolds() ->
-  theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds()
+  forall E: CMField; forall n: Nat;
+    theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds(E, n)
 
 // `gram_mkAdelicGL`: {E : Type*} [Field E] [CMType E] {J a b} (ha : ∀ w, (a w).1ᴴ * map J (Φ w) * (a w).1 = signMatrix s) (hb : b.1ᴴ * J.map (↑) * b.1 = 1) : (mkAdelicGL (a, b)).1ᴴ * J.map toAdele * (mkAdelicGL (a, b)).1 = stdForm E s
 theorem theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardForm:
-  theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds()
+  forall E: CMField; forall n: Nat;
+    theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds(E, n)
 proof
   @two-adelic-matrices-are-equal-when-their-images-at-every-infinite-place-and-their-finite-parts-are-need |
     twoAdelicMatricesAreEqualWhenTheirImagesAtEveryInfinitePlaceAndTheirFinitePartsAreHolds()
     [using theory(unitary)
       twoAdelicMatricesAreEqualWhenTheirImagesAtEveryInfinitePlaceAndTheirFinitePartsAre]
   @conclusion |
-    theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds()
+    forall E: CMField; forall n: Nat;
+      theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormHolds(E, n)
     [using specialize theGramMatrixOfAnAdelicMatrixOfLocalAndFiniteFramesIsTheStandardFormInternals
       two-adelic-matrices-are-equal-when-their-images-at-every-infinite-place-and-their-finite-parts-are-need]
 qed
@@ -186,7 +209,8 @@ qed
 // lemma exists_norm_eq_Ô {u} (hu : star u = u) (h : ∀ w, Valued.v (u w) = 1) : ∃ x : (Ô E)ˣ, star x.1.1 * x = u
 // opaque: the vocabulary of the quoted Lean statement
 
-pred everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds()
+pred everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds(
+  E: CMField)
 
 intheory everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnit
 
@@ -207,26 +231,36 @@ pred aMatrixOverAValuationPairHasASmithNormalFormStatement = linear_algebra.aMat
 
 // `exists_norm_eq_Ô`.
 hole everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitInternals:
-  theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds() ->
-  aTameElementOfAnIntegralUnitIsTheNormOfAnIntegralUnitHolds() ->
-  theIntegralAdelesAreAProfiniteRingHolds() ->
-  everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds()
+  (forall E: CMField;
+     isStablyUnramified(E) ->
+     theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)) ->
+  (forall p: hilbert90.Nat; aTameElementOfAnIntegralUnitIsTheNormOfAnIntegralUnitHolds(p)) ->
+  (forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingHolds(E)) ->
+  forall E: CMField;
+    isStablyUnramified(E) ->
+    everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds(E)
 
 // The statement of `exists_norm_eq_Ô`, as quoted above.
 theorem everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnit:
-  everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds()
+  forall E: CMField;
+    isStablyUnramified(E) ->
+    everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds(E)
 proof
   @the-integral-adeles-contain-an-element-whose-difference-with-its-star-is-aunit |
-    theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds()
+    forall E: CMField;
+      isStablyUnramified(E) ->
+      theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
     [by cite theIntegralAdelesContainAnElementWhoseDifferenceWithItsStarIsAUnit]
   @a-tame-element-of-an-integral-unit-is-the-norm-of-an-integral-unit |
-    aTameElementOfAnIntegralUnitIsTheNormOfAnIntegralUnitHolds()
+    forall p: hilbert90.Nat; aTameElementOfAnIntegralUnitIsTheNormOfAnIntegralUnitHolds(p)
     [using theory(hilbert90) aTameElementFixedByTheGeneratorIsAProductOfItsConjugatesOfAUnit]
   @the-integral-adeles-are-aprofinite-ring |
-    theIntegralAdelesAreAProfiniteRingHolds()
+    forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingHolds(E)
     [using theory(hilbert90) theIntegralAdelesAreAProfiniteRing]
   @conclusion |
-    everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds()
+    forall E: CMField;
+      isStablyUnramified(E) ->
+      everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitHolds(E)
     [using specialize everyConjugationInvariantUnitAdeleOfAStablyUnramifiedFieldIsANormOfAnIntegralUnitInternals
       the-integral-adeles-contain-an-element-whose-difference-with-its-star-is-aunit
       a-tame-element-of-an-integral-unit-is-the-norm-of-an-integral-unit
@@ -237,41 +271,47 @@ qed
 // Hypotheses of the Lean statement not quoted above: [HasPrimitiveRoot5040 E] ; (hX : IsPrimitiveMatrix (Ô E) X) ; (hY : IsPrimitiveMatrix (Ô E) Y) ; (h_gram : Xᴴ * X = Yᴴ * Y).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theWittHatFactHolds()
+pred theWittHatFactHolds(E: CMField, n: Nat, k: Nat)
 
 hole theWittHatFactInternals:
-  theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement() ->
-  theIdemMulSelfFactHolds() ->
-  leanReduceAtEqZeroHolds() ->
-  theIntegralAdelesAreAProfiniteRingStatement() ->
+  (forall E: adele_idempotent.NumberField;
+     theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)) ->
+  (forall E: adele_idempotent.NumberField; theIdemMulSelfFactHolds(E)) ->
+  (forall w: adele_idempotent.FinitePlace; leanReduceAtEqZeroHolds(w)) ->
+  (forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingStatement(E)) ->
   theTrivialLevelIsTameForTheTrivialDataStatement() ->
-  aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement() ->
+  (forall n: hilbert90.Nat; forall p: hilbert90.Nat;
+     aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement(n, p)) ->
   aMatrixOverAValuationPairHasASmithNormalFormStatement() ->
   mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds() ->
   mathlib_g4.aNonzeroNaturalNumberIsAUnitInAFieldAlgebraAndAUnitFactorsOfAUnitProductAreUnitsHolds() ->
-  theWittHatFactHolds()
+  forall E: CMField; forall n: Nat; forall k: Nat;
+    isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)
 
 intheory theWittHatFact
 
-theorem theWittHatFact: theWittHatFactHolds()
+theorem theWittHatFact:
+  forall E: CMField; forall n: Nat; forall k: Nat;
+    isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)
 proof
   @the-idempotent-of-a-finite-place-is-an-integral-adele |
-    theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement()
+    forall E: adele_idempotent.NumberField; theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)
     [using theory(adele_idempotent) theIdempotentOfAFinitePlaceIsAnIntegralAdele]
   @the-idem-mul-self-fact |
-    theIdemMulSelfFactHolds()
+    forall E: adele_idempotent.NumberField; theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @lean-reduce-at-eq-zero |
-    leanReduceAtEqZeroHolds()
+    forall w: adele_idempotent.FinitePlace; leanReduceAtEqZeroHolds(w)
     [using theory(adele_idempotent) leanReduceAtEqZero]
   @the-integral-adeles-are-a-profinite-ring |
-    theIntegralAdelesAreAProfiniteRingStatement()
+    forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingStatement(E)
     [using theory(hilbert90) theIntegralAdelesAreAProfiniteRing]
   @the-trivial-level-is-tame-for-the-trivial-data |
     theTrivialLevelIsTameForTheTrivialDataStatement()
     [using theory(hilbert90) theTrivialLevelIsTameForTheTrivialData]
   @a-unit-hermitian-matrix-fixed-by-a-map-has-an-orthonormal-frame-fixed-by-the-map |
-    aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement()
+    forall n: hilbert90.Nat; forall p: hilbert90.Nat;
+      aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement(n, p)
     [using theory(hilbert90) aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMap]
   @a-matrix-over-a-valuation-pair-has-a-smith-normal-form |
     aMatrixOverAValuationPairHasASmithNormalFormStatement()
@@ -285,7 +325,8 @@ proof
     [using theory(mathlib_g4)
       aNonzeroNaturalNumberIsAUnitInAFieldAlgebraAndAUnitFactorsOfAUnitProductAreUnits]
   @conclusion |
-    theWittHatFactHolds()
+    forall E: CMField; forall n: Nat; forall k: Nat;
+      isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)
     [using specialize theWittHatFactInternals the-idempotent-of-a-finite-place-is-an-integral-adele
       the-idem-mul-self-fact lean-reduce-at-eq-zero the-integral-adeles-are-a-profinite-ring
       the-trivial-level-is-tame-for-the-trivial-data
@@ -299,22 +340,23 @@ qed
 // Hypotheses of the Lean statement not quoted above: [LinearOrder α] ; (hX : HasLeftInv X).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theExistsOrthonormalMulFactHolds()
+pred theExistsOrthonormalMulFactHolds(n: Nat, k: Nat)
 
 hole theExistsOrthonormalMulFactInternals:
   mathlib_g4.aFamilyOfVectorsHasAnOrthonormalGramSchmidtFamilyTriangularInTheOriginalHolds() ->
-  theExistsOrthonormalMulFactHolds()
+  forall n: Nat; forall k: Nat; theExistsOrthonormalMulFactHolds(n, k)
 
 intheory theExistsOrthonormalMulFact
 
-theorem theExistsOrthonormalMulFact: theExistsOrthonormalMulFactHolds()
+theorem theExistsOrthonormalMulFact:
+  forall n: Nat; forall k: Nat; theExistsOrthonormalMulFactHolds(n, k)
 proof
   @a-family-of-vectors-has-an-orthonormal-gram-schmidt-family-triangular-in-the-original |
     mathlib_g4.aFamilyOfVectorsHasAnOrthonormalGramSchmidtFamilyTriangularInTheOriginalHolds()
     [using theory(mathlib_g4)
       aFamilyOfVectorsHasAnOrthonormalGramSchmidtFamilyTriangularInTheOriginal]
   @conclusion |
-    theExistsOrthonormalMulFactHolds()
+    forall n: Nat; forall k: Nat; theExistsOrthonormalMulFactHolds(n, k)
     [using specialize theExistsOrthonormalMulFactInternals
       a-family-of-vectors-has-an-orthonormal-gram-schmidt-family-triangular-in-the-original]
 qed
@@ -322,16 +364,17 @@ qed
 // `mat_sum`: @[simp] lemma G.mat_sum g : (sum g : G E (s ⊕ᵥ t)).mat = g.1.mat.fromBlocks 0 0 g.2.mat
 // opaque: G.mat_sum, mat.fromBlocks
 
-pred theMatSumFactHolds()
+pred theMatSumFactHolds(E: CMField, n: Nat, m: Nat)
 
-hole theMatSumFactInternals: theMatSumFactHolds()
+hole theMatSumFactInternals:
+  forall E: CMField; forall n: Nat; forall m: Nat; theMatSumFactHolds(E, n, m)
 
 intheory theMatSumFact
 
-theorem theMatSumFact: theMatSumFactHolds()
+theorem theMatSumFact: forall E: CMField; forall n: Nat; forall m: Nat; theMatSumFactHolds(E, n, m)
 proof
   @conclusion |
-    theMatSumFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theMatSumFactHolds(E, n, m)
     [by cite theMatSumFactInternals]
 qed
 
@@ -339,97 +382,108 @@ qed
 // Hypotheses of the Lean statement not quoted above: [NumberField E] ; [IsCMField E] ; [HasPrimitiveRoot5040 E].
 // opaque: adeles, finite adeles 𝔸f E, Weil.normNegOne, instance [StablyUnram E]
 
-pred theStarNormNegOneMulSelfFactHolds()
+pred theStarNormNegOneMulSelfFactHolds(E: CMField)
 
-hole theStarNormNegOneMulSelfFactInternals: theStarNormNegOneMulSelfFactHolds()
+hole theStarNormNegOneMulSelfFactInternals:
+  forall E: CMField; isStablyUnramified(E) -> theStarNormNegOneMulSelfFactHolds(E)
 
 intheory theStarNormNegOneMulSelfFact
 
-theorem theStarNormNegOneMulSelfFact: theStarNormNegOneMulSelfFactHolds()
+theorem theStarNormNegOneMulSelfFact:
+  forall E: CMField; isStablyUnramified(E) -> theStarNormNegOneMulSelfFactHolds(E)
 proof
   @conclusion |
-    theStarNormNegOneMulSelfFactHolds()
+    forall E: CMField; isStablyUnramified(E) -> theStarNormNegOneMulSelfFactHolds(E)
     [by cite theStarNormNegOneMulSelfFactInternals]
 qed
 
 // `mat_neg`: @[simp] lemma G.mat_neg : (neg g).mat = g.mat
 // opaque: G.mat_neg, g.mat
 
-pred theMatNegFactHolds()
+pred theMatNegFactHolds(E: CMField, n: Nat)
 
-hole theMatNegFactInternals: theMatNegFactHolds()
+hole theMatNegFactInternals: forall E: CMField; forall n: Nat; theMatNegFactHolds(E, n)
 
 intheory theMatNegFact
 
-theorem theMatNegFact: theMatNegFactHolds()
+theorem theMatNegFact: forall E: CMField; forall n: Nat; theMatNegFactHolds(E, n)
 proof
   @conclusion |
-    theMatNegFactHolds()
+    forall E: CMField; forall n: Nat; theMatNegFactHolds(E, n)
     [by cite theMatNegFactInternals]
 qed
 
 // `stdForm_sum`: lemma stdForm_sum : fromBlocks (stdForm E s) 0 0 (stdForm E t) = stdForm E (s ⊕ᵥ t)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theStdFormSumFactHolds()
+pred theStdFormSumFactHolds(E: CMField, n: Nat, m: Nat)
 
-hole theStdFormSumFactInternals: theStdFormSumFactHolds()
+hole theStdFormSumFactInternals:
+  forall E: CMField; forall n: Nat; forall m: Nat; theStdFormSumFactHolds(E, n, m)
 
 intheory theStdFormSumFact
 
-theorem theStdFormSumFact: theStdFormSumFactHolds()
+theorem theStdFormSumFact:
+  forall E: CMField; forall n: Nat; forall m: Nat; theStdFormSumFactHolds(E, n, m)
 proof
   @conclusion |
-    theStdFormSumFactHolds()
+    forall E: CMField; forall n: Nat; forall m: Nat; theStdFormSumFactHolds(E, n, m)
     [by cite theStdFormSumFactInternals]
 qed
 
 // `witt_Ohat_of_orthonormal` (`lib/adelic/space-operations.b4m`): `lemma witt_Ohat_of_orthonormal (h : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1) (h' : Yᴴ * (1 : Matrix n n (𝔸f E)) * Y = 1) (hX : IsIntMatrix (Ô E) X) (hY : IsIntMatrix (Ô E) Y) : ∃ g ∈ Kf E n, g.1.1 * X = Y`
 // opaque: Matrix, adeles, finite adeles 𝔸f E
 
-pred theWittOhatOfOrthonormalResultHolds()
+pred theWittOhatOfOrthonormalResultHolds(E: CMField, n: Nat, k: Nat)
 
 hole theWittOhatOfOrthonormalResultInternals:
-  theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement() ->
-  theIdemMulSelfFactHolds() ->
-  leanReduceAtEqZeroHolds() ->
+  (forall E: adele_idempotent.NumberField;
+     theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)) ->
+  (forall E: adele_idempotent.NumberField; theIdemMulSelfFactHolds(E)) ->
+  (forall w: adele_idempotent.FinitePlace; leanReduceAtEqZeroHolds(w)) ->
   (forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)) ->
-  theIntegralAdelesAreAProfiniteRingStatement() ->
+  (forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingStatement(E)) ->
   theTrivialLevelIsTameForTheTrivialDataStatement() ->
-  aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement() ->
+  (forall n: hilbert90.Nat; forall p: hilbert90.Nat;
+     aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement(n, p)) ->
   aMatrixOverAValuationPairHasASmithNormalFormStatement() ->
-  theWittOhatOfOrthonormalResultHolds()
+  forall E: CMField; forall n: Nat; forall k: Nat;
+    isStablyUnramified(E) -> theWittOhatOfOrthonormalResultHolds(E, n, k)
 
 intheory theWittOhatOfOrthonormalResult
 
-theorem theWittOhatOfOrthonormalResult: theWittOhatOfOrthonormalResultHolds()
+theorem theWittOhatOfOrthonormalResult:
+  forall E: CMField; forall n: Nat; forall k: Nat;
+    isStablyUnramified(E) -> theWittOhatOfOrthonormalResultHolds(E, n, k)
 proof
   @the-idempotent-of-a-finite-place-is-an-integral-adele |
-    theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement()
+    forall E: adele_idempotent.NumberField; theIdempotentOfAFinitePlaceIsAnIntegralAdeleStatement(E)
     [using theory(adele_idempotent) theIdempotentOfAFinitePlaceIsAnIntegralAdele]
   @the-idem-mul-self-fact |
-    theIdemMulSelfFactHolds()
+    forall E: adele_idempotent.NumberField; theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @lean-reduce-at-eq-zero |
-    leanReduceAtEqZeroHolds()
+    forall w: adele_idempotent.FinitePlace; leanReduceAtEqZeroHolds(w)
     [using theory(adele_idempotent) leanReduceAtEqZero]
   @the-conjugate-of-an-integral-finite-adele-is-integral |
     forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)
     [using theory(adele_topology) theConjugateOfAnIntegralFiniteAdeleIsIntegral]
   @the-integral-adeles-are-a-profinite-ring |
-    theIntegralAdelesAreAProfiniteRingStatement()
+    forall E: hilbert90.NumberField; theIntegralAdelesAreAProfiniteRingStatement(E)
     [using theory(hilbert90) theIntegralAdelesAreAProfiniteRing]
   @the-trivial-level-is-tame-for-the-trivial-data |
     theTrivialLevelIsTameForTheTrivialDataStatement()
     [using theory(hilbert90) theTrivialLevelIsTameForTheTrivialData]
   @a-unit-hermitian-matrix-fixed-by-a-map-has-an-orthonormal-frame-fixed-by-the-map |
-    aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement()
+    forall n: hilbert90.Nat; forall p: hilbert90.Nat;
+      aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMapStatement(n, p)
     [using theory(hilbert90) aUnitHermitianMatrixFixedByAMapHasAnOrthonormalFrameFixedByTheMap]
   @a-matrix-over-a-valuation-pair-has-a-smith-normal-form |
     aMatrixOverAValuationPairHasASmithNormalFormStatement()
     [using theory(linear_algebra) aMatrixOverAValuationPairHasASmithNormalForm]
   @conclusion |
-    theWittOhatOfOrthonormalResultHolds()
+    forall E: CMField; forall n: Nat; forall k: Nat;
+      isStablyUnramified(E) -> theWittOhatOfOrthonormalResultHolds(E, n, k)
     [using specialize theWittOhatOfOrthonormalResultInternals
       the-idempotent-of-a-finite-place-is-an-integral-adele the-idem-mul-self-fact
       lean-reduce-at-eq-zero the-conjugate-of-an-integral-finite-adele-is-integral
@@ -441,38 +495,39 @@ qed
 // `signMatrix_sum` (`lib/adelic/space-operations.b4m`): `lemma signMatrix_sum s t : fromBlocks (signMatrix s) 0 0 (signMatrix t) = signMatrix (n`
 // opaque: Matrix
 
-pred theSignMatrixSumResultHolds()
+pred theSignMatrixSumResultHolds(m: Nat, n: Nat)
 
-hole theSignMatrixSumResultInternals: theSignMatrixSumResultHolds()
+hole theSignMatrixSumResultInternals:
+  forall m: Nat; forall n: Nat; theSignMatrixSumResultHolds(m, n)
 
 intheory theSignMatrixSumResult
 
-theorem theSignMatrixSumResult: theSignMatrixSumResultHolds()
+theorem theSignMatrixSumResult: forall m: Nat; forall n: Nat; theSignMatrixSumResultHolds(m, n)
 proof
   @conclusion |
-    theSignMatrixSumResultHolds()
+    forall m: Nat; forall n: Nat; theSignMatrixSumResultHolds(m, n)
     [by cite theSignMatrixSumResultInternals]
 qed
 
 // `isPrimitiveMatrix_iff` (`lib/adelic/space-operations.b4m`): `lemma isPrimitiveMatrix_iff {g} : IsPrimitiveMatrix O g ↔ ∃ x ∈ intGL n O, x.1 = g`
 // opaque: Matrix
 
-pred theIsPrimitiveMatrixIffResultHolds()
+pred theIsPrimitiveMatrixIffResultHolds(n: Nat)
 
 hole theIsPrimitiveMatrixIffResultInternals:
   mathlib_g4.aBlockMatrixIsDeterminedByItsBlocksAndTheInverseOfABlockTriangularMatrixIsBlockTriangularHolds() ->
-  theIsPrimitiveMatrixIffResultHolds()
+  forall n: Nat; theIsPrimitiveMatrixIffResultHolds(n)
 
 intheory theIsPrimitiveMatrixIffResult
 
-theorem theIsPrimitiveMatrixIffResult: theIsPrimitiveMatrixIffResultHolds()
+theorem theIsPrimitiveMatrixIffResult: forall n: Nat; theIsPrimitiveMatrixIffResultHolds(n)
 proof
   @a-block-matrix-is-determined-by-its-blocks-and-the-inverse-of-a-block-triangular-matrix-is-block-triangular |
     mathlib_g4.aBlockMatrixIsDeterminedByItsBlocksAndTheInverseOfABlockTriangularMatrixIsBlockTriangularHolds()
     [using theory(mathlib_g4)
       aBlockMatrixIsDeterminedByItsBlocksAndTheInverseOfABlockTriangularMatrixIsBlockTriangular]
   @conclusion |
-    theIsPrimitiveMatrixIffResultHolds()
+    forall n: Nat; theIsPrimitiveMatrixIffResultHolds(n)
     [using specialize theIsPrimitiveMatrixIffResultInternals
       a-block-matrix-is-determined-by-its-blocks-and-the-inverse-of-a-block-triangular-matrix-is-block-triangular]
 qed

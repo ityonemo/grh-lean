@@ -8,6 +8,7 @@ theory number_theory <<< "../general/number-theory.b4m"
 theory algebra <<< "../general/algebra.b4m"
 theory global <<< "../class-field/global.b4m"
 theory places <<< "../class-field/places.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
 sort Nat = peano.Nat
 
@@ -27,6 +28,7 @@ pred aCompatibleMapOfGaloisGroupsIsAClosedEmbeddingStatement = places.aCompatibl
 // Tate-Shafarevich group in O/lⁿ(−e) at most the valuation of X, for every prime l, 0 ≤ e < t, n,
 // and every characteristic zero discrete valuation ring O over ℤ_l with all O/lᵐ finite and a
 // primitive root of unity of order the exponent of (ℤ/N)^×
+// opaque: CM subfield E of the cyclotomic field, the odd part of the Tate-Shafarevich group and its length, the discrete valuation ring O, the class number of E
 
 pred shaOddLengthIsBounded(N: Nat, t: Nat)
 
@@ -42,11 +44,16 @@ hole theLengthOfTheOddShaOfACmFieldInACyclotomicFieldIsBoundedInternals:
   theStickelbergerAnnihilatorKillsTheComponentStatement() ->
   theKolyvaginRubinBoundForTheComponentStatement() ->
   theCyclotomicPowerCharacterFixesTheKilledVectorsStatement() ->
-  theClassNumberBoundByTheDegreeAndTheDiscriminantStatement() ->
+  (forall F: number_theory.NumberField;
+     theClassNumberBoundByTheDegreeAndTheDiscriminantStatement(F)) ->
   theLengthOfASubmoduleOfCocyclesDetectedAtFinitelyManyPointsIsBoundedStatement() ->
-  theDetectingPointsOfLocallyConstantHomomorphismsStatement() ->
-  theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement() ->
-  theCyclotomicCharacterModuloNIsSurjectiveStatement() ->
+  (forall K: global.NumberField; forall m: global.Nat;
+     theDetectingPointsOfLocallyConstantHomomorphismsStatement(K, m)) ->
+  (forall K: global.NumberField; forall n: global.Nat;
+     n != peano.ZERO ->
+     theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement(K, n)) ->
+  (forall N: places.Nat;
+     N != mathlib.ZERO_NAT -> theCyclotomicCharacterModuloNIsSurjectiveStatement(N)) ->
   aCompatibleMapOfGaloisGroupsIsAClosedEmbeddingStatement() ->
   forall N, t: Nat; N != peano.ZERO -> shaOddLengthIsBounded(N, t)
 
@@ -69,7 +76,8 @@ proof
     [using theory(kolyvagin)
       theCyclotomicPowerCharacterFixesEveryVectorKilledByTheMultiplierOfTheLevel]
   @classnumber |
-    theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+    forall F: number_theory.NumberField;
+      theClassNumberBoundByTheDegreeAndTheDiscriminantStatement(F)
     [using theory(number_theory)
       theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegree]
   @length |
@@ -77,13 +85,17 @@ proof
     [using theory(algebra)
       aSubmoduleOfFunctionsDetectedAtFinitelyManyPointsHasLengthAtMostTheValuationOfTheProductOfTheOrders]
   @detecting |
-    theDetectingPointsOfLocallyConstantHomomorphismsStatement()
+    forall K: global.NumberField; forall m: global.Nat;
+      theDetectingPointsOfLocallyConstantHomomorphismsStatement(K, m)
     [using theory(global) aGlobalCocycleIsDetectedAtFinitelyManyPointsOfTheGaloisGroup]
   @index |
-    theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement()
+    forall K: global.NumberField; forall n: global.Nat;
+      n != peano.ZERO ->
+      theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement(K, n)
     [using theory(global) theFiniteIdelesThatArePowersAtFinitelyManyPlacesHaveFiniteIndex]
   @surjective |
-    theCyclotomicCharacterModuloNIsSurjectiveStatement()
+    forall N: places.Nat;
+      N != mathlib.ZERO_NAT -> theCyclotomicCharacterModuloNIsSurjectiveStatement(N)
     [using theory(places)
       theCyclotomicCharacterModuloNIsSurjectiveOnTheAbsoluteGaloisGroupOfTheRationals]
   @embedding |

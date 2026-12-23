@@ -32,7 +32,13 @@ theory unitary <<< "../../lib/adelic/unitary.b4m"
 theory adele_topology <<< "../../lib/adelic/adele-topology.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory names_at_split_level <<< "../seesaw/names-at-split-level.b4m"
+theory mass_basic <<< "../../lib/adelic/mass-basic.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
+sort CMField = mathlib_lib.CMField
+sort NumberField = mathlib_lib.NumberField
 sort Nat = peano.Nat
 sort Data = admissible_data.Data
 sort Place = column_defs.Place
@@ -118,7 +124,12 @@ pred aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D: Data)
 // the number of infinite places plus the boxes of the weight, and B at least the short basis
 // constant to the power 6M, the forms of level K with `IsShort B` span the space of forms
 
-pred theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+pred theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel(
+  E: CMField,
+  n: Nat,
+  N: Nat,
+  M: Nat,
+  B: Real)
 
 // What this file proves:
 
@@ -243,8 +254,8 @@ hole aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentatives
      chosen_place_levels.lessOrEqualNat(cardinality,
        chosen_place_levels.mulNat(chosen_place_levels.TWO_NAT, chosen_place_levels.chainRank(D))) ->
      chosen_place_levels.stabilisersAreTrivial(D, k, cardinality)) ->
-  magnitudes.theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds() ->
-  mathlib_d7.theLemmaSumChainMemNsmulHolds() ->
+  (forall D: magnitudes.Data; magnitudes.theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds(D)) ->
+  (forall E: names_at_split_level.CMField; mathlib_d7.theLemmaSumChainMemNsmulHolds(E)) ->
   (forall D: column_defs.Data; column_defs.aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)) ->
   mathlib_d7.aFiniteSumOverAFamilyOfBoundedElementsOfAnAdditiveSubmonoidOfNaturalMultiplesIsASumOfBoundedElementsHolds() ->
   forall D: Data; aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D)
@@ -264,10 +275,10 @@ proof
       chosen_place_levels.stabilisersAreTrivial(D, k, cardinality)
     [using theory(chosen_place_levels) everySubgroupOfTheChosenLevelLeavesTrivialStabilisers]
   @the-number-of-indices-of-a-level-is-monotone-in-the-level |
-    magnitudes.theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds()
+    forall D: magnitudes.Data; magnitudes.theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds(D)
     [using theory(magnitudes) theNumberOfIndicesOfALevelIsMonotoneInTheLevel]
   @the-lemma-sum-chain-mem-nsmul |
-    mathlib_d7.theLemmaSumChainMemNsmulHolds()
+    forall E: names_at_split_level.CMField; mathlib_d7.theLemmaSumChainMemNsmulHolds(E)
     [using theory(mathlib_d7) theLemmaSumChainMemNsmul]
   @the-column-blocks-have-as-many-indices-as-their-rank |
     forall D: column_defs.Data; column_defs.aBlockOfTheColumnChainHasAsManyIndicesAsItsRank(D)
@@ -287,33 +298,48 @@ qed
 
 // `span_isShort_eq_top`.
 hole theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnesInternals:
-  member_kernels.theLemmaSumDiagramWeightEqBoxesHolds() ->
+  (forall n, n2, phi: member_kernels.Nat;
+     member_kernels.theLemmaSumDiagramWeightEqBoxesHolds(n, n2, phi)) ->
   schur_module.twoLinearMapsAgreeWhenTheyAgreeOnTheWeylEvaluationsAtGenericPointsStatement() ->
   schur_module.theSchurMatrixOfTheSquarePartMapsTheWeylEvaluationOfThePermutationArrayToTheWeylEvaluationStatement() ->
   branching.theWeylNormSquaredOfTheWeylEvaluationAtThePermutationArrayIsOneStatement() ->
   algebra.aMatrixWithEntriesInASubringHasDeterminantInTheSubringStatedStatement() ->
-  mathlib_d7.theLemmaExistsShortBasisStdSpaceHolds() ->
-  analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement() ->
+  (forall E: mass_basic.CMField; forall n: mass_basic.Nat; forall N: mass_basic.Nat;
+     N != mass_basic.ZERO_NAT -> mathlib_d7.theLemmaExistsShortBasisStdSpaceHolds(E, n, N)) ->
+  (forall m: analysis.Nat; forall n: analysis.Nat; forall M: analysis.Real;
+     analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)) ->
   schur_module.theNablaBasisMapsToTheNablaBasisOverTheTargetStatement() ->
-  places.theNormOfTheAdeleExtensionOfAnIntegralAdeleIsAtMostOneStatement() ->
-  linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement() ->
+  (forall E: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) ->
+     places.theNormOfTheAdeleExtensionOfAnIntegralAdeleIsAtMostOneStatement(E, p)) ->
+  (forall n: linear_algebra.Nat;
+     linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)) ->
   dual.theSchurMatrixOfEntriesOfNormAtMostOneHasOperatorNormAtMostOneStatement() ->
   schur_module.theSchurMatrixActsOnTheWeylEvaluationByTheSubstitutedRowsWhenTheDeterminantExponentIsZeroStatement() ->
-  mathlib_d7.theLemmaWeylGaugeDeltaFormLeHolds() ->
-  mathlib_d7.theLemmaWeylNormSqDeltaFormLeHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+     mathlib_d7.theLemmaWeylGaugeDeltaFormLeHolds(E, n, iota)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaWeylNormSqDeltaFormLeHolds(E, n)) ->
   mathlib_d7.theLemmaWeylNormSqSchurLeHolds() ->
   branching.theWeylNormSquaredOfAScalarMultipleIsTheSquaredNormTimesTheWeylNormSquaredStatement() ->
   schur_module.theWeylRepresentationOfAMappedGroupElementIsTheMappedRepresentationStatement() ->
   mathlib_d7.aPrimitiveRootOfUnityHasNormOneAndAnElementOfFiniteOrderHasNormOneInANormedFieldHolds() ->
-  theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+  forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat; forall B: Real;
+    n != peano.ZERO ->
+    N != peano.ZERO ->
+    theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel(E, n, N, M, B)
 
 // The short forms of a level with trivial class stabilisers span the space of forms of that
 // level.
 theorem theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnes:
-  theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+  forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat; forall B: Real;
+    n != peano.ZERO ->
+    N != peano.ZERO ->
+    theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel(E, n, N, M, B)
 proof
   @the-lemma-sum-diagram-weight-eq-boxes |
-    member_kernels.theLemmaSumDiagramWeightEqBoxesHolds()
+    forall n, n2, phi: member_kernels.Nat;
+      member_kernels.theLemmaSumDiagramWeightEqBoxesHolds(n, n2, phi)
     [using theory(member_kernels) theLemmaSumDiagramWeightEqBoxes]
   @the-lemma-ext-weyl-eval |
     schur_module.twoLinearMapsAgreeWhenTheyAgreeOnTheWeylEvaluationsAtGenericPointsStatement()
@@ -329,19 +355,24 @@ proof
     algebra.aMatrixWithEntriesInASubringHasDeterminantInTheSubringStatedStatement()
     [using theory(algebra) aMatrixWithEntriesInASubringHasDeterminantInTheSubringStated]
   @the-lemma-exists-short-basis-std-space |
-    mathlib_d7.theLemmaExistsShortBasisStdSpaceHolds()
+    forall E: mass_basic.CMField; forall n: mass_basic.Nat; forall N: mass_basic.Nat;
+      N != mass_basic.ZERO_NAT -> mathlib_d7.theLemmaExistsShortBasisStdSpaceHolds(E, n, N)
     [using theory(mathlib_d7) theLemmaExistsShortBasisStdSpace]
   @the-lemma-l2-op-norm-le-of-apply |
-    analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+    forall m: analysis.Nat; forall n: analysis.Nat; forall M: analysis.Real;
+      analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
     [using theory(analysis) theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntry]
   @the-lemma-map-nabla-basis |
     schur_module.theNablaBasisMapsToTheNablaBasisOverTheTargetStatement()
     [using theory(schur_module) theNablaBasisMapsToTheNablaBasisOverTheTarget]
   @the-lemma-norm-adele-extension-le-one |
-    places.theNormOfTheAdeleExtensionOfAnIntegralAdeleIsAtMostOneStatement()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) ->
+      places.theNormOfTheAdeleExtensionOfAnIntegralAdeleIsAtMostOneStatement(E, p)
     [using theory(places) theNormOfTheAdeleExtensionOfAnIntegralAdeleIsAtMostOne]
   @the-lemma-norm-det-le-norm-pow |
-    linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement()
+    forall n: linear_algebra.Nat;
+      linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)
     [using theory(linear_algebra) theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNorm]
   @the-lemma-norm-schur-mul-vec-le |
     dual.theSchurMatrixOfEntriesOfNormAtMostOneHasOperatorNormAtMostOneStatement()
@@ -351,10 +382,12 @@ proof
     [using theory(schur_module)
       theSchurMatrixActsOnTheWeylEvaluationByTheSubstitutedRowsWhenTheDeterminantExponentIsZero]
   @the-lemma-weyl-gauge-delta-form-le |
-    mathlib_d7.theLemmaWeylGaugeDeltaFormLeHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+      mathlib_d7.theLemmaWeylGaugeDeltaFormLeHolds(E, n, iota)
     [using theory(mathlib_d7) theLemmaWeylGaugeDeltaFormLe]
   @the-lemma-weyl-norm-sq-delta-form-le |
-    mathlib_d7.theLemmaWeylNormSqDeltaFormLeHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaWeylNormSqDeltaFormLeHolds(E, n)
     [using theory(mathlib_d7) theLemmaWeylNormSqDeltaFormLe]
   @the-lemma-weyl-norm-sq-schur-le |
     mathlib_d7.theLemmaWeylNormSqSchurLeHolds()
@@ -371,7 +404,10 @@ proof
     [using theory(mathlib_d7)
       aPrimitiveRootOfUnityHasNormOneAndAnElementOfFiniteOrderHasNormOneInANormedField]
   @conclusion |
-    theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel()
+    forall E: CMField; forall n: Nat; forall N: Nat; forall M: Nat; forall B: Real;
+      n != peano.ZERO ->
+      N != peano.ZERO ->
+      theShortFormsOfALevelWithTrivialClassStabilisersSpanTheSpaceOfFormsOfThatLevel(E, n, N, M, B)
     [using specialize theFormsOfALevelWithTrivialClassStabilisersAreSpannedByTheShortOnesInternals
       the-lemma-sum-diagram-weight-eq-boxes the-lemma-ext-weyl-eval
       the-lemma-schur-square-part-mul-vec the-lemma-weyl-norm-sq-weyl-eval-perm-array
@@ -387,35 +423,39 @@ qed
 // opaque: finite sums over a Finset, D.liftKernel, D.m, D.columnLevel, D.Column, IsGoodDatum.gaugeLe_chain
 // opaque: Finset, finite sums over a Finset, D.liftKernel, D.m, D.columnLevel, D.Column, IsGoodDatum.gaugeLe_chain
 
-pred theLemmaGaugeLeChainHolds()
+pred theLemmaGaugeLeChainHolds(D: Data)
 
 intheory theLemmaGaugeLeChain
 
 // `gaugeLe_chain`.
 hole theLemmaGaugeLeChainInternals:
   (forall D: Data; aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D)) ->
-  cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar() ->
-  cusp_forms.theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+     cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+     cusp_forms.theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)) ->
   mathlib_d7.theRealPowerOfAProductOfPositivesIsTheSumOfThePowersHolds() ->
-  theLemmaGaugeLeChainHolds()
+  forall D: Data; theLemmaGaugeLeChainHolds(D)
 
 // The statement of `gaugeLe_chain`.
-theorem theLemmaGaugeLeChain: theLemmaGaugeLeChainHolds()
+theorem theLemmaGaugeLeChain: forall D: Data; theLemmaGaugeLeChainHolds(D)
 proof
   @a-chain-of-lifts-of-a-column-is-a-sum-of-lifts-of-bounded-size-over-the-class-representatives |
     forall D: Data; aChainOfLiftsFromAJointlyInvariantDatumIsASumOfBoundedLifts(D)
     [by cite aChainOfLiftsOfAColumnIsASumOfLiftsOfBoundedSizeOverTheClassRepresentatives]
   @the-gauge-of-a-scalar-multiple-scales-by-the-local-norm-of-the-scalar |
-    cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+      cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar(E, n, iota)
     [using theory(cusp_forms) theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar]
   @the-gauge-of-a-sum-is-bounded-by-any-common-bound-of-the-gauges-of-its-terms |
-    cusp_forms.theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall iota: cusp_forms.PadicPlace;
+      cusp_forms.theWeylGaugeOfASumIsBoundedByACommonBoundOfItsTerms(E, n, iota)
     [using theory(cusp_forms) theGaugeOfASumIsBoundedByAnyCommonBoundOfTheGaugesOfItsTerms]
   @the-real-power-of-a-product-of-positives-is-the-sum-of-the-powers |
     mathlib_d7.theRealPowerOfAProductOfPositivesIsTheSumOfThePowersHolds()
     [using theory(mathlib_d7) theRealPowerOfAProductOfPositivesIsTheSumOfThePowers]
   @conclusion |
-    theLemmaGaugeLeChainHolds()
+    forall D: Data; theLemmaGaugeLeChainHolds(D)
     [using specialize theLemmaGaugeLeChainInternals
       a-chain-of-lifts-of-a-column-is-a-sum-of-lifts-of-bounded-size-over-the-class-representatives
       the-gauge-of-a-scalar-multiple-scales-by-the-local-norm-of-the-scalar
@@ -426,22 +466,23 @@ qed
 // `norm_star_piG_le_one`: [Lean: lemma norm_star_piG_le_one : ‖ιₚ (star D.piG)‖ ≤ 1]
 // opaque: D.piG
 
-pred theLemmaNormStarPiGLeOneHolds()
+pred theLemmaNormStarPiGLeOneHolds(D: Data)
 
 intheory theLemmaNormStarPiGLeOne
 
 // `norm_star_piG_le_one`.
 hole theLemmaNormStarPiGLeOneInternals:
-  places.anIntegralElementHasNormAtMostOneStatement() -> theLemmaNormStarPiGLeOneHolds()
+  places.anIntegralElementHasNormAtMostOneStatement() ->
+  forall D: Data; theLemmaNormStarPiGLeOneHolds(D)
 
 // The statement of `norm_star_piG_le_one`.
-theorem theLemmaNormStarPiGLeOne: theLemmaNormStarPiGLeOneHolds()
+theorem theLemmaNormStarPiGLeOne: forall D: Data; theLemmaNormStarPiGLeOneHolds(D)
 proof
   @an-integral-element-has-norm-at-most-one-under-any-ring-map-into-an-ultrametric-field |
     places.anIntegralElementHasNormAtMostOneStatement()
     [using theory(places) anIntegralElementHasNormAtMostOneUnderAnyRingMapIntoAnUltrametricField]
   @conclusion |
-    theLemmaNormStarPiGLeOneHolds()
+    forall D: Data; theLemmaNormStarPiGLeOneHolds(D)
     [using specialize theLemmaNormStarPiGLeOneInternals
       an-integral-element-has-norm-at-most-one-under-any-ring-map-into-an-ultrametric-field]
 qed
@@ -449,157 +490,206 @@ qed
 // `mem_columnLevel` (`New/Columns/ChainValuation`): Lean signature: lemma mem_columnLevel {k} : k ∈ D.columnLevel j ↔ k ∈ chosenLevel ∧ ∀ w ∈ D.piPlaces, ∀ b, v (((k.atPlace w).1 - 1) (.inr ()) b) ≤ .exp (-1)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemColumnLevelHolds()
+pred leanMemColumnLevelHolds(D: Data, j: Nat)
 
 hole leanMemColumnLevelInternals:
-  mathlib_g6.theLemmaIntValuationPiHolds() ->
+  (forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+     chosen_place_levels.fieldOfPlace(w) =
+       chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+         chosen_place_levels.towerExponent(D)) ->
+     mathlib_g6.theLemmaIntValuationPiHolds(D, w)) ->
   unitary.aLevelIsInTheMaximalCompactSubgroup() ->
-  column_defs2.theLemmaMemPiPlacesHolds() ->
-  unitary.theLemmaSubOneMemSpanIffAtPlaceHolds() ->
-  leanMemColumnLevelHolds()
+  (forall D: Data; column_defs2.theLemmaMemPiPlacesHolds(D)) ->
+  (forall E: NumberField; forall n: Nat;
+     mathlib_lib.isCMField(E) -> unitary.theLemmaSubOneMemSpanIffAtPlaceHolds(E, n)) ->
+  forall D: Data; forall j: Nat; leanMemColumnLevelHolds(D, j)
 
 intheory leanMemColumnLevel
 
-theorem leanMemColumnLevel: leanMemColumnLevelHolds()
+theorem leanMemColumnLevel: forall D: Data; forall j: Nat; leanMemColumnLevelHolds(D, j)
 proof
   @s1 |
-    mathlib_g6.theLemmaIntValuationPiHolds()
+    forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+      chosen_place_levels.fieldOfPlace(w) =
+        chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+          chosen_place_levels.towerExponent(D)) ->
+      mathlib_g6.theLemmaIntValuationPiHolds(D, w)
     [using theory(mathlib_g6) theLemmaIntValuationPi]
   @s2 |
     unitary.aLevelIsInTheMaximalCompactSubgroup()
     [using theory(unitary) aLevelIsContainedInTheMaximalCompactSubgroup]
   @s3 |
-    column_defs2.theLemmaMemPiPlacesHolds()
+    forall D: Data; column_defs2.theLemmaMemPiPlacesHolds(D)
     [using theory(column_defs2) theLemmaMemPiPlaces]
   @s4 |
-    unitary.theLemmaSubOneMemSpanIffAtPlaceHolds()
+    forall E: NumberField; forall n: Nat;
+      mathlib_lib.isCMField(E) -> unitary.theLemmaSubOneMemSpanIffAtPlaceHolds(E, n)
     [using theory(unitary)
       theEntryOfAnElementOfTheStandardCompactSubgroupMinusOneLiesInTheMultiplesOfAnIntegerExactlyWhenTheLocalValuationsAreBounded]
   @conclusion |
-    leanMemColumnLevelHolds()
+    forall D: Data; forall j: Nat; leanMemColumnLevelHolds(D, j)
     [using specialize leanMemColumnLevelInternals s1 s2 s3 s4]
 qed
 
 // `not_isChosen_of_N_mem`: Lean signature: lemma not_isChosen_of_N_mem {w} : ↑D.N ∈ w.1 → ¬D.IsChosen w ∧ ¬D.IsChosen (star w)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNotIsChosenOfNMemHolds()
+pred leanNotIsChosenOfNMemHolds(D: Data)
 
 hole leanNotIsChosenOfNMemInternals:
-  mathlib_g6.theLemmaNModEqOneHolds() ->
-  mathlib_g62.theLemmaIsChosenIffHolds() ->
-  magnitudes2.aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds() ->
-  index_types.aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds() ->
-  weil_data_of_e.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds() ->
-  adele_idempotent.theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement() ->
-  leanNotIsChosenOfNMemHolds()
+  (forall D: Data; mathlib_g6.theLemmaNModEqOneHolds(D)) ->
+  (forall D: index_types.Data; forall w: index_types.FinitePlace;
+     mathlib_g62.theLemmaIsChosenIffHolds(D, w)) ->
+  (forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+     magnitudes.lessThanReal(l, l2) ->
+     magnitudes2.aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l,
+       l2)) ->
+  (forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+     index_types.aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)) ->
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     weil_data_of_e.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)) ->
+  (forall w: adele_idempotent.FinitePlace;
+     adele_idempotent.isCMField(adele_idempotent.fieldOfPlace(w)) ->
+     adele_idempotent.theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement(w)) ->
+  forall D: Data; leanNotIsChosenOfNMemHolds(D)
 
 intheory leanNotIsChosenOfNMem
 
-theorem leanNotIsChosenOfNMem: leanNotIsChosenOfNMemHolds()
+theorem leanNotIsChosenOfNMem: forall D: Data; leanNotIsChosenOfNMemHolds(D)
 proof
   @s1 |
-    mathlib_g6.theLemmaNModEqOneHolds()
+    forall D: Data; mathlib_g6.theLemmaNModEqOneHolds(D)
     [using theory(mathlib_g6) theLemmaNModEqOne]
   @s2 |
-    mathlib_g62.theLemmaIsChosenIffHolds()
+    forall D: index_types.Data; forall w: index_types.FinitePlace;
+      mathlib_g62.theLemmaIsChosenIffHolds(D, w)
     [using theory(mathlib_g62) theLemmaIsChosenIff]
   @s3 |
-    magnitudes2.aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+    forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+      magnitudes.lessThanReal(l, l2) ->
+      magnitudes2.aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B,
+        l, l2)
     [using theory(magnitudes2) aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBound]
   @s4 |
-    index_types.aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds()
+    forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+      index_types.aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)
     [using theory(index_types) aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNorm]
   @s5 |
-    weil_data_of_e.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      weil_data_of_e.aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)
     [using theory(weil_data_of_e) aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNorm]
   @s6 |
-    adele_idempotent.theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement()
+    forall w: adele_idempotent.FinitePlace;
+      adele_idempotent.isCMField(adele_idempotent.fieldOfPlace(w)) ->
+      adele_idempotent.theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlaceStatement(w)
     [using theory(adele_idempotent) theResidueCardinalityOfTheStarOfAPlaceIsThatOfThePlace]
   @conclusion |
-    leanNotIsChosenOfNMemHolds()
+    forall D: Data; leanNotIsChosenOfNMemHolds(D)
     [using specialize leanNotIsChosenOfNMemInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `exists_eq_sub_centralGen`: Lean signature: lemma exists_eq_sub_centralGen {φ} : φ ∈ D.ramifiedColumns → ∃ ψ : D.Column, φ.1 = ψ.1 - algFormRep _ _ (scalarFin _ (D.centralGen w)) ψ
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsEqSubCentralGenHolds()
+pred leanExistsEqSubCentralGenHolds(D: Data)
 
-hole leanExistsEqSubCentralGenInternals: leanExistsEqSubCentralGenHolds()
+hole leanExistsEqSubCentralGenInternals: forall D: Data; leanExistsEqSubCentralGenHolds(D)
 
 intheory leanExistsEqSubCentralGen
 
-theorem leanExistsEqSubCentralGen: leanExistsEqSubCentralGenHolds()
+theorem leanExistsEqSubCentralGen: forall D: Data; leanExistsEqSubCentralGenHolds(D)
 proof
   @conclusion |
-    leanExistsEqSubCentralGenHolds()
+    forall D: Data; leanExistsEqSubCentralGenHolds(D)
     [by cite leanExistsEqSubCentralGenInternals]
 qed
 
 // `scalarFin_centralGen_mem`: Lean signature: lemma scalarFin_centralGen_mem n [Fintype n] : scalarFin n (D.centralGen w) ∈ maxCompactAt n w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanScalarFinCentralGenMemHolds()
+pred leanScalarFinCentralGenMemHolds(D: Data, n: Nat)
 
 hole leanScalarFinCentralGenMemInternals:
-  theLemmaExistsCentralGenHolds() ->
+  (forall D: Data; theLemmaExistsCentralGenHolds(D)) ->
   unitary.theMemKfFactHolds() ->
-  leanScalarFinCentralGenMemHolds()
+  forall D: Data; forall n: Nat; leanScalarFinCentralGenMemHolds(D, n)
 
 intheory leanScalarFinCentralGenMem
 
-theorem leanScalarFinCentralGenMem: leanScalarFinCentralGenMemHolds()
+theorem leanScalarFinCentralGenMem:
+  forall D: Data; forall n: Nat; leanScalarFinCentralGenMemHolds(D, n)
 proof
   @s1 |
-    theLemmaExistsCentralGenHolds()
+    forall D: Data; theLemmaExistsCentralGenHolds(D)
     [by cite theLemmaExistsCentralGen]
   @s2 |
     unitary.theMemKfFactHolds()
     [using theory(unitary) theMemKfFact]
   @conclusion |
-    leanScalarFinCentralGenMemHolds()
+    forall D: Data; forall n: Nat; leanScalarFinCentralGenMemHolds(D, n)
     [using specialize leanScalarFinCentralGenMemInternals s1 s2]
 qed
 
 // `exists_centralGen`: [Lean: lemma exists_centralGen : ∃ ν : unitary _, (ν.1 ∈ Ô _ ∧ ∀ u ≠ w.1, star u ≠ w → ν.1 u = 1) ∧ ∀ i, v (ν.1 w ^ i - 1) < 1 → D.N - 1 ∣ i]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsCentralGenHolds()
+pred theLemmaExistsCentralGenHolds(D: Data)
 
 hole theLemmaExistsCentralGenInternals:
-  adele_topology.theResidueFieldOfAFinitePlaceHasAsManyElementsAsThePlaceNormStatement() ->
+  (forall w: adele_topology.FinitePlace;
+     adele_topology.theResidueFieldOfAFinitePlaceHasAsManyElementsAsThePlaceNormStatement(w)) ->
   hecke_character.theLemmaCoeDivStarHolds() ->
-  column_defs.theLemmaIsSplitLevelPiPlacesHolds() ->
-  hecke_l.theLemmaLocIdeleMemIdelesUnitOffHolds() ->
-  hecke_l.theMemIdelesUnitOffResultHolds() ->
+  (forall D: Data; column_defs.theLemmaIsSplitLevelPiPlacesHolds(D)) ->
+  (forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(v) = K -> hecke_l.theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theMemIdelesUnitOffResultHolds(K)) ->
   adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds() ->
-  theLemmaExistsCentralGenHolds()
+  forall D: Data; theLemmaExistsCentralGenHolds(D)
 
 intheory theLemmaExistsCentralGen
 
-theorem theLemmaExistsCentralGen: theLemmaExistsCentralGenHolds()
+theorem theLemmaExistsCentralGen: forall D: Data; theLemmaExistsCentralGenHolds(D)
 proof
   @s1 |
-    adele_topology.theResidueFieldOfAFinitePlaceHasAsManyElementsAsThePlaceNormStatement()
+    forall w: adele_topology.FinitePlace;
+      adele_topology.theResidueFieldOfAFinitePlaceHasAsManyElementsAsThePlaceNormStatement(w)
     [using theory(adele_topology) theResidueFieldOfAFinitePlaceHasAsManyElementsAsThePlaceNorm]
   @s2 |
     hecke_character.theLemmaCoeDivStarHolds()
     [using theory(hecke_character) theLemmaCoeDivStar]
   @s3 |
-    column_defs.theLemmaIsSplitLevelPiPlacesHolds()
+    forall D: Data; column_defs.theLemmaIsSplitLevelPiPlacesHolds(D)
     [using theory(column_defs) theLemmaIsSplitLevelPiPlaces]
   @s4 |
-    hecke_l.theLemmaLocIdeleMemIdelesUnitOffHolds()
+    forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(v) = K -> hecke_l.theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)
     [using theory(hecke_l) theLemmaLocIdeleMemIdelesUnitOff]
   @s5 |
-    hecke_l.theMemIdelesUnitOffResultHolds()
+    forall K: hecke_l.NumberField; hecke_l.theMemIdelesUnitOffResultHolds(K)
     [using theory(hecke_l) theMemIdelesUnitOffResult]
   @s6 |
     adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds()
     [using theory(adele_topology)
       twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOne]
   @conclusion |
-    theLemmaExistsCentralGenHolds()
+    forall D: Data; theLemmaExistsCentralGenHolds(D)
     [using specialize theLemmaExistsCentralGenInternals s1 s2 s3 s4 s5 s6]
 qed

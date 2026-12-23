@@ -1,5 +1,6 @@
 // new/rows/carrier.b4m — the reference's `New/Rows/Carrier`.
 
+theory peano <<< "std/peano.b4m"
 theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
 theory exchange_theorem <<< "../../new/exchange/exchange-theorem.b4m"
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
@@ -12,81 +13,108 @@ theory apt_tuples <<< "../../new/selmer/apt-tuples.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory dual <<< "../../lib/gln/dual.b4m"
+theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
+
+sort WeilData = mixed_model.WeilData
+sort Nat = peano.Nat
+
+const ZERO_NAT = peano.ZERO
 
 // `explicit_matching`: Explicit matching. W, V′ have |l| negative signs, |a| = rk V′ + 2d, rk W ≥ 2|l| + 2. For some C, possibly 0, each tame α of weight |l| − |ι_τ| has c, |c|² = C/`lValueProd`(α⁻¹υ^{rk V′+d}, d), with c·Σ_h θ^{W,I_a}_{α,β}[Φ, stackedDetProd e η](g,h) = ∫θ^{V′,W}_{α/β,α}[Ψ, matchedPoly f j η](x,g)dx for all β, η, g, χ⁻¹-partners Φ, Ψ. Exchange of theta kernels with explicit determinant polynomials. [Lean: lemma explicit_matching {E} [Field E] [CMType E] [WeilData E] {n m a b p l} [Fintype n] [Fintype m] [Fintype a] [Fintype b] [Fintype p] [Fintype l] {s} (W : Space E n s) (f : p ⊕ l ≃ b) (V' : Space E _ (blockSigns f)) σ e (j : m ⊕ l ≃ n) (hj : s = blockSigns j) {d} (hd : card a = card b + 2 * d) (hn : 2 * card l + 2 ≤ card n) ι [∀ τ, Fintype (ι τ)] : ∃ C, ∀ {𝔪 α γ χ}, IsTameFor 𝔪 α γ χ → (∀ τ, γ τ = card l - card (ι τ)) → ∃ c, ‖c‖ ^ 2 = C / lValueProd 𝔪.places (α⁻¹ * upsilonU1 ^ (card b + d)) d ∧ ∀ η {Φ Ψ}, IsPartner ⊤ σ χ⁻¹ Φ Ψ → ∀ β g, c * stdClassSum (Kf E a) (modKernelI W α β 𝔪 Φ (renameRowsCols id (j ∘ .inl) (stackedDetProd e η)) g ·) = ∫ x, modKernel V' W (α / β) α 𝔪 Ψ (matchedPoly (ι]
 // opaque: Fintype, the Bochner integral, isomorphisms, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n], instance …
 
-pred theLemmaExplicitMatchingHolds()
+pred theLemmaExplicitMatchingHolds(
+  W: WeilData,
+  n: Nat,
+  m: Nat,
+  a: Nat,
+  b: Nat,
+  p: Nat,
+  l: Nat,
+  d: Nat)
 
 intheory theLemmaExplicitMatching
 
 // `isRapid_modKernel`: [Lean: lemma isRapid_modKernel {s t} (S : Space E n s) (V : Space E b t) a β (h𝔪 : Nonempty 𝔪.places) {Ψ} (hΨ : ∀ y, Ψ y ≠ 0 → HasLeftInv y) P h : S.IsRapid (modKernel S V a β 𝔪 Ψ P · h) | B => let ⟨_, _, _, c⟩]
 // opaque: S.IsRapid
 
-pred theLemmaIsRapidModKernelHolds()
+pred theLemmaIsRapidModKernelHolds(W: WeilData, n: Nat, b: Nat)
 
 intheory theLemmaIsRapidModKernel
 
 // `isRapid_modKernel`.
 hole theLemmaIsRapidModKernelInternals:
-  mathlib_d7.theLemmaPairThetaModDatumDecayHolds() ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaModDatumDecayHolds(E)) ->
   mathlib_d7.theLemmaWeightedNormPolyVectorNeTopHolds() ->
-  theLemmaIsRapidModKernelHolds()
+  forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)
 
 // The statement of `isRapid_modKernel`.
-theorem theLemmaIsRapidModKernel: theLemmaIsRapidModKernelHolds()
+theorem theLemmaIsRapidModKernel:
+  forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)
 proof
   @the-lemma-pair-theta-mod-datum-decay |
-    mathlib_d7.theLemmaPairThetaModDatumDecayHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaModDatumDecayHolds(E)
     [using theory(mathlib_d7) theLemmaPairThetaModDatumDecay]
   @the-lemma-weighted-norm-poly-vector-ne-top |
     mathlib_d7.theLemmaWeightedNormPolyVectorNeTopHolds()
     [using theory(mathlib_d7) theLemmaWeightedNormPolyVectorNeTop]
   @conclusion |
-    theLemmaIsRapidModKernelHolds()
+    forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)
     [using specialize theLemmaIsRapidModKernelInternals the-lemma-pair-theta-mod-datum-decay
       the-lemma-weighted-norm-poly-vector-ne-top]
 qed
 
 // `explicit_matching`.
 hole theLemmaExplicitMatchingInternals:
-  mathlib_d7.theLemmaModulusDisjointPlacesStarHolds() ->
-  mathlib_d7.theLemmaModulusLiftFnOneHolds() ->
-  hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement() ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaModulusDisjointPlacesStarHolds(E)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaModulusLiftFnOneHolds(E)) ->
+  (forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+     hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+       E, n)) ->
   (forall D: exchange_theorem.Data;
      exchange_theorem.theThetaIntegralsOverUnitaryGroupsOfComplementaryRankAgreeOnMatchedRamifiedDataUpToANonzeroConstant(
        D)) ->
-  mathlib_d7.theLemmaIntegralQuotMeasureEqClassSumHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaIntegralQuotMeasureEqClassSumHolds(E, n)) ->
   linear_algebra.theInverseOfTheFirstRowsTimesTheFirstColumnsIsTheIdentityStatement() ->
-  reduction.aConstantFunctionIsAutomorphicHolds() ->
-  theLemmaIsRapidModKernelHolds() ->
-  mathlib_d7.theLemmaModKernelMulKfRightHolds() ->
-  mathlib_d7.theLemmaModKernelTwistHolds() ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     reduction.aConstantFunctionIsAutomorphicHolds(E, n)) ->
+  (forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfRightHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelTwistHolds(E)) ->
   dual.aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimesStatement() ->
-  mixed_model.theBoxIndicatorIsTheNameOfTheIndicatorOfTheIntegralBoxHolds() ->
-  mathlib_d7.theLemmaPairThetaMulHolds() ->
-  dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds() ->
-  mathlib_d7.theLemmaPairWeilIntegratedRightHolds() ->
+  (forall W: mixed_model.WeilData;
+     mixed_model.theBoxIndicatorIsTheNameOfTheIndicatorOfTheIntegralBoxHolds(W)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaMulHolds(E)) ->
+  (forall E: dual_pair.CMField;
+     dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds(
+       E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaPairWeilIntegratedRightHolds(E)) ->
   real_matching.theLemmaRealPairWeilStackedDetProdHolds() ->
   real_matching.theLemmaRealMatchingHolds() ->
-  mathlib_d7.theLemmaSwapExistsClmLiftHolds() ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaSwapExistsClmLiftHolds(E)) ->
   (forall E: dual_pair.CMField;
      dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
-  dual_pair.theThetaIntegralPairWeilFactHolds() ->
+  (forall E: dual_pair.CMField; dual_pair.theThetaIntegralPairWeilFactHolds(E)) ->
   mathlib_d7.theLemmaWeightedNormPolyVectorNeTopHolds() ->
-  theLemmaExplicitMatchingHolds()
+  forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+    theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)
 
 // The statement of `explicit_matching`.
-theorem theLemmaExplicitMatching: theLemmaExplicitMatchingHolds()
+theorem theLemmaExplicitMatching:
+  forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+    theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)
 proof
   @the-lemma-modulus-disjoint-places-star |
-    mathlib_d7.theLemmaModulusDisjointPlacesStarHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaModulusDisjointPlacesStarHolds(E)
     [using theory(mathlib_d7) theLemmaModulusDisjointPlacesStar]
   @the-lemma-modulus-lift-fn-one |
-    mathlib_d7.theLemmaModulusLiftFnOneHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaModulusLiftFnOneHolds(E)
     [using theory(mathlib_d7) theLemmaModulusLiftFnOne]
   @the-lemma-apply-det |
-    hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement()
+    forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+      hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+        E, n)
     [using theory(hecke_character)
       aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacter]
   @the-theta-integrals-of-complementary-rank-are-exchanged |
@@ -95,38 +123,43 @@ proof
         D)
     [using theory(exchange_theorem) theThetaIntegralsOfComplementaryRankAreExchanged]
   @the-lemma-integral-quot-measure-eq-class-sum |
-    mathlib_d7.theLemmaIntegralQuotMeasureEqClassSumHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaIntegralQuotMeasureEqClassSumHolds(E, n)
     [using theory(mathlib_d7) theLemmaIntegralQuotMeasureEqClassSum]
   @the-lemma-inv-first-rows-mul-first-cols |
     linear_algebra.theInverseOfTheFirstRowsTimesTheFirstColumnsIsTheIdentityStatement()
     [using theory(linear_algebra) theInverseOfTheFirstRowsTimesTheFirstColumnsIsTheIdentity]
   @a-constant-function-is-automorphic |
-    reduction.aConstantFunctionIsAutomorphicHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      reduction.aConstantFunctionIsAutomorphicHolds(E, n)
     [using theory(reduction) aConstantFunctionIsAutomorphic]
   @the-lemma-is-rapid-mod-kernel |
-    theLemmaIsRapidModKernelHolds()
+    forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)
     [by cite theLemmaIsRapidModKernel]
   @the-lemma-mod-kernel-mul-kf-right |
-    mathlib_d7.theLemmaModKernelMulKfRightHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfRightHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelMulKfRight]
   @the-lemma-mod-kernel-twist |
-    mathlib_d7.theLemmaModKernelTwistHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelTwistHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelTwist]
   @the-lemma-mul-class-sum |
     dual.aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimesStatement()
     [using theory(dual) aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimes]
   @the-box-indicator-is-the-name-of-the-indicator-of-the-integral-box |
-    mixed_model.theBoxIndicatorIsTheNameOfTheIndicatorOfTheIntegralBoxHolds()
+    forall W: mixed_model.WeilData;
+      mixed_model.theBoxIndicatorIsTheNameOfTheIndicatorOfTheIntegralBoxHolds(W)
     [using theory(mixed_model) theBoxIndicatorIsTheNameOfTheIndicatorOfTheIntegralBox]
   @the-lemma-pair-theta-mul |
-    mathlib_d7.theLemmaPairThetaMulHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaMulHolds(E)
     [using theory(mathlib_d7) theLemmaPairThetaMul]
   @the-real-pair-weil-action-of-an-integrated-family-is-the-integrated-family-of-the-real-pair-weil-action |
-    dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds()
+    forall E: dual_pair.CMField;
+      dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds(
+        E)
     [using theory(dual_pair)
       theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilAction]
   @the-lemma-pair-weil-integrated-right |
-    mathlib_d7.theLemmaPairWeilIntegratedRightHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaPairWeilIntegratedRightHolds(E)
     [using theory(mathlib_d7) theLemmaPairWeilIntegratedRight]
   @the-lemma-real-pair-weil-stacked-det-prod |
     real_matching.theLemmaRealPairWeilStackedDetProdHolds()
@@ -135,20 +168,21 @@ proof
     real_matching.theLemmaRealMatchingHolds()
     [using theory(real_matching) theLemmaRealMatching]
   @the-lemma-swap-exists-clm-lift |
-    mathlib_d7.theLemmaSwapExistsClmLiftHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaSwapExistsClmLiftHolds(E)
     [using theory(mathlib_d7) theLemmaSwapExistsClmLift]
   @the-theta-functional-is-invariant-under-rational-left-translation-of-the-group |
     forall E: dual_pair.CMField;
       dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)
     [using theory(dual_pair) theThetaFunctionalIsInvariantUnderRationalLeftTranslationOfTheGroup]
   @the-theta-integral-pair-weil-fact |
-    dual_pair.theThetaIntegralPairWeilFactHolds()
+    forall E: dual_pair.CMField; dual_pair.theThetaIntegralPairWeilFactHolds(E)
     [using theory(dual_pair) theThetaIntegralPairWeilFact]
   @the-lemma-weighted-norm-poly-vector-ne-top |
     mathlib_d7.theLemmaWeightedNormPolyVectorNeTopHolds()
     [using theory(mathlib_d7) theLemmaWeightedNormPolyVectorNeTop]
   @conclusion |
-    theLemmaExplicitMatchingHolds()
+    forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+      theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)
     [using specialize theLemmaExplicitMatchingInternals the-lemma-modulus-disjoint-places-star
       the-lemma-modulus-lift-fn-one the-lemma-apply-det
       the-theta-integrals-of-complementary-rank-are-exchanged
@@ -167,54 +201,61 @@ qed
 // opaque: Measure, finite sums over a Finset, the Bochner integral, x.toCols, V.quotMeasure
 // opaque: Finset, Measure, finite sums over a Finset, the Bochner integral, x.toCols, V.quotMeasure
 
-pred theLemmaExplicitMatchingOfSumHolds()
+pred theLemmaExplicitMatchingOfSumHolds(W: WeilData, n: Nat, b: Nat)
 
 intheory theLemmaExplicitMatchingOfSum
 
 // `explicit_matching_of_sum`.
 hole theLemmaExplicitMatchingOfSumInternals:
-  mathlib_d7.theLemmaIntegralCompMulRightHolds() ->
-  hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     mathlib_d7.theLemmaIntegralCompMulRightHolds(E, n)) ->
+  (forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+     hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+       E, n)) ->
   dual.theClassSumsOverTwoGroupsCommuteStatement() ->
-  theLemmaIsRapidModKernelHolds() ->
-  mathlib_d7.theLemmaModDatumFactorHolds() ->
-  mathlib_d7.theLemmaModKernelBilinApplyHolds() ->
-  mathlib_d7.theLemmaModKernelMulKfLeftHolds() ->
-  mathlib_d7.theLemmaModKernelSumRightHolds() ->
+  (forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModDatumFactorHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfLeftHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelSumRightHolds(E)) ->
   dual.aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimesStatement() ->
   (forall D: block_partners.Data;
      block_partners.thePartnerRelationOfABlockDecompositionHoldsForTheTopSubspace(D)) ->
   (forall E: dual_pair.CMField;
      dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
-  theLemmaExplicitMatchingOfSumHolds()
+  forall W: WeilData; forall n, b: Nat; theLemmaExplicitMatchingOfSumHolds(W, n, b)
 
 // The statement of `explicit_matching_of_sum`.
-theorem theLemmaExplicitMatchingOfSum: theLemmaExplicitMatchingOfSumHolds()
+theorem theLemmaExplicitMatchingOfSum:
+  forall W: WeilData; forall n, b: Nat; theLemmaExplicitMatchingOfSumHolds(W, n, b)
 proof
   @the-lemma-integral-comp-mul-right |
-    mathlib_d7.theLemmaIntegralCompMulRightHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      mathlib_d7.theLemmaIntegralCompMulRightHolds(E, n)
     [using theory(mathlib_d7) theLemmaIntegralCompMulRight]
   @the-lemma-apply-det |
-    hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement()
+    forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+      hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+        E, n)
     [using theory(hecke_character)
       aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacter]
   @the-lemma-class-sum-comm |
     dual.theClassSumsOverTwoGroupsCommuteStatement()
     [using theory(dual) theClassSumsOverTwoGroupsCommute]
   @the-lemma-is-rapid-mod-kernel |
-    theLemmaIsRapidModKernelHolds()
+    forall W: WeilData; forall n, b: Nat; theLemmaIsRapidModKernelHolds(W, n, b)
     [by cite theLemmaIsRapidModKernel]
   @the-lemma-mod-datum-factor |
-    mathlib_d7.theLemmaModDatumFactorHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModDatumFactorHolds(E)
     [using theory(mathlib_d7) theLemmaModDatumFactor]
   @the-lemma-mod-kernel-bilin-apply |
-    mathlib_d7.theLemmaModKernelBilinApplyHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelBilinApply]
   @the-lemma-mod-kernel-mul-kf-left |
-    mathlib_d7.theLemmaModKernelMulKfLeftHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfLeftHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelMulKfLeft]
   @the-lemma-mod-kernel-sum-right |
-    mathlib_d7.theLemmaModKernelSumRightHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelSumRightHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelSumRight]
   @the-lemma-mul-class-sum |
     dual.aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimesStatement()
@@ -229,7 +270,7 @@ proof
       dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)
     [using theory(dual_pair) theThetaFunctionalIsInvariantUnderRationalLeftTranslationOfTheGroup]
   @conclusion |
-    theLemmaExplicitMatchingOfSumHolds()
+    forall W: WeilData; forall n, b: Nat; theLemmaExplicitMatchingOfSumHolds(W, n, b)
     [using specialize theLemmaExplicitMatchingOfSumInternals the-lemma-integral-comp-mul-right
       the-lemma-apply-det the-lemma-class-sum-comm the-lemma-is-rapid-mod-kernel
       the-lemma-mod-datum-factor the-lemma-mod-kernel-bilin-apply the-lemma-mod-kernel-mul-kf-left
@@ -241,7 +282,7 @@ qed
 // `stdClassSum_carrierXi_eq_carrierForm`: Let m > 0 be even. For some C, every c of weight 0, tame for (𝔪, χ), has γ with |γ|² = C/(nL(cυ^{m/2}, m/2)·nL(c⁻¹υ^m, m)) and γ·Σ_h `carrierXi`(h)·θ_{υ^m,c}[χ∘det, 1](x, h) = `carrierForm`(x) for all x; nL = `lValueProd` at the places of 𝔪. The carrier: one fixed form under all twists. [Lean: lemma stdClassSum_carrierXi_eq_carrierForm (he : Even m) : ∃ C, ∀ {𝔪 c χ}, IsTameFor 𝔪 c 0 χ → ∃ γ, ‖γ‖ ^ 2 = C / (lValueProd 𝔪.places (c⁻¹ * upsilonU1 ^ m) m * lValueProd 𝔪.places (c * upsilonU1 ^ (m / 2)) (m / 2)) ∧ ∀ x, γ * stdClassSum (Kf ..) (fun h ↦ carrierXi m c h * modKernelI (signedSpace ..) (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x h) = carrierForm E m x]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaStdClassSumCarrierXiEqCarrierFormHolds()
+pred theLemmaStdClassSumCarrierXiEqCarrierFormHolds(W: WeilData, m: Nat)
 
 intheory theLemmaStdClassSumCarrierXiEqCarrierForm
 
@@ -249,13 +290,14 @@ intheory theLemmaStdClassSumCarrierXiEqCarrierForm
 // opaque: Fin n, finite products over a Finset
 // opaque: Fin n, Finset, finite products over a Finset
 
-pred theLemmaStdClassSumDetModKernelEqHolds()
+pred theLemmaStdClassSumDetModKernelEqHolds(W: WeilData, m: Nat)
 
 intheory theLemmaStdClassSumDetModKernelEq
 
 // `stdClassSum_det_modKernel_eq`.
 hole theLemmaStdClassSumDetModKernelEqInternals:
-  theLemmaExplicitMatchingHolds() ->
+  (forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+     theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)) ->
   (forall D: block_partners.Data;
      block_partners.thePartnerRelationOfABlockDecompositionHoldsForTheTopSubspace(D)) ->
   (forall E: dual_pair.CMField;
@@ -264,13 +306,15 @@ hole theLemmaStdClassSumDetModKernelEqInternals:
      apt_tuples.aGroupElementActingAsTheIdentityOnTheRepresentationActsAsTheIdentityOnALatticeInIt(
        D)) ->
   mathlib_d7.theMeasureOfTheWholeSpaceOfAPointIsOneHolds() ->
-  theLemmaStdClassSumDetModKernelEqHolds()
+  forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaStdClassSumDetModKernelEqHolds(W, m)
 
 // The statement of `stdClassSum_det_modKernel_eq`.
-theorem theLemmaStdClassSumDetModKernelEq: theLemmaStdClassSumDetModKernelEqHolds()
+theorem theLemmaStdClassSumDetModKernelEq:
+  forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaStdClassSumDetModKernelEqHolds(W, m)
 proof
   @the-lemma-explicit-matching |
-    theLemmaExplicitMatchingHolds()
+    forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+      theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)
     [by cite theLemmaExplicitMatching]
   @the-the-blocks-of-a-partner-are-in-the-partner-relation-of-the-block-equivalence |
     forall D: block_partners.Data;
@@ -290,7 +334,7 @@ proof
     mathlib_d7.theMeasureOfTheWholeSpaceOfAPointIsOneHolds()
     [using theory(mathlib_d7) theMeasureOfTheWholeSpaceOfAPointIsOne]
   @conclusion |
-    theLemmaStdClassSumDetModKernelEqHolds()
+    forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaStdClassSumDetModKernelEqHolds(W, m)
     [using specialize theLemmaStdClassSumDetModKernelEqInternals the-lemma-explicit-matching
       the-the-blocks-of-a-partner-are-in-the-partner-relation-of-the-block-equivalence
       the-vacuum-element-of-a-diagonal-space-is-the-product-of-its-line-thetas
@@ -300,45 +344,52 @@ qed
 
 // `stdClassSum_carrierXi_eq_carrierForm`.
 hole theLemmaStdClassSumCarrierXiEqCarrierFormInternals:
-  mathlib_d7.theLemmaExistsModKernelNegLeftHolds() ->
-  theLemmaExplicitMatchingHolds() ->
-  theLemmaExplicitMatchingOfSumHolds() ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaExistsModKernelNegLeftHolds(E)) ->
+  (forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+     theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)) ->
+  (forall W: WeilData; forall n, b: Nat; theLemmaExplicitMatchingOfSumHolds(W, n, b)) ->
   dual.aMonoidHomomorphismOfRationalModulesCommutesWithTheClassSumStatement() ->
-  mathlib_d7.theLemmaModKernelBilinApplyHolds() ->
-  mathlib_d7.theLemmaModKernelSumLeftHolds() ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelSumLeftHolds(E)) ->
   dual.aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimesStatement() ->
-  theLemmaStdClassSumDetModKernelEqHolds() ->
-  theLemmaStdClassSumCarrierXiEqCarrierFormHolds()
+  (forall W: WeilData; forall m: Nat;
+     m != ZERO_NAT -> theLemmaStdClassSumDetModKernelEqHolds(W, m)) ->
+  forall W: WeilData; forall m: Nat;
+    m != ZERO_NAT -> theLemmaStdClassSumCarrierXiEqCarrierFormHolds(W, m)
 
 // The statement of `stdClassSum_carrierXi_eq_carrierForm`.
-theorem theLemmaStdClassSumCarrierXiEqCarrierForm: theLemmaStdClassSumCarrierXiEqCarrierFormHolds()
+theorem theLemmaStdClassSumCarrierXiEqCarrierForm:
+  forall W: WeilData; forall m: Nat;
+    m != ZERO_NAT -> theLemmaStdClassSumCarrierXiEqCarrierFormHolds(W, m)
 proof
   @the-lemma-exists-mod-kernel-neg-left |
-    mathlib_d7.theLemmaExistsModKernelNegLeftHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaExistsModKernelNegLeftHolds(E)
     [using theory(mathlib_d7) theLemmaExistsModKernelNegLeft]
   @the-lemma-explicit-matching |
-    theLemmaExplicitMatchingHolds()
+    forall W: WeilData; forall n, m, a, b, p, l, d: Nat;
+      theLemmaExplicitMatchingHolds(W, n, m, a, b, p, l, d)
     [by cite theLemmaExplicitMatching]
   @the-lemma-explicit-matching-of-sum |
-    theLemmaExplicitMatchingOfSumHolds()
+    forall W: WeilData; forall n, b: Nat; theLemmaExplicitMatchingOfSumHolds(W, n, b)
     [by cite theLemmaExplicitMatchingOfSum]
   @the-lemma-map-class-sum |
     dual.aMonoidHomomorphismOfRationalModulesCommutesWithTheClassSumStatement()
     [using theory(dual) aMonoidHomomorphismOfRationalModulesCommutesWithTheClassSum]
   @the-lemma-mod-kernel-bilin-apply |
-    mathlib_d7.theLemmaModKernelBilinApplyHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelBilinApply]
   @the-lemma-mod-kernel-sum-left |
-    mathlib_d7.theLemmaModKernelSumLeftHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelSumLeftHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelSumLeft]
   @the-lemma-mul-class-sum |
     dual.aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimesStatement()
     [using theory(dual) aScalarTimesTheClassSumIsTheClassSumOfTheScalarTimes]
   @the-lemma-std-class-sum-det-mod-kernel-eq |
-    theLemmaStdClassSumDetModKernelEqHolds()
+    forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaStdClassSumDetModKernelEqHolds(W, m)
     [by cite theLemmaStdClassSumDetModKernelEq]
   @conclusion |
-    theLemmaStdClassSumCarrierXiEqCarrierFormHolds()
+    forall W: WeilData; forall m: Nat;
+      m != ZERO_NAT -> theLemmaStdClassSumCarrierXiEqCarrierFormHolds(W, m)
     [using specialize theLemmaStdClassSumCarrierXiEqCarrierFormInternals
       the-lemma-exists-mod-kernel-neg-left the-lemma-explicit-matching
       the-lemma-explicit-matching-of-sum the-lemma-map-class-sum the-lemma-mod-kernel-bilin-apply
@@ -349,31 +400,38 @@ qed
 // `stdClassSum_rowStabilizer_eq`: Let α be tame with character χ mod 𝔪, v_P fixed by U(b)(ℝ), F left invariant under H = `rowStabilizer`. The class sum at level K₀ of the kernel with datum χ(det x″)F(x″⁻¹x′) equals that at level H with datum `columnDatum`(x″_e)·1[x″ is 1 off e]·F(x′). [Lean: lemma stdClassSum_rowStabilizer_eq {r c S} [Fintype r] [CommRing S] {s α β γ χ P g} {W : Space E _ s} (hα : IsTameFor 𝔪 α γ χ) (hP : ∀ u, realPairWeil (s]
 // opaque: Fintype, instance [Fintype r], instance [CommRing S]
 
-pred theLemmaStdClassSumRowStabilizerEqHolds()
+pred theLemmaStdClassSumRowStabilizerEqHolds(W: WeilData, n: Nat, b: Nat, r: Nat, c: Nat)
 
 intheory theLemmaStdClassSumRowStabilizerEq
 
 // `stdClassSum_rowStabilizer_eq`.
 hole theLemmaStdClassSumRowStabilizerEqInternals:
-  hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement() ->
+  (forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+     hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+       E, n)) ->
   mathlib_d7.theLemmaClassIntegralEqClassSumHolds() ->
   mathlib_d7.theLemmaClassIntegralEqOfLeHolds() ->
   mathlib_d7.theLemmaClassIntegralSumHolds() ->
   partner_cut.theLemmaColumnDatumMulIteEqHolds() ->
-  mathlib_d7.theLemmaModKernelBilinApplyHolds() ->
-  mathlib_d7.theLemmaModKernelMulKfRightHolds() ->
-  mathlib_d7.theLemmaPairThetaMulHolds() ->
-  mathlib_d7.theLemmaPairWeilIntegratedRightHolds() ->
-  hecke_character.theStandardLevelIndexOfTheLevelOfASubgroupIsItsIndexStatement() ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfRightHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaMulHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaPairWeilIntegratedRightHolds(E)) ->
+  (forall E: hecke_character.NumberField; forall n: hecke_character.Nat;
+     hecke_character.isCMField(E) ->
+     hecke_character.theStandardLevelIndexOfTheLevelOfASubgroupIsItsIndexStatement(E, n)) ->
   (forall E: dual_pair.CMField;
      dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
-  theLemmaStdClassSumRowStabilizerEqHolds()
+  forall W: WeilData; forall n, b, r, c: Nat; theLemmaStdClassSumRowStabilizerEqHolds(W, n, b, r, c)
 
 // The statement of `stdClassSum_rowStabilizer_eq`.
-theorem theLemmaStdClassSumRowStabilizerEq: theLemmaStdClassSumRowStabilizerEqHolds()
+theorem theLemmaStdClassSumRowStabilizerEq:
+  forall W: WeilData; forall n, b, r, c: Nat; theLemmaStdClassSumRowStabilizerEqHolds(W, n, b, r, c)
 proof
   @the-lemma-apply-det |
-    hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement()
+    forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+      hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+        E, n)
     [using theory(hecke_character)
       aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacter]
   @the-lemma-class-integral-eq-class-sum |
@@ -389,26 +447,29 @@ proof
     partner_cut.theLemmaColumnDatumMulIteEqHolds()
     [using theory(partner_cut) theLemmaColumnDatumMulIteEq]
   @the-lemma-mod-kernel-bilin-apply |
-    mathlib_d7.theLemmaModKernelBilinApplyHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelBilinApply]
   @the-lemma-mod-kernel-mul-kf-right |
-    mathlib_d7.theLemmaModKernelMulKfRightHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfRightHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelMulKfRight]
   @the-lemma-pair-theta-mul |
-    mathlib_d7.theLemmaPairThetaMulHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaPairThetaMulHolds(E)
     [using theory(mathlib_d7) theLemmaPairThetaMul]
   @the-lemma-pair-weil-integrated-right |
-    mathlib_d7.theLemmaPairWeilIntegratedRightHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaPairWeilIntegratedRightHolds(E)
     [using theory(mathlib_d7) theLemmaPairWeilIntegratedRight]
   @the-lemma-std-level-index-level-of-subgroup |
-    hecke_character.theStandardLevelIndexOfTheLevelOfASubgroupIsItsIndexStatement()
+    forall E: hecke_character.NumberField; forall n: hecke_character.Nat;
+      hecke_character.isCMField(E) ->
+      hecke_character.theStandardLevelIndexOfTheLevelOfASubgroupIsItsIndexStatement(E, n)
     [using theory(hecke_character) theStandardLevelIndexOfTheLevelOfASubgroupIsItsIndex]
   @the-theta-functional-is-invariant-under-rational-left-translation-of-the-group |
     forall E: dual_pair.CMField;
       dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)
     [using theory(dual_pair) theThetaFunctionalIsInvariantUnderRationalLeftTranslationOfTheGroup]
   @conclusion |
-    theLemmaStdClassSumRowStabilizerEqHolds()
+    forall W: WeilData; forall n, b, r, c: Nat;
+      theLemmaStdClassSumRowStabilizerEqHolds(W, n, b, r, c)
     [using specialize theLemmaStdClassSumRowStabilizerEqInternals the-lemma-apply-det
       the-lemma-class-integral-eq-class-sum the-lemma-class-integral-eq-of-le
       the-lemma-class-integral-sum the-lemma-column-datum-mul-ite-eq

@@ -193,12 +193,14 @@ qed
 
 oper roundUp(D: Data, f: Real) => Nat
 oper levelStep(D: Data) => Nat
+oper abs = real.abs
+oper exp = analytic.exp
 
 intheory aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStep
 
 // `Data.roundUp_mem_Icc`.
 hole aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStepInternals:
-  theCeilingOfARealLiesBetweenItAndItPlusOneHolds() ->
+  (forall x: mathlib_l5.Real; theCeilingOfARealLiesBetweenItAndItPlusOneHolds(x)) ->
   forall D: Data; forall f: Real;
     (exists l: Real; lessOrEqualReal(analytic.exp(l), f)) ->
     (lessOrEqualReal(f, toReal(roundUp(D, f))) and
@@ -213,7 +215,7 @@ theorem aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStep:
      lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))
 proof
   @the-ceiling-of-a-real-lies-between-it-and-it-plus-one |
-    theCeilingOfARealLiesBetweenItAndItPlusOneHolds()
+    forall x: mathlib_l5.Real; theCeilingOfARealLiesBetweenItAndItPlusOneHolds(x)
     [using theory(mathlib_l5) theCeilingOfARealLiesBetweenItAndItPlusOne]
   @conclusion |
     forall D: Data; forall f: Real;
@@ -249,7 +251,7 @@ qed
 // `Data.nat_le_of_hasLogBound`: natural numbers with log bounds A and B in the data satisfy A at most B when their logarithmic bounds compare
 // opaque: Data.nat_le_of_hasLogBound
 
-pred theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+pred theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D: Data, A: Nat, B: Nat, l: Real, l2: Real)
 
 intheory theLogBoundsCompareTheNaturalNumbersTheyBound
 
@@ -260,11 +262,19 @@ pred theNaturalNumberCastIntoTheRealsIsStrictlyMonotoneHolds = mathlib_d6.theNat
 hole theLogBoundsCompareTheNaturalNumbersTheyBoundInternals:
   theExponentialIsStrictlyMonotoneHolds() ->
   theNaturalNumberCastIntoTheRealsIsStrictlyMonotoneHolds() ->
-  theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+  forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+    lessOrEqualReal(toReal(A), exp(l)) ->
+    lessOrEqualReal(exp(l2), toReal(B)) ->
+    lessThanReal(l, l2) ->
+    theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)
 
 // The statement of `nat_le_of_hasLogBound`, as quoted above.
 theorem theLogBoundsCompareTheNaturalNumbersTheyBound:
-  theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+  forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+    lessOrEqualReal(toReal(A), exp(l)) ->
+    lessOrEqualReal(exp(l2), toReal(B)) ->
+    lessThanReal(l, l2) ->
+    theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)
 proof
   @the-exponential-is-strictly-monotone |
     theExponentialIsStrictlyMonotoneHolds()
@@ -273,7 +283,11 @@ proof
     theNaturalNumberCastIntoTheRealsIsStrictlyMonotoneHolds()
     [using theory(mathlib_d6) theNaturalNumberCastIntoTheRealsIsStrictlyMonotone]
   @conclusion |
-    theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+    forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+      lessOrEqualReal(toReal(A), exp(l)) ->
+      lessOrEqualReal(exp(l2), toReal(B)) ->
+      lessThanReal(l, l2) ->
+      theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)
     [using specialize theLogBoundsCompareTheNaturalNumbersTheyBoundInternals
       the-exponential-is-strictly-monotone
       the-natural-number-cast-into-the-reals-is-strictly-monotone]
@@ -282,22 +296,36 @@ qed
 // `Data.le_of_hasLogBound` (`New/Data/Magnitudes`): If |F| ≤ exp l, exp l' ≤ G and l < l', then F ≤ G. The exponents are found by instance search, and l < l' is by default proved from the scale conditions of the data.
 // opaque: Data.le_of_hasLogBound
 
-pred theLogBoundsCompareTheRealsTheyBoundHolds()
+pred theLogBoundsCompareTheRealsTheyBoundHolds(D: Data, F: Real, G: Real, l: Real, l2: Real)
 
 intheory theLogBoundsCompareTheRealsTheyBound
 
 // `Data.le_of_hasLogBound`.
 hole theLogBoundsCompareTheRealsTheyBoundInternals:
-  theExponentialIsStrictlyMonotoneHolds() -> theLogBoundsCompareTheRealsTheyBoundHolds()
+  theExponentialIsStrictlyMonotoneHolds() ->
+  forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+    lessOrEqualReal(abs(F), exp(l)) ->
+    lessOrEqualReal(exp(l2), G) ->
+    lessThanReal(l, l2) ->
+    theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)
 
 // The statement of `Data.le_of_hasLogBound`, as quoted above.
-theorem theLogBoundsCompareTheRealsTheyBound: theLogBoundsCompareTheRealsTheyBoundHolds()
+theorem theLogBoundsCompareTheRealsTheyBound:
+  forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+    lessOrEqualReal(abs(F), exp(l)) ->
+    lessOrEqualReal(exp(l2), G) ->
+    lessThanReal(l, l2) ->
+    theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)
 proof
   @the-exponential-is-strictly-monotone |
     theExponentialIsStrictlyMonotoneHolds()
     [using theory(mathlib_d6) theExponentialIsStrictlyMonotone]
   @conclusion |
-    theLogBoundsCompareTheRealsTheyBoundHolds()
+    forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+      lessOrEqualReal(abs(F), exp(l)) ->
+      lessOrEqualReal(exp(l2), G) ->
+      lessThanReal(l, l2) ->
+      theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)
     [using specialize theLogBoundsCompareTheRealsTheyBoundInternals
       the-exponential-is-strictly-monotone]
 qed
@@ -305,7 +333,7 @@ qed
 // `Data.n_mono` (`New/Data/Magnitudes`): Lean signature: lemma n_mono : Monotone D.n
 // opaque: D.n, Data.n_mono
 
-pred theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds()
+pred theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds(D: Data)
 
 intheory theNumberOfIndicesOfALevelIsMonotoneInTheLevel
 
@@ -314,17 +342,17 @@ pred aConstantPlusAMultipleByAFixedNaturalNumberIsMonotoneHolds = mathlib_d6.aCo
 // `Data.n_mono`.
 hole theNumberOfIndicesOfALevelIsMonotoneInTheLevelInternals:
   aConstantPlusAMultipleByAFixedNaturalNumberIsMonotoneHolds() ->
-  theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds()
+  forall D: Data; theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds(D)
 
 // The statement of `Data.n_mono`, as quoted above.
 theorem theNumberOfIndicesOfALevelIsMonotoneInTheLevel:
-  theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds()
+  forall D: Data; theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds(D)
 proof
   @a-constant-plus-a-multiple-by-a-fixed-natural-number-is-monotone |
     aConstantPlusAMultipleByAFixedNaturalNumberIsMonotoneHolds()
     [using theory(mathlib_d6) aConstantPlusAMultipleByAFixedNaturalNumberIsMonotone]
   @conclusion |
-    theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds()
+    forall D: Data; theNumberOfIndicesOfALevelIsMonotoneInTheLevelHolds(D)
     [using specialize theNumberOfIndicesOfALevelIsMonotoneInTheLevelInternals
       a-constant-plus-a-multiple-by-a-fixed-natural-number-is-monotone]
 qed
@@ -332,7 +360,12 @@ qed
 // `lt_of_hasLogBound`: [Lean: lemma lt_of_hasLogBound : F < G]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds()
+pred aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(
+  D: Data,
+  F: Real,
+  G: Real,
+  l: Real,
+  l2: Real)
 
 intheory aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBound
 
@@ -341,17 +374,29 @@ pred theExponentialIsStrictlyMonotoneOnTheRealsHolds = mathlib_e5.theExponential
 // `lt_of_hasLogBound`.
 hole aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundInternals:
   theExponentialIsStrictlyMonotoneOnTheRealsHolds() ->
-  aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds()
+  forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+    lessOrEqualReal(abs(F), exp(l)) ->
+    lessOrEqualReal(exp(l2), G) ->
+    lessThanReal(l, l2) ->
+    aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)
 
 // The statement of `lt_of_hasLogBound`, as quoted above.
 theorem aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBound:
-  aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds()
+  forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+    lessOrEqualReal(abs(F), exp(l)) ->
+    lessOrEqualReal(exp(l2), G) ->
+    lessThanReal(l, l2) ->
+    aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)
 proof
   @the-exponential-is-strictly-monotone-on-the-reals |
     theExponentialIsStrictlyMonotoneOnTheRealsHolds()
     [using theory(mathlib_e5) theExponentialIsStrictlyMonotoneOnTheReals]
   @conclusion |
-    aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds()
+    forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+      lessOrEqualReal(abs(F), exp(l)) ->
+      lessOrEqualReal(exp(l2), G) ->
+      lessThanReal(l, l2) ->
+      aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)
     [using specialize aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundInternals
       the-exponential-is-strictly-monotone-on-the-reals]
 qed
@@ -359,7 +404,12 @@ qed
 // `nat_lt_of_hasLogBound`: [Lean: lemma nat_lt_of_hasLogBound : A < B]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+pred aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(
+  D: Data,
+  A: Nat,
+  B: Nat,
+  l: Real,
+  l2: Real)
 
 intheory aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBound
 
@@ -367,23 +417,43 @@ pred theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTe
 
 // `nat_lt_of_hasLogBound`.
 hole aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundInternals:
-  aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds() ->
+  (forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+     lessOrEqualReal(abs(F), exp(l)) ->
+     lessOrEqualReal(exp(l2), G) ->
+     lessThanReal(l, l2) ->
+     aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)) ->
   theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTermHolds() ->
-  aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+  forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+    lessOrEqualReal(toReal(A), exp(l)) ->
+    lessOrEqualReal(exp(l2), toReal(B)) ->
+    lessThanReal(l, l2) ->
+    aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)
 
 // The statement of `nat_lt_of_hasLogBound`, as quoted above.
 theorem aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBound:
-  aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+  forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+    lessOrEqualReal(toReal(A), exp(l)) ->
+    lessOrEqualReal(exp(l2), toReal(B)) ->
+    lessThanReal(l, l2) ->
+    aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)
 proof
   @a-real-with-an-upper-log-bound-is-below-a-real-with-a-higher-lower-log-bound |
-    aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds()
+    forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+      lessOrEqualReal(abs(F), exp(l)) ->
+      lessOrEqualReal(exp(l2), G) ->
+      lessThanReal(l, l2) ->
+      aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)
     [by cite aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBound]
   @the-natural-number-cast-is-strictly-monotone-and-natural-subtraction-cancels-an-added-term |
     theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTermHolds()
     [using theory(mathlib_e5)
       theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTerm]
   @conclusion |
-    aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+    forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+      lessOrEqualReal(toReal(A), exp(l)) ->
+      lessOrEqualReal(exp(l2), toReal(B)) ->
+      lessThanReal(l, l2) ->
+      aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)
     [using specialize aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundInternals
       a-real-with-an-upper-log-bound-is-below-a-real-with-a-higher-lower-log-bound
       the-natural-number-cast-is-strictly-monotone-and-natural-subtraction-cancels-an-added-term]
@@ -392,23 +462,32 @@ qed
 // `le_m`: [Lean: lemma le_m : 10000 ≤ D.m]
 // opaque: D.m
 
-pred theNumberMOfTheDataIsAtLeastTenThousandHolds()
+pred theNumberMOfTheDataIsAtLeastTenThousandHolds(D: Data)
 
 intheory theNumberMOfTheDataIsAtLeastTenThousand
 
 // `le_m`.
 hole theNumberMOfTheDataIsAtLeastTenThousandInternals:
-  aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds() ->
-  theNumberMOfTheDataIsAtLeastTenThousandHolds()
+  (forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+     lessOrEqualReal(toReal(A), exp(l)) ->
+     lessOrEqualReal(exp(l2), toReal(B)) ->
+     lessThanReal(l, l2) ->
+     aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)) ->
+  forall D: Data; theNumberMOfTheDataIsAtLeastTenThousandHolds(D)
 
 // The statement of `le_m`, as quoted above.
-theorem theNumberMOfTheDataIsAtLeastTenThousand: theNumberMOfTheDataIsAtLeastTenThousandHolds()
+theorem theNumberMOfTheDataIsAtLeastTenThousand:
+  forall D: Data; theNumberMOfTheDataIsAtLeastTenThousandHolds(D)
 proof
   @a-natural-with-an-upper-log-bound-is-below-a-natural-with-a-higher-lower-log-bound |
-    aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds()
+    forall D: Data; forall A: Nat; forall B: Nat; forall l: Real; forall l2: Real;
+      lessOrEqualReal(toReal(A), exp(l)) ->
+      lessOrEqualReal(exp(l2), toReal(B)) ->
+      lessThanReal(l, l2) ->
+      aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBoundHolds(D, A, B, l, l2)
     [by cite aNaturalWithAnUpperLogBoundIsBelowANaturalWithAHigherLowerLogBound]
   @conclusion |
-    theNumberMOfTheDataIsAtLeastTenThousandHolds()
+    forall D: Data; theNumberMOfTheDataIsAtLeastTenThousandHolds(D)
     [using specialize theNumberMOfTheDataIsAtLeastTenThousandInternals
       a-natural-with-an-upper-log-bound-is-below-a-natural-with-a-higher-lower-log-bound]
 qed
@@ -416,27 +495,28 @@ qed
 // `k_le_r`: [Lean: lemma k_le_r : D.k ≤ D.r]
 // opaque: D.k, D.r
 
-pred theNumberKOfTheDataIsAtMostTheNumberRHolds()
+pred theNumberKOfTheDataIsAtMostTheNumberRHolds(D: Data)
 
 intheory theNumberKOfTheDataIsAtMostTheNumberR
 
 // `k_le_r`.
 hole theNumberKOfTheDataIsAtMostTheNumberRInternals:
-  theNumberMOfTheDataIsAtLeastTenThousandHolds() ->
+  (forall D: Data; theNumberMOfTheDataIsAtLeastTenThousandHolds(D)) ->
   (forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))) ->
-  theNumberKOfTheDataIsAtMostTheNumberRHolds()
+  forall D: Data; theNumberKOfTheDataIsAtMostTheNumberRHolds(D)
 
 // The statement of `k_le_r`, as quoted above.
-theorem theNumberKOfTheDataIsAtMostTheNumberR: theNumberKOfTheDataIsAtMostTheNumberRHolds()
+theorem theNumberKOfTheDataIsAtMostTheNumberR:
+  forall D: Data; theNumberKOfTheDataIsAtMostTheNumberRHolds(D)
 proof
   @the-number-m-of-the-data-is-at-least-ten-thousand |
-    theNumberMOfTheDataIsAtLeastTenThousandHolds()
+    forall D: Data; theNumberMOfTheDataIsAtLeastTenThousandHolds(D)
     [by cite theNumberMOfTheDataIsAtLeastTenThousand]
   @the-rank-is-one-less-than-the-chain-length-and-the-lift-count |
     forall D: Data; addNat(rankOf(D), ONE_NAT) = addNat(chainLength(D), liftCount(D))
     [by cite theRankIsOneLessThanTheChainLengthAndTheLiftCount]
   @conclusion |
-    theNumberKOfTheDataIsAtMostTheNumberRHolds()
+    forall D: Data; theNumberKOfTheDataIsAtMostTheNumberRHolds(D)
     [using specialize theNumberKOfTheDataIsAtMostTheNumberRInternals
       the-number-m-of-the-data-is-at-least-ten-thousand
       the-rank-is-one-less-than-the-chain-length-and-the-lift-count]
@@ -445,21 +525,42 @@ qed
 // `le_of_hasLogBound` (`new/data/magnitudes.b4m`): `protected lemma le_of_hasLogBound : F ≤ G`
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLeOfHasLogBoundResultHolds()
+pred theLeOfHasLogBoundResultHolds(D: Data, F: Real, G: Real, l: Real, l2: Real)
 
 hole theLeOfHasLogBoundResultInternals:
-  aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds() ->
-  theLeOfHasLogBoundResultHolds()
+  (forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+     lessOrEqualReal(abs(F), exp(l)) ->
+     lessOrEqualReal(exp(l2), G) ->
+     lessThanReal(l, l2) ->
+     aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)) ->
+  forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+    lessOrEqualReal(abs(F), exp(l)) ->
+    lessOrEqualReal(exp(l2), G) ->
+    lessThanReal(l, l2) ->
+    theLeOfHasLogBoundResultHolds(D, F, G, l, l2)
 
 intheory theLeOfHasLogBoundResult
 
-theorem theLeOfHasLogBoundResult: theLeOfHasLogBoundResultHolds()
+theorem theLeOfHasLogBoundResult:
+  forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+    lessOrEqualReal(abs(F), exp(l)) ->
+    lessOrEqualReal(exp(l2), G) ->
+    lessThanReal(l, l2) ->
+    theLeOfHasLogBoundResultHolds(D, F, G, l, l2)
 proof
   @a-real-with-an-upper-log-bound-is-below-real-with-higher-lower-log-bound |
-    aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds()
+    forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+      lessOrEqualReal(abs(F), exp(l)) ->
+      lessOrEqualReal(exp(l2), G) ->
+      lessThanReal(l, l2) ->
+      aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBoundHolds(D, F, G, l, l2)
     [by cite aRealWithAnUpperLogBoundIsBelowARealWithAHigherLowerLogBound]
   @conclusion |
-    theLeOfHasLogBoundResultHolds()
+    forall D: Data; forall F: Real; forall G: Real; forall l: Real; forall l2: Real;
+      lessOrEqualReal(abs(F), exp(l)) ->
+      lessOrEqualReal(exp(l2), G) ->
+      lessThanReal(l, l2) ->
+      theLeOfHasLogBoundResultHolds(D, F, G, l, l2)
     [using specialize theLeOfHasLogBoundResultInternals
       a-real-with-an-upper-log-bound-is-below-real-with-higher-lower-log-bound]
 qed

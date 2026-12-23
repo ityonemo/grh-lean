@@ -71,6 +71,7 @@ pred amplitudeSumMovesByTheUnipotentCharacters(S: Filling)
 
 // `(∑' j, ∫ x, g j x ∂μ) i = ∫ x, ∑' j, g j x i ∂μ`: a coordinate of a convergent sum of
 // integrals of vector-valued functions is the integral of the sum
+// opaque: MeasurableSpace X, Measure, Countable J, EuclideanSpace ℂ I, the Bochner integral, tsum; instance [MeasurableSpace X], instance [Countable J], instance [Fintype I]
 
 pred coordinateOfASumOfIntegralsIsTheIntegralOfTheSum()
 
@@ -304,9 +305,9 @@ proof
 qed
 
 // `amplitudeAbs_lt_top_and_cut_le` (`new/filling/amplitude-sums.b4m`): `lemma amplitudeAbs_lt_top_and_cut_le : let X d`
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: Finset, tsum, extended-norm integrals ∫⁻ over products of infinite places, S.classCutoff, S.amplitudeAbs, S.besselSys, S.ratToInf, S.unipCovolume, S.termsOver, the sets T and c s c'; instance [StablyUnram E] on the CM field of S, instance [Side]
 
-pred theAmplitudeAbsLtTopAndCutLeResultHolds()
+pred theAmplitudeAbsLtTopAndCutLeResultHolds(S: Filling)
 
 intheory theAmplitudeAbsLtTopAndCutLeResult
 
@@ -327,26 +328,29 @@ qed
 
 // `amplitudeAbs_lt_top_and_cut_le`.
 hole theAmplitudeAbsLtTopAndCutLeResultInternals:
-  theEnormBesselKernelResultHolds() ->
-  theExistsClassUnipMulMemBoxedPointsResultHolds() ->
-  theLintegralClassCutoffEqUnipCovolumeResultHolds() ->
+  (forall S: Filling; theEnormBesselKernelResultHolds(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> theExistsClassUnipMulMemBoxedPointsResultHolds(S)) ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)) ->
   theLintegralPiProdResultHolds() ->
   theOrbitMeasureUnfoldsTheMeasureAsAProductHolds() ->
-  theOfSizeBoundsResultHolds() ->
-  theTsumClassCutoffBoxLeResultHolds() ->
-  theAmplitudeAbsLtTopAndCutLeResultHolds()
+  (forall S: Filling; theOfSizeBoundsResultHolds(S)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> theTsumClassCutoffBoxLeResultHolds(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> theAmplitudeAbsLtTopAndCutLeResultHolds(S)
 
 // The statement of `amplitudeAbs_lt_top_and_cut_le`, as quoted above.
-theorem theAmplitudeAbsLtTopAndCutLeResult: theAmplitudeAbsLtTopAndCutLeResultHolds()
+theorem theAmplitudeAbsLtTopAndCutLeResult:
+  forall S: Filling; isAdmissibleFilling(S) -> theAmplitudeAbsLtTopAndCutLeResultHolds(S)
 proof
   @the-enorm-bessel-kernel-result |
-    theEnormBesselKernelResultHolds()
+    forall S: Filling; theEnormBesselKernelResultHolds(S)
     [using theory(lattice_chart) theEnormBesselKernelResult]
   @the-exists-class-unip-mul-mem-boxed-points-result |
-    theExistsClassUnipMulMemBoxedPointsResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theExistsClassUnipMulMemBoxedPointsResultHolds(S)
     [using theory(box_partition) theExistsClassUnipMulMemBoxedPointsResult]
   @the-lintegral-class-cutoff-eq-unip-covolume-result |
-    theLintegralClassCutoffEqUnipCovolumeResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)
     [using theory(unipotent_covolume) theLintegralClassCutoffEqUnipCovolumeResult]
   @the-lintegral-pi-prod-result |
     theLintegralPiProdResultHolds()
@@ -355,13 +359,13 @@ proof
     theOrbitMeasureUnfoldsTheMeasureAsAProductHolds()
     [using theory(quotient_measure) theOrbitMeasureUnfoldsTheMeasureAsAProduct]
   @the-of-size-bounds-result |
-    theOfSizeBoundsResultHolds()
+    forall S: Filling; theOfSizeBoundsResultHolds(S)
     [using theory(near_terms) theOfSizeBoundsResult]
   @the-tsum-class-cutoff-box-le-result |
-    theTsumClassCutoffBoxLeResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theTsumClassCutoffBoxLeResultHolds(S)
     [using theory(box_partition) theTsumClassCutoffBoxLeResult]
   @conclusion |
-    theAmplitudeAbsLtTopAndCutLeResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theAmplitudeAbsLtTopAndCutLeResultHolds(S)
     [using specialize theAmplitudeAbsLtTopAndCutLeResultInternals the-enorm-bessel-kernel-result
       the-exists-class-unip-mul-mem-boxed-points-result
       the-lintegral-class-cutoff-eq-unip-covolume-result the-lintegral-pi-prod-result
@@ -370,47 +374,49 @@ proof
 qed
 
 // `besselKernel_besselU_mul` (`new/filling/amplitude-sums.b4m`): `lemma besselKernel_besselU_mul {u u'} (a : u ∈ besselU) (a' : u' ∈ besselU) γ y : S.besselKernel (u * γ * u'⁻¹) (S.ratToInf u * y) = ((S.unipotentChar (S.ratToFin u))⁻¹ * S.unipotentChar (S.ratToFin u')) • S.besselKernel γ y`
-// opaque: Fin n, S.besselKernel, S.ratToFin, S.unipotentChar, S.ratToInf
+// opaque: Fin n, S.besselKernel, S.ratToFin, S.unipotentChar, S.ratToInf, besselU; instance [Side]
 
-pred theBesselKernelBesselUMulResultHolds()
+pred theBesselKernelBesselUMulResultHolds(S: Filling)
 
 intheory theBesselKernelBesselUMulResult
 
 // `besselKernel_besselU_mul`.
 hole theBesselKernelBesselUMulResultInternals:
-  theBesselFnRatToInfMulResultHolds() -> theBesselKernelBesselUMulResultHolds()
+  (forall S: Filling; theBesselFnRatToInfMulResultHolds(S)) ->
+  forall S: Filling; theBesselKernelBesselUMulResultHolds(S)
 
 // The statement of `besselKernel_besselU_mul`, as quoted above.
-theorem theBesselKernelBesselUMulResult: theBesselKernelBesselUMulResultHolds()
+theorem theBesselKernelBesselUMulResult: forall S: Filling; theBesselKernelBesselUMulResultHolds(S)
 proof
   @the-bessel-fn-rat-to-inf-mul-result |
-    theBesselFnRatToInfMulResultHolds()
+    forall S: Filling; theBesselFnRatToInfMulResultHolds(S)
     [using theory(level_bridge) theBesselFnRatToInfMulResult]
   @conclusion |
-    theBesselKernelBesselUMulResultHolds()
+    forall S: Filling; theBesselKernelBesselUMulResultHolds(S)
     [using specialize theBesselKernelBesselUMulResultInternals the-bessel-fn-rat-to-inf-mul-result]
 qed
 
 // `lintegral_classCutoff_mul_prod` (`new/filling/amplitude-sums.b4m`): `lemma lintegral_classCutoff_mul_prod {w : _ → _} (hm : ∀ v, Measurable (w v)) (hU : ∀ v, besselU.FixesLeft (w v)) c : ∫⁻ y, S.classCutoff c y * ∏ v, w v (y v) = .ofReal S.unipCovolume * ∏ v, ∫⁻ y, w v y ∂besselQuotMeasure`
-// opaque: Measure, finite products over a Finset, the Bochner integral, S.classCutoff, S.unipCovolume, besselU.FixesLeft
-// opaque: Finset, Measure, finite products over a Finset, the Bochner integral, S.classCutoff, S.unipCovolume, besselU.FixesLeft
+// opaque: Measure, finite products over a Finset, the extended-norm integral ∫⁻, S.classCutoff, S.unipCovolume, besselU.FixesLeft, besselQuotMeasure; instance [StablyUnram E] on the CM field of S
 
-pred theLintegralClassCutoffMulProdResultHolds()
+pred theLintegralClassCutoffMulProdResultHolds(S: Filling)
 
 intheory theLintegralClassCutoffMulProdResult
 
 // `lintegral_classCutoff_mul_prod`.
 hole theLintegralClassCutoffMulProdResultInternals:
-  theLintegralClassCutoffEqUnipCovolumeResultHolds() ->
+  (forall S: Filling;
+     isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)) ->
   theLintegralPiProdResultHolds() ->
   theOrbitMeasureUnfoldsTheMeasureAsAProductHolds() ->
-  theLintegralClassCutoffMulProdResultHolds()
+  forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffMulProdResultHolds(S)
 
 // The statement of `lintegral_classCutoff_mul_prod`, as quoted above.
-theorem theLintegralClassCutoffMulProdResult: theLintegralClassCutoffMulProdResultHolds()
+theorem theLintegralClassCutoffMulProdResult:
+  forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffMulProdResultHolds(S)
 proof
   @the-lintegral-class-cutoff-eq-unip-covolume-result |
-    theLintegralClassCutoffEqUnipCovolumeResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)
     [using theory(unipotent_covolume) theLintegralClassCutoffEqUnipCovolumeResult]
   @the-lintegral-pi-prod-result |
     theLintegralPiProdResultHolds()
@@ -419,14 +425,14 @@ proof
     theOrbitMeasureUnfoldsTheMeasureAsAProductHolds()
     [using theory(quotient_measure) theOrbitMeasureUnfoldsTheMeasureAsAProduct]
   @conclusion |
-    theLintegralClassCutoffMulProdResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffMulProdResultHolds(S)
     [using specialize theLintegralClassCutoffMulProdResultInternals
       the-lintegral-class-cutoff-eq-unip-covolume-result the-lintegral-pi-prod-result
       the-orbit-measure-unfolds-the-measure-as-a-product]
 qed
 
 // `measurePreserving_pi_orbitMeasure` (`new/filling/amplitude-sums.b4m`): `lemma measurePreserving_pi_orbitMeasure {P} [Fintype P] : MeasurePreserving (fun p ↦ (p.2 · |>.1) * p.1) (.prod (.pi fun _ ↦ orbitMeasure ν volume) (.pi fun _ ↦ ν)) (@volume (P → 𝔰.G₁) _)`
-// opaque: Fintype, Measure, instance [Fintype P]
+// opaque: Fintype, Measure, MeasurePreserving, orbitMeasure, Subgroup 𝔰.G₁, IsUnimodularHaar, Shape; instance [Fintype P]
 
 pred theMeasurePreservingPiOrbitMeasureResultHolds()
 

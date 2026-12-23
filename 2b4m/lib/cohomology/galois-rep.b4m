@@ -36,21 +36,47 @@ theory lefschetz_b <<< "../general/lefschetz-b.b4m"
 theory local_embedding <<< "../galois-rep/local-embedding.b4m"
 theory locus_equations_b <<< "locus-equations-b.b4m"
 theory mathlib_r1b <<< "../../mathlib-r1b.b4m"
+theory frames <<< "../shimura/frames.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort CMBase = frames.CMBase
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort RingInteger = mathlib_dataexist.RingInteger
+sort NumberField = mathlib_dataexist.NumberField
+
+pred isCMField = mathlib_lib.isCMField
+
+oper cmFieldOfBase = frames.cmFieldOfBase
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper starPlace = mathlib_dataexist.starPlace
+
+sort Nat = peano.Nat
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+
+const ZERO_NAT = peano.ZERO
+
+macro isPrime(n) = mathlib_lib.isPrime(n)
 
 // `Model.exists_galois_rep`: [Lean: lemma Model.exists_galois_rep {E} [Field E] [CMBase E] {a d₀} [HasQuadSubfield _ E] {𝔑 ν R} (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ} [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ] [Algebra E Ω] M (hM : ∀ w, IsSafe 𝔑 w → M ≤ w.1.primeCompl) [_root_.IsLocalization M R] [PadicIso ℓ] (θ : SafePlace 𝔑 → _) J (hJ : ∀ u ∈ J, 0 ≤ u ∧ OccursInWeight a ν θ u.toNat) : ∃ ρ : PadicRep _ ℓ, Continuous ρ.rep ∧ ∀ w, SphericalClause ρ.rep OccursIn (if algebraMap E ℂ = · then J else 0) w.1.1 (heckePoly w.1.1.q a (ιℓ <| θ w ·))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanModelExistsGaloisRepStatement()
+pred leanModelExistsGaloisRepStatement(B: CMBase, a: Nat, d0: Nat, iota: PadicEmbedding)
 
 intheory leanModelExistsGaloisRep
 
 // `Model.exists_galois_rep`.
 hole leanModelExistsGaloisRepInternals:
-  places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement() ->
+  (forall K: NumberField;
+     places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement(K)) ->
   cup_product.leanAbTensorHomExtStatement() ->
   cup_product.leanComparisonPullCupStatement() ->
   cup_product.leanCupMapStatement() ->
-  ell_adic_cohomology.leanEllAdicCohomMapGaloisActionStatement() ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> ell_adic_cohomology.leanEllAdicCohomMapGaloisActionStatement(l, n)) ->
   fixed_point_formula.leanExistsDiagonalLocalTermsStatement() ->
   fixed_point_formula.leanExistsDiagonalPointClassStatement() ->
   fixed_point_formula.leanPointClassEqOfFunctionsEqStatement() ->
@@ -70,7 +96,10 @@ hole leanModelExistsGaloisRepInternals:
   locus_equations.leanProjSpaceExistsIsUnitOfSpanEqTopStatement() ->
   locus_equations.leanProjSpaceMkEqMkIffCrossMulStatement() ->
   locus_equations_b.leanProjSpaceMkEqMkIffExistsUnitStatement() ->
-  normalization_pullback.leanCutsOutLocusIsNoetherNormalizationPullbackInjectiveStatement() ->
+  (forall p: Nat; forall d: Nat; forall n: Nat;
+     isPrime(p) ->
+     normalization_pullback.leanCutsOutLocusIsNoetherNormalizationPullbackInjectiveStatement(p, d,
+       n)) ->
   partitions.leanMonoOfAppInjectiveStatement() ->
   point_class.theOfKerResultHolds() ->
   local_embedding.leanPadicPlaceEmbeddingIsFrobIffStatement() ->
@@ -82,8 +111,13 @@ hole leanModelExistsGaloisRepInternals:
   etale_charts_b.leanEtaleChartNonemptyBasisKaehlerStatement() ->
   etale_charts_c.leanEtaleChartLiftUniqueStatement() ->
   lefschetz.leanIsGaloisCoveringSmoothOfRelativeDimensionBaseChangeStatement() ->
-  lefschetz_b.leanModelIsNullHeckeOfIsNullFamilyStatement() ->
-  linear_algebra.aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds() ->
+  (forall B: lefschetz_b.CMBase; forall n: lefschetz_b.Nat; forall d0: lefschetz_b.Nat;
+   forall N: lefschetz_b.RingInteger;
+     lefschetz_b.fieldOfInteger(N) = lefschetz_b.numberFieldOf(lefschetz_b.cmFieldOfBase(B)) ->
+     n != lefschetz_b.ZERO_NAT ->
+     lefschetz_b.leanModelIsNullHeckeOfIsNullFamilyStatement(B, n, d0, N)) ->
+  (forall N: linear_algebra.Nat;
+     linear_algebra.aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds(N)) ->
   local_terms.leanFstSurjectiveAndKerIdealSqStatement() ->
   open_subfunctors.leanEtaleChartEqCompOfMapPointEqStatement() ->
   open_subfunctors.leanIsOpenSubFieldLocusStatement() ->
@@ -92,39 +126,56 @@ hole leanModelExistsGaloisRepInternals:
   open_subfunctors.leanMapMapStructureMapStatement() ->
   open_subfunctors.leanProjSpaceSpanEqTopOfIsUnitStatement() ->
   proper_atlas.leanHasAtlasAlgPointsStatement() ->
-  crystalline_cohomology.leanCongruenceRelationStatement() ->
-  crystalline_cohomology.leanEllAdicCohomContinuousGaloisActionStatement() ->
-  crystalline_cohomology.leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement() ->
-  crystalline_cohomology.leanGaloisActionEqOneOfInertiaStatement() ->
-  galois_twist.leanPairRestrictBijectiveExistsHodgeTateMapEqStatement() ->
-  galois_twist.leanPairRestrictBijectiveInjectiveRestrictToPairsStatement() ->
+  (forall p: Nat; forall I: Nat;
+     isPrime(p) -> crystalline_cohomology.leanCongruenceRelationStatement(p, I)) ->
+  (forall p: Nat;
+     isPrime(p) -> crystalline_cohomology.leanEllAdicCohomContinuousGaloisActionStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) ->
+     crystalline_cohomology.leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> crystalline_cohomology.leanGaloisActionEqOneOfInertiaStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> galois_twist.leanPairRestrictBijectiveExistsHodgeTateMapEqStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> galois_twist.leanPairRestrictBijectiveInjectiveRestrictToPairsStatement(p)) ->
   galois_twist_c.leanIsChartCoveredPairRestrictBijectiveStatement() ->
   hodge_tate_map.leanHodgeTateMapCupStatement() ->
   hodge_tate_map.leanHodgeTateMapMapStatement() ->
   hodge_tate_map.leanHodgeTateMapScaleStatement() ->
   hodge_tate_map.leanRestrictToPairsMapStatement() ->
   hodge_tate_vectors.leanExistsHasHodgeTateWeightStatement() ->
-  root_systems.leanIsDerivedCompleteCohomologyStatement() ->
-  period_rings.theFrobGalSmulDefLemmaStatement() ->
-  period_rings.theOCCoeSmulLemmaStatement() ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteCohomologyStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> period_rings.theFrobGalSmulDefLemmaStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> period_rings.theOCCoeSmulLemmaStatement(p)) ->
   wach_kisin.aFrobeniusOfAWeilPairIsAPowerOfTheResidueCharacteristicStatement() ->
-  eigen_quotient.leanExistsIsEigenQuotientStatement() ->
-  eigen_quotient.leanIsEigenQuotientExistsWordKillOfJumpEqZeroStatement() ->
-  eigen_quotient.leanIsEigenQuotientIsCrystallineStatement() ->
-  eigen_quotient.leanIsEigenQuotientIsKilledByStatement() ->
+  (forall l: Nat; isPrime(l) -> eigen_quotient.leanExistsIsEigenQuotientStatement(l)) ->
+  (forall l: Nat;
+     isPrime(l) -> eigen_quotient.leanIsEigenQuotientExistsWordKillOfJumpEqZeroStatement(l)) ->
+  (forall l: Nat; isPrime(l) -> eigen_quotient.leanIsEigenQuotientIsCrystallineStatement(l)) ->
+  (forall l: Nat; isPrime(l) -> eigen_quotient.leanIsEigenQuotientIsKilledByStatement(l)) ->
   section_lifts_r1.leanIsSectionLiftInjectiveStatement() ->
   uniformisation_exists.leanIsReducedOfEtaleStatement() ->
-  wild_type_r1.leanHeckeIsogenyMemGUPlusStatement() ->
-  wild_type_r1.leanModelExistsCommutingTauOpsStatement() ->
+  (forall w: FinitePlace; forall n: Nat;
+     isCMField(fieldOfPlace(w)) ->
+     starPlace(w) != w ->
+     wild_type_r1.leanHeckeIsogenyMemGUPlusStatement(w, n)) ->
+  (forall B: CMBase; forall N: RingInteger; forall n: Nat; forall nu: Nat;
+     fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+     wild_type_r1.leanModelExistsCommutingTauOpsStatement(B, N, n, nu)) ->
   mathlib_r1b.aLocalizationOfANoetherianRingIsNoetherianAndElementsOfAValuationSubringAreThoseOfValuationAtMostOneHolds() ->
   mathlib_r1b.aPrimeIdealOfANumberFieldHasAbsoluteNormAPowerOfItsResidueCharacteristicHolds() ->
-  leanModelExistsGaloisRepStatement()
+  forall B: CMBase; forall a: Nat; forall d0: Nat; forall iota: PadicEmbedding;
+    a != ZERO_NAT -> leanModelExistsGaloisRepStatement(B, a, d0, iota)
 
 // The statement of `Model.exists_galois_rep`, as quoted above.
-theorem leanModelExistsGaloisRep: leanModelExistsGaloisRepStatement()
+theorem leanModelExistsGaloisRep:
+  forall B: CMBase; forall a: Nat; forall d0: Nat; forall iota: PadicEmbedding;
+    a != ZERO_NAT -> leanModelExistsGaloisRepStatement(B, a, d0, iota)
 proof
   @u1 |
-    places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement()
+    forall K: NumberField;
+      places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement(K)
     [using theory(places) theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtension]
   @u2 |
     cup_product.leanAbTensorHomExtStatement()
@@ -136,7 +187,8 @@ proof
     cup_product.leanCupMapStatement()
     [using theory(cup_product) leanCupMap]
   @u5 |
-    ell_adic_cohomology.leanEllAdicCohomMapGaloisActionStatement()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> ell_adic_cohomology.leanEllAdicCohomMapGaloisActionStatement(l, n)
     [using theory(ell_adic_cohomology) leanEllAdicCohomMapGaloisAction]
   @u6 |
     fixed_point_formula.leanExistsDiagonalLocalTermsStatement()
@@ -196,7 +248,10 @@ proof
     locus_equations_b.leanProjSpaceMkEqMkIffExistsUnitStatement()
     [using theory(locus_equations_b) leanProjSpaceMkEqMkIffExistsUnit]
   @u25 |
-    normalization_pullback.leanCutsOutLocusIsNoetherNormalizationPullbackInjectiveStatement()
+    forall p: Nat; forall d: Nat; forall n: Nat;
+      isPrime(p) ->
+      normalization_pullback.leanCutsOutLocusIsNoetherNormalizationPullbackInjectiveStatement(p, d,
+        n)
     [using theory(normalization_pullback) leanCutsOutLocusIsNoetherNormalizationPullbackInjective]
   @u26 |
     partitions.leanMonoOfAppInjectiveStatement()
@@ -232,10 +287,15 @@ proof
     lefschetz.leanIsGaloisCoveringSmoothOfRelativeDimensionBaseChangeStatement()
     [using theory(lefschetz) leanIsGaloisCoveringSmoothOfRelativeDimensionBaseChange]
   @u37 |
-    lefschetz_b.leanModelIsNullHeckeOfIsNullFamilyStatement()
+    forall B: lefschetz_b.CMBase; forall n: lefschetz_b.Nat; forall d0: lefschetz_b.Nat;
+    forall N: lefschetz_b.RingInteger;
+      lefschetz_b.fieldOfInteger(N) = lefschetz_b.numberFieldOf(lefschetz_b.cmFieldOfBase(B)) ->
+      n != lefschetz_b.ZERO_NAT ->
+      lefschetz_b.leanModelIsNullHeckeOfIsNullFamilyStatement(B, n, d0, N)
     [using theory(lefschetz_b) leanModelIsNullHeckeOfIsNullFamily]
   @u38 |
-    linear_algebra.aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds()
+    forall N: linear_algebra.Nat;
+      linear_algebra.aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds(N)
     [using theory(linear_algebra) aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearForm]
   @u39 |
     local_terms.leanFstSurjectiveAndKerIdealSqStatement()
@@ -262,22 +322,27 @@ proof
     proper_atlas.leanHasAtlasAlgPointsStatement()
     [using theory(proper_atlas) leanHasAtlasAlgPoints]
   @u47 |
-    crystalline_cohomology.leanCongruenceRelationStatement()
+    forall p: Nat; forall I: Nat;
+      isPrime(p) -> crystalline_cohomology.leanCongruenceRelationStatement(p, I)
     [using theory(crystalline_cohomology) leanCongruenceRelation]
   @u48 |
-    crystalline_cohomology.leanEllAdicCohomContinuousGaloisActionStatement()
+    forall p: Nat;
+      isPrime(p) -> crystalline_cohomology.leanEllAdicCohomContinuousGaloisActionStatement(p)
     [using theory(crystalline_cohomology) leanEllAdicCohomContinuousGaloisAction]
   @u49 |
-    crystalline_cohomology.leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement()
+    forall p: Nat;
+      isPrime(p) -> crystalline_cohomology.leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement(p)
     [using theory(crystalline_cohomology) leanEllAdicCohomIsCrystallineAndLinearFrobRel]
   @u50 |
-    crystalline_cohomology.leanGaloisActionEqOneOfInertiaStatement()
+    forall p: Nat; isPrime(p) -> crystalline_cohomology.leanGaloisActionEqOneOfInertiaStatement(p)
     [using theory(crystalline_cohomology) leanGaloisActionEqOneOfInertia]
   @u51 |
-    galois_twist.leanPairRestrictBijectiveExistsHodgeTateMapEqStatement()
+    forall p: Nat;
+      isPrime(p) -> galois_twist.leanPairRestrictBijectiveExistsHodgeTateMapEqStatement(p)
     [using theory(galois_twist) leanPairRestrictBijectiveExistsHodgeTateMapEq]
   @u52 |
-    galois_twist.leanPairRestrictBijectiveInjectiveRestrictToPairsStatement()
+    forall p: Nat;
+      isPrime(p) -> galois_twist.leanPairRestrictBijectiveInjectiveRestrictToPairsStatement(p)
     [using theory(galois_twist) leanPairRestrictBijectiveInjectiveRestrictToPairs]
   @u53 |
     galois_twist_c.leanIsChartCoveredPairRestrictBijectiveStatement()
@@ -298,28 +363,29 @@ proof
     hodge_tate_vectors.leanExistsHasHodgeTateWeightStatement()
     [using theory(hodge_tate_vectors) leanExistsHasHodgeTateWeight]
   @u59 |
-    root_systems.leanIsDerivedCompleteCohomologyStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteCohomologyStatement(p)
     [using theory(root_systems) leanIsDerivedCompleteCohomology]
   @u60 |
-    period_rings.theFrobGalSmulDefLemmaStatement()
+    forall p: Nat; isPrime(p) -> period_rings.theFrobGalSmulDefLemmaStatement(p)
     [using theory(period_rings) theFrobGalSmulDefLemma]
   @u61 |
-    period_rings.theOCCoeSmulLemmaStatement()
+    forall p: Nat; isPrime(p) -> period_rings.theOCCoeSmulLemmaStatement(p)
     [using theory(period_rings) theOCCoeSmulLemma]
   @u62 |
     wach_kisin.aFrobeniusOfAWeilPairIsAPowerOfTheResidueCharacteristicStatement()
     [using theory(wach_kisin) aFrobeniusOfAWeilPairIsAPowerOfTheResidueCharacteristic]
   @u63 |
-    eigen_quotient.leanExistsIsEigenQuotientStatement()
+    forall l: Nat; isPrime(l) -> eigen_quotient.leanExistsIsEigenQuotientStatement(l)
     [using theory(eigen_quotient) leanExistsIsEigenQuotient]
   @u64 |
-    eigen_quotient.leanIsEigenQuotientExistsWordKillOfJumpEqZeroStatement()
+    forall l: Nat;
+      isPrime(l) -> eigen_quotient.leanIsEigenQuotientExistsWordKillOfJumpEqZeroStatement(l)
     [using theory(eigen_quotient) leanIsEigenQuotientExistsWordKillOfJumpEqZero]
   @u65 |
-    eigen_quotient.leanIsEigenQuotientIsCrystallineStatement()
+    forall l: Nat; isPrime(l) -> eigen_quotient.leanIsEigenQuotientIsCrystallineStatement(l)
     [using theory(eigen_quotient) leanIsEigenQuotientIsCrystalline]
   @u66 |
-    eigen_quotient.leanIsEigenQuotientIsKilledByStatement()
+    forall l: Nat; isPrime(l) -> eigen_quotient.leanIsEigenQuotientIsKilledByStatement(l)
     [using theory(eigen_quotient) leanIsEigenQuotientIsKilledBy]
   @u67 |
     section_lifts_r1.leanIsSectionLiftInjectiveStatement()
@@ -328,10 +394,15 @@ proof
     uniformisation_exists.leanIsReducedOfEtaleStatement()
     [using theory(uniformisation_exists) leanIsReducedOfEtale]
   @u69 |
-    wild_type_r1.leanHeckeIsogenyMemGUPlusStatement()
+    forall w: FinitePlace; forall n: Nat;
+      isCMField(fieldOfPlace(w)) ->
+      starPlace(w) != w ->
+      wild_type_r1.leanHeckeIsogenyMemGUPlusStatement(w, n)
     [using theory(wild_type_r1) leanHeckeIsogenyMemGUPlus]
   @u70 |
-    wild_type_r1.leanModelExistsCommutingTauOpsStatement()
+    forall B: CMBase; forall N: RingInteger; forall n: Nat; forall nu: Nat;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+      wild_type_r1.leanModelExistsCommutingTauOpsStatement(B, N, n, nu)
     [using theory(wild_type_r1) leanModelExistsCommutingTauOps]
   @u71 |
     mathlib_r1b.aLocalizationOfANoetherianRingIsNoetherianAndElementsOfAValuationSubringAreThoseOfValuationAtMostOneHolds()
@@ -342,7 +413,8 @@ proof
     [using theory(mathlib_r1b)
       aPrimeIdealOfANumberFieldHasAbsoluteNormAPowerOfItsResidueCharacteristic]
   @conclusion |
-    leanModelExistsGaloisRepStatement()
+    forall B: CMBase; forall a: Nat; forall d0: Nat; forall iota: PadicEmbedding;
+      a != ZERO_NAT -> leanModelExistsGaloisRepStatement(B, a, d0, iota)
     [using specialize leanModelExistsGaloisRepInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35 u36
       u37 u38 u39 u40 u41 u42 u43 u44 u45 u46 u47 u48 u49 u50 u51 u52 u53 u54 u55 u56 u57 u58 u59

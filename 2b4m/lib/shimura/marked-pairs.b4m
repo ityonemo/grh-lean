@@ -1,5 +1,16 @@
 // examples/grh-lean/2b4m/lib/shimura/marked-pairs.b4m — lemmas of the reference's `Lib/Shimura/Transfer/MarkedPairs` that other modules use.
 
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper cmFieldOfBase = frames.cmFieldOfBase
+
+sort Nat = peano.Nat
+sort RingInteger = mathlib_dataexist.RingInteger
+
 theory changing_signs <<< "../local-gl/changing-signs.b4m"
 theory group_ring_operators <<< "group-ring-operators.b4m"
 theory integral_model <<< "integral-model.b4m"
@@ -9,92 +20,111 @@ theory frames <<< "frames.b4m"
 theory marked_pairs <<< "marked-pairs.b4m"
 theory marked_pairs_e <<< "marked-pairs-e.b4m"
 
+sort CMBase = frames.CMBase
+sort NumberField = frames.NumberField
+
+pred isCMField = frames.isCMField
+
 // `countTerm_mk`: [Lean: lemma countTerm_mk {μ w y} : countTerm ε f w ⟦(x, y, μ)⟧ = ite (IsSignedFrame x (eigenReflection ε y μ)) (heckeCosetFn f (γ y x) * w y.1.charpoly μ) 0] instance context: {E n} [Field E] [CMBase E] [Fintype n] {x g : GL n (𝔸f E)} {ℓ ε} {𝔑 : 𝓞 E} {f : heckeAlgebra n ℂ 𝔑}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanCountTermMkStatement()
+pred leanCountTermMkStatement(B: CMBase, n: Nat)
 
 intheory leanCountTermMk
 
 // `countTerm_mk`.
 hole leanCountTermMkInternals:
-  marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement() ->
+  (forall B: CMBase; forall n: Nat; forall N: RingInteger;
+     fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+     marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement(B, n, N)) ->
   group_ring_operators.leanSingleOneMemLevelSpaceStatement() ->
-  marked_pairs.leanIsSignedFrameMulIffStatement() ->
-  marked_pairs.leanRatConjEigenReflectionStatement() ->
+  (forall B: CMBase; forall n: Nat; marked_pairs.leanIsSignedFrameMulIffStatement(B, n)) ->
+  (forall B: CMBase; forall n: Nat; marked_pairs.leanRatConjEigenReflectionStatement(B, n)) ->
   mathlib_r1e.theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembershipHolds() ->
-  leanCountTermMkStatement()
+  forall B: CMBase; forall n: Nat; leanCountTermMkStatement(B, n)
 
 // The statement of `countTerm_mk`, as quoted above.
-theorem leanCountTermMk: leanCountTermMkStatement()
+theorem leanCountTermMk: forall B: CMBase; forall n: Nat; leanCountTermMkStatement(B, n)
 proof
   @u1 |
-    marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement()
+    forall B: CMBase; forall n: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+      marked_pairs_e.leanHeckeAlgebraHeckeCosetFnConjStatement(B, n, N)
     [using theory(marked_pairs_e) leanHeckeAlgebraHeckeCosetFnConj]
   @u2 |
     group_ring_operators.leanSingleOneMemLevelSpaceStatement()
     [using theory(group_ring_operators) leanSingleOneMemLevelSpace]
   @u3 |
-    marked_pairs.leanIsSignedFrameMulIffStatement()
+    forall B: CMBase; forall n: Nat; marked_pairs.leanIsSignedFrameMulIffStatement(B, n)
     [using theory(marked_pairs) leanIsSignedFrameMulIff]
   @u4 |
-    marked_pairs.leanRatConjEigenReflectionStatement()
+    forall B: CMBase; forall n: Nat; marked_pairs.leanRatConjEigenReflectionStatement(B, n)
     [using theory(marked_pairs) leanRatConjEigenReflection]
   @u5 |
     mathlib_r1e.theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembershipHolds()
     [using theory(mathlib_r1e)
       theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembership]
   @conclusion |
-    leanCountTermMkStatement()
+    forall B: CMBase; forall n: Nat; leanCountTermMkStatement(B, n)
     [using specialize leanCountTermMkInternals u1 u2 u3 u4 u5]
 qed
 
 // `finsum_countTerm_eq_sum`: [Lean: lemma finsum_countTerm_eq_sum w (h : (countTerm ε f 1).support.Finite) : ∑ᶠ c, countTerm ε f w c = ∑ c ∈ h.toFinset, countTerm ε f 1 c * w c.out.2.1.1.charpoly c.out.2.2] instance context: {E n} [Field E] [CMBase E] [Fintype n] {x g : GL n (𝔸f E)} {ℓ ε} {𝔑 : 𝓞 E} {f : heckeAlgebra n ℂ 𝔑}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFinsumCountTermEqSumStatement()
+pred leanFinsumCountTermEqSumStatement(B: CMBase, n: Nat)
 
 intheory leanFinsumCountTermEqSum
 
 // `finsum_countTerm_eq_sum`.
 hole leanFinsumCountTermEqSumInternals:
   mathlib_r1e.aFinitelySupportedSumOverAllIndicesEqualsTheFiniteSumOverAFiniteSetContainingTheSupportHolds() ->
-  leanFinsumCountTermEqSumStatement()
+  forall B: CMBase; forall n: Nat; leanFinsumCountTermEqSumStatement(B, n)
 
 // The statement of `finsum_countTerm_eq_sum`, as quoted above.
-theorem leanFinsumCountTermEqSum: leanFinsumCountTermEqSumStatement()
+theorem leanFinsumCountTermEqSum:
+  forall B: CMBase; forall n: Nat; leanFinsumCountTermEqSumStatement(B, n)
 proof
   @u1 |
     mathlib_r1e.aFinitelySupportedSumOverAllIndicesEqualsTheFiniteSumOverAFiniteSetContainingTheSupportHolds()
     [using theory(mathlib_r1e)
       aFinitelySupportedSumOverAllIndicesEqualsTheFiniteSumOverAFiniteSetContainingTheSupport]
   @conclusion |
-    leanFinsumCountTermEqSumStatement()
+    forall B: CMBase; forall n: Nat; leanFinsumCountTermEqSumStatement(B, n)
     [using specialize leanFinsumCountTermEqSumInternals u1]
 qed
 
 // `heckeAlgebra.mem_GUPlus_of_ne_zero`: [Lean: lemma heckeAlgebra.mem_GUPlus_of_ne_zero : heckeCosetFn f g ≠ 0 → g ∈ GUPlus E n] instance context: {E n} [Field E] [CMBase E] [Fintype n] {x g : GL n (𝔸f E)} {ℓ ε} {𝔑 : 𝓞 E} {f : heckeAlgebra n ℂ 𝔑}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHeckeAlgebraMemGUPlusOfNeZeroStatement()
+pred leanHeckeAlgebraMemGUPlusOfNeZeroStatement(B: CMBase, n: Nat)
 
 intheory leanHeckeAlgebraMemGUPlusOfNeZero
 
 // `heckeAlgebra.mem_GUPlus_of_ne_zero`.
 hole leanHeckeAlgebraMemGUPlusOfNeZeroInternals:
   group_ring_operators.leanSpanOnExistsMemOfCosetFnNeZeroStatement() ->
-  integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds() ->
+  (forall E: NumberField; forall n: Nat; forall N: RingInteger;
+     isCMField(E) ->
+     fieldOfInteger(N) = E ->
+     integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(
+       E, n, N)) ->
   mathlib_r1e.theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembershipHolds() ->
-  leanHeckeAlgebraMemGUPlusOfNeZeroStatement()
+  forall B: CMBase; forall n: Nat; leanHeckeAlgebraMemGUPlusOfNeZeroStatement(B, n)
 
 // The statement of `heckeAlgebra.mem_GUPlus_of_ne_zero`, as quoted above.
-theorem leanHeckeAlgebraMemGUPlusOfNeZero: leanHeckeAlgebraMemGUPlusOfNeZeroStatement()
+theorem leanHeckeAlgebraMemGUPlusOfNeZero:
+  forall B: CMBase; forall n: Nat; leanHeckeAlgebraMemGUPlusOfNeZeroStatement(B, n)
 proof
   @u1 |
     group_ring_operators.leanSpanOnExistsMemOfCosetFnNeZeroStatement()
     [using theory(group_ring_operators) leanSpanOnExistsMemOfCosetFnNeZero]
   @u2 |
-    integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+    forall E: NumberField; forall n: Nat; forall N: RingInteger;
+      isCMField(E) ->
+      fieldOfInteger(N) = E ->
+      integral_model.anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(
+        E, n, N)
     [using theory(integral_model)
       anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplier]
   @u3 |
@@ -102,68 +132,76 @@ proof
     [using theory(mathlib_r1e)
       theRepresentativeOfACosetClassDiffersFromTheElementByASubgroupMemberAndCosetEqualityIsMembership]
   @conclusion |
-    leanHeckeAlgebraMemGUPlusOfNeZeroStatement()
+    forall B: CMBase; forall n: Nat; leanHeckeAlgebraMemGUPlusOfNeZeroStatement(B, n)
     [using specialize leanHeckeAlgebraMemGUPlusOfNeZeroInternals u1 u2 u3]
 qed
 
 // `isReflection_eigenReflection`: [Lean: lemma isReflection_eigenReflection {y : GL n E} (hz : y.1.charpoly.Separable) : (∀ i, IsReflection (eigenReflection True y i)) ∧ ∀ J, IsReflection J → ratConj y J = J → ∃ i, y.1.map (Φ v₀) * (J + 1) = numberedRoots (Φ v₀) y.1.charpoly i • (J + 1) ∧ ∀ j, J = eigenReflection True y j ↔ i = j] instance context: {E n} [Field E] [CMBase E] [Fintype n] {x g : GL n (𝔸f E)} {ℓ ε} {𝔑 : 𝓞 E} {f : heckeAlgebra n ℂ 𝔑}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsReflectionEigenReflectionStatement()
+pred leanIsReflectionEigenReflectionStatement(B: CMBase, n: Nat)
 
 intheory leanIsReflectionEigenReflection
 
 // `isReflection_eigenReflection`.
 hole leanIsReflectionEigenReflectionInternals:
   valued_matrix.leanIsConjDiagonalOfIsRootCharpolyStatement() ->
-  changing_signs.leanEvalInterpolateUnivNodeStatement() ->
-  changing_signs.leanIsRootNumberedRootsStatement() ->
+  (forall n: Nat; changing_signs.leanEvalInterpolateUnivNodeStatement(n)) ->
+  (forall n: Nat; changing_signs.leanIsRootNumberedRootsStatement(n)) ->
   mathlib_r1e.aPolynomialAtADiagonalMatrixIsTheDiagonalOfValuesAndASumWithOneNonzeroTermIsThatTermHolds() ->
-  leanIsReflectionEigenReflectionStatement()
+  forall B: CMBase; forall n: Nat; leanIsReflectionEigenReflectionStatement(B, n)
 
 // The statement of `isReflection_eigenReflection`, as quoted above.
-theorem leanIsReflectionEigenReflection: leanIsReflectionEigenReflectionStatement()
+theorem leanIsReflectionEigenReflection:
+  forall B: CMBase; forall n: Nat; leanIsReflectionEigenReflectionStatement(B, n)
 proof
   @u1 |
     valued_matrix.leanIsConjDiagonalOfIsRootCharpolyStatement()
     [using theory(valued_matrix) leanIsConjDiagonalOfIsRootCharpoly]
   @u2 |
-    changing_signs.leanEvalInterpolateUnivNodeStatement()
+    forall n: Nat; changing_signs.leanEvalInterpolateUnivNodeStatement(n)
     [using theory(changing_signs) leanEvalInterpolateUnivNode]
   @u3 |
-    changing_signs.leanIsRootNumberedRootsStatement()
+    forall n: Nat; changing_signs.leanIsRootNumberedRootsStatement(n)
     [using theory(changing_signs) leanIsRootNumberedRoots]
   @u4 |
     mathlib_r1e.aPolynomialAtADiagonalMatrixIsTheDiagonalOfValuesAndASumWithOneNonzeroTermIsThatTermHolds()
     [using theory(mathlib_r1e)
       aPolynomialAtADiagonalMatrixIsTheDiagonalOfValuesAndASumWithOneNonzeroTermIsThatTerm]
   @conclusion |
-    leanIsReflectionEigenReflectionStatement()
+    forall B: CMBase; forall n: Nat; leanIsReflectionEigenReflectionStatement(B, n)
     [using specialize leanIsReflectionEigenReflectionInternals u1 u2 u3 u4]
 qed
 
 // `isSignedFrame_mul_iff`: [Lean: lemma isSignedFrame_mul_iff z (h : g ∈ GU E n) : IsSignedFrame (x * g) ℓ ↔ IsSignedFrame (toFinGL z * x) (ratConj z ℓ)] instance context: {E n} [Field E] [CMBase E] [Fintype n] {x g : GL n (𝔸f E)} {ℓ ε} {𝔑 : 𝓞 E} {f : heckeAlgebra n ℂ 𝔑}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsSignedFrameMulIffStatement()
+pred leanIsSignedFrameMulIffStatement(B: CMBase, n: Nat)
 
 intheory leanIsSignedFrameMulIff
 
 // `isSignedFrame_mul_iff`.
 hole leanIsSignedFrameMulIffInternals:
-  frames.theConjIffFactHolds() ->
-  frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds() ->
+  (forall B: CMBase; frames.theConjIffFactHolds(B)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+       E)) ->
   mathlib_r1e.aPositiveDefiniteMatrixHasPositiveTraceAndQuadraticFormAndIsPreservedByPositiveScalingAndUnitConjugationHolds() ->
-  leanIsSignedFrameMulIffStatement()
+  forall B: CMBase; forall n: Nat; leanIsSignedFrameMulIffStatement(B, n)
 
 // The statement of `isSignedFrame_mul_iff`, as quoted above.
-theorem leanIsSignedFrameMulIff: leanIsSignedFrameMulIffStatement()
+theorem leanIsSignedFrameMulIff:
+  forall B: CMBase; forall n: Nat; leanIsSignedFrameMulIffStatement(B, n)
 proof
   @u1 |
-    frames.theConjIffFactHolds()
+    forall B: CMBase; frames.theConjIffFactHolds(B)
     [using theory(frames) theConjIffFact]
   @u2 |
-    frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+        E)
     [using theory(frames)
       theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar]
   @u3 |
@@ -171,24 +209,26 @@ proof
     [using theory(mathlib_r1e)
       aPositiveDefiniteMatrixHasPositiveTraceAndQuadraticFormAndIsPreservedByPositiveScalingAndUnitConjugation]
   @conclusion |
-    leanIsSignedFrameMulIffStatement()
+    forall B: CMBase; forall n: Nat; leanIsSignedFrameMulIffStatement(B, n)
     [using specialize leanIsSignedFrameMulIffInternals u1 u2 u3]
 qed
 
 // `ratConj_eigenReflection`: [Lean: lemma ratConj_eigenReflection {ε μ} {y : GL n E} z : ratConj z (eigenReflection ε y μ) = eigenReflection ε (z * y * z⁻¹) μ] instance context: {E n} [Field E] [CMBase E] [Fintype n] {x g : GL n (𝔸f E)} {ℓ ε} {𝔑 : 𝓞 E} {f : heckeAlgebra n ℂ 𝔑}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanRatConjEigenReflectionStatement()
+pred leanRatConjEigenReflectionStatement(B: CMBase, n: Nat)
 
 intheory leanRatConjEigenReflection
 
 // `ratConj_eigenReflection`.
-hole leanRatConjEigenReflectionInternals: leanRatConjEigenReflectionStatement()
+hole leanRatConjEigenReflectionInternals:
+  forall B: CMBase; forall n: Nat; leanRatConjEigenReflectionStatement(B, n)
 
 // The statement of `ratConj_eigenReflection`, as quoted above.
-theorem leanRatConjEigenReflection: leanRatConjEigenReflectionStatement()
+theorem leanRatConjEigenReflection:
+  forall B: CMBase; forall n: Nat; leanRatConjEigenReflectionStatement(B, n)
 proof
   @conclusion |
-    leanRatConjEigenReflectionStatement()
+    forall B: CMBase; forall n: Nat; leanRatConjEigenReflectionStatement(B, n)
     [by cite leanRatConjEigenReflectionInternals]
 qed

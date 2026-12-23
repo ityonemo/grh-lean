@@ -1,5 +1,13 @@
 // examples/grh-lean/2b4m/lib/shimura/model-along-arc-r1.b4m — lemmas of the reference's `Lib/Shimura/Uniformisation/ModelAlongArc` that other modules use.
 
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+theory frames <<< "frames.b4m"
+
+sort CMBase = frames.CMBase
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+
 theory appell_humbert <<< "appell-humbert.b4m"
 theory appell_humbert_basics <<< "appell-humbert-basics.b4m"
 theory complex_comparison <<< "complex-comparison.b4m"
@@ -33,7 +41,7 @@ theory moduli_point_f <<< "moduli-point-f.b4m"
 // `AnalyticFamily.exists_analytic_thetaCoord`: [Lean: lemma AnalyticFamily.exists_analytic_thetaCoord (f : AnalyticFamily D) {b₀} (h₀ : b₀ ∈ f.U) : ∃ c : _ → ℂ, (∀ z t, AnalyticAt ℂ (fun p ↦ (c p.1 • ((f.torus p.1).thetaCoord · p.2)) t) (b₀, z)) ∧ ∀ᶠ b in nhds b₀, IsUnit (c b)] instance context: {E n} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n) {E : _} [Field E] [CMBase E] {D : PEL E} {Z τ} {X : ThetaFamily D Z τ} {O} [CommRing O] [ValuativeArc O] (y : ThetaObject X (Spec ⟨O⟩)) {g ℓ V} [FinComplexSpace V] (Y : PeriodMap D g ℓ V) {y Y} (m : y.TorusModel Y) {V : _} {V'} [FinComplexSpace V] [FinComplexSpace V'] {D : PEL E} {g : _} {g'} {ℓ : _} {ℓ'} {Z τ : _} {X : ThetaFamily D Z τ} {O : _} [CommRing O] [ValuativeArc O] {x x' : ThetaObject X (Spec ⟨O⟩)} {Y : PeriodMap D g ℓ V} {Y' : PeriodMap D g' ℓ' V'} (z : GL D.Index E) (hz : ratConj z ℓ = ℓ') (m : x.TorusModel Y) (m' : x'.TorusModel Y')
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanAnalyticFamilyExistsAnalyticThetaCoordStatement()
+pred leanAnalyticFamilyExistsAnalyticThetaCoordStatement(B: CMBase)
 
 intheory leanAnalyticFamilyExistsAnalyticThetaCoord
 
@@ -41,13 +49,14 @@ intheory leanAnalyticFamilyExistsAnalyticThetaCoord
 hole leanAnalyticFamilyExistsAnalyticThetaCoordInternals:
   theta_dimension_r1.leanIsAppellHumbertPoincareSeriesSpecStatement() ->
   theta_dimension_r1.leanIsAppellHumbertSummableAndAnalyticAtTsumStatement() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   mathlib_j1.aContinuousLinearMapIsAnalyticAndAnalyticityIsPreservedByCompositionAndEventualEqualityAndAnalyticityHoldsNearAPointAndImpliesDifferentiabilityStatement() ->
-  leanAnalyticFamilyExistsAnalyticThetaCoordStatement()
+  forall B: CMBase; leanAnalyticFamilyExistsAnalyticThetaCoordStatement(B)
 
 // The statement of `AnalyticFamily.exists_analytic_thetaCoord`, as quoted above.
 theorem leanAnalyticFamilyExistsAnalyticThetaCoord:
-  leanAnalyticFamilyExistsAnalyticThetaCoordStatement()
+  forall B: CMBase; leanAnalyticFamilyExistsAnalyticThetaCoordStatement(B)
 proof
   @u1 |
     theta_dimension_r1.leanIsAppellHumbertPoincareSeriesSpecStatement()
@@ -56,7 +65,8 @@ proof
     theta_dimension_r1.leanIsAppellHumbertSummableAndAnalyticAtTsumStatement()
     [using theory(theta_dimension_r1) leanIsAppellHumbertSummableAndAnalyticAtTsum]
   @u3 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u4 |
@@ -64,14 +74,14 @@ proof
     [using theory(mathlib_j1)
       aContinuousLinearMapIsAnalyticAndAnalyticityIsPreservedByCompositionAndEventualEqualityAndAnalyticityHoldsNearAPointAndImpliesDifferentiability]
   @conclusion |
-    leanAnalyticFamilyExistsAnalyticThetaCoordStatement()
+    forall B: CMBase; leanAnalyticFamilyExistsAnalyticThetaCoordStatement(B)
     [using specialize leanAnalyticFamilyExistsAnalyticThetaCoordInternals u1 u2 u3 u4]
 qed
 
 // `PeriodMap.exists_uniformisation_of_dense`: [Lean: lemma PeriodMap.exists_uniformisation_of_dense {A N} [IsAbelianScheme A] d (h : SmoothOfRelativeDimension d A.hom) (hN : IsProjEmbedding N A.hom) (w : N.picClass.ParallelogramLaw) (e : V →+ ComplexPoint A) (hd : IsSeparatingFamily (atGeneric e)) (hl : ∀ z, N.IsHomogCoords (e z).left (Y.thetaCoord · z)) (hL : ∀ l ∈ Y.periodLattice, e l = 0) : ∃ u : Uniformisation A V, HasThetaCoords u.L (atGeneric u.expMap) N Y.B Y.multiplier (flip Y.thetaCoord) ∧ u.expMap = e ∧ u.L = Y.periodLattice ∧ d = abelianDim E D.Index] instance context: {E n} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n) {E : _} [Field E] [CMBase E] {D : PEL E} {Z τ} {X : ThetaFamily D Z τ} {O} [CommRing O] [ValuativeArc O] (y : ThetaObject X (Spec ⟨O⟩)) {g ℓ V} [FinComplexSpace V] (Y : PeriodMap D g ℓ V)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPeriodMapExistsUniformisationOfDenseStatement()
+pred leanPeriodMapExistsUniformisationOfDenseStatement(B: CMBase)
 
 intheory leanPeriodMapExistsUniformisationOfDense
 
@@ -86,25 +96,26 @@ hole leanPeriodMapExistsUniformisationOfDenseInternals:
   appell_humbert_basics.theRiemannFormOfAPositiveRiemannFormIsNondegenerateStatement() ->
   complex_comparison_e.leanHasThetaCoordsHolomorphicAtStatement() ->
   complex_comparison_r1.leanExistsThetaEvaluationStatement() ->
-  theta_torus.theDualLatticeOfAModelIsThePeriodLatticeHolds() ->
-  theta_torus_r1.leanThetaCoordMemThetaSpaceStatement() ->
-  theta_torus_r1.leanThetaCoordNeZeroStatement() ->
-  theta_torus_r1.leanThetaShiftThetaCoordStatement() ->
+  (forall B: CMBase; theta_torus.theDualLatticeOfAModelIsThePeriodLatticeHolds(B)) ->
+  (forall B: CMBase; theta_torus_r1.leanThetaCoordMemThetaSpaceStatement(B)) ->
+  (forall B: CMBase; theta_torus_r1.leanThetaCoordNeZeroStatement(B)) ->
+  (forall B: CMBase; theta_torus_r1.leanThetaShiftThetaCoordStatement(B)) ->
   appell_humbert.leanUniformisationAppellHumbertStatement() ->
   holomorphic_family_r1.leanIsJetCompIffStatement() ->
   lie_exponential.theOfRiemannFormEqFactHolds() ->
   lie_exponential_r1.leanEqZeroOfExpEqOneStatement() ->
-  riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement() ->
-  theta_coords_r1.leanUniformisationAtGenericAddStatement() ->
+  (forall B: CMBase; forall n: Nat;
+     riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement(B, n)) ->
+  (forall B: CMBase; theta_coords_r1.leanUniformisationAtGenericAddStatement(B)) ->
   theta_coords.theExistsThetaOfIsSectionFactHolds() ->
-  theta_coords_r1.leanPullTranslateStatement() ->
+  (forall B: CMBase; theta_coords_r1.leanPullTranslateStatement(B)) ->
   theta_coords.theRiemannFormEqOfIsFrameFactHolds() ->
   uniformisation_exists.leanLineBundleIsProjEmbeddingNonemptyUniformisationStatement() ->
-  leanPeriodMapExistsUniformisationOfDenseStatement()
+  forall B: CMBase; leanPeriodMapExistsUniformisationOfDenseStatement(B)
 
 // The statement of `PeriodMap.exists_uniformisation_of_dense`, as quoted above.
 theorem leanPeriodMapExistsUniformisationOfDense:
-  leanPeriodMapExistsUniformisationOfDenseStatement()
+  forall B: CMBase; leanPeriodMapExistsUniformisationOfDenseStatement(B)
 proof
   @u1 |
     appell_humbert_basics.theMultiplierOfAnAppellHumbertDatumIsNonzeroOnTheLatticeStatement()
@@ -135,16 +146,16 @@ proof
     complex_comparison_r1.leanExistsThetaEvaluationStatement()
     [using theory(complex_comparison_r1) leanExistsThetaEvaluation]
   @u10 |
-    theta_torus.theDualLatticeOfAModelIsThePeriodLatticeHolds()
+    forall B: CMBase; theta_torus.theDualLatticeOfAModelIsThePeriodLatticeHolds(B)
     [using theory(theta_torus) theDualLatticeOfAModelIsThePeriodLattice]
   @u11 |
-    theta_torus_r1.leanThetaCoordMemThetaSpaceStatement()
+    forall B: CMBase; theta_torus_r1.leanThetaCoordMemThetaSpaceStatement(B)
     [using theory(theta_torus_r1) leanThetaCoordMemThetaSpace]
   @u12 |
-    theta_torus_r1.leanThetaCoordNeZeroStatement()
+    forall B: CMBase; theta_torus_r1.leanThetaCoordNeZeroStatement(B)
     [using theory(theta_torus_r1) leanThetaCoordNeZero]
   @u13 |
-    theta_torus_r1.leanThetaShiftThetaCoordStatement()
+    forall B: CMBase; theta_torus_r1.leanThetaShiftThetaCoordStatement(B)
     [using theory(theta_torus_r1) leanThetaShiftThetaCoord]
   @u14 |
     appell_humbert.leanUniformisationAppellHumbertStatement()
@@ -159,16 +170,17 @@ proof
     lie_exponential_r1.leanEqZeroOfExpEqOneStatement()
     [using theory(lie_exponential_r1) leanEqZeroOfExpEqOne]
   @u18 |
-    riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement()
+    forall B: CMBase; forall n: Nat;
+      riemann_form_adelic_r1.leanIsPeriodMapFinrankEqAbelianDimStatement(B, n)
     [using theory(riemann_form_adelic_r1) leanIsPeriodMapFinrankEqAbelianDim]
   @u19 |
-    theta_coords_r1.leanUniformisationAtGenericAddStatement()
+    forall B: CMBase; theta_coords_r1.leanUniformisationAtGenericAddStatement(B)
     [using theory(theta_coords_r1) leanUniformisationAtGenericAdd]
   @u20 |
     theta_coords.theExistsThetaOfIsSectionFactHolds()
     [using theory(theta_coords) theExistsThetaOfIsSectionFact]
   @u21 |
-    theta_coords_r1.leanPullTranslateStatement()
+    forall B: CMBase; theta_coords_r1.leanPullTranslateStatement(B)
     [using theory(theta_coords_r1) leanPullTranslate]
   @u22 |
     theta_coords.theRiemannFormEqOfIsFrameFactHolds()
@@ -177,7 +189,7 @@ proof
     uniformisation_exists.leanLineBundleIsProjEmbeddingNonemptyUniformisationStatement()
     [using theory(uniformisation_exists) leanLineBundleIsProjEmbeddingNonemptyUniformisation]
   @conclusion |
-    leanPeriodMapExistsUniformisationOfDenseStatement()
+    forall B: CMBase; leanPeriodMapExistsUniformisationOfDenseStatement(B)
     [using specialize leanPeriodMapExistsUniformisationOfDenseInternals u1 u2 u3 u4 u5 u6 u7 u8 u9
       u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20 u21 u22 u23]
 qed
@@ -185,7 +197,7 @@ qed
 // `ThetaObject.TorusModel.exists_model_over_arc`: [Lean: lemma ThetaObject.TorusModel.exists_model_over_arc {E V} [Field E] [CMBase E] [FinComplexSpace V] {D : PEL E} {g ℓ Z τ O} {X : ThetaFamily D Z τ} [CommRing O] [ValuativeArc O] {y x : ThetaObject X _} {Y : PeriodMap D g ℓ V} (m : x.TorusModel Y) (h : x.IsPullbackAlong (@genericPt O _ _) y) : ∃ m' : y.TorusModel Y, ∀ w, genericPt ≫ (m'.π w).left = (m.π w).left ≫ h.schemeMap.left] instance context: {E n} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n) {E : _} [Field E] [CMBase E] {D : PEL E} {Z τ} {X : ThetaFamily D Z τ} {O} [CommRing O] [ValuativeArc O] (y : ThetaObject X (Spec ⟨O⟩)) {g ℓ V} [FinComplexSpace V] (Y : PeriodMap D g ℓ V) {y Y} (m : y.TorusModel Y) {V : _} {V'} [FinComplexSpace V] [FinComplexSpace V'] {D : PEL E} {g : _} {g'} {ℓ : _} {ℓ'} {Z τ : _} {X : ThetaFamily D Z τ} {O : _} [CommRing O] [ValuativeArc O] {x x' : ThetaObject X (Spec ⟨O⟩)} {Y : PeriodMap D g ℓ V} {Y' : PeriodMap D g' ℓ' V'} (z : GL D.Index E) (hz : ratConj z ℓ = ℓ') (m : x.TorusModel Y) (m' : x'.TorusModel Y')
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaObjectTorusModelExistsModelOverArcStatement()
+pred leanThetaObjectTorusModelExistsModelOverArcStatement(B: CMBase)
 
 intheory leanThetaObjectTorusModelExistsModelOverArc
 
@@ -193,20 +205,21 @@ intheory leanThetaObjectTorusModelExistsModelOverArc
 hole leanThetaObjectTorusModelExistsModelOverArcInternals:
   projective_space.leanLineBundleIsHomogCoordsPullIffStatement() ->
   projective_space.leanProjSpaceExistsIsHomogCoordsStatement() ->
-  theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
-  theta_family_r1.leanIsProjEmbeddingStatement() ->
-  theta_family_r1.leanLevelPointsEqPullSectionStatement() ->
+  (forall B: CMBase; theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement(B)) ->
+  (forall B: CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  (forall B: CMBase; theta_family_r1.leanIsProjEmbeddingStatement(B)) ->
+  (forall B: CMBase; theta_family_r1.leanLevelPointsEqPullSectionStatement(B)) ->
   theta_family.theLineBundleEqPullFactHolds() ->
-  integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds() ->
+  (forall B: CMBase;
+     integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)) ->
   holomorphic_family_r1.leanUniformisationImmersiveOfIsPullbackStatement() ->
   complex_comparison.restrictionToTheGenericPointOfAValuativeArcIsBijectiveOnPointsHolds() ->
   holomorphic_family_r1.leanOfIsHomogCoordsStatement() ->
-  leanThetaObjectTorusModelExistsModelOverArcStatement()
+  forall B: CMBase; leanThetaObjectTorusModelExistsModelOverArcStatement(B)
 
 // The statement of `ThetaObject.TorusModel.exists_model_over_arc`, as quoted above.
 theorem leanThetaObjectTorusModelExistsModelOverArc:
-  leanThetaObjectTorusModelExistsModelOverArcStatement()
+  forall B: CMBase; leanThetaObjectTorusModelExistsModelOverArcStatement(B)
 proof
   @u1 |
     projective_space.leanLineBundleIsHomogCoordsPullIffStatement()
@@ -215,22 +228,23 @@ proof
     projective_space.leanProjSpaceExistsIsHomogCoordsStatement()
     [using theory(projective_space) leanProjSpaceExistsIsHomogCoords]
   @u3 |
-    theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement()
+    forall B: CMBase; theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement(B)
     [using theory(theta_family_r1) leanIsPullbackAlongBaseHomEqComp]
   @u4 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u5 |
-    theta_family_r1.leanIsProjEmbeddingStatement()
+    forall B: CMBase; theta_family_r1.leanIsProjEmbeddingStatement(B)
     [using theory(theta_family_r1) leanIsProjEmbedding]
   @u6 |
-    theta_family_r1.leanLevelPointsEqPullSectionStatement()
+    forall B: CMBase; theta_family_r1.leanLevelPointsEqPullSectionStatement(B)
     [using theory(theta_family_r1) leanLevelPointsEqPullSection]
   @u7 |
     theta_family.theLineBundleEqPullFactHolds()
     [using theory(theta_family) theLineBundleEqPullFact]
   @u8 |
-    integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds()
+    forall B: CMBase;
+      integral_model.thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)
     [using theory(integral_model) thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBase]
   @u9 |
     holomorphic_family_r1.leanUniformisationImmersiveOfIsPullbackStatement()
@@ -243,7 +257,7 @@ proof
     holomorphic_family_r1.leanOfIsHomogCoordsStatement()
     [using theory(holomorphic_family_r1) leanOfIsHomogCoords]
   @conclusion |
-    leanThetaObjectTorusModelExistsModelOverArcStatement()
+    forall B: CMBase; leanThetaObjectTorusModelExistsModelOverArcStatement(B)
     [using specialize leanThetaObjectTorusModelExistsModelOverArcInternals u1 u2 u3 u4 u5 u6 u7 u8
       u9 u10 u11]
 qed
@@ -251,35 +265,37 @@ qed
 // `exists_matrix_torsionClass_eq`: [Lean: lemma exists_matrix_torsionClass_eq : ∃ h, ∀ y, torsionClass (h *ᵥ frameCoords 1 y) = φ y] instance context: {E n} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsMatrixTorsionClassEqStatement()
+pred leanExistsMatrixTorsionClassEqStatement(E: NumberField, n: Nat)
 
 intheory leanExistsMatrixTorsionClassEq
 
 // `exists_matrix_torsionClass_eq`.
 hole leanExistsMatrixTorsionClassEqInternals:
   groups.thePreimageOfContinuousFactHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point_f.leanTorsionClassEqIffStatement() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat; moduli_point_f.leanTorsionClassEqIffStatement(E, n)) ->
   mathlib_r1e.aProductOfCompactSetsIsCompactAndFiniteIntersectionPropertyAndCommonDenominatorsAndQuotientRepresentativesHolds() ->
-  leanExistsMatrixTorsionClassEqStatement()
+  forall E: NumberField; forall n: Nat; leanExistsMatrixTorsionClassEqStatement(E, n)
 
 // The statement of `exists_matrix_torsionClass_eq`, as quoted above.
-theorem leanExistsMatrixTorsionClassEq: leanExistsMatrixTorsionClassEqStatement()
+theorem leanExistsMatrixTorsionClassEq:
+  forall E: NumberField; forall n: Nat; leanExistsMatrixTorsionClassEqStatement(E, n)
 proof
   @u1 |
     groups.thePreimageOfContinuousFactHolds()
     [using theory(groups) thePreimageOfContinuousFact]
   @u2 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u3 |
-    moduli_point_f.leanTorsionClassEqIffStatement()
+    forall E: NumberField; forall n: Nat; moduli_point_f.leanTorsionClassEqIffStatement(E, n)
     [using theory(moduli_point_f) leanTorsionClassEqIff]
   @u4 |
     mathlib_r1e.aProductOfCompactSetsIsCompactAndFiniteIntersectionPropertyAndCommonDenominatorsAndQuotientRepresentativesHolds()
     [using theory(mathlib_r1e)
       aProductOfCompactSetsIsCompactAndFiniteIntersectionPropertyAndCommonDenominatorsAndQuotientRepresentatives]
   @conclusion |
-    leanExistsMatrixTorsionClassEqStatement()
+    forall E: NumberField; forall n: Nat; leanExistsMatrixTorsionClassEqStatement(E, n)
     [using specialize leanExistsMatrixTorsionClassEqInternals u1 u2 u3 u4]
 qed

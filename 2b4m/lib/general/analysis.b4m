@@ -20,7 +20,13 @@ theory mathlib_e6 <<< "../../mathlib-e6.b4m"
 theory mathlib_l3 <<< "../../mathlib-l3.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory mathlib_j1 <<< "../../mathlib-j1.b4m"
+theory complex <<< "std/complex.b4m"
 
+sort Complex = complex.Complex
+
+const ONE_REAL = real.ONE
+
+sort Real = real.Real
 sort Nat = peano.Nat
 sort NumberField = mathlib_dataexist.NumberField
 sort ComplexMatrix = mathlib_lib.ComplexMatrix
@@ -244,18 +250,18 @@ qed
 
 // `exists_fundDomain_prod` (`Lib/General/Analysis/FundamentalDomain`): let j = (j₁, j₂): I → V×W be additive on the number field I, j₁ the Minkowski embedding up to a measure-preserving isomorphism, j₂⁻¹(O) = J, W = j₂(I) + O; then F×O is a strict fundamental domain for some bounded measurable F of volume N(J)·2^(−r₂)·√|disc I|
 
-pred aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
+pred aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField(I: NumberField)
 
 // `exists_fundDomain_prod`.
 hole aFundamentalDomainOfProductFormExistsForAnAdditiveMapOfANumberFieldInternals:
   mathlib_d4.aMeasurePreservingEquivalencePullsBackTheMeasureOfAMeasurableSetStatement() ->
   mathlib_d4.theFundamentalDomainOfALatticeBasisIsBoundedAndEveryVectorHasAUniqueTranslateInItStatement() ->
   mathlib_d4.theVolumeOfTheFundamentalDomainOfAFractionalIdealInTheMinkowskiSpaceIsItsNormTimesTwoToTheMinusTheComplexPlacesTimesTheRootOfTheDiscriminantStatement() ->
-  aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
+  forall I: NumberField; aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField(I)
 
 // The statement of `exists_fundDomain_prod`.
 theorem aFundamentalDomainOfProductFormExistsForAnAdditiveMapOfANumberField:
-  aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
+  forall I: NumberField; aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField(I)
 proof
   @a-measure-preserving-equivalence-pulls-back-the-measure-of-a-measurable-set |
     mathlib_d4.aMeasurePreservingEquivalencePullsBackTheMeasureOfAMeasurableSetStatement()
@@ -269,7 +275,7 @@ proof
     [using theory(mathlib_d4)
       theVolumeOfTheFundamentalDomainOfAFractionalIdealInTheMinkowskiSpaceIsItsNormTimesTwoToTheMinusTheComplexPlacesTimesTheRootOfTheDiscriminant]
   @conclusion |
-    aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField()
+    forall I: NumberField; aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField(I)
     [using specialize aFundamentalDomainOfProductFormExistsForAnAdditiveMapOfANumberFieldInternals
       a-measure-preserving-equivalence-pulls-back-the-measure-of-a-measurable-set
       the-fundamental-domain-of-a-lattice-basis-is-bounded-and-every-vector-has-a-unique-translate-in-it
@@ -280,7 +286,7 @@ qed
 // numInfPlaces K) ^ 2.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement()
+pred theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement(K: NumberField)
 
 intheory theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPower
 
@@ -288,11 +294,13 @@ intheory theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPower
 hole theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerInternals:
   (forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))) ->
   (forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)) ->
-  theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement()
+  forall K: NumberField;
+    theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement(K)
 
 // The statement of `theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPower`, as quoted above.
 theorem theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPower:
-  theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement()
+  forall K: NumberField;
+    theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement(K)
 proof
   @the-root-discriminant-of-a-field-is-positive |
     forall F: NumberField; lessThanReal(ZERO_REAL, rootDiscriminant(F))
@@ -301,7 +309,8 @@ proof
     forall F: NumberField; isCMField(F) -> absoluteDiscriminantIsAPowerOfTheRootDiscriminant(F)
     [by cite theAbsoluteDiscriminantOfACMFieldIsAPowerOfTheRootDiscriminant]
   @conclusion |
-    theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement()
+    forall K: NumberField;
+      theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerStatement(K)
     [using specialize theRootDiscriminantIsPositiveAndTheAbsoluteDiscriminantIsItsPowerInternals
       the-root-discriminant-of-a-field-is-positive
       the-absolute-discriminant-of-a-c-m-field-is-a-power-of-the-root-discriminant]
@@ -310,25 +319,28 @@ qed
 // `l2_opNorm_le_of_apply`: [Lean: lemma l2_opNorm_le_of_apply {M} (h : ∀ i j, ‖A i j‖ ≤ M) : ‖A‖ ≤ Fintype.card m * Fintype.card n * M]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+pred theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m: Nat, n: Nat, M: Real)
 
 intheory theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntry
 
 // `l2_opNorm_le_of_apply`.
 hole theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryInternals:
   mathlib_e6.theMatrixIsTheSumOfItsEntriesTimesTheSingleEntryMatricesAndTheOperatorNormOfASingleIsBoundedHolds() ->
-  theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+  forall m: Nat; forall n: Nat; forall M: Real;
+    theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
 
 // The statement of `l2_opNorm_le_of_apply`, as quoted above.
 theorem theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntry:
-  theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+  forall m: Nat; forall n: Nat; forall M: Real;
+    theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
 proof
   @the-matrix-is-the-sum-of-its-entries-times-the-single-entry-matrices-and-the-operator-norm-of-a-single-is-bounded |
     mathlib_e6.theMatrixIsTheSumOfItsEntriesTimesTheSingleEntryMatricesAndTheOperatorNormOfASingleIsBoundedHolds()
     [using theory(mathlib_e6)
       theMatrixIsTheSumOfItsEntriesTimesTheSingleEntryMatricesAndTheOperatorNormOfASingleIsBounded]
   @conclusion |
-    theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+    forall m: Nat; forall n: Nat; forall M: Real;
+      theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
     [using specialize theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryInternals
       the-matrix-is-the-sum-of-its-entries-times-the-single-entry-matrices-and-the-operator-norm-of-a-single-is-bounded]
 qed
@@ -937,38 +949,50 @@ qed
 // `map_clm`: lemma HasDerivAt.map_clm {f : ℝ → X} {f' : X} {t : ℝ} (hf : HasDerivAt f f' t) (L : X →L[ℂ] Z) : HasDerivAt (fun s : ℝ ↦ L (f s)) (L f') t
 // opaque: HasDerivAt.map_clm
 
-pred theMapClmFactHolds()
+pred theMapClmFactHolds(t: Real)
 
 hole theMapClmFactInternals:
-  mathlib_g2.aContinuousLinearMapCommutesWithTheDerivativeHolds() -> theMapClmFactHolds()
+  mathlib_g2.aContinuousLinearMapCommutesWithTheDerivativeHolds() ->
+  forall t: Real; theMapClmFactHolds(t)
 
 intheory theMapClmFact
 
-theorem theMapClmFact: theMapClmFactHolds()
+theorem theMapClmFact: forall t: Real; theMapClmFactHolds(t)
 proof
   @a-continuous-linear-map-commutes-with-the-derivative |
     mathlib_g2.aContinuousLinearMapCommutesWithTheDerivativeHolds()
     [using theory(mathlib_g2) aContinuousLinearMapCommutesWithTheDerivative]
   @conclusion |
-    theMapClmFactHolds()
+    forall t: Real; theMapClmFactHolds(t)
     [using specialize theMapClmFactInternals a-continuous-linear-map-commutes-with-the-derivative]
 qed
 
 // `norm_det_le_norm_det_of_posSemidef`: [Lean: lemma norm_det_le_norm_det_of_posSemidef (hP : P.PosSemidef) (h : (Q - P).PosSemidef) : ‖P.det‖ ≤ ‖Q.det‖]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+pred theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+  P: ComplexMatrix,
+  Q: ComplexMatrix)
 
 hole theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixInternals:
-  theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+  forall P: ComplexMatrix; forall Q: ComplexMatrix;
+    isPositiveSemidefinite(P) ->
+    theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+      P, Q)
 
 intheory theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix
 
 theorem theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix:
-  theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+  forall P: ComplexMatrix; forall Q: ComplexMatrix;
+    isPositiveSemidefinite(P) ->
+    theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+      P, Q)
 proof
   @conclusion |
-    theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+    forall P: ComplexMatrix; forall Q: ComplexMatrix;
+      isPositiveSemidefinite(P) ->
+      theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+        P, Q)
     [by cite
       theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixInternals]
 qed
@@ -976,16 +1000,16 @@ qed
 // `rootDiscr_pos`: [Lean: lemma rootDiscr_pos : 0 < rootDiscr K]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaRootDiscrPosHolds()
+pred theLemmaRootDiscrPosHolds(K: NumberField)
 
 hole theLemmaRootDiscrPosInternals:
   mathlib_g2.aRealPowerOfAPositiveBaseIsPositiveHolds() ->
   mathlib_d4.theDiscriminantOfANumberFieldIsNonzeroStatement() ->
-  theLemmaRootDiscrPosHolds()
+  forall K: NumberField; theLemmaRootDiscrPosHolds(K)
 
 intheory theLemmaRootDiscrPos
 
-theorem theLemmaRootDiscrPos: theLemmaRootDiscrPosHolds()
+theorem theLemmaRootDiscrPos: forall K: NumberField; theLemmaRootDiscrPosHolds(K)
 proof
   @a-real-power-of-a-positive-base-is-positive |
     mathlib_g2.aRealPowerOfAPositiveBaseIsPositiveHolds()
@@ -994,7 +1018,7 @@ proof
     mathlib_d4.theDiscriminantOfANumberFieldIsNonzeroStatement()
     [using theory(mathlib_d4) theDiscriminantOfANumberFieldIsNonzero]
   @conclusion |
-    theLemmaRootDiscrPosHolds()
+    forall K: NumberField; theLemmaRootDiscrPosHolds(K)
     [using specialize theLemmaRootDiscrPosInternals a-real-power-of-a-positive-base-is-positive
       the-discriminant-of-a-number-field-is-nonzero]
 qed
@@ -1141,16 +1165,17 @@ qed
 // `l2_opNorm_single`: Lean signature: lemma l2_opNorm_single {i : m} {j : n} {c : ℂ} : ‖single i j c‖ = ‖c‖
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanL2OpNormSingleHolds()
+pred leanL2OpNormSingleHolds(m: Nat, n: Nat, c: Complex)
 
 hole leanL2OpNormSingleInternals:
   mathlib_g2.theNormOfASingleEntryVectorIsTheNormOfTheEntryHolds() ->
   mathlib_g2.theOperatorNormOfAMatrixTimesItsConjugateTransposeIsTheSquareOfItsNormHolds() ->
-  leanL2OpNormSingleHolds()
+  forall m: Nat; forall n: Nat; forall c: Complex; leanL2OpNormSingleHolds(m, n, c)
 
 intheory leanL2OpNormSingle
 
-theorem leanL2OpNormSingle: leanL2OpNormSingleHolds()
+theorem leanL2OpNormSingle:
+  forall m: Nat; forall n: Nat; forall c: Complex; leanL2OpNormSingleHolds(m, n, c)
 proof
   @the-norm-of-a-single-entry-vector-is-the-norm-of-the-entry |
     mathlib_g2.theNormOfASingleEntryVectorIsTheNormOfTheEntryHolds()
@@ -1160,7 +1185,7 @@ proof
     [using theory(mathlib_g2)
       theOperatorNormOfAMatrixTimesItsConjugateTransposeIsTheSquareOfItsNorm]
   @conclusion |
-    leanL2OpNormSingleHolds()
+    forall m: Nat; forall n: Nat; forall c: Complex; leanL2OpNormSingleHolds(m, n, c)
     [using specialize leanL2OpNormSingleInternals
       the-norm-of-a-single-entry-vector-is-the-norm-of-the-entry
       the-operator-norm-of-a-matrix-times-its-conjugate-transpose-is-the-square-of-its-norm]
@@ -1169,20 +1194,22 @@ qed
 // `norm_sub_le_of_holomorphic_bdd` (`Lib/General/Analysis/HolomorphicIntegral`): Lean signature: lemma norm_sub_le_of_holomorphic_bdd {f : E → F} {c r B} (h : ∀ w ∈ ball c r, DifferentiableAt ℂ f w ∧ ‖f w‖ ≤ B) z (hz : z ∈ ball c r) : ‖f z - f c‖ ≤ (B + B) / r * ‖z - c‖
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormSubLeOfHolomorphicBddHolds()
+pred leanNormSubLeOfHolomorphicBddHolds(r: Real, B: Real)
 
 hole leanNormSubLeOfHolomorphicBddInternals:
-  mathlib_g2.theSchwarzLemmaForHolomorphicMapsOfABallHolds() -> leanNormSubLeOfHolomorphicBddHolds()
+  mathlib_g2.theSchwarzLemmaForHolomorphicMapsOfABallHolds() ->
+  forall r: Real; forall B: Real; leanNormSubLeOfHolomorphicBddHolds(r, B)
 
 intheory leanNormSubLeOfHolomorphicBdd
 
-theorem leanNormSubLeOfHolomorphicBdd: leanNormSubLeOfHolomorphicBddHolds()
+theorem leanNormSubLeOfHolomorphicBdd:
+  forall r: Real; forall B: Real; leanNormSubLeOfHolomorphicBddHolds(r, B)
 proof
   @the-schwarz-lemma-for-holomorphic-maps-of-a-ball |
     mathlib_g2.theSchwarzLemmaForHolomorphicMapsOfABallHolds()
     [using theory(mathlib_g2) theSchwarzLemmaForHolomorphicMapsOfABall]
   @conclusion |
-    leanNormSubLeOfHolomorphicBddHolds()
+    forall r: Real; forall B: Real; leanNormSubLeOfHolomorphicBddHolds(r, B)
     [using specialize leanNormSubLeOfHolomorphicBddInternals
       the-schwarz-lemma-for-holomorphic-maps-of-a-ball]
 qed
@@ -1190,25 +1217,25 @@ qed
 // `norm_apply_le_l2_opNorm` (`Lib/General/Analysis/OstrowskiTaussky`): Lean signature: lemma norm_apply_le_l2_opNorm i j : ‖A i j‖ ≤ ‖A‖
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormApplyLeL2OpNormHolds()
+pred leanNormApplyLeL2OpNormHolds(m: Nat, n: Nat)
 
 hole leanNormApplyLeL2OpNormInternals:
-  construction.theLemmaNormApplyLeHolds() ->
+  (forall E: construction.CMField; construction.theLemmaNormApplyLeHolds(E)) ->
   mathlib_g2.theNormOfAMatrixVectorProductIsAtMostTheOperatorNormTimesTheNormHolds() ->
-  leanNormApplyLeL2OpNormHolds()
+  forall m: Nat; forall n: Nat; leanNormApplyLeL2OpNormHolds(m, n)
 
 intheory leanNormApplyLeL2OpNorm
 
-theorem leanNormApplyLeL2OpNorm: leanNormApplyLeL2OpNormHolds()
+theorem leanNormApplyLeL2OpNorm: forall m: Nat; forall n: Nat; leanNormApplyLeL2OpNormHolds(m, n)
 proof
   @the-lemma-norm-apply-le |
-    construction.theLemmaNormApplyLeHolds()
+    forall E: construction.CMField; construction.theLemmaNormApplyLeHolds(E)
     [using theory(construction) theLemmaNormApplyLe]
   @the-norm-of-a-matrix-vector-product-is-at-most-the-operator-norm-times-the-norm |
     mathlib_g2.theNormOfAMatrixVectorProductIsAtMostTheOperatorNormTimesTheNormHolds()
     [using theory(mathlib_g2) theNormOfAMatrixVectorProductIsAtMostTheOperatorNormTimesTheNorm]
   @conclusion |
-    leanNormApplyLeL2OpNormHolds()
+    forall m: Nat; forall n: Nat; leanNormApplyLeL2OpNormHolds(m, n)
     [using specialize leanNormApplyLeL2OpNormInternals the-lemma-norm-apply-le
       the-norm-of-a-matrix-vector-product-is-at-most-the-operator-norm-times-the-norm]
 qed
@@ -1216,7 +1243,7 @@ qed
 // `sobolev_chain` (`Lib/General/Analysis/ZpowSum`): Lean signature: lemma sobolev_chain {Ω I L D} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ] [Fintype L] [Fintype I] [Fintype D] (f : _ → (D → ℝ) → Ω → EuclideanSpace ℂ I) (hm : ∀ i, Measurable ↿(f i)) {ε Λ K} (hε : 0 < ε) (hε' : ε ≤ 1) (hd : ∀ᵐ ω ∂σ, ∀ i d x t, update x d t ∈ Icc 0 (fun _ ↦ ε) → ∃ c, HasDerivAt (update x d · |> f i <| ω) c t ∧ ‖c‖ ≤ ∑ l : L, Λ * ‖f (l :: i) (update x d t) ω‖) : (∀ i, i.length ≤ card D → ∫⁻ x in Icc 0 fun _ ↦ ε, ∫⁻ ω, ‖f i x ω‖ₑ ^ 2 ∂σ ≤ K) → ∫⁻ ω, ‖f [] 0 ω‖ₑ ^ 2 ∂σ ≤ .ofReal ((2 / ε * (1 + (card L * Λ) ^ 2)) ^ card D) * K
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanSobolevChainHolds()
+pred leanSobolevChainHolds(L: Nat, I: Nat, D: Nat, eps: Real)
 
 hole leanSobolevChainInternals:
   mathlib_g2.theLowerIntegralIsTheMarginalOverAllCoordinatesHolds() ->
@@ -1228,11 +1255,18 @@ hole leanSobolevChainInternals:
   mathlib_g2.theCauchySchwarzInequalityForTheAbsoluteValueOfTheInnerProductHolds() ->
   mathlib_g2.theSetLowerIntegralIsMonotoneOnAMeasurableSetHolds() ->
   mathlib_g2.theIntermediateValueTheoremOnAClosedIntervalHolds() ->
-  leanSobolevChainHolds()
+  forall L: Nat; forall I: Nat; forall D: Nat; forall eps: Real;
+    lessThanReal(ZERO_REAL, eps) ->
+    lessOrEqualReal(eps, ONE_REAL) ->
+    leanSobolevChainHolds(L, I, D, eps)
 
 intheory leanSobolevChain
 
-theorem leanSobolevChain: leanSobolevChainHolds()
+theorem leanSobolevChain:
+  forall L: Nat; forall I: Nat; forall D: Nat; forall eps: Real;
+    lessThanReal(ZERO_REAL, eps) ->
+    lessOrEqualReal(eps, ONE_REAL) ->
+    leanSobolevChainHolds(L, I, D, eps)
 proof
   @the-lower-integral-is-the-marginal-over-all-coordinates |
     mathlib_g2.theLowerIntegralIsTheMarginalOverAllCoordinatesHolds()
@@ -1262,7 +1296,10 @@ proof
     mathlib_g2.theIntermediateValueTheoremOnAClosedIntervalHolds()
     [using theory(mathlib_g2) theIntermediateValueTheoremOnAClosedInterval]
   @conclusion |
-    leanSobolevChainHolds()
+    forall L: Nat; forall I: Nat; forall D: Nat; forall eps: Real;
+      lessThanReal(ZERO_REAL, eps) ->
+      lessOrEqualReal(eps, ONE_REAL) ->
+      leanSobolevChainHolds(L, I, D, eps)
     [using specialize leanSobolevChainInternals
       the-lower-integral-is-the-marginal-over-all-coordinates
       the-marginal-over-an-inserted-coordinate-is-the-iterated-marginal

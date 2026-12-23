@@ -6,6 +6,7 @@ theory algebra <<< "../general/algebra.b4m"
 theory voronoi <<< "voronoi.b4m"
 theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
 theory mathlib_d3 <<< "../../mathlib-d3.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
 pred aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement = coprime_valuation.aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement
 pred aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement = places.aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement
@@ -39,7 +40,8 @@ pred theStickelbergerAnnihilatorKillsTheComponentStatement()
 
 // `nsmul_component_eq_zero`.
 hole aStickelbergerBoundKillsEveryCocycleOfAComponentTwiceOverInternals:
-  theCyclotomicCharacterModuloNIsSurjectiveStatement() ->
+  (forall N: places.Nat;
+     N != mathlib.ZERO_NAT -> theCyclotomicCharacterModuloNIsSurjectiveStatement(N)) ->
   theStickelbergerAnnihilatorKillsTheComponentStatement()
 
 // The square of a Stickelberger bound, times four, annihilates every cocycle of the odd twisted
@@ -48,7 +50,8 @@ theorem aStickelbergerBoundKillsEveryCocycleOfAComponentTwiceOver:
   theStickelbergerAnnihilatorKillsTheComponentStatement()
 proof
   @surjective |
-    theCyclotomicCharacterModuloNIsSurjectiveStatement()
+    forall N: places.Nat;
+      N != mathlib.ZERO_NAT -> theCyclotomicCharacterModuloNIsSurjectiveStatement(N)
     [using theory(places)
       theCyclotomicCharacterModuloNIsSurjectiveOnTheAbsoluteGaloisGroupOfTheRationals]
   @conclusion |
@@ -65,18 +68,32 @@ pred theKolyvaginRubinBoundForTheComponentStatement()
 
 // `exists_detecting_points_component`.
 hole aCocycleOfAComponentVanishingAtFinitelyManyGaloisElementsIsZeroInternals:
-  aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement() ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement(K, v)) ->
   aFrobeniusElementOfAnOpenSubgroupThatContainsInertiaBoundsTheDecompositionGroupStatement() ->
   aCocycleConjugatedByAnElementFixedByTheScalarIsTheScalarMultipleStatement() ->
-  aDecompositionGroupAtAPrimeCongruentToOneLiesInTheCyclotomicGaloisGroupStatement() ->
-  thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement() ->
-  aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement() ->
-  aSplitPlaceOfTheRationalsHasAUniformiserAtEveryPrimeStatement() ->
-  theGaloisGroupActsTransitivelyOnThePlacesAboveAPlaceStatement() ->
-  theDecompositionGroupAtAPlaceOverASplitPlaceLiesInTheSubgroupStatement() ->
-  aPowerOfAPrimeKillsTheQuotientBySufficientlyHighPowerOfAnElementStatement() ->
+  (forall q: places.Nat; forall m: places.Nat;
+     mathlib.isPrime(q) ->
+     m != mathlib.ZERO_NAT ->
+     aDecompositionGroupAtAPrimeCongruentToOneLiesInTheCyclotomicGaloisGroupStatement(q, m)) ->
+  (forall p: places.Nat;
+     mathlib.isPrime(p) ->
+     thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement(p)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+     places.fieldOfPlace(v) = K ->
+     aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement(K, v, n)) ->
+  (forall p: places.Nat;
+     mathlib.isPrime(p) -> aSplitPlaceOfTheRationalsHasAUniformiserAtEveryPrimeStatement(p)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     theGaloisGroupActsTransitivelyOnThePlacesAboveAPlaceStatement(K, v)) ->
+  (forall K: greenberg_wiles.NumberField;
+     theDecompositionGroupAtAPlaceOverASplitPlaceLiesInTheSubgroupStatement(K)) ->
+  (forall l: algebra.Nat; forall M: algebra.Nat;
+     aPowerOfAPrimeKillsTheQuotientBySufficientlyHighPowerOfAnElementStatement(l, M)) ->
   aNaturalNumberCongruentToOneModuloAnotherIsCoprimeToItStatement() ->
-  aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement() ->
+  (forall p: coprime_valuation.Nat; forall q: coprime_valuation.Nat;
+     aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement(p, q)) ->
   theCyclotomicPowerCharacterFixesTheKilledVectorsStatement() ->
   theKolyvaginRubinBoundForTheComponentStatement()
 
@@ -85,7 +102,8 @@ theorem aCocycleOfAComponentVanishingAtFinitelyManyGaloisElementsIsZero:
   theKolyvaginRubinBoundForTheComponentStatement()
 proof
   @s1 |
-    aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement(K, v)
     [using theory(places) aPlaceAboveAFinitePlaceHasAFrobeniusElement]
   @s2 |
     aFrobeniusElementOfAnOpenSubgroupThatContainsInertiaBoundsTheDecompositionGroupStatement()
@@ -95,31 +113,44 @@ proof
     aCocycleConjugatedByAnElementFixedByTheScalarIsTheScalarMultipleStatement()
     [using theory(places) aCocycleConjugatedByAnElementFixedByTheScalarIsTheScalarMultiple]
   @s4 |
-    aDecompositionGroupAtAPrimeCongruentToOneLiesInTheCyclotomicGaloisGroupStatement()
+    forall q: places.Nat; forall m: places.Nat;
+      mathlib.isPrime(q) ->
+      m != mathlib.ZERO_NAT ->
+      aDecompositionGroupAtAPrimeCongruentToOneLiesInTheCyclotomicGaloisGroupStatement(q, m)
     [using theory(places) aDecompositionGroupAtAPrimeCongruentToOneLiesInTheCyclotomicGaloisGroup]
   @s5 |
-    thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement()
+    forall p: places.Nat;
+      mathlib.isPrime(p) ->
+      thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement(p)
     [using theory(places) thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnit]
   @s6 |
-    aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+      places.fieldOfPlace(v) = K ->
+      aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement(K, v, n)
     [using theory(places) aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlace]
   @s7 |
-    aSplitPlaceOfTheRationalsHasAUniformiserAtEveryPrimeStatement()
+    forall p: places.Nat;
+      mathlib.isPrime(p) -> aSplitPlaceOfTheRationalsHasAUniformiserAtEveryPrimeStatement(p)
     [using theory(places) aSplitPlaceOfTheRationalsHasAUniformiserAtEveryPrime]
   @s8 |
-    theGaloisGroupActsTransitivelyOnThePlacesAboveAPlaceStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      theGaloisGroupActsTransitivelyOnThePlacesAboveAPlaceStatement(K, v)
     [using theory(places) theGaloisGroupActsTransitivelyOnThePlacesAboveAPlace]
   @s9 |
-    theDecompositionGroupAtAPlaceOverASplitPlaceLiesInTheSubgroupStatement()
+    forall K: greenberg_wiles.NumberField;
+      theDecompositionGroupAtAPlaceOverASplitPlaceLiesInTheSubgroupStatement(K)
     [using theory(greenberg_wiles) theDecompositionGroupAtAPlaceOverASplitPlaceLiesInTheSubgroup]
   @s10 |
-    aPowerOfAPrimeKillsTheQuotientBySufficientlyHighPowerOfAnElementStatement()
+    forall l: algebra.Nat; forall M: algebra.Nat;
+      aPowerOfAPrimeKillsTheQuotientBySufficientlyHighPowerOfAnElementStatement(l, M)
     [using theory(algebra) aPowerOfAPrimeKillsTheQuotientBySufficientlyHighPowerOfAnElement]
   @s11 |
     aNaturalNumberCongruentToOneModuloAnotherIsCoprimeToItStatement()
     [using theory(voronoi) aNaturalNumberCongruentToOneModuloAnotherIsCoprimeToIt]
   @s12 |
-    aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement()
+    forall p: coprime_valuation.Nat; forall q: coprime_valuation.Nat;
+      aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement(p, q)
     [using theory(coprime_valuation) aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOne]
   @s13 |
     theCyclotomicPowerCharacterFixesTheKilledVectorsStatement()

@@ -27,6 +27,7 @@ theory lift <<< "lift.b4m"
 theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory valuation_pair <<< "../general/valuation-pair.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
+theory hecke_l <<< "../class-field/hecke-l.b4m"
 
 // `heckePolyOp_adjoint`: Let w be split and B a G_f-invariant pairing of π and π', σ-semilinear in the first variable. On vectors spherical at w, the adjoint of the Hecke polynomial H_w(X) is H_{w̄}(σX): B(H_w(X)y, z) = B(y, H_{w̄}(σX)z). [Lean: lemma heckePolyOp_adjoint (hw : w.IsSplit) {Z} [AddCommGroup Z] [Module ℂ Z] {z} (B : W →ₛₗ[σ] W' →ₗ[ℂ] Z) (hy : y ∈ sphericalAt π w) (hz : z ∈ sphericalAt π' w) (hB : ∀ g x y, B (π g x) (π' g y) = B x y) X : B (heckePolyOp π hw X y) z = B y (heckePolyOp π' hw.star (σ X) z)]
 // opaque: Module, LinearMap, hw.star, w.IsSplit, instance [AddCommGroup Z], instance [Module ℂ Z]
@@ -447,13 +448,16 @@ intheory theApplyLocFullIdeleFact
 
 // `apply_locFullIdele`.
 hole theApplyLocFullIdeleFactInternals:
-  theLemmaApplyLocIdeleEqZpowHolds() -> theApplyLocFullIdeleFactHolds()
+  (forall K: hecke_l.NumberField; forall w: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(w) = K -> theLemmaApplyLocIdeleEqZpowHolds(K, w)) ->
+  theApplyLocFullIdeleFactHolds()
 
 // The statement of `apply_locFullIdele`, as quoted above.
 theorem theApplyLocFullIdeleFact: theApplyLocFullIdeleFactHolds()
 proof
   @the-lemma-apply-loc-idele-eq-zpow |
-    theLemmaApplyLocIdeleEqZpowHolds()
+    forall K: hecke_l.NumberField; forall w: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(w) = K -> theLemmaApplyLocIdeleEqZpowHolds(K, w)
     [using theory(mathlib_d7) theLemmaApplyLocIdeleEqZpow]
   @conclusion |
     theApplyLocFullIdeleFactHolds()
@@ -699,8 +703,8 @@ intheory theDetMaxCompactAtEqOneFact
 // `det_maxCompactAt_eq_one`.
 hole theDetMaxCompactAtEqOneFactInternals:
   theApplyLocFullIdeleFactHolds() ->
-  theDetOnEqProdFactHolds() ->
-  theDetOfSupportedOnFactHolds() ->
+  (forall E: mixed_model.CMField; theDetOnEqProdFactHolds(E)) ->
+  (forall E: dual_pair.CMField; theDetOfSupportedOnFactHolds(E)) ->
   theDetMaxCompactAtEqOneFactHolds()
 
 // The statement of `det_maxCompactAt_eq_one`, as quoted above.
@@ -710,10 +714,10 @@ proof
     theApplyLocFullIdeleFactHolds()
     [by cite theApplyLocFullIdeleFact]
   @the-det-on-eq-prod-fact |
-    theDetOnEqProdFactHolds()
+    forall E: mixed_model.CMField; theDetOnEqProdFactHolds(E)
     [using theory(mixed_model) theDetOnEqProdFact]
   @the-det-of-supported-on-fact |
-    theDetOfSupportedOnFactHolds()
+    forall E: dual_pair.CMField; theDetOfSupportedOnFactHolds(E)
     [using theory(dual_pair) theDetOfSupportedOnFact]
   @conclusion |
     theDetMaxCompactAtEqOneFactHolds()
@@ -754,10 +758,10 @@ pred theIdemMulMemFactHolds = adele_idempotent.theIdemMulMemFactHolds
 
 intheory theIdemMulMemFactNeed
 
-theorem theIdemMulMemFactNeed: theIdemMulMemFactHolds()
+theorem theIdemMulMemFactNeed: forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)
 proof
   @conclusion |
-    theIdemMulMemFactHolds()
+    forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)
     [using theory(adele_idempotent) theIdemMulMemFact]
 qed
 
@@ -767,17 +771,19 @@ hole theSumHeckePolyCoeffSmulPairWeilFactInternals:
   theBasicCosetRepSpecFactHolds() ->
   (forall w: FinitePlace; residueFieldSize(w) = placeNorm(w)) ->
   theCardSubRankFactHolds() ->
-  theLemmaCharUnramifiedAtUpsilonHolds() ->
-  theDetOnEqProdFactHolds() ->
+  (forall E: hecke_l.CMField; theLemmaCharUnramifiedAtUpsilonHolds(E)) ->
+  (forall E: mixed_model.CMField; theDetOnEqProdFactHolds(E)) ->
   theEvalAtStarLocGLFactHolds() ->
-  theIdeleAbsLocFullIdeleFactHolds() ->
-  theIdemMulMemFactHolds() ->
-  theMemIntegralBoxFactHolds() ->
-  theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds() ->
+  (forall E: construction.NumberField; theIdeleAbsLocFullIdeleFactHolds(E)) ->
+  (forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)) ->
+  (forall E: mixed_model.CMField; theMemIntegralBoxFactHolds(E)) ->
+  (forall W: mixed_model.WeilData;
+     theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds(
+       W)) ->
   theNormOfALocalFieldElementIsThePowerOfTheResidueCardinalityByItsValuationStatement() ->
-  thePairWeilNameOnFactHolds() ->
-  theQBinomialSubmoduleFactHolds() ->
-  theSmulNameFactHolds() ->
+  (forall E: dual_pair.CMField; thePairWeilNameOnFactHolds(E)) ->
+  (forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)) ->
+  (forall W: mixed_model.WeilData; theSmulNameFactHolds(W)) ->
   theVMulInvLeOneIffFactHolds() ->
   theSumHeckePolyCoeffSmulPairWeilFactHolds()
 
@@ -797,25 +803,26 @@ proof
     theCardSubRankFactHolds()
     [by cite theCardSubRankFact]
   @the-lemma-char-unramified-at-upsilon |
-    theLemmaCharUnramifiedAtUpsilonHolds()
+    forall E: hecke_l.CMField; theLemmaCharUnramifiedAtUpsilonHolds(E)
     [using theory(mathlib_d7) theLemmaCharUnramifiedAtUpsilon]
   @the-det-on-eq-prod-fact |
-    theDetOnEqProdFactHolds()
+    forall E: mixed_model.CMField; theDetOnEqProdFactHolds(E)
     [using theory(mixed_model) theDetOnEqProdFact]
   @the-eval-at-star-loc-gl-fact-need |
     theEvalAtStarLocGLFactHolds()
     [by cite theEvalAtStarLocGLFactNeed]
   @the-idele-abs-loc-full-idele-fact |
-    theIdeleAbsLocFullIdeleFactHolds()
+    forall E: construction.NumberField; theIdeleAbsLocFullIdeleFactHolds(E)
     [using theory(construction) theIdeleAbsLocFullIdeleFact]
   @the-idem-mul-mem-fact-need |
-    theIdemMulMemFactHolds()
+    forall E: adele_idempotent.NumberField; theIdemMulMemFactHolds(E)
     [by cite theIdemMulMemFactNeed]
   @the-mem-integral-box-fact |
-    theMemIntegralBoxFactHolds()
+    forall E: mixed_model.CMField; theMemIntegralBoxFactHolds(E)
     [using theory(mixed_model) theMemIntegralBoxFact]
   @the-name-of-the-box-indicator-is-the-projection-and-the-weil |
-    theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds()
+    forall W: mixed_model.WeilData;
+      theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslateHolds(W)
     [using theory(mixed_model)
       theNameOfTheBoxIndicatorIsTheProjectionAndTheWeilActionOnANameIsTheNameOfTheTranslate]
   @the-norm-of-a-local-field-element-is-the-power-of-the |
@@ -823,13 +830,13 @@ proof
     [using theory(adelic_modulus)
       theNormOfALocalFieldElementIsThePowerOfTheResidueCardinalityByItsValuation]
   @the-pair-weil-name-on-fact |
-    thePairWeilNameOnFactHolds()
+    forall E: dual_pair.CMField; thePairWeilNameOnFactHolds(E)
     [using theory(dual_pair) thePairWeilNameOnFact]
   @the-q-binomial-submodule-fact-need |
-    theQBinomialSubmoduleFactHolds()
+    forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
     [by cite theQBinomialSubmoduleFactNeed]
   @the-smul-name-fact |
-    theSmulNameFactHolds()
+    forall W: mixed_model.WeilData; theSmulNameFactHolds(W)
     [using theory(mixed_model) theSmulNameFact]
   @the-v-mul-inv-le-one-iff-fact |
     theVMulInvLeOneIffFactHolds()
@@ -849,8 +856,8 @@ qed
 hole theHeckeTransferOfEquivariantFactInternals:
   theDetMaxCompactAtEqOneFactHolds() ->
   theHeckePolyOpEqSumFactHolds() ->
-  thePairWeilEqSmulOfProjOnEqFactHolds() ->
-  theSmulNameFactHolds() ->
+  (forall E: dual_pair.CMField; thePairWeilEqSmulOfProjOnEqFactHolds(E)) ->
+  (forall W: mixed_model.WeilData; theSmulNameFactHolds(W)) ->
   theSumHeckePolyCoeffSmulPairWeilFactHolds() ->
   theHeckeTransferOfEquivariantFactHolds()
 
@@ -864,10 +871,10 @@ proof
     theHeckePolyOpEqSumFactHolds()
     [by cite theHeckePolyOpEqSumFact]
   @the-pair-weil-eq-smul-of-proj-on-eq-fact |
-    thePairWeilEqSmulOfProjOnEqFactHolds()
+    forall E: dual_pair.CMField; thePairWeilEqSmulOfProjOnEqFactHolds(E)
     [using theory(dual_pair) thePairWeilEqSmulOfProjOnEqFact]
   @the-smul-name-fact |
-    theSmulNameFactHolds()
+    forall W: mixed_model.WeilData; theSmulNameFactHolds(W)
     [using theory(mixed_model) theSmulNameFact]
   @the-sum-hecke-poly-coeff-smul-pair-weil-fact |
     theSumHeckePolyCoeffSmulPairWeilFactHolds()
@@ -896,10 +903,11 @@ pred theQBinomialSubmoduleFactHolds = idele_hilbert90.theQBinomialSubmoduleFactH
 
 intheory theQBinomialSubmoduleFactNeed
 
-theorem theQBinomialSubmoduleFactNeed: theQBinomialSubmoduleFactHolds()
+theorem theQBinomialSubmoduleFactNeed:
+  forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
 proof
   @conclusion |
-    theQBinomialSubmoduleFactHolds()
+    forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
     [using theory(idele_hilbert90) theQBinomialSubmoduleFact]
 qed
 
@@ -907,7 +915,7 @@ qed
 hole theIsSphericalWithTrivialHeckeFactInternals:
   (forall w: FinitePlace; residueFieldSize(w) = placeNorm(w)) ->
   theHeckePolyOpEqSumFactHolds() ->
-  theQBinomialSubmoduleFactHolds() ->
+  (forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)) ->
   theIsSphericalWithTrivialHeckeFactHolds()
 
 // The statement of `isSphericalWith_trivialHecke`, as quoted above.
@@ -920,7 +928,7 @@ proof
     theHeckePolyOpEqSumFactHolds()
     [by cite theHeckePolyOpEqSumFact]
   @the-q-binomial-submodule-fact-need |
-    theQBinomialSubmoduleFactHolds()
+    forall n: idele_hilbert90.Nat; theQBinomialSubmoduleFactHolds(n)
     [by cite theQBinomialSubmoduleFactNeed]
   @conclusion |
     theIsSphericalWithTrivialHeckeFactHolds()
@@ -1486,9 +1494,12 @@ pred leanVAlgebraMapEqIntValuationHolds = coprime_valuation.leanVAlgebraMapEqInt
 pred leanPowPowMemLocalCongruenceHolds()
 
 hole leanPowPowMemLocalCongruenceInternals:
-  theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds() ->
+  (forall n: mathlib_g5.Nat;
+     theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds(n)) ->
   theVMatrixMulLeFactHolds() ->
-  leanVAlgebraMapEqIntValuationHolds() ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     leanVAlgebraMapEqIntValuationHolds(w, x)) ->
   leanPowPowMemLocalCongruenceHolds()
 
 intheory leanPowPowMemLocalCongruence
@@ -1496,13 +1507,16 @@ intheory leanPowPowMemLocalCongruence
 theorem leanPowPowMemLocalCongruence: leanPowPowMemLocalCongruenceHolds()
 proof
   @the-product-of-afactor-minus-one-with-the-geometric-sum-is-the-power-minus-one |
-    theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds()
+    forall n: mathlib_g5.Nat;
+      theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds(n)
     [using theory(mathlib_g5) theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOne]
   @the-vmatrix-mul-le-fact-need |
     theVMatrixMulLeFactHolds()
     [by cite theVMatrixMulLeFactNeed]
   @lean-valgebra-map-eq-int-valuation |
-    leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      leanVAlgebraMapEqIntValuationHolds(w, x)
     [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
   @conclusion |
     leanPowPowMemLocalCongruenceHolds()
@@ -1522,10 +1536,11 @@ hole theHeckeSplitMemLevelSpaceFactInternals:
   aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds() ->
   theHeckeFunMemFactHolds() ->
   theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds() ->
-  theHeckeSplitMemLevelSpaceFactHolds()
+  forall E: mathlib_g5.NumberField; theHeckeSplitMemLevelSpaceFactHolds(E)
 
 // The statement of `heckeSplit_mem_levelSpace`, as quoted above.
-theorem theHeckeSplitMemLevelSpaceFact: theHeckeSplitMemLevelSpaceFactHolds()
+theorem theHeckeSplitMemLevelSpaceFact:
+  forall E: mathlib_g5.NumberField; theHeckeSplitMemLevelSpaceFactHolds(E)
 proof
   @a-vector-is-spherical-at-asplit-place |
     aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds()
@@ -1537,7 +1552,7 @@ proof
     theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds()
     [by cite theIsBiInvariantBasicDoubleCosetFact]
   @conclusion |
-    theHeckeSplitMemLevelSpaceFactHolds()
+    forall E: mathlib_g5.NumberField; theHeckeSplitMemLevelSpaceFactHolds(E)
     [using specialize theHeckeSplitMemLevelSpaceFactInternals a-vector-is-spherical-at-asplit-place
       the-hecke-fun-mem-fact the-basic-double-coset-is-bi-invariant]
 qed
@@ -1553,7 +1568,7 @@ hole leanIsSphericalWithFormLiftInternals:
   theHeckeTransferOfEquivariantFactHolds() ->
   theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds() ->
   theLemmaHeckePolyOpAdjointHolds() ->
-  lift.leanFormRepFormLiftStatement() ->
+  (forall E: lift.CMField; lift.leanFormRepFormLiftStatement(E)) ->
   mathlib_p1.aLinearMapOutOfASubmoduleOfAVectorSpaceExtendsToTheWholeSpaceHolds() ->
   leanIsSphericalWithFormLiftStatement()
 
@@ -1569,7 +1584,7 @@ proof
     theLemmaHeckePolyOpAdjointHolds()
     [by cite theHeckePolyOpAdjointFact]
   @form-rep-form-lift |
-    lift.leanFormRepFormLiftStatement()
+    forall E: lift.CMField; lift.leanFormRepFormLiftStatement(E)
     [using theory(lift) leanFormRepFormLift]
   @exists-extend |
     mathlib_p1.aLinearMapOutOfASubmoduleOfAVectorSpaceExtendsToTheWholeSpaceHolds()
@@ -1691,7 +1706,8 @@ intheory leanIsOpenLocalCongruence
 
 hole leanIsOpenLocalCongruenceInternals:
   unitary.leanIsOpenCongruenceGLHolds() ->
-  adele_topology.theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenHolds() ->
+  (forall w: adele_topology.FinitePlace;
+     adele_topology.theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenHolds(w)) ->
   mathlib_p2.theValuationRingOfAValuedFieldIsOpenAndStrictInequalitiesAgainstAnExponentialAreNonStrictOnesOneStepLowerHolds() ->
   leanIsOpenLocalCongruenceStatement()
 
@@ -1701,7 +1717,8 @@ proof
     unitary.leanIsOpenCongruenceGLHolds()
     [using theory(unitary) leanIsOpenCongruenceGL]
   @the-set-of-elements-of-a-local-field-with-valuation-below-a-threshold-is-open |
-    adele_topology.theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenHolds()
+    forall w: adele_topology.FinitePlace;
+      adele_topology.theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenHolds(w)
     [using theory(adele_topology) theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpen]
   @the-valuation-ring-of-a-valued-field-is-open-and-strict-inequalities-against-an-exponential-are-non-strict-ones-one-step-lower |
     mathlib_p2.theValuationRingOfAValuedFieldIsOpenAndStrictInequalitiesAgainstAnExponentialAreNonStrictOnesOneStepLowerHolds()

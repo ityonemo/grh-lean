@@ -18,39 +18,77 @@ theory period_rings <<< "period-rings.b4m"
 theory algebra <<< "../general/algebra.b4m"
 theory mathlib_m3 <<< "../../mathlib-m3.b4m"
 theory frames <<< "../shimura/frames.b4m"
+
+sort NumberField = frames.NumberField
+
+pred isCMField = frames.isCMField
+
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
 theory local_embedding <<< "../galois-rep/local-embedding.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+sort FinitePlace = mathlib_dataexist.FinitePlace
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+
+sort Nat = peano.Nat
+
+const ONE_NAT = numerals.ONE_NAT
 
 // `avatar_frob`: If w ∤ ℓ and θ is unramified at w, the ℓ-adic avatar of θ at a geometric Frobenius at A over w equals ι of the value of θ at the local idele of the chosen uniformiser at w. [Lean: lemma _root_.New.AlgHeckeChar.avatar_frob (hA : IsPlaceOver A w) (hℓ : ↑ℓ ∉ w.asIdeal) (h_unr : New.CharUnramifiedAt θ.character w) {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) : (avatar θ s).val = ιℓ (heckeCoeff θ.character ∅ w)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement()
+pred theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement(
+  iota: PadicEmbedding,
+  w: FinitePlace)
 
 intheory theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficient
 
 // `avatar_frob`.
 hole theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientInternals:
-  mathlib_f2.theLemmaAlgHeckeCharAvatarLocalArtinHolds() ->
-  hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement() ->
-  local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement() ->
-  theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement()
+  (forall K: global.NumberField; forall p: global.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_f2.theLemmaAlgHeckeCharAvatarLocalArtinHolds(K, p)) ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K ->
+     hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+       K, w)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K ->
+     local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)) ->
+  forall iota: PadicEmbedding; forall w: FinitePlace;
+    theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement(iota, w)
 
 // The statement of `avatar_frob`, as quoted above.
 theorem theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficient:
-  theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement()
+  forall iota: PadicEmbedding; forall w: FinitePlace;
+    theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement(iota, w)
 proof
   @the-lemma-alg-hecke-char-avatar-local-artin |
-    mathlib_f2.theLemmaAlgHeckeCharAvatarLocalArtinHolds()
+    forall K: global.NumberField; forall p: global.Nat;
+      mathlib_lib.isPrime(p) -> mathlib_f2.theLemmaAlgHeckeCharAvatarLocalArtinHolds(K, p)
     [using theory(mathlib_f2) theLemmaAlgHeckeCharAvatarLocalArtin]
   @a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele |
-    hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+        K, w)
     [using theory(hecke_l)
       aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdele]
   @the-local-artin-symbol-of-a-suitable-idele-is-the-class-of-the-frobenius-power-element |
-    local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K ->
+      local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
     [using theory(local) theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement]
   @conclusion |
-    theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement()
+    forall iota: PadicEmbedding; forall w: FinitePlace;
+      theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientStatement(iota, w)
     [using specialize theAvatarOfAHeckeCharacterAtAFrobeniusIsTheHeckeCoefficientInternals
       the-lemma-alg-hecke-char-avatar-local-artin
       a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele
@@ -60,7 +98,11 @@ qed
 // `local_clauses_of_retract`: Suppose r'(g)P = P r(φg) for g in a neighbourhood S of 1, P'P = 1, and the open embedding φ is conjugation by c ∈ Aut Ω. Then finite type, killing polynomials on S, and (if PP' = 1) jumps pass from r' at c⁻¹A to r at A. [Lean: lemma New.GaloisRep.local_clauses_of_retract {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E E' m m' : Type} [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m'] {P : Matrix m' m (PadicAlgCl ℓ)} {P' : Matrix m m' (PadicAlgCl ℓ)} [Field E] [Algebra E Ω] [Field E'] [EmbeddedNumberField E'] {r : GalRep ℓ E m} {r' : Gal(Ω/E') →* GL m' (PadicAlgCl ℓ)} {A : ClosurePlace} (c : Ω ≃+* Ω) (i : E →+* E') (hi : ∀ x : E, c (algebraMap E' Ω (i x)) = algebraMap E Ω x) {φ : Gal(Ω/E') →* Gal(Ω/E)} (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x)) (hφ_open : IsOpenEmbedding φ) {S : Set Gal(Ω/E')} (hS : S ∈ 𝓝 1) (h_comm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val) (hP : P' * P = 1) : (IsFiniteTypeAt r' (A.comap ↑c) → IsFiniteTypeAt r A) ∧ (P * P' = 1 → ∀ {R : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ}, JumpsRelAt r' (A.comap ↑c) R (fun σ : E' →+* ℂ ↦ J (σ.comp i)) → JumpsRelAt r A R J) ∧ ∀ s ∈ S, ∀ {Q : Polynomial (PadicAlgCl ℓ)}, PolyKillsAt r' (A.comap ↑c) s Q → PolyKillsAt r A (φ s) Q]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLocalClausesPassToARetractOfAMatrixRepresentationStatement()
+pred theLocalClausesPassToARetractOfAMatrixRepresentationStatement(
+  iota: PadicEmbedding,
+  Eprime: NumberField,
+  m: Nat,
+  mprime: Nat)
 
 intheory theLocalClausesPassToARetractOfAMatrixRepresentation
 
@@ -70,22 +112,32 @@ hole theLocalClausesPassToARetractOfAMatrixRepresentationInternals:
   mathlib_f2.theLemmaDecompGroupHolds() ->
   mathlib_f2.theLemmaMemDecompGroupIffHolds() ->
   places.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement() ->
-  mathlib_f2.theLemmaDenseRangeEmbPadicAlgClHolds() ->
-  mathlib_f2.theLemmaExistsInducesPlaceHolds() ->
+  (forall p: places.Nat;
+     mathlib.isPrime(p) -> mathlib_f2.theLemmaDenseRangeEmbPadicAlgClHolds(p)) ->
+  (forall K: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> mathlib_f2.theLemmaExistsInducesPlaceHolds(K, p)) ->
   mathlib_f2.theLemmaIntGLMapApplyHolds() ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   mathlib_f2.theLemmaAevalSemiconjHolds() ->
-  number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement() ->
-  crystalline.theIsAdmissibleCompIffLemmaStatement() ->
-  crystalline.theMapNearOneLemmaStatement() ->
-  crystalline.theJumpBaseChangeLemmaStatement() ->
-  crystalline.theIsAdmissibleOfJointlyInjectiveLemmaStatement() ->
-  tate_sen.theNearOneEqNhdsOneLemmaStatement() ->
-  theLocalClausesPassToARetractOfAMatrixRepresentationStatement()
+  (forall l: Nat;
+     isPrime(l) ->
+     number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theIsAdmissibleCompIffLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theMapNearOneLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theJumpBaseChangeLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theIsAdmissibleOfJointlyInjectiveLemmaStatement(p)) ->
+  (forall p: Nat; mathlib_lib.isPrime(p) -> tate_sen.theNearOneEqNhdsOneLemmaStatement(p)) ->
+  forall iota: PadicEmbedding; forall Eprime: NumberField; forall m: Nat; forall mprime: Nat;
+    theLocalClausesPassToARetractOfAMatrixRepresentationStatement(iota, Eprime, m, mprime)
 
 // The statement of `local_clauses_of_retract`, as quoted above.
 theorem theLocalClausesPassToARetractOfAMatrixRepresentation:
-  theLocalClausesPassToARetractOfAMatrixRepresentationStatement()
+  forall iota: PadicEmbedding; forall Eprime: NumberField; forall m: Nat; forall mprime: Nat;
+    theLocalClausesPassToARetractOfAMatrixRepresentationStatement(iota, Eprime, m, mprime)
 proof
   @the-lemma-kf-map-apply |
     unitary.theKfMapApplyLemmaStatement()
@@ -101,10 +153,11 @@ proof
     [using theory(places)
       theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIs]
   @the-lemma-dense-range-emb-padic-alg-cl |
-    mathlib_f2.theLemmaDenseRangeEmbPadicAlgClHolds()
+    forall p: places.Nat; mathlib.isPrime(p) -> mathlib_f2.theLemmaDenseRangeEmbPadicAlgClHolds(p)
     [using theory(mathlib_f2) theLemmaDenseRangeEmbPadicAlgCl]
   @the-lemma-exists-induces-place |
-    mathlib_f2.theLemmaExistsInducesPlaceHolds()
+    forall K: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> mathlib_f2.theLemmaExistsInducesPlaceHolds(K, p)
     [using theory(mathlib_f2) theLemmaExistsInducesPlace]
   @the-lemma-int-g-l-map-apply |
     mathlib_f2.theLemmaIntGLMapApplyHolds()
@@ -116,25 +169,31 @@ proof
     mathlib_f2.theLemmaAevalSemiconjHolds()
     [using theory(mathlib_f2) theLemmaAevalSemiconj]
   @the-lemma-coeff-ring-eventually-mem |
-    number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+    forall l: Nat;
+      isPrime(l) ->
+      number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
     [using theory(number_theory) aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRing]
   @the-lemma-is-admissible-comp-iff |
-    crystalline.theIsAdmissibleCompIffLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theIsAdmissibleCompIffLemmaStatement(p)
     [using theory(crystalline) theIsAdmissibleCompIffLemma]
   @the-lemma-map-near-one |
-    crystalline.theMapNearOneLemmaStatement()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> crystalline.theMapNearOneLemmaStatement(p)
     [using theory(crystalline) theMapNearOneLemma]
   @the-lemma-jump-base-change |
-    crystalline.theJumpBaseChangeLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theJumpBaseChangeLemmaStatement(p)
     [using theory(crystalline) theJumpBaseChangeLemma]
   @the-lemma-is-admissible-of-jointly-injective |
-    crystalline.theIsAdmissibleOfJointlyInjectiveLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theIsAdmissibleOfJointlyInjectiveLemmaStatement(p)
     [using theory(crystalline) theIsAdmissibleOfJointlyInjectiveLemma]
   @the-lemma-near-one-eq-nhds-one |
-    tate_sen.theNearOneEqNhdsOneLemmaStatement()
+    forall p: Nat; mathlib_lib.isPrime(p) -> tate_sen.theNearOneEqNhdsOneLemmaStatement(p)
     [using theory(tate_sen) theNearOneEqNhdsOneLemma]
   @conclusion |
-    theLocalClausesPassToARetractOfAMatrixRepresentationStatement()
+    forall iota: PadicEmbedding; forall Eprime: NumberField; forall m: Nat; forall mprime: Nat;
+      theLocalClausesPassToARetractOfAMatrixRepresentationStatement(iota, Eprime, m, mprime)
     [using specialize theLocalClausesPassToARetractOfAMatrixRepresentationInternals
       the-lemma-kf-map-apply the-lemma-decomp-group the-lemma-mem-decomp-group-iff
       the-valuation-of-the-composite-with-an-embedding-is-below-one-exactly-when-the-valuation-of-the-image-is
@@ -149,45 +208,69 @@ qed
 // `AlgHeckeChar.eventually_avatar_frob`: [Lean: lemma _root_.New.AlgHeckeChar.eventually_avatar_frob : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E, (avatar θ y.frob).val = ιℓ (heckeCoeff θ.character ∅ y.place)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theEventuallyAvatarFrobLemmaStatement()
+pred theEventuallyAvatarFrobLemmaStatement(iota: PadicEmbedding, E: NumberField)
 
 intheory theEventuallyAvatarFrobLemma
 
 // `AlgHeckeChar.eventually_avatar_frob`.
 hole theEventuallyAvatarFrobLemmaInternals:
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds() ->
-  coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds() ->
-  global.theLemmaAvatarLocalArtinHolds() ->
-  local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement() ->
-  hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement() ->
-  theEventuallyAvatarFrobLemmaStatement()
+  (forall E: NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+       K)) ->
+  (forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+     n != coprime_valuation.ZERO_NAT ->
+     coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)) ->
+  (forall K: global.NumberField; forall p: global.Nat;
+     mathlib_lib.isPrime(p) -> global.theLemmaAvatarLocalArtinHolds(K, p)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K ->
+     local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)) ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K ->
+     hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+       K, w)) ->
+  forall iota: PadicEmbedding; forall E: NumberField; theEventuallyAvatarFrobLemmaStatement(iota, E)
 
 // The statement of `AlgHeckeChar.eventually_avatar_frob`, as quoted above.
-theorem theEventuallyAvatarFrobLemma: theEventuallyAvatarFrobLemmaStatement()
+theorem theEventuallyAvatarFrobLemma:
+  forall iota: PadicEmbedding; forall E: NumberField; theEventuallyAvatarFrobLemmaStatement(iota, E)
 proof
   @a-property-holding-at-cofinitely-many-places-holds-for-most-frobenius-data |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @a-finite-idele-is-trivial-on-the-local-units-at-all-but-finitely-many-places-when-its-character-has-open-kernel |
-    hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+    forall K: hecke_l.NumberField;
+      hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+        K)
     [using theory(hecke_l)
       aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernel]
   @only-finitely-many-places-contain-a-nonzero-natural-number |
-    coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+    forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+      n != coprime_valuation.ZERO_NAT ->
+      coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
     [using theory(coprime_valuation) onlyFinitelyManyPlacesContainANonzeroNaturalNumber]
   @the-lemma-avatar-local-artin |
-    global.theLemmaAvatarLocalArtinHolds()
+    forall K: global.NumberField; forall p: global.Nat;
+      mathlib_lib.isPrime(p) -> global.theLemmaAvatarLocalArtinHolds(K, p)
     [using theory(global) theLemmaAvatarLocalArtin]
   @the-local-artin-symbol-of-a-suitable-idele-is-the-class-of-the-frobenius-power-element |
-    local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K ->
+      local.theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
     [using theory(local) theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement]
   @a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele |
-    hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+        K, w)
     [using theory(hecke_l)
       aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdele]
   @conclusion |
-    theEventuallyAvatarFrobLemmaStatement()
+    forall iota: PadicEmbedding; forall E: NumberField;
+      theEventuallyAvatarFrobLemmaStatement(iota, E)
     [using specialize theEventuallyAvatarFrobLemmaInternals
       a-property-holding-at-cofinitely-many-places-holds-for-most-frobenius-data
       a-finite-idele-is-trivial-on-the-local-units-at-all-but-finitely-many-places-when-its-character-has-open-kernel
@@ -199,28 +282,38 @@ qed
 // `AvatarCompatAt.sphericalClause_of_unramified`: [Lean: lemma AvatarCompatAt.sphericalClause_of_unramified {θ} (H : AvatarCompatAt w θ) (h : CharUnramifiedAt θ.1.1 w) : SphericalClause ((scalar (Fin 1)).comp (avatar θ)) Eq ({-θ.1.2.toAdd ·}) w (X - C (ιℓ (heckeCoeff θ.1.1 ∅ w)))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSphericalClauseOfUnramifiedLemmaStatement()
+pred theSphericalClauseOfUnramifiedLemmaStatement(iota: PadicEmbedding, w: FinitePlace)
 
 intheory theSphericalClauseOfUnramifiedLemma
 
 // `AvatarCompatAt.sphericalClause_of_unramified`.
 hole theSphericalClauseOfUnramifiedLemmaInternals:
-  hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement() ->
-  mathlib_h3.leanIsGoodAtIffHolds() ->
-  theSphericalClauseOfUnramifiedLemmaStatement()
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K ->
+     hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+       K, w)) ->
+  (forall l: crystalline.Nat; mathlib_lib.isPrime(l) -> mathlib_h3.leanIsGoodAtIffHolds(l)) ->
+  forall iota: PadicEmbedding; forall w: FinitePlace;
+    theSphericalClauseOfUnramifiedLemmaStatement(iota, w)
 
 // The statement of `AvatarCompatAt.sphericalClause_of_unramified`, as quoted above.
-theorem theSphericalClauseOfUnramifiedLemma: theSphericalClauseOfUnramifiedLemmaStatement()
+theorem theSphericalClauseOfUnramifiedLemma:
+  forall iota: PadicEmbedding; forall w: FinitePlace;
+    theSphericalClauseOfUnramifiedLemmaStatement(iota, w)
 proof
   @a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele |
-    hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      hecke_l.aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+        K, w)
     [using theory(hecke_l)
       aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdele]
   @lean-is-good-at-iff |
-    mathlib_h3.leanIsGoodAtIffHolds()
+    forall l: crystalline.Nat; mathlib_lib.isPrime(l) -> mathlib_h3.leanIsGoodAtIffHolds(l)
     [using theory(mathlib_h3) leanIsGoodAtIff]
   @conclusion |
-    theSphericalClauseOfUnramifiedLemmaStatement()
+    forall iota: PadicEmbedding; forall w: FinitePlace;
+      theSphericalClauseOfUnramifiedLemmaStatement(iota, w)
     [using specialize theSphericalClauseOfUnramifiedLemmaInternals
       a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele
       lean-is-good-at-iff]
@@ -229,29 +322,50 @@ qed
 // `JumpsRelAt.congr`: [Lean: lemma JumpsRelAt.congr {r : GalRep ℓ E m} {R J J'} (hA : IsPlaceOver A w) (h : JumpsRelAt r A R J) (h' : ∀ τ, inducedPrime τ = w → J τ = J' τ) : JumpsRelAt r A R J']
 // opaque: JumpsRelAt, inducedPrime, IsPlaceOver; instance context: ℓ with [ThePrime ℓ] [PadicIso ℓ], E with [Field E] [EmbeddedNumberField E], m with [Fintype m]
 
-pred theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement()
+pred theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement(
+  iota: PadicEmbedding,
+  E: NumberField,
+  m: Nat,
+  w: FinitePlace)
 
 intheory theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlace
 
 // `JumpsRelAt.congr`.
 hole theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceInternals:
-  places.theLemmaIsPlaceOverPlaceOfEmbHolds() ->
-  period_rings.theNormOfAGaloisTranslateOfAnElementOfTheCompletedPadicAlgebraicClosureIsItsNormStatement() ->
-  theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement()
+  (forall K: NumberField; forall p: Nat;
+     mathlib.isPrime(p) -> places.theLemmaIsPlaceOverPlaceOfEmbHolds(K, p)) ->
+  (forall p: Nat;
+     isPrime(p) ->
+     period_rings.theNormOfAGaloisTranslateOfAnElementOfTheCompletedPadicAlgebraicClosureIsItsNormStatement(
+       p)) ->
+  forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = E ->
+    theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement(iota, E, m,
+      w)
 
 // The statement of `JumpsRelAt.congr`, as quoted above.
 theorem theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlace:
-  theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement()
+  forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat; forall w: FinitePlace;
+    fieldOfPlace(w) = E ->
+    theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement(iota, E, m,
+      w)
 proof
   @the-lemma-is-place-over-place-of-emb |
-    places.theLemmaIsPlaceOverPlaceOfEmbHolds()
+    forall K: NumberField; forall p: Nat;
+      mathlib.isPrime(p) -> places.theLemmaIsPlaceOverPlaceOfEmbHolds(K, p)
     [using theory(places) theLemmaIsPlaceOverPlaceOfEmb]
   @the-norm-of-a-galois-translate-of-an-element-of-the-comp |
-    period_rings.theNormOfAGaloisTranslateOfAnElementOfTheCompletedPadicAlgebraicClosureIsItsNormStatement()
+    forall p: Nat;
+      isPrime(p) ->
+      period_rings.theNormOfAGaloisTranslateOfAnElementOfTheCompletedPadicAlgebraicClosureIsItsNormStatement(
+        p)
     [using theory(period_rings)
       theNormOfAGaloisTranslateOfAnElementOfTheCompletedPadicAlgebraicClosureIsItsNorm]
   @conclusion |
-    theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement()
+    forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = E ->
+      theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement(iota, E,
+        m, w)
     [using specialize theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceInternals
       the-lemma-is-place-over-place-of-emb the-norm-of-a-galois-translate-of-an-element-of-the-comp]
 qed
@@ -259,44 +373,58 @@ qed
 // `isFiniteTypeAt_char`: [Lean: lemma isFiniteTypeAt_char [Unique m] (c : Continuous μ) (H : (μ '' inertiaGroup Gal(Ω/E) A).Finite) : let r := (scalar m).comp μ; IsFiniteTypeAt r A ∧ HasJumpsAt r A (fun _ ↦ {0}) ∧ ∀ s, PolyKillsAt r A s (X - C (μ s).1)]
 // opaque: IsFiniteTypeAt, HasJumpsAt, PolyKillsAt, the scalar embedding of units into GL_m, inertiaGroup; instance context: ℓ with [ThePrime ℓ] [PadicIso ℓ], E, m with [Unique m], μ : Gal(Ω/E) →* (PadicAlgCl ℓ)ˣ continuous with finite image on inertia
 
-pred aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement()
+pred aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement(
+  iota: PadicEmbedding,
+  E: NumberField,
+  m: Nat)
 
 intheory aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValue
 
 // `isPotCrys_of_unramified_char`: [Lean: lemma isPotCrys_of_unramified_char [Algebra (PadicAlgCl p) T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T] (hj : IsOpenEmbedding 𝒥.toGp) (c : Continuous ν) (hI : ∀ᶠ g in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1) {ρ : Γ →* End _ T} (e : ∀ g x, ρ g x = (ν g).1 • x) : IsPotCrys ρ ∧ jump ρ = jump (1 : Γ →* End _ T) ∧ ∀ s k, IsWeilPair (toGp s) k → IsKilledBy ρ s k (X - C (ν s).1)]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theIsPotCrysOfUnramifiedCharLemmaStatement()
+pred theIsPotCrysOfUnramifiedCharLemmaStatement(p: Nat)
 
 intheory theIsPotCrysOfUnramifiedCharLemma
 
 // `isFiniteTypeAt_char`.
 hole aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueInternals:
-  theIsPotCrysOfUnramifiedCharLemmaStatement() ->
+  (forall p: Nat; isPrime(p) -> theIsPotCrysOfUnramifiedCharLemmaStatement(p)) ->
   local_embedding.aWeilPairOfDegreeZeroIsAnElementOfTheInertiaGroupStatement() ->
-  crystalline.theHasJumpsOfCyclotomicGpZpowLemmaStatement() ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theHasJumpsOfCyclotomicGpZpowLemmaStatement(p)) ->
   mathlib_m3.aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueMathlibLemmasHolds() ->
-  aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement()
+  forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat;
+    m = ONE_NAT ->
+    aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement(
+      iota, E, m)
 
 // The statement of `isFiniteTypeAt_char`, as quoted above.
 theorem aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValue:
-  aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement()
+  forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat;
+    m = ONE_NAT ->
+    aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement(
+      iota, E, m)
 proof
   @the-is-pot-crys-of-unramified-char-lemma |
-    theIsPotCrysOfUnramifiedCharLemmaStatement()
+    forall p: Nat; isPrime(p) -> theIsPotCrysOfUnramifiedCharLemmaStatement(p)
     [by cite theIsPotCrysOfUnramifiedCharLemma]
   @a-weil-pair-of-degree-zero-is-an-element-of-the-inertia |
     local_embedding.aWeilPairOfDegreeZeroIsAnElementOfTheInertiaGroupStatement()
     [using theory(local_embedding) aWeilPairOfDegreeZeroIsAnElementOfTheInertiaGroup]
   @the-has-jumps-of-cyclotomic-gp-zpow-lemma |
-    crystalline.theHasJumpsOfCyclotomicGpZpowLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theHasJumpsOfCyclotomicGpZpowLemmaStatement(p)
     [using theory(crystalline) theHasJumpsOfCyclotomicGpZpowLemma]
   @a-continuous-character-with-finite-inertia-image-has-fin |
     mathlib_m3.aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueMathlibLemmasHolds()
     [using theory(mathlib_m3)
       aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueMathlibLemmas]
   @conclusion |
-    aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement()
+    forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat;
+      m = ONE_NAT ->
+      aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement(
+        iota, E, m)
     [using specialize aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueInternals
       the-is-pot-crys-of-unramified-char-lemma
       a-weil-pair-of-degree-zero-is-an-element-of-the-inertia
@@ -313,49 +441,75 @@ pred theLocalArtinSymbolRealisesTheFrobeniusPowerStatement = local.theLocalArtin
 // `avatarCompatAt_of_type_eq_zero`: [Lean: lemma avatarCompatAt_of_type_eq_zero (hk : ∀ σ, inducedPrime σ = w → θ.1.2.toAdd σ = 0) : AvatarCompatAt w θ]
 // opaque: AvatarCompatAt, inducedPrime, the type θ.1.2 of an algebraic Hecke character; instance context: ℓ with [ThePrime ℓ] [PadicIso ℓ], E with [Field E] [EmbeddedNumberField E], w : FinPlace E, θ : AlgHeckeChar E
 
-pred theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement()
+pred theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement(
+  iota: PadicEmbedding,
+  w: FinitePlace)
 
 intheory theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishes
 
 // `avatarCompatAt_of_type_eq_zero`.
 hole theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesInternals:
-  aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement() ->
-  theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement() ->
-  theLemmaAvatarLocalArtinHolds() ->
-  theLocalArtinSymbolRealisesTheFrobeniusPowerStatement() ->
+  (forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat;
+     m = ONE_NAT ->
+     aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement(
+       iota, E, m)) ->
+  (forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat; forall w: FinitePlace;
+     fieldOfPlace(w) = E ->
+     theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement(iota, E,
+       m, w)) ->
+  (forall K: global.NumberField; forall p: global.Nat;
+     mathlib_lib.isPrime(p) -> theLemmaAvatarLocalArtinHolds(K, p)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K -> theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)) ->
   theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds() ->
-  theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement() ->
-  aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement() ->
-  theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement()
+  (forall K: hecke_l.NumberField;
+     theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)) ->
+  (forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(v) = K ->
+     aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)) ->
+  forall iota: PadicEmbedding; forall w: FinitePlace;
+    theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement(iota, w)
 
 // The statement of `avatarCompatAt_of_type_eq_zero`, as quoted above.
 theorem theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishes:
-  theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement()
+  forall iota: PadicEmbedding; forall w: FinitePlace;
+    theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement(iota, w)
 proof
   @u1 |
-    aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement()
+    forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat;
+      m = ONE_NAT ->
+      aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValueStatement(
+        iota, E, m)
     [by cite
       aContinuousCharacterWithFiniteInertiaImageHasFiniteTypeZeroJumpsAndKillingPolynomialXMinusItsValue]
   @u2 |
-    theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement()
+    forall iota: PadicEmbedding; forall E: NumberField; forall m: Nat; forall w: FinitePlace;
+      fieldOfPlace(w) = E ->
+      theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlaceStatement(iota, E,
+        m, w)
     [by cite theJumpRelationAtAPlaceDependsOnlyOnTheJumpsAtTheEmbeddingsInducingThePlace]
   @u3 |
-    theLemmaAvatarLocalArtinHolds()
+    forall K: global.NumberField; forall p: global.Nat;
+      mathlib_lib.isPrime(p) -> theLemmaAvatarLocalArtinHolds(K, p)
     [using theory(global) theLemmaAvatarLocalArtin]
   @u4 |
-    theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K -> theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
     [using theory(local) theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement]
   @u5 |
     theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds()
     [using theory(linear_algebra) theImageOfACompactSetInTheCosetsOfALevelIsFinite]
   @u6 |
-    theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+    forall K: hecke_l.NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)
     [using theory(hecke_l) theIdelesThatAreUnitsEverywhereFormACompactSubgroup]
   @u7 |
-    aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+    forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(v) = K ->
+      aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)
     [using theory(hecke_l) aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySet]
   @conclusion |
-    theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement()
+    forall iota: PadicEmbedding; forall w: FinitePlace;
+      theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesStatement(iota, w)
     [using specialize theAvatarCompatibilityHoldsAtAPlaceWhereTheTypeVanishesInternals u1 u2 u3 u4
       u5 u6 u7]
 qed
@@ -376,38 +530,49 @@ pred theReindexEquivFactHolds = groups.theReindexEquivFactHolds
 // `local_clauses_of_retract`: [Lean: lemma local_clauses_of_retract {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E E' m m'} [Fintype m] [Fintype m'] {P : Matrix m' m (PadicAlgCl ℓ)} {P' : Matrix m m' (PadicAlgCl ℓ)} [Field E] [Algebra E Ω] [Field E'] [EmbeddedNumberField E'] {r : GalRep ℓ E m} {r' : _ →* GL m' _} {A} (c : Ω ≃+* Ω) i (hi : ∀ x, c (algebraMap E' Ω (i x)) = algebraMap E Ω x) {φ : _ →* Gal(Ω/E)} (hφ : ∀ g x, φ g (c x) = c (g x)) (he : IsOpenEmbedding φ) {S} (hS : S ∈ 𝓝 1) (h : ∀ g ∈ S, (r' g).1 * P = P * (r (φ g)).1) (q : P' * P = 1) : let A' := A.comap c; (IsFiniteTypeAt r' A' → IsFiniteTypeAt r A) ∧ (P * P' = 1 → ∀ {R J}, JumpsRelAt r' A' R (J <| ·.comp i) → JumpsRelAt r A R J) ∧ ∀ s ∈ S, ∀ {Q}, PolyKillsAt r' A' s Q → PolyKillsAt r A (φ s) Q]
 // opaque: GalRep, IsFiniteTypeAt, JumpsRelAt, PolyKillsAt, closure places and their comap, open embeddings of Galois groups; instance context: ℓ with [ThePrime ℓ] [PadicIso ℓ], E E' with their fields, m m' with [Fintype m] [Fintype m']
 
-pred theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement()
+pred theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement(
+  iota: PadicEmbedding,
+  Eprime: NumberField,
+  m: Nat,
+  mprime: Nat)
 
 intheory theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbedding
 
 // `local_clauses_of_retract`.
 hole theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingInternals:
   theLemmaAevalSemiconjHolds() ->
-  theLemmaDenseRangeEmbPadicAlgClHolds() ->
-  theLemmaExistsInducesPlaceHolds() ->
+  (forall p: Nat; mathlib.isPrime(p) -> theLemmaDenseRangeEmbPadicAlgClHolds(p)) ->
+  (forall K: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> theLemmaExistsInducesPlaceHolds(K, p)) ->
   theLemmaMemDecompGroupIffHolds() ->
   theValuationOfTheCompositeWithAnEmbeddingIsEquivalentToTheCompositeOfTheValuationStatement() ->
   theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement() ->
-  theIsAdmissibleCompIffLemmaStatement() ->
-  theJumpBaseChangeLemmaStatement() ->
-  theMapNearOneLemmaStatement() ->
-  theIsAdmissibleOfJointlyInjectiveLemmaStatement() ->
-  theNearOneEqNhdsOneLemmaStatement() ->
+  (forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> theIsAdmissibleCompIffLemmaStatement(p)) ->
+  (forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> theJumpBaseChangeLemmaStatement(p)) ->
+  (forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> theMapNearOneLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> theIsAdmissibleOfJointlyInjectiveLemmaStatement(p)) ->
+  (forall p: tate_sen.Nat; mathlib_lib.isPrime(p) -> theNearOneEqNhdsOneLemmaStatement(p)) ->
   theReindexEquivFactHolds() ->
-  theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement()
+  forall iota: PadicEmbedding; forall Eprime: NumberField; forall m: Nat; forall mprime: Nat;
+    theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement(iota, Eprime, m,
+      mprime)
 
 // The statement of `local_clauses_of_retract`, as quoted above.
 theorem theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbedding:
-  theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement()
+  forall iota: PadicEmbedding; forall Eprime: NumberField; forall m: Nat; forall mprime: Nat;
+    theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement(iota, Eprime, m,
+      mprime)
 proof
   @u1 |
     theLemmaAevalSemiconjHolds()
     [using theory(linear_algebra) theLemmaAevalSemiconj]
   @u2 |
-    theLemmaDenseRangeEmbPadicAlgClHolds()
+    forall p: Nat; mathlib.isPrime(p) -> theLemmaDenseRangeEmbPadicAlgClHolds(p)
     [using theory(places) theLemmaDenseRangeEmbPadicAlgCl]
   @u3 |
-    theLemmaExistsInducesPlaceHolds()
+    forall K: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> theLemmaExistsInducesPlaceHolds(K, p)
     [using theory(places) theLemmaExistsInducesPlace]
   @u4 |
     theLemmaMemDecompGroupIffHolds()
@@ -421,25 +586,28 @@ proof
     [using theory(places)
       theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIs]
   @u7 |
-    theIsAdmissibleCompIffLemmaStatement()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> theIsAdmissibleCompIffLemmaStatement(p)
     [using theory(crystalline) theIsAdmissibleCompIffLemma]
   @u8 |
-    theJumpBaseChangeLemmaStatement()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> theJumpBaseChangeLemmaStatement(p)
     [using theory(crystalline) theJumpBaseChangeLemma]
   @u9 |
-    theMapNearOneLemmaStatement()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> theMapNearOneLemmaStatement(p)
     [using theory(crystalline) theMapNearOneLemma]
   @u10 |
-    theIsAdmissibleOfJointlyInjectiveLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> theIsAdmissibleOfJointlyInjectiveLemmaStatement(p)
     [using theory(crystalline) theIsAdmissibleOfJointlyInjectiveLemma]
   @u11 |
-    theNearOneEqNhdsOneLemmaStatement()
+    forall p: tate_sen.Nat; mathlib_lib.isPrime(p) -> theNearOneEqNhdsOneLemmaStatement(p)
     [using theory(tate_sen) theNearOneEqNhdsOneLemma]
   @u12 |
     theReindexEquivFactHolds()
     [using theory(groups) theReindexEquivFact]
   @conclusion |
-    theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement()
+    forall iota: PadicEmbedding; forall Eprime: NumberField; forall m: Nat; forall mprime: Nat;
+      theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingStatement(iota, Eprime, m,
+        mprime)
     [using specialize theLocalClausesOfARepresentationPassFromARetractAlongAnOpenEmbeddingInternals
       u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12]
 qed
@@ -452,38 +620,62 @@ pred theCoefficientEndomorphismCommutesWithTheLinearFrobeniusStatement = crystal
 // `local_clauses_twist`: [Lean: lemma local_clauses_twist {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E m} [Field E] [Algebra E Ω] [Fintype m] {r r' : GalRep ℓ E m} A {μ} (h : ∀ g, (r' g).1 = (μ g).1 • (r g).1) : let ν := ((GeneralLinearGroup.scalar (Fin 1)).comp μ); (IsFiniteTypeAt r A → IsFiniteTypeAt ν A → IsFiniteTypeAt r' A) ∧ (IsGoodAt r A → IsGoodAt ν A → IsGoodAt r' A) ∧ (∀ {R J} {u : _ → ℤ}, JumpsRelAt r A R J → HasJumpsAt ν A ({u ·}) → JumpsRelAt r' A R fun τ ↦ (J τ).map (· + u τ)) ∧ ∀ {s Q c}, PolyKillsAt r A s (Q.comp (C c * X)) → PolyKillsAt ν A s (X - C c) → PolyKillsAt r' A s Q]
 // opaque: GalRep, IsFiniteTypeAt, IsGoodAt, JumpsRelAt, HasJumpsAt, PolyKillsAt, the scalar embedding of units into GL_m; instance context: ℓ with [ThePrime ℓ] [PadicIso ℓ], E with [Field E] [Algebra E Ω], m with [Fintype m]
 
-pred theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement()
+pred theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement(
+  iota: PadicEmbedding,
+  m: Nat)
 
 intheory theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacter
 
 // `local_clauses_twist`.
 hole theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterInternals:
-  aRepresentationReceivingASurjectiveBilinearPairingFromTwoAdmissibleRepresentationsIsAdmissibleStatement() ->
-  theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement() ->
-  theLinearFrobeniusIsCompatibleWithTheBaseChangePairingStatement() ->
-  theCoefficientEndomorphismCommutesWithTheLinearFrobeniusStatement() ->
-  theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement()
+  (forall p: Nat;
+     isPrime(p) ->
+     aRepresentationReceivingASurjectiveBilinearPairingFromTwoAdmissibleRepresentationsIsAdmissibleStatement(
+       p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     theLinearFrobeniusIsCompatibleWithTheBaseChangePairingStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     theCoefficientEndomorphismCommutesWithTheLinearFrobeniusStatement(p)) ->
+  forall iota: PadicEmbedding; forall m: Nat;
+    theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement(
+      iota, m)
 
 // The statement of `local_clauses_twist`, as quoted above.
 theorem theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacter:
-  theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement()
+  forall iota: PadicEmbedding; forall m: Nat;
+    theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement(
+      iota, m)
 proof
   @u1 |
-    aRepresentationReceivingASurjectiveBilinearPairingFromTwoAdmissibleRepresentationsIsAdmissibleStatement()
+    forall p: Nat;
+      isPrime(p) ->
+      aRepresentationReceivingASurjectiveBilinearPairingFromTwoAdmissibleRepresentationsIsAdmissibleStatement(
+        p)
     [using theory(crystalline)
       aRepresentationReceivingASurjectiveBilinearPairingFromTwoAdmissibleRepresentationsIsAdmissible]
   @u2 |
-    theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement(p)
     [using theory(crystalline)
       theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriod]
   @u3 |
-    theLinearFrobeniusIsCompatibleWithTheBaseChangePairingStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> theLinearFrobeniusIsCompatibleWithTheBaseChangePairingStatement(p)
     [using theory(crystalline) theLinearFrobeniusIsCompatibleWithTheBaseChangePairing]
   @u4 |
-    theCoefficientEndomorphismCommutesWithTheLinearFrobeniusStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> theCoefficientEndomorphismCommutesWithTheLinearFrobeniusStatement(p)
     [using theory(crystalline) theCoefficientEndomorphismCommutesWithTheLinearFrobenius]
   @conclusion |
-    theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement()
+    forall iota: PadicEmbedding; forall m: Nat;
+      theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterStatement(
+        iota, m)
     [using specialize theLocalClausesOfATwistedRepresentationFollowFromThoseOfTheRepresentationAndTheCharacterInternals
       u1 u2 u3 u4]
 qed
@@ -491,7 +683,7 @@ qed
 // `exists_unramified_period`: [Lean: lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T) (h : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ (∀ m : FrobGal, ∃ o, m • y = 1 ⊗ₜ o * y) ∧ ∀ s k, IsWeilPair s k → (ofAdd k, s) • y = y ∧ s • y = 1 ⊗ₜ a ^ k * y]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theExistsUnramifiedPeriodLemmaStatement()
+pred theExistsUnramifiedPeriodLemmaStatement(p: Nat)
 
 intheory theExistsUnramifiedPeriodLemma
 
@@ -499,15 +691,18 @@ intheory theExistsUnramifiedPeriodLemma
 hole theExistsUnramifiedPeriodLemmaInternals:
   period_rings.theIsAdicCompleteOfFreeLemmaStatement() ->
   algebra.theLemmaMemRangeOfApproxHolds() ->
-  period_rings.theAinfExistsFrobEndSubXiPowMulEqLemmaStatement() ->
-  period_rings.theExistsAlgebraMapEqOfFrobeniusEqLemmaStatement() ->
-  period_rings.theFrobEndEqFrobeniusLemmaStatement() ->
-  period_rings.theToWittResidueSmulOfIsFrobLemmaStatement() ->
+  (forall p: Nat;
+     mathlib_lib.isPrime(p) -> period_rings.theAinfExistsFrobEndSubXiPowMulEqLemmaStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> period_rings.theExistsAlgebraMapEqOfFrobeniusEqLemmaStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> period_rings.theFrobEndEqFrobeniusLemmaStatement(p)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> period_rings.theToWittResidueSmulOfIsFrobLemmaStatement(p)) ->
   mathlib_m3.theExistsUnramifiedPeriodMathlibLemmasHolds() ->
-  theExistsUnramifiedPeriodLemmaStatement()
+  forall p: Nat; isPrime(p) -> theExistsUnramifiedPeriodLemmaStatement(p)
 
 // The statement of `exists_unramified_period`, as quoted above.
-theorem theExistsUnramifiedPeriodLemma: theExistsUnramifiedPeriodLemmaStatement()
+theorem theExistsUnramifiedPeriodLemma:
+  forall p: Nat; isPrime(p) -> theExistsUnramifiedPeriodLemmaStatement(p)
 proof
   @the-is-adic-complete-of-free-lemma |
     period_rings.theIsAdicCompleteOfFreeLemmaStatement()
@@ -516,22 +711,24 @@ proof
     algebra.theLemmaMemRangeOfApproxHolds()
     [using theory(algebra) theLemmaMemRangeOfApprox]
   @the-ainf-exists-frob-end-sub-xi-pow-mul-eq-lemma |
-    period_rings.theAinfExistsFrobEndSubXiPowMulEqLemmaStatement()
+    forall p: Nat;
+      mathlib_lib.isPrime(p) -> period_rings.theAinfExistsFrobEndSubXiPowMulEqLemmaStatement(p)
     [using theory(period_rings) theAinfExistsFrobEndSubXiPowMulEqLemma]
   @the-exists-algebra-map-eq-of-frobenius-eq-lemma |
-    period_rings.theExistsAlgebraMapEqOfFrobeniusEqLemmaStatement()
+    forall p: Nat; isPrime(p) -> period_rings.theExistsAlgebraMapEqOfFrobeniusEqLemmaStatement(p)
     [using theory(period_rings) theExistsAlgebraMapEqOfFrobeniusEqLemma]
   @the-frob-end-eq-frobenius-lemma |
-    period_rings.theFrobEndEqFrobeniusLemmaStatement()
+    forall p: Nat; isPrime(p) -> period_rings.theFrobEndEqFrobeniusLemmaStatement(p)
     [using theory(period_rings) theFrobEndEqFrobeniusLemma]
   @the-to-witt-residue-smul-of-is-frob-lemma |
-    period_rings.theToWittResidueSmulOfIsFrobLemmaStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> period_rings.theToWittResidueSmulOfIsFrobLemmaStatement(p)
     [using theory(period_rings) theToWittResidueSmulOfIsFrobLemma]
   @the-exists-unramified-period-mathlib-lemmas |
     mathlib_m3.theExistsUnramifiedPeriodMathlibLemmasHolds()
     [using theory(mathlib_m3) theExistsUnramifiedPeriodMathlibLemmas]
   @conclusion |
-    theExistsUnramifiedPeriodLemmaStatement()
+    forall p: Nat; isPrime(p) -> theExistsUnramifiedPeriodLemmaStatement(p)
     [using specialize theExistsUnramifiedPeriodLemmaInternals the-is-adic-complete-of-free-lemma
       the-lemma-mem-range-of-approx the-ainf-exists-frob-end-sub-xi-pow-mul-eq-lemma
       the-exists-algebra-map-eq-of-frobenius-eq-lemma the-frob-end-eq-frobenius-lemma
@@ -540,25 +737,41 @@ qed
 
 // `isPotCrys_of_unramified_char`.
 hole theIsPotCrysOfUnramifiedCharLemmaInternals:
-  tate_sen.theNearOneEqNhdsOneLemmaStatement() ->
+  (forall p: Nat; mathlib_lib.isPrime(p) -> tate_sen.theNearOneEqNhdsOneLemmaStatement(p)) ->
   places.theLemmaFrobeniusSpecHolds() ->
   places.aPolynomialEvaluatedAtAPointIsBoundedBelowByTheDistancesToItsRootsStatement() ->
-  number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement() ->
-  theExistsUnramifiedPeriodLemmaStatement() ->
-  number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement() ->
-  places.theLemmaResidueCardPadicHolds() ->
-  frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds() ->
-  tate_sen.anAlgebraMapFromTheIntegersToTheCompletedClosureIsAGaloisElementStatement() ->
-  crystalline.theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement() ->
-  crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement() ->
+  (forall l: Nat;
+     isPrime(l) ->
+     number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)) ->
+  (forall p: Nat; isPrime(p) -> theExistsUnramifiedPeriodLemmaStatement(p)) ->
+  (forall l: number_theory.Nat;
+     number_theory.isPrime(l) ->
+     number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+       l)) ->
+  (forall p: places.Nat; mathlib.isPrime(p) -> places.theLemmaResidueCardPadicHolds(p)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+       E)) ->
+  (forall p: tate_sen.Nat;
+     mathlib_lib.isPrime(p) ->
+     tate_sen.anAlgebraMapFromTheIntegersToTheCompletedClosureIsAGaloisElementStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement(
+       p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement(p)) ->
   mathlib_m3.theIsPotCrysOfUnramifiedCharMathlibLemmasHolds() ->
-  theIsPotCrysOfUnramifiedCharLemmaStatement()
+  forall p: Nat; isPrime(p) -> theIsPotCrysOfUnramifiedCharLemmaStatement(p)
 
 // The statement of `isPotCrys_of_unramified_char`, as quoted above.
-theorem theIsPotCrysOfUnramifiedCharLemma: theIsPotCrysOfUnramifiedCharLemmaStatement()
+theorem theIsPotCrysOfUnramifiedCharLemma:
+  forall p: Nat; isPrime(p) -> theIsPotCrysOfUnramifiedCharLemmaStatement(p)
 proof
   @the-near-one-eq-nhds-one-lemma |
-    tate_sen.theNearOneEqNhdsOneLemmaStatement()
+    forall p: Nat; mathlib_lib.isPrime(p) -> tate_sen.theNearOneEqNhdsOneLemmaStatement(p)
     [using theory(tate_sen) theNearOneEqNhdsOneLemma]
   @the-lemma-frobenius-spec |
     places.theLemmaFrobeniusSpecHolds()
@@ -567,37 +780,52 @@ proof
     places.aPolynomialEvaluatedAtAPointIsBoundedBelowByTheDistancesToItsRootsStatement()
     [using theory(places) aPolynomialEvaluatedAtAPointIsBoundedBelowByTheDistancesToItsRoots]
   @a-fixed-element-of-norm-at-most-one-eventually-lies-in-t |
-    number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+    forall l: Nat;
+      isPrime(l) ->
+      number_theory.aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
     [using theory(number_theory) aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRing]
   @the-exists-unramified-period-lemma |
-    theExistsUnramifiedPeriodLemmaStatement()
+    forall p: Nat; isPrime(p) -> theExistsUnramifiedPeriodLemmaStatement(p)
     [by cite theExistsUnramifiedPeriodLemma]
   @an-element-of-the-coefficient-ring-divides-another-exact |
-    number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement()
+    forall l: number_theory.Nat;
+      number_theory.isPrime(l) ->
+      number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+        l)
     [using theory(number_theory)
       anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOther]
   @the-lemma-residue-card-padic |
-    places.theLemmaResidueCardPadicHolds()
+    forall p: places.Nat; mathlib.isPrime(p) -> places.theLemmaResidueCardPadicHolds(p)
     [using theory(places) theLemmaResidueCardPadic]
   @the-frame-of-a-scalar-multiple-of-a-form-times-a-matrix |
-    frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+        E)
     [using theory(frames)
       theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar]
   @an-algebra-map-from-the-integers-to-the-completed-closur |
-    tate_sen.anAlgebraMapFromTheIntegersToTheCompletedClosureIsAGaloisElementStatement()
+    forall p: tate_sen.Nat;
+      mathlib_lib.isPrime(p) ->
+      tate_sen.anAlgebraMapFromTheIntegersToTheCompletedClosureIsAGaloisElementStatement(p)
     [using theory(tate_sen) anAlgebraMapFromTheIntegersToTheCompletedClosureIsAGaloisElement]
   @the-jump-of-a-representation-twisted-by-a-scalar-cocycle |
-    crystalline.theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      crystalline.theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriodStatement(
+        p)
     [using theory(crystalline)
       theJumpOfARepresentationTwistedByAScalarCocycleShiftsByTheWeightOfAPeriod]
   @the-linear-frobenius-on-a-dpcris-element-is-the-tensor-a |
-    crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement(p)
     [using theory(crystalline) theLinearFrobeniusOnADpcrisElementIsTheTensorAction]
   @the-is-pot-crys-of-unramified-char-mathlib-lemmas |
     mathlib_m3.theIsPotCrysOfUnramifiedCharMathlibLemmasHolds()
     [using theory(mathlib_m3) theIsPotCrysOfUnramifiedCharMathlibLemmas]
   @conclusion |
-    theIsPotCrysOfUnramifiedCharLemmaStatement()
+    forall p: Nat; isPrime(p) -> theIsPotCrysOfUnramifiedCharLemmaStatement(p)
     [using specialize theIsPotCrysOfUnramifiedCharLemmaInternals the-near-one-eq-nhds-one-lemma
       the-lemma-frobenius-spec a-polynomial-evaluated-at-a-point-is-bounded-below-by-th
       a-fixed-element-of-norm-at-most-one-eventually-lies-in-t the-exists-unramified-period-lemma
@@ -612,21 +840,21 @@ qed
 // `eval₂_eq_zero_of_pos_pow` (`Lib/PadicHodge/Characters/UnramifiedPeriods.lean`): [Lean: lemma eval₂_eq_zero_of_pos_pow {K A n} [Field K] [Ring A] {g : K →+* A} {α a : Fin n → K} (S T : Subring.centralizer (.range g)) (u : (∏ i, (X - C (a i))).eval₂ g T = 0) (o : ∀ i, a i ≠ 0) (h : ∀ k > 0, (∏ i, (X - C (α i * a i ^ k))).eval₂ g (S.1 * T ^ k) = 0) : (∏ i, (X - C (α i))).eval₂ g S = 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEvalTwoEqZeroOfPosPowStatement()
+pred leanEvalTwoEqZeroOfPosPowStatement(n: Nat)
 
 intheory leanEvalTwoEqZeroOfPosPow
 
 hole leanEvalTwoEqZeroOfPosPowInternals:
   mathlib_q3.aKillingPolynomialInAllPositiveDegreesGivesOneInDegreeZeroMathlibLemmasHolds() ->
-  leanEvalTwoEqZeroOfPosPowStatement()
+  forall n: Nat; leanEvalTwoEqZeroOfPosPowStatement(n)
 
-theorem leanEvalTwoEqZeroOfPosPow: leanEvalTwoEqZeroOfPosPowStatement()
+theorem leanEvalTwoEqZeroOfPosPow: forall n: Nat; leanEvalTwoEqZeroOfPosPowStatement(n)
 proof
   @s1 |
     mathlib_q3.aKillingPolynomialInAllPositiveDegreesGivesOneInDegreeZeroMathlibLemmasHolds()
     [using theory(mathlib_q3)
       aKillingPolynomialInAllPositiveDegreesGivesOneInDegreeZeroMathlibLemmas]
   @conclusion |
-    leanEvalTwoEqZeroOfPosPowStatement()
+    forall n: Nat; leanEvalTwoEqZeroOfPosPowStatement(n)
     [using specialize leanEvalTwoEqZeroOfPosPowInternals s1]
 qed

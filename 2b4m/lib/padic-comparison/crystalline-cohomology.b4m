@@ -36,11 +36,18 @@ theory contraction_i <<< "../cohomology/contraction-i.b4m"
 theory ell_adic_cohomology_i <<< "../cohomology/ell-adic-cohomology-i.b4m"
 theory mathlib_r1i <<< "../../mathlib-r1i.b4m"
 theory proper_functors <<< "../cohomology/proper-functors.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+sort Nat = peano.Nat
 
 // `congruence_relation`: [Lean: lemma congruence_relation [IsProper W.hom] {g} (hg : IsFrob A (p ^ f) g) {I : Type} [Fintype I] (u : I → (W ⟶ Y)) (e : I → ℕ) m (h : CongruenceRelation m (algebraMap R Ω ⁻¹' A.nonunits) p (e · * f) u) x : ∑ i, m i • (ellAdicCohom ..).map (u i).op (galoisAction R Ω Γ Y n (g⁻¹ ^ e i) x) = 0] instance context: {p} [ThePrime p] {R : CommRingCat} [Algebra R Ω] {Y} [@IsCharted R Y Ω _ _] [AlgebraicGeometry.IsProper Y.hom] {p : _} [ThePrime p] {R : CommRingCat} [Algebra R OC] [Algebra R Ω] {e : Ω →+* PadicAlgCl p} (he : ∀ r, e (algebraMap R Ω r) = (algebraMap R OC r).1) {S} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K) [CommRing K] [Algebra S K] [Algebra ℚ_[p] K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K] [IsScalarTower ℤ_[p] S K] {Ψ} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (n) {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {j : Γ → Gp p} (hj : ∀ g x, j g (e x) = e (g • x)) {ℓ} [ThePrime ℓ] {R : CommRingCat} [Algebra R Ω] {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {A : ClosurePlace} (hR : ∀ r, algebraMap R Ω r ∈ A) (hℓ : IsUnit (ℓ : A)) {W Y : Over (Spec R)} [IsCharted Y R] [IsProper Y.hom] {n p f : ℕ} [Fact p.Prime] (hp : A.valuation p < 1) {U : PointFunctor} (hX : ∀ B, U B → (p : B) = 0) (j)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanCongruenceRelationStatement()
+pred leanCongruenceRelationStatement(p: Nat, I: Nat)
 
 intheory leanCongruenceRelation
 
@@ -49,19 +56,25 @@ hole leanCongruenceRelationInternals:
   places.theLemmaMemDecompGroupIffHolds() ->
   contraction_i.leanHasUnivPointsElementsStatement() ->
   bijective_comparisons.leanHasUnivPointsIsBijectiveStatement() ->
-  ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement() ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement(l, n)) ->
   functoriality.leanMapPullEqPullMapStatement() ->
   functoriality.leanPullWhiskerRightStatement() ->
   partitions.leanIsCohomEquivStatement() ->
   relations.leanRelationLocusSumEqZeroStatement() ->
   normalization_pullback.leanIsProperOverIsCohomDenseOfCoincidencesStatement() ->
-  proper_base_change.leanIsProperOverProperBaseChangeStatement() ->
-  smooth_base_change.leanIsCohomEquivGenericFibreStatement() ->
+  (forall ell: proper_base_change.Nat;
+     mathlib.isPrime(ell) -> proper_base_change.leanIsProperOverProperBaseChangeStatement(ell)) ->
+  (forall p: smooth_base_change.Nat; forall ell: smooth_base_change.Nat;
+     mathlib.isPrime(p) ->
+     mathlib.isPrime(ell) ->
+     smooth_base_change.leanIsCohomEquivGenericFibreStatement(p, ell)) ->
   proper_schemes.leanIsProperOverPointsToBaseStatement() ->
-  leanCongruenceRelationStatement()
+  forall p: Nat; forall I: Nat; isPrime(p) -> leanCongruenceRelationStatement(p, I)
 
 // The statement of `congruence_relation`, as quoted above.
-theorem leanCongruenceRelation: leanCongruenceRelationStatement()
+theorem leanCongruenceRelation:
+  forall p: Nat; forall I: Nat; isPrime(p) -> leanCongruenceRelationStatement(p, I)
 proof
   @u1 |
     places.theLemmaMemDecompGroupIffHolds()
@@ -73,7 +86,8 @@ proof
     bijective_comparisons.leanHasUnivPointsIsBijectiveStatement()
     [using theory(bijective_comparisons) leanHasUnivPointsIsBijective]
   @u4 |
-    ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement(l, n)
     [using theory(ell_adic_cohomology_i) leanIsCohomEquivBijectiveEllAdicPull]
   @u5 |
     functoriality.leanMapPullEqPullMapStatement()
@@ -91,52 +105,64 @@ proof
     normalization_pullback.leanIsProperOverIsCohomDenseOfCoincidencesStatement()
     [using theory(normalization_pullback) leanIsProperOverIsCohomDenseOfCoincidences]
   @u10 |
-    proper_base_change.leanIsProperOverProperBaseChangeStatement()
+    forall ell: proper_base_change.Nat;
+      mathlib.isPrime(ell) -> proper_base_change.leanIsProperOverProperBaseChangeStatement(ell)
     [using theory(proper_base_change) leanIsProperOverProperBaseChange]
   @u11 |
-    smooth_base_change.leanIsCohomEquivGenericFibreStatement()
+    forall p: smooth_base_change.Nat; forall ell: smooth_base_change.Nat;
+      mathlib.isPrime(p) ->
+      mathlib.isPrime(ell) ->
+      smooth_base_change.leanIsCohomEquivGenericFibreStatement(p, ell)
     [using theory(smooth_base_change) leanIsCohomEquivGenericFibre]
   @u12 |
     proper_schemes.leanIsProperOverPointsToBaseStatement()
     [using theory(proper_schemes) leanIsProperOverPointsToBase]
   @conclusion |
-    leanCongruenceRelationStatement()
+    forall p: Nat; forall I: Nat; isPrime(p) -> leanCongruenceRelationStatement(p, I)
     [using specialize leanCongruenceRelationInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12]
 qed
 
 // `ellAdicCohom.continuous_galoisAction`: [Lean: lemma ellAdicCohom.continuous_galoisAction n K [Field K] [Algebra K Ω] [Algebra R K] [IsScalarTower R K Ω] [G : IsProGalois Gal(Ω/K) K Ω] x {N} (l : _ →ₗ[ℚ_[p]] Fin N → PadicAlgCl p) : Continuous fun g ↦ l (galoisAction R Ω Gal(Ω/K) Y n g x)] instance context: {p} [ThePrime p] {R : CommRingCat} [Algebra R Ω] {Y} [@IsCharted R Y Ω _ _] [AlgebraicGeometry.IsProper Y.hom]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEllAdicCohomContinuousGaloisActionStatement()
+pred leanEllAdicCohomContinuousGaloisActionStatement(p: Nat)
 
 intheory leanEllAdicCohomContinuousGaloisAction
 
 // `ellAdicCohom.continuous_galoisAction`.
 hole leanEllAdicCohomContinuousGaloisActionInternals:
   continuity_atlas.leanIsCohomContinuousIsFilteredColimitAdjoinStatement() ->
-  ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement() ->
-  ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement() ->
+  (forall l: Nat; forall k: Nat;
+     isPrime(l) -> ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement(l, k)) ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement(l, n)) ->
   functoriality.leanMapPushStatement() ->
   proper_functors.leanIsCohomContinuousStatement() ->
   proper_schemes.leanIsProperOverPointsToBaseStatement() ->
-  algebra.theNormOfThePrimeInTheCompletionIsBelowOneStatement() ->
-  root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement() ->
-  primitive_comparison.leanFiniteAndPrimitiveComparisonStatement() ->
-  almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement() ->
+  (forall p: algebra.Nat;
+     algebra.isPrime(p) -> algebra.theNormOfThePrimeInTheCompletionIsBelowOneStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> primitive_comparison.leanFiniteAndPrimitiveComparisonStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement(p)) ->
   mathlib_r1i.aFiniteModuleOverThePAdicIntegersIsCompactAndBoundedAndItsBaseChangeIsFiniteHolds() ->
-  leanEllAdicCohomContinuousGaloisActionStatement()
+  forall p: Nat; isPrime(p) -> leanEllAdicCohomContinuousGaloisActionStatement(p)
 
 // The statement of `ellAdicCohom.continuous_galoisAction`, as quoted above.
-theorem leanEllAdicCohomContinuousGaloisAction: leanEllAdicCohomContinuousGaloisActionStatement()
+theorem leanEllAdicCohomContinuousGaloisAction:
+  forall p: Nat; isPrime(p) -> leanEllAdicCohomContinuousGaloisActionStatement(p)
 proof
   @u1 |
     continuity_atlas.leanIsCohomContinuousIsFilteredColimitAdjoinStatement()
     [using theory(continuity_atlas) leanIsCohomContinuousIsFilteredColimitAdjoin]
   @u2 |
-    ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement()
+    forall l: Nat; forall k: Nat;
+      isPrime(l) -> ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement(l, k)
     [using theory(ell_adic_cohomology) leanExistsEllAdicCoeffModShortExactPow]
   @u3 |
-    ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement(l, n)
     [using theory(ell_adic_cohomology) leanFiniteHEllAdicCoeff]
   @u4 |
     functoriality.leanMapPushStatement()
@@ -148,23 +174,24 @@ proof
     proper_schemes.leanIsProperOverPointsToBaseStatement()
     [using theory(proper_schemes) leanIsProperOverPointsToBase]
   @u7 |
-    algebra.theNormOfThePrimeInTheCompletionIsBelowOneStatement()
+    forall p: algebra.Nat;
+      algebra.isPrime(p) -> algebra.theNormOfThePrimeInTheCompletionIsBelowOneStatement(p)
     [using theory(algebra) theNormOfThePrimeInTheCompletionIsBelowOne]
   @u8 |
-    root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement(p)
     [using theory(root_systems) leanModShortExactExistsSmulEqOfPushEqZero]
   @u9 |
-    primitive_comparison.leanFiniteAndPrimitiveComparisonStatement()
+    forall p: Nat; isPrime(p) -> primitive_comparison.leanFiniteAndPrimitiveComparisonStatement(p)
     [using theory(primitive_comparison) leanFiniteAndPrimitiveComparison]
   @u10 |
-    almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement()
+    forall p: Nat; isPrime(p) -> almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement(p)
     [using theory(almost_acyclic) leanIsAcyclicAtAlmostCoeff]
   @u11 |
     mathlib_r1i.aFiniteModuleOverThePAdicIntegersIsCompactAndBoundedAndItsBaseChangeIsFiniteHolds()
     [using theory(mathlib_r1i)
       aFiniteModuleOverThePAdicIntegersIsCompactAndBoundedAndItsBaseChangeIsFinite]
   @conclusion |
-    leanEllAdicCohomContinuousGaloisActionStatement()
+    forall p: Nat; isPrime(p) -> leanEllAdicCohomContinuousGaloisActionStatement(p)
     [using specialize leanEllAdicCohomContinuousGaloisActionInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10
       u11]
 qed
@@ -172,7 +199,7 @@ qed
 // `ellAdicCohom.isCrystalline_and_linearFrob_rel`: [Lean: lemma ellAdicCohom.isCrystalline_and_linearFrob_rel {p} [ThePrime p] {R : CommRingCat} K [Field K] [Algebra R Ω] [Algebra K Ω] [Algebra R K] [IsScalarTower R K Ω] {A} [I : PadicPlaceEmbedding K A p] (hR : ∀ r, algebraMap R Ω r ∈ A) {W Y} [IsNoetherianRing R] [sm : IsCharted Y R] [IsCharted Y Ω] [IsProper Y.hom] n [IsProper W.hom] [IsCharted W Ω] {ι} [Fintype.{0} ι] (u : ι → (W ⟶ Y)) (a γ : ι → _) m (h : CongruenceRelation m {r | A.valuation (algebraMap R Ω r) < 1} p a u) (hW : ∀ i, IsWeilPair (I.toGp (γ i)) (a i)) : let ρ := galoisAction R Ω _ Y n; IsCrystalline ρ ∧ ∑ i, m i • (((ellAdicCohom ..).map (u i).op).hom.restrictScalars _).baseChange _ ∘ₗ linearFrob ρ (γ i) (a i) = 0] instance context: {p} [ThePrime p] {R : CommRingCat} [Algebra R Ω] {Y} [@IsCharted R Y Ω _ _] [AlgebraicGeometry.IsProper Y.hom] {p : _} [ThePrime p] {R : CommRingCat} [Algebra R OC] [Algebra R Ω] {e : Ω →+* PadicAlgCl p} (he : ∀ r, e (algebraMap R Ω r) = (algebraMap R OC r).1) {S} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K) [CommRing K] [Algebra S K] [Algebra ℚ_[p] K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K] [IsScalarTower ℤ_[p] S K] {Ψ} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (n) {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {j : Γ → Gp p} (hj : ∀ g x, j g (e x) = e (g • x)) {ℓ} [ThePrime ℓ] {R : CommRingCat} [Algebra R Ω] {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {A : ClosurePlace} (hR : ∀ r, algebraMap R Ω r ∈ A) (hℓ : IsUnit (ℓ : A)) {W Y : Over (Spec R)} [IsCharted Y R] [IsProper Y.hom] {n p f : ℕ} [Fact p.Prime] (hp : A.valuation p < 1) {U : PointFunctor} (hX : ∀ B, U B → (p : B) = 0) (j)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement()
+pred leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement(p: Nat)
 
 intheory leanEllAdicCohomIsCrystallineAndLinearFrobRel
 
@@ -180,7 +207,8 @@ intheory leanEllAdicCohomIsCrystallineAndLinearFrobRel
 hole leanEllAdicCohomIsCrystallineAndLinearFrobRelInternals:
   places.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement() ->
   partitions.leanIsCohomEquivStatement() ->
-  ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement() ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement(l, n)) ->
   functoriality.leanComparisonPullPushStatement() ->
   functoriality.leanMapPullEqPullMapStatement() ->
   functoriality.leanPullTransStatement() ->
@@ -190,42 +218,61 @@ hole leanEllAdicCohomIsCrystallineAndLinearFrobRelInternals:
   partitions.leanOfTopLeStatement() ->
   relations.leanHSumMapEqZeroOfRelationLocusStatement() ->
   hodge.theHomExtFactHolds() ->
-  algebra.theLemmaExistsPowEqHolds() ->
+  (forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)) ->
   ring_actions.leanAdicMapAlgebraMapStatement() ->
   algebra.theLemmaSmulAlgebraMapEqAlgebraMapSmulHolds() ->
   proper_atlas.leanIsAffinelyCoveredAlgPointsStatement() ->
-  test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement() ->
-  root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement() ->
-  root_systems.leanHasPartitionsPeriodAlgStatement() ->
-  crystalline_classes.leanSpanRangeCrysComparisonPullEqTopStatement() ->
-  crystalline_etale.leanExistsCrysPeriodAlgebraStatement() ->
-  crystalline_etale.leanOcToAmaxModPdUntiltStatement() ->
-  crystalline_etale.leanTestToThickeningThetaStatement() ->
-  test_generic_fibre.leanCrysTestPEqZeroModPdIdealStatement() ->
-  test_generic_fibre.leanIsCompleteTorsionFreeExistsUniqueWittLiftStatement() ->
-  test_generic_fibre.leanIsCompleteTorsionFreePMemPdIdealStatement() ->
-  dense_relation.leanExistsCancelsFrobPowLocallyStatement() ->
-  almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement() ->
-  reduction_mod_p.leanWittReductionSpecStatement() ->
-  galois_twist.leanPadicTestStructMapTwistStatement() ->
-  primitive_comparison.leanFiniteAndPrimitiveComparisonStatement() ->
-  primitive_periods.leanExistsPrimitivePeriodComparisonStatement() ->
-  crystalline.theIsCrystallineIsPotCrysLemmaStatement() ->
-  crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement() ->
-  number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement() ->
-  period_rings.theExistsDvdPowLemmaStatement() ->
-  period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement() ->
-  cp_integers.leanTiltMapCompStatement() ->
-  period_rings.theUntiltSurjectiveOfIsAICLemmaStatement() ->
-  period_rings.theSmulTeichmullerLemmaStatement() ->
-  period_rings.theUntiltFrobGalSmulLemmaStatement() ->
+  (forall p: Nat; isPrime(p) -> test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanHasPartitionsPeriodAlgStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> crystalline_classes.leanSpanRangeCrysComparisonPullEqTopStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> crystalline_etale.leanExistsCrysPeriodAlgebraStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> crystalline_etale.leanOcToAmaxModPdUntiltStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> crystalline_etale.leanTestToThickeningThetaStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> test_generic_fibre.leanCrysTestPEqZeroModPdIdealStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> test_generic_fibre.leanIsCompleteTorsionFreeExistsUniqueWittLiftStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> test_generic_fibre.leanIsCompleteTorsionFreePMemPdIdealStatement(p)) ->
+  (forall p: Nat; forall I: Nat;
+     isPrime(p) -> dense_relation.leanExistsCancelsFrobPowLocallyStatement(p, I)) ->
+  (forall p: Nat; isPrime(p) -> almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> reduction_mod_p.leanWittReductionSpecStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> galois_twist.leanPadicTestStructMapTwistStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> primitive_comparison.leanFiniteAndPrimitiveComparisonStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> primitive_periods.leanExistsPrimitivePeriodComparisonStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theIsCrystallineIsPotCrysLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement(p)) ->
+  (forall l: number_theory.Nat;
+     number_theory.isPrime(l) ->
+     number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+       l)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> period_rings.theExistsDvdPowLemmaStatement(p)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) ->
+     period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement(
+       p)) ->
+  (forall p: cp_integers.Nat; mathlib_lib.isPrime(p) -> cp_integers.leanTiltMapCompStatement(p)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> period_rings.theUntiltSurjectiveOfIsAICLemmaStatement(p)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> period_rings.theSmulTeichmullerLemmaStatement(p)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> period_rings.theUntiltFrobGalSmulLemmaStatement(p)) ->
   wach_kisin.theLiftExistsKummerChartLemmaStatement() ->
   mathlib_r1i.aFiniteIntegralDomainIsAFieldAndAFinitelyGeneratedIdealOfABezoutDomainIsPrincipalHolds() ->
-  leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement()
+  forall p: Nat; isPrime(p) -> leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement(p)
 
 // The statement of `ellAdicCohom.isCrystalline_and_linearFrob_rel`, as quoted above.
 theorem leanEllAdicCohomIsCrystallineAndLinearFrobRel:
-  leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement()
+  forall p: Nat; isPrime(p) -> leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement(p)
 proof
   @u1 |
     places.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement()
@@ -235,7 +282,8 @@ proof
     partitions.leanIsCohomEquivStatement()
     [using theory(partitions) leanIsCohomEquiv]
   @u3 |
-    ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement(l, n)
     [using theory(ell_adic_cohomology) leanFiniteHEllAdicCoeff]
   @u4 |
     functoriality.leanComparisonPullPushStatement()
@@ -265,7 +313,7 @@ proof
     hodge.theHomExtFactHolds()
     [using theory(hodge) theHomExtFact]
   @u13 |
-    algebra.theLemmaExistsPowEqHolds()
+    forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)
     [using theory(algebra) theLemmaExistsPowEq]
   @u14 |
     ring_actions.leanAdicMapAlgebraMapStatement()
@@ -277,81 +325,97 @@ proof
     proper_atlas.leanIsAffinelyCoveredAlgPointsStatement()
     [using theory(proper_atlas) leanIsAffinelyCoveredAlgPoints]
   @u17 |
-    test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement()
+    forall p: Nat; isPrime(p) -> test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement(p)
     [using theory(test_cover) leanIsAffinelyCoveredHasFlatBaseChange]
   @u18 |
-    root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement(p)
     [using theory(root_systems) leanIsPeriodRingPairPFlatSmulEqZero]
   @u19 |
-    root_systems.leanHasPartitionsPeriodAlgStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanHasPartitionsPeriodAlgStatement(p)
     [using theory(root_systems) leanHasPartitionsPeriodAlg]
   @u20 |
-    crystalline_classes.leanSpanRangeCrysComparisonPullEqTopStatement()
+    forall p: Nat;
+      isPrime(p) -> crystalline_classes.leanSpanRangeCrysComparisonPullEqTopStatement(p)
     [using theory(crystalline_classes) leanSpanRangeCrysComparisonPullEqTop]
   @u21 |
-    crystalline_etale.leanExistsCrysPeriodAlgebraStatement()
+    forall p: Nat; isPrime(p) -> crystalline_etale.leanExistsCrysPeriodAlgebraStatement(p)
     [using theory(crystalline_etale) leanExistsCrysPeriodAlgebra]
   @u22 |
-    crystalline_etale.leanOcToAmaxModPdUntiltStatement()
+    forall p: Nat; isPrime(p) -> crystalline_etale.leanOcToAmaxModPdUntiltStatement(p)
     [using theory(crystalline_etale) leanOcToAmaxModPdUntilt]
   @u23 |
-    crystalline_etale.leanTestToThickeningThetaStatement()
+    forall p: Nat; isPrime(p) -> crystalline_etale.leanTestToThickeningThetaStatement(p)
     [using theory(crystalline_etale) leanTestToThickeningTheta]
   @u24 |
-    test_generic_fibre.leanCrysTestPEqZeroModPdIdealStatement()
+    forall p: Nat; isPrime(p) -> test_generic_fibre.leanCrysTestPEqZeroModPdIdealStatement(p)
     [using theory(test_generic_fibre) leanCrysTestPEqZeroModPdIdeal]
   @u25 |
-    test_generic_fibre.leanIsCompleteTorsionFreeExistsUniqueWittLiftStatement()
+    forall p: Nat;
+      isPrime(p) -> test_generic_fibre.leanIsCompleteTorsionFreeExistsUniqueWittLiftStatement(p)
     [using theory(test_generic_fibre) leanIsCompleteTorsionFreeExistsUniqueWittLift]
   @u26 |
-    test_generic_fibre.leanIsCompleteTorsionFreePMemPdIdealStatement()
+    forall p: Nat; isPrime(p) -> test_generic_fibre.leanIsCompleteTorsionFreePMemPdIdealStatement(p)
     [using theory(test_generic_fibre) leanIsCompleteTorsionFreePMemPdIdeal]
   @u27 |
-    dense_relation.leanExistsCancelsFrobPowLocallyStatement()
+    forall p: Nat; forall I: Nat;
+      isPrime(p) -> dense_relation.leanExistsCancelsFrobPowLocallyStatement(p, I)
     [using theory(dense_relation) leanExistsCancelsFrobPowLocally]
   @u28 |
-    almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement()
+    forall p: Nat; isPrime(p) -> almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement(p)
     [using theory(almost_acyclic) leanIsAcyclicAtAlmostCoeff]
   @u29 |
-    reduction_mod_p.leanWittReductionSpecStatement()
+    forall p: Nat; isPrime(p) -> reduction_mod_p.leanWittReductionSpecStatement(p)
     [using theory(reduction_mod_p) leanWittReductionSpec]
   @u30 |
-    galois_twist.leanPadicTestStructMapTwistStatement()
+    forall p: Nat; isPrime(p) -> galois_twist.leanPadicTestStructMapTwistStatement(p)
     [using theory(galois_twist) leanPadicTestStructMapTwist]
   @u31 |
-    primitive_comparison.leanFiniteAndPrimitiveComparisonStatement()
+    forall p: Nat; isPrime(p) -> primitive_comparison.leanFiniteAndPrimitiveComparisonStatement(p)
     [using theory(primitive_comparison) leanFiniteAndPrimitiveComparison]
   @u32 |
-    primitive_periods.leanExistsPrimitivePeriodComparisonStatement()
+    forall p: Nat; isPrime(p) -> primitive_periods.leanExistsPrimitivePeriodComparisonStatement(p)
     [using theory(primitive_periods) leanExistsPrimitivePeriodComparison]
   @u33 |
-    crystalline.theIsCrystallineIsPotCrysLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theIsCrystallineIsPotCrysLemmaStatement(p)
     [using theory(crystalline) theIsCrystallineIsPotCrysLemma]
   @u34 |
-    crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      crystalline.theLinearFrobeniusOnADpcrisElementIsTheTensorActionStatement(p)
     [using theory(crystalline) theLinearFrobeniusOnADpcrisElementIsTheTensorAction]
   @u35 |
-    number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement()
+    forall l: number_theory.Nat;
+      number_theory.isPrime(l) ->
+      number_theory.anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+        l)
     [using theory(number_theory)
       anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOther]
   @u36 |
-    period_rings.theExistsDvdPowLemmaStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> period_rings.theExistsDvdPowLemmaStatement(p)
     [using theory(period_rings) theExistsDvdPowLemma]
   @u37 |
-    period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) ->
+      period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement(
+        p)
     [using theory(period_rings)
       theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluation]
   @u38 |
-    cp_integers.leanTiltMapCompStatement()
+    forall p: cp_integers.Nat; mathlib_lib.isPrime(p) -> cp_integers.leanTiltMapCompStatement(p)
     [using theory(cp_integers) leanTiltMapComp]
   @u39 |
-    period_rings.theUntiltSurjectiveOfIsAICLemmaStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> period_rings.theUntiltSurjectiveOfIsAICLemmaStatement(p)
     [using theory(period_rings) theUntiltSurjectiveOfIsAICLemma]
   @u40 |
-    period_rings.theSmulTeichmullerLemmaStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> period_rings.theSmulTeichmullerLemmaStatement(p)
     [using theory(period_rings) theSmulTeichmullerLemma]
   @u41 |
-    period_rings.theUntiltFrobGalSmulLemmaStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> period_rings.theUntiltFrobGalSmulLemmaStatement(p)
     [using theory(period_rings) theUntiltFrobGalSmulLemma]
   @u42 |
     wach_kisin.theLiftExistsKummerChartLemmaStatement()
@@ -361,7 +425,7 @@ proof
     [using theory(mathlib_r1i)
       aFiniteIntegralDomainIsAFieldAndAFinitelyGeneratedIdealOfABezoutDomainIsPrincipal]
   @conclusion |
-    leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement()
+    forall p: Nat; isPrime(p) -> leanEllAdicCohomIsCrystallineAndLinearFrobRelStatement(p)
     [using specialize leanEllAdicCohomIsCrystallineAndLinearFrobRelInternals u1 u2 u3 u4 u5 u6 u7 u8
       u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32
       u33 u34 u35 u36 u37 u38 u39 u40 u41 u42 u43]
@@ -370,33 +434,40 @@ qed
 // `exists_period_map`: [Lean: lemma exists_period_map [Flat S K] (h : IsPeriodRingPair p S K) : ∃ J : ∀ Y, K ⊗[ℤ_[p]] ellAdicCohom R Ω n ⟨Y⟩ →ₗ[K] H _ _ n, (∀ W Y (f : W ⟶ Y) x, J W ((((ellAdicCohom ..).map f.op).hom.restrictScalars _).baseChange _ x) = .map _ (freeAb.map (testPoints.map f)) n (J Y x)) ∧ (∀ Y g σ (β : PadicTest.twist (j g) ⋙ moduleCoeff Ψ ⟶ moduleCoeff Ψ), (∀ c a (w : WittVector p (TiltRing c)), (∀ i, w.coeff i ^ p = w.coeff i) → β c ⟨θ.1 _ (a ⊗ₜ .of _ _ (1 ⊗ₜ w))⟩ = ⟨θ.1 c (σ a ⊗ₜ .of _ _ (1 ⊗ₜ w))⟩) → ∀ x, J Y (.map σ (.restrictScalars _ ((ellAdicCohom.galoisAction ..) g)) x) = (of _ β).pull (freeAbMap (whiskerRight (toTwistAlg he hj g) _)) n (J Y x)) ∧ ∀ Y [IsCharted Y Ω] [IsProper Y.hom], Bijective (J Y)] instance context: {p} [ThePrime p] {R : CommRingCat} [Algebra R Ω] {Y} [@IsCharted R Y Ω _ _] [AlgebraicGeometry.IsProper Y.hom] {p : _} [ThePrime p] {R : CommRingCat} [Algebra R OC] [Algebra R Ω] {e : Ω →+* PadicAlgCl p} (he : ∀ r, e (algebraMap R Ω r) = (algebraMap R OC r).1) {S} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K) [CommRing K] [Algebra S K] [Algebra ℚ_[p] K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K] [IsScalarTower ℤ_[p] S K] {Ψ} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (n) {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {j : Γ → Gp p} (hj : ∀ g x, j g (e x) = e (g • x))
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsPeriodMapStatement()
+pred leanExistsPeriodMapStatement(p: Nat)
 
 intheory leanExistsPeriodMap
 
 // `exists_period_map`.
 hole leanExistsPeriodMapInternals:
-  ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement() ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement(l, n)) ->
   functoriality.leanComparisonPullPushStatement() ->
   functoriality.leanMapPullEqPullMapStatement() ->
   functoriality.leanPullTransStatement() ->
   proper_atlas.leanIsAffinelyCoveredAlgPointsStatement() ->
-  root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement() ->
-  almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement() ->
-  test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement() ->
-  galois_twist.leanPadicTestStructMapTwistStatement() ->
-  primitive_comparison.leanFiniteAndPrimitiveComparisonStatement() ->
-  primitive_periods.leanExistsPrimitivePeriodComparisonStatement() ->
-  period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement() ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> galois_twist.leanPadicTestStructMapTwistStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> primitive_comparison.leanFiniteAndPrimitiveComparisonStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> primitive_periods.leanExistsPrimitivePeriodComparisonStatement(p)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) ->
+     period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement(
+       p)) ->
   hodge.theHomExtFactHolds() ->
   mathlib_r1i.aFlatLocalizationCancelsBaseChangeOfAModuleAndFermatHoldsInAFiniteFieldHolds() ->
-  leanExistsPeriodMapStatement()
+  forall p: Nat; isPrime(p) -> leanExistsPeriodMapStatement(p)
 
 // The statement of `exists_period_map`, as quoted above.
-theorem leanExistsPeriodMap: leanExistsPeriodMapStatement()
+theorem leanExistsPeriodMap: forall p: Nat; isPrime(p) -> leanExistsPeriodMapStatement(p)
 proof
   @u1 |
-    ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> ell_adic_cohomology.leanFiniteHEllAdicCoeffStatement(l, n)
     [using theory(ell_adic_cohomology) leanFiniteHEllAdicCoeff]
   @u2 |
     functoriality.leanComparisonPullPushStatement()
@@ -411,25 +482,28 @@ proof
     proper_atlas.leanIsAffinelyCoveredAlgPointsStatement()
     [using theory(proper_atlas) leanIsAffinelyCoveredAlgPoints]
   @u6 |
-    root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsPeriodRingPairPFlatSmulEqZeroStatement(p)
     [using theory(root_systems) leanIsPeriodRingPairPFlatSmulEqZero]
   @u7 |
-    almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement()
+    forall p: Nat; isPrime(p) -> almost_acyclic.leanIsAcyclicAtAlmostCoeffStatement(p)
     [using theory(almost_acyclic) leanIsAcyclicAtAlmostCoeff]
   @u8 |
-    test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement()
+    forall p: Nat; isPrime(p) -> test_cover.leanIsAffinelyCoveredHasFlatBaseChangeStatement(p)
     [using theory(test_cover) leanIsAffinelyCoveredHasFlatBaseChange]
   @u9 |
-    galois_twist.leanPadicTestStructMapTwistStatement()
+    forall p: Nat; isPrime(p) -> galois_twist.leanPadicTestStructMapTwistStatement(p)
     [using theory(galois_twist) leanPadicTestStructMapTwist]
   @u10 |
-    primitive_comparison.leanFiniteAndPrimitiveComparisonStatement()
+    forall p: Nat; isPrime(p) -> primitive_comparison.leanFiniteAndPrimitiveComparisonStatement(p)
     [using theory(primitive_comparison) leanFiniteAndPrimitiveComparison]
   @u11 |
-    primitive_periods.leanExistsPrimitivePeriodComparisonStatement()
+    forall p: Nat; isPrime(p) -> primitive_periods.leanExistsPrimitivePeriodComparisonStatement(p)
     [using theory(primitive_periods) leanExistsPrimitivePeriodComparison]
   @u12 |
-    period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) ->
+      period_rings.theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluationStatement(
+        p)
     [using theory(period_rings)
       theGaloisActionOnTheCompletedAlgebraicClosureOfTheRationalPadicsIsEvaluation]
   @u13 |
@@ -440,14 +514,14 @@ proof
     [using theory(mathlib_r1i)
       aFlatLocalizationCancelsBaseChangeOfAModuleAndFermatHoldsInAFiniteField]
   @conclusion |
-    leanExistsPeriodMapStatement()
+    forall p: Nat; isPrime(p) -> leanExistsPeriodMapStatement(p)
     [using specialize leanExistsPeriodMapInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14]
 qed
 
 // `galoisAction_eq_one_of_inertia`: [Lean: lemma galoisAction_eq_one_of_inertia {g} (hg : g ∈ inertiaGroup Γ A) : galoisAction R Ω Γ Y n g = 1] instance context: {p} [ThePrime p] {R : CommRingCat} [Algebra R Ω] {Y} [@IsCharted R Y Ω _ _] [AlgebraicGeometry.IsProper Y.hom] {p : _} [ThePrime p] {R : CommRingCat} [Algebra R OC] [Algebra R Ω] {e : Ω →+* PadicAlgCl p} (he : ∀ r, e (algebraMap R Ω r) = (algebraMap R OC r).1) {S} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K) [CommRing K] [Algebra S K] [Algebra ℚ_[p] K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K] [IsScalarTower ℤ_[p] S K] {Ψ} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (n) {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {j : Γ → Gp p} (hj : ∀ g x, j g (e x) = e (g • x)) {ℓ} [ThePrime ℓ] {R : CommRingCat} [Algebra R Ω] {Γ} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] {A : ClosurePlace} (hR : ∀ r, algebraMap R Ω r ∈ A) (hℓ : IsUnit (ℓ : A)) {W Y : Over (Spec R)} [IsCharted Y R] [IsProper Y.hom] {n p f : ℕ} [Fact p.Prime] (hp : A.valuation p < 1) {U : PointFunctor} (hX : ∀ B, U B → (p : B) = 0) (j)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanGaloisActionEqOneOfInertiaStatement()
+pred leanGaloisActionEqOneOfInertiaStatement(p: Nat)
 
 intheory leanGaloisActionEqOneOfInertia
 
@@ -456,19 +530,25 @@ hole leanGaloisActionEqOneOfInertiaInternals:
   places.theLemmaMemDecompGroupIffHolds() ->
   contraction_i.leanHasUnivPointsElementsStatement() ->
   bijective_comparisons.leanHasUnivPointsIsBijectiveStatement() ->
-  ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement() ->
+  (forall l: Nat; forall n: Nat;
+     isPrime(l) -> ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement(l, n)) ->
   functoriality.leanMapPullEqPullMapStatement() ->
   functoriality.leanPullWhiskerRightStatement() ->
   partitions.leanIsCohomEquivStatement() ->
   relations.leanRelationLocusSumEqZeroStatement() ->
   normalization_pullback.leanIsProperOverIsCohomDenseOfCoincidencesStatement() ->
-  proper_base_change.leanIsProperOverProperBaseChangeStatement() ->
-  smooth_base_change.leanIsCohomEquivGenericFibreStatement() ->
+  (forall ell: proper_base_change.Nat;
+     mathlib.isPrime(ell) -> proper_base_change.leanIsProperOverProperBaseChangeStatement(ell)) ->
+  (forall p: smooth_base_change.Nat; forall ell: smooth_base_change.Nat;
+     mathlib.isPrime(p) ->
+     mathlib.isPrime(ell) ->
+     smooth_base_change.leanIsCohomEquivGenericFibreStatement(p, ell)) ->
   proper_schemes.leanIsProperOverPointsToBaseStatement() ->
-  leanGaloisActionEqOneOfInertiaStatement()
+  forall p: Nat; isPrime(p) -> leanGaloisActionEqOneOfInertiaStatement(p)
 
 // The statement of `galoisAction_eq_one_of_inertia`, as quoted above.
-theorem leanGaloisActionEqOneOfInertia: leanGaloisActionEqOneOfInertiaStatement()
+theorem leanGaloisActionEqOneOfInertia:
+  forall p: Nat; isPrime(p) -> leanGaloisActionEqOneOfInertiaStatement(p)
 proof
   @u1 |
     places.theLemmaMemDecompGroupIffHolds()
@@ -480,7 +560,8 @@ proof
     bijective_comparisons.leanHasUnivPointsIsBijectiveStatement()
     [using theory(bijective_comparisons) leanHasUnivPointsIsBijective]
   @u4 |
-    ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement()
+    forall l: Nat; forall n: Nat;
+      isPrime(l) -> ell_adic_cohomology_i.leanIsCohomEquivBijectiveEllAdicPullStatement(l, n)
     [using theory(ell_adic_cohomology_i) leanIsCohomEquivBijectiveEllAdicPull]
   @u5 |
     functoriality.leanMapPullEqPullMapStatement()
@@ -498,16 +579,20 @@ proof
     normalization_pullback.leanIsProperOverIsCohomDenseOfCoincidencesStatement()
     [using theory(normalization_pullback) leanIsProperOverIsCohomDenseOfCoincidences]
   @u10 |
-    proper_base_change.leanIsProperOverProperBaseChangeStatement()
+    forall ell: proper_base_change.Nat;
+      mathlib.isPrime(ell) -> proper_base_change.leanIsProperOverProperBaseChangeStatement(ell)
     [using theory(proper_base_change) leanIsProperOverProperBaseChange]
   @u11 |
-    smooth_base_change.leanIsCohomEquivGenericFibreStatement()
+    forall p: smooth_base_change.Nat; forall ell: smooth_base_change.Nat;
+      mathlib.isPrime(p) ->
+      mathlib.isPrime(ell) ->
+      smooth_base_change.leanIsCohomEquivGenericFibreStatement(p, ell)
     [using theory(smooth_base_change) leanIsCohomEquivGenericFibre]
   @u12 |
     proper_schemes.leanIsProperOverPointsToBaseStatement()
     [using theory(proper_schemes) leanIsProperOverPointsToBase]
   @conclusion |
-    leanGaloisActionEqOneOfInertiaStatement()
+    forall p: Nat; isPrime(p) -> leanGaloisActionEqOneOfInertiaStatement(p)
     [using specialize leanGaloisActionEqOneOfInertiaInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12]
 qed

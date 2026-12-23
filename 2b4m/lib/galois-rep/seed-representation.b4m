@@ -41,73 +41,179 @@ theory tate_sen <<< "../padic-hodge/tate-sen.b4m"
 theory universal_family <<< "../shimura/universal-family.b4m"
 theory unramified <<< "../weil/unramified.b4m"
 theory wild_type_r1 <<< "../shimura/wild-type-r1.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+oper placeNorm = mathlib_dataexist.placeNorm
+
+sort CMField = mathlib_lib.CMField
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort PadicEmbedding = mathlib_lib.PadicEmbedding
+
+const ZERO_NAT = peano.ZERO
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+
+pred isCMField = mathlib_lib.isCMField
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
 
 // `exists_rep_of_cuspidal_type`: [Lean: lemma exists_rep_of_cuspidal_type {ℓ E a d} [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield d E] [StablyUnram E] (ha : Odd a) {κ f} (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S P} (hP : IsSphericalOff S f P) {w₀ v} (hS : w₀ ∈ S) (hu : IsSplitPrimeToDisc (w₀.below _)) {χ} (hty : IsCuspidalType (localCongruence _ _ 0) χ) (hχ : ∀ j, rightRegular ℂ _ _ (atSplit hu.star_ne j.1) f = χ j • f) (hv : v ∉ S ∧ star v ∉ S ∧ v.below (QuadField d) = w₀.below _) {ε : Ω →+* PadicAlgCl ℓ} (hσ : placeOfEmb (ε.comp (algebraMap ..)) = v) {e : Fin a → ℤ} (he : FreeInts e) (he' : ∀ i, e i ∈ jumps κ a (.comp ιℓ.symm (ε.comp (algebraMap ..)))) w' (hw' : IsSplitPrimeToDisc (w'.below (QuadField d)) ∧ (↑ℓ ∈ w'.1 → w'.below (QuadField d) = w₀.below _)) : ∃ r : GalRep ℓ E (Fin a), Continuous r ∧ (∀ᶠ y in mostFrobenii E, (r y.frob).1.charpoly = (P y.w).map ιℓ) ∧ (w' ∉ S ∧ star w' ∉ S → SphericalClause r Eq (jumps κ a) w' ((P w').map ιℓ))]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: Odd a, the standard space forms on Fin a, IsSphericalOff, finite sets S, IsSplitPrimeToDisc, IsCuspidalType, rightRegular and atSplit, FinPlace.below, star on FinPlace, placeOfEmb, embeddings ε into PadicAlgCl ℓ, FreeInts, jumps, GalRep ℓ E (Fin a), mostFrobenii, SphericalClause; instances [EmbeddedNumberField E], [HasQuadSubfield d E]
 
-pred leanExistsRepOfCuspidalTypeStatement()
+pred leanExistsRepOfCuspidalTypeStatement(
+  iota: PadicEmbedding,
+  E: CMField,
+  a: Nat,
+  d: Nat,
+  w0: FinitePlace,
+  v: FinitePlace,
+  w1: FinitePlace)
 
 intheory leanExistsRepOfCuspidalType
 
 // `leanExistsRepOfCuspidalType`.
 hole leanExistsRepOfCuspidalTypeInternals:
-  coprime_valuation.leanMapStarCMHolds() ->
-  coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds() ->
-  idele_hilbert90.leanBelowStarStatement() ->
-  idele_hilbert90.theStarEqAdeleMapFactHolds() ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+     coprime_valuation.isCMField(K) ->
+     coprime_valuation.isCMField(L) ->
+     coprime_valuation.leanMapStarCMHolds(K, L)) ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+     coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds(K, L)) ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
+  (forall K: idele_hilbert90.NumberField;
+     idele_hilbert90.isCMField(K) -> idele_hilbert90.theStarEqAdeleMapFactHolds(K)) ->
   local_components.leanGfContinuousAtPlaceStatement() ->
-  rational_points.theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImageStatement() ->
+  (forall E: rational_points.CMField; forall n: rational_points.Nat;
+     rational_points.theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImageStatement(
+       E, n)) ->
   base_change_support.leanMapHeckeFunStatement() ->
-  congruence_level.leanIsOpenCongruenceGLSpanStatement() ->
-  base_change_support.leanIsOpenProIwahoriStatement() ->
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  hecke_l.aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement() ->
-  places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds() ->
-  places.theLemmaIsPlaceOverPlaceOfEmbHolds() ->
+  (forall n: congruence_level.Nat; forall a: congruence_level.RingInteger;
+     congruence_level.isCMField(congruence_level.fieldOfInteger(a)) ->
+     congruence_level.leanIsOpenCongruenceGLSpanStatement(n, a)) ->
+  (forall n: base_change_support.Nat; base_change_support.leanIsOpenProIwahoriStatement(n)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(v) = K ->
+     hecke_l.aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)) ->
+  (forall K: places.NumberField; forall L: places.NumberField;
+     places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds(K, L)) ->
+  (forall K: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> places.theLemmaIsPlaceOverPlaceOfEmbHolds(K, p)) ->
   places.theLemmaIsLocalGaloisOfFiniteHolds() ->
-  places.theLemmaExistsInducesPlaceHolds() ->
-  places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement() ->
-  galois_rep.leanModelExistsGaloisRepStatement() ->
-  multiplicity_free_sum.leanExistsRepSpanDiagonalStatement() ->
-  multiplicity_free_sum.leanExistsTwistAlgHeckeCharStatement() ->
-  multiplicity_free_sum.leanRankEqAndCharpolyEqStatement() ->
-  hodge_tate_cocharacter.leanAevalCocharacterEqZeroStatement() ->
+  (forall K: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> places.theLemmaExistsInducesPlaceHolds(K, p)) ->
+  (forall E: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement(E, p)) ->
+  (forall B: galois_rep.CMBase; forall a: galois_rep.Nat; forall d0: galois_rep.Nat;
+   forall iota: galois_rep.PadicEmbedding;
+     a != galois_rep.ZERO_NAT -> galois_rep.leanModelExistsGaloisRepStatement(B, a, d0, iota)) ->
+  (forall iota: PadicEmbedding; forall E: NumberField;
+     multiplicity_free_sum.leanExistsRepSpanDiagonalStatement(iota, E)) ->
+  (forall iota: PadicEmbedding; forall E: CMField; forall d: Nat;
+     multiplicity_free_sum.leanExistsTwistAlgHeckeCharStatement(iota, E, d)) ->
+  (forall E: NumberField; forall n: Nat; forall N: Nat;
+     n != ZERO_NAT -> multiplicity_free_sum.leanRankEqAndCharpolyEqStatement(E, n, N)) ->
+  (forall p: Nat; forall n: Nat;
+     isPrime(p) -> hodge_tate_cocharacter.leanAevalCocharacterEqZeroStatement(p, n)) ->
   hecke_operator_of_function.leanHasHeckePolyAtIsMonicOfDegreeStatement() ->
-  hecke_operator_of_function_r1.leanWeightNodupJumpsStatement() ->
-  split_place_count_r1.leanIsSplitPrimeToDiscStarNeStatement() ->
-  main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds() ->
-  algebra.theIsSplitOfQPrimeFactHolds() ->
+  (forall E: CMField; forall N: Nat;
+     hecke_operator_of_function_r1.leanWeightNodupJumpsStatement(E, N)) ->
+  (forall E: NumberField; forall d: Nat; forall w: FinitePlace;
+     isCMField(E) ->
+     fieldOfPlace(w) = E ->
+     split_place_count_r1.leanIsSplitPrimeToDiscStarNeStatement(E, d, w)) ->
+  (forall E: NumberField; forall l: Nat;
+     isCMField(E) ->
+     l != ZERO_NAT ->
+     main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)) ->
+  (forall E: CMField; forall w: FinitePlace;
+     isStablyUnramified(E) ->
+     fieldOfPlace(w) = numberFieldOf(E) ->
+     isPrime(placeNorm(w)) ->
+     algebra.theIsSplitOfQPrimeFactHolds(E, w)) ->
   cyclic_subrep.leanApplyMemCyclicSpanStatement() ->
   cyclic_subrep.leanSelfMemCyclicSpanStatement() ->
   groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds() ->
   common_eigenvectors.leanExistsEigencharacterStatement() ->
-  number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement() ->
-  crystalline.aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSizeStatement() ->
-  crystalline.theIsPotCrysExistsIsHodgeTateFrameLemmaStatement() ->
-  crystalline.theInvMulApplyOfIsHodgeTateFrameLemmaStatement() ->
-  tate_sen.theNearOneEqNhdsOneLemmaStatement() ->
-  wild_type_r1.leanAsAlgebraHomTauStatement() ->
-  wild_type_r1.leanCentralScalarMemGUStatement() ->
-  wild_type_r1.leanCommuteScalarGLStatement() ->
-  wild_type_r1.leanConjAtSplitDualComponentStatement() ->
-  wild_type_r1.leanEvalAtCentralScalarOfNeStatement() ->
-  wild_type_r1.leanExistsLevelGUConjLeStatement() ->
-  wild_type_r1.leanMemLevelGUOfLocalStatement() ->
-  model_existence.leanExistsModelStatement() ->
-  integral_model.theConjEqSmulFactHolds() ->
+  (forall d: number_theory.Nat;
+     number_theory.congruentMod(d, number_theory.THREE_NAT, number_theory.FOUR_NAT) ->
+     number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) ->
+     crystalline.aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSizeStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theIsPotCrysExistsIsHodgeTateFrameLemmaStatement(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> crystalline.theInvMulApplyOfIsHodgeTateFrameLemmaStatement(p)) ->
+  (forall p: tate_sen.Nat;
+     mathlib_lib.isPrime(p) -> tate_sen.theNearOneEqNhdsOneLemmaStatement(p)) ->
+  (forall N: wild_type_r1.RingInteger; forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(wild_type_r1.fieldOfInteger(N)) ->
+     wild_type_r1.leanAsAlgebraHomTauStatement(N, n)) ->
+  (forall E: wild_type_r1.NumberField; forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(E) -> wild_type_r1.leanCentralScalarMemGUStatement(E, n)) ->
+  (forall E: wild_type_r1.NumberField; forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(E) -> wild_type_r1.leanCommuteScalarGLStatement(E, n)) ->
+  (forall w: wild_type_r1.FinitePlace; forall N: wild_type_r1.RingInteger;
+   forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(wild_type_r1.fieldOfPlace(w)) ->
+     wild_type_r1.starPlace(w) != w ->
+     wild_type_r1.fieldOfInteger(N) = wild_type_r1.fieldOfPlace(w) ->
+     wild_type_r1.leanConjAtSplitDualComponentStatement(w, N, n)) ->
+  (forall w: wild_type_r1.FinitePlace; forall u: wild_type_r1.FinitePlace;
+   forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(wild_type_r1.fieldOfPlace(w)) ->
+     wild_type_r1.fieldOfPlace(u) = wild_type_r1.fieldOfPlace(w) ->
+     wild_type_r1.leanEvalAtCentralScalarOfNeStatement(w, u, n)) ->
+  (forall E: wild_type_r1.NumberField; forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(E) -> wild_type_r1.leanExistsLevelGUConjLeStatement(E, n)) ->
+  (forall N: wild_type_r1.RingInteger; forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(wild_type_r1.fieldOfInteger(N)) ->
+     wild_type_r1.leanMemLevelGUOfLocalStatement(N, n)) ->
+  (forall B: model_existence.CMBase; forall d0: model_existence.Nat; forall nu: model_existence.Nat;
+     nu != model_existence.ZERO_NAT -> model_existence.leanExistsModelStatement(B, d0, nu)) ->
+  (forall B: integral_model.CMBase; forall n: integral_model.Nat;
+     integral_model.theConjEqSmulFactHolds(B, n)) ->
   neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement() ->
-  neat_level_r1.leanEventuallyIsNeatStatement() ->
-  neat_level.everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityFormStatement() ->
-  integral_model.theIsScalarFrameInvOneFactHolds() ->
-  universal_family.leanNonemptyUniversalFamilyStatement() ->
-  definite_trace.leanTraceDefiniteFormsStatement() ->
-  pel_data_existence.leanExistsOccursInWeightStatement() ->
-  pel_data_existence.leanExistsPelStatement() ->
+  (forall B: neat_level_r1.CMBase; forall n: neat_level_r1.Nat;
+     neat_level_r1.leanEventuallyIsNeatStatement(B, n)) ->
+  (forall B: neat_level.CMBase; forall n: neat_level.Nat;
+     neat_level.everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityFormStatement(B,
+       n)) ->
+  (forall B: integral_model.CMBase; forall n: integral_model.Nat;
+   forall N: integral_model.RingInteger;
+     integral_model.fieldOfInteger(N) =
+       integral_model.numberFieldOf(integral_model.cmFieldOfBase(B)) ->
+     integral_model.theIsScalarFrameInvOneFactHolds(B, n, N)) ->
+  (forall B: universal_family.CMBase; universal_family.leanNonemptyUniversalFamilyStatement(B)) ->
+  (forall B: definite_trace.CMBase; definite_trace.leanTraceDefiniteFormsStatement(B)) ->
+  (forall E: pel_data_existence.CMField; forall a: pel_data_existence.Nat;
+   forall d0: pel_data_existence.Nat;
+     pel_data_existence.leanExistsOccursInWeightStatement(E, a, d0)) ->
+  (forall n: pel_data_existence.Nat; forall d: pel_data_existence.Nat;
+   forall E: pel_data_existence.CMField;
+     n != pel_data_existence.ZERO_NAT ->
+     pel_data_existence.isStablyUnramified(E) ->
+     pel_data_existence.leanExistsPelStatement(n, d, E)) ->
   unramified.theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds() ->
   unramified.leanIsOpenLocalCongruenceStatement() ->
   unramified.aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds() ->
-  euler_product_s.leanFrequentlyPrimeQStatement() ->
-  base_change_support.leanMemTrivialOnStatement() ->
+  (forall K: euler_product_s.NumberField; euler_product_s.leanFrequentlyPrimeQStatement(K)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanMemTrivialOnStatement(E, n)) ->
   mathlib_r1s.aSetFamilyInfimumAndMultisetCardinalityAndFiniteGenerationFactsHoldHolds() ->
   mathlib_r1s.aLocalizationAtAMultiplicativeSetAndNonzeroPrimeIdealFactsHoldHolds() ->
   mathlib_r1s.aFiniteRingOfPrimeCardinalityAndQuotientRingEqualityFactsHoldHolds() ->
@@ -117,90 +223,139 @@ hole leanExistsRepOfCuspidalTypeInternals:
   mathlib_m5.aProperIdealDoesNotContainOneAndAPrimeIdealContainingAPowerContainsTheBaseHolds() ->
   mathlib_k1.aNonzeroIdealPullsBackToANonzeroIdealAndDividesIffContainedInADedekindDomainHolds() ->
   mathlib_m4.twoEmbeddingsDefineTheSameInfinitePlaceExactlyWhenTheyAreEqualOrConjugateHolds() ->
-  leanExistsRepOfCuspidalTypeStatement()
+  forall iota: PadicEmbedding; forall E: CMField; forall a: Nat; forall d: Nat;
+  forall w0: FinitePlace; forall v: FinitePlace; forall w1: FinitePlace;
+    isStablyUnramified(E) ->
+    fieldOfPlace(w0) = numberFieldOf(E) ->
+    fieldOfPlace(v) = numberFieldOf(E) ->
+    fieldOfPlace(w1) = numberFieldOf(E) ->
+    leanExistsRepOfCuspidalTypeStatement(iota, E, a, d, w0, v, w1)
 
 // The statement of `leanExistsRepOfCuspidalType`, as quoted above.
-theorem leanExistsRepOfCuspidalType: leanExistsRepOfCuspidalTypeStatement()
+theorem leanExistsRepOfCuspidalType:
+  forall iota: PadicEmbedding; forall E: CMField; forall a: Nat; forall d: Nat;
+  forall w0: FinitePlace; forall v: FinitePlace; forall w1: FinitePlace;
+    isStablyUnramified(E) ->
+    fieldOfPlace(w0) = numberFieldOf(E) ->
+    fieldOfPlace(v) = numberFieldOf(E) ->
+    fieldOfPlace(w1) = numberFieldOf(E) ->
+    leanExistsRepOfCuspidalTypeStatement(iota, E, a, d, w0, v, w1)
 proof
   @u1 |
-    coprime_valuation.leanMapStarCMHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(K) ->
+      coprime_valuation.isCMField(L) ->
+      coprime_valuation.leanMapStarCMHolds(K, L)
     [using theory(coprime_valuation) leanMapStarCM]
   @u2 |
-    coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds(K, L)
     [using theory(coprime_valuation)
       aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofinite]
   @u3 |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @u4 |
-    idele_hilbert90.theStarEqAdeleMapFactHolds()
+    forall K: idele_hilbert90.NumberField;
+      idele_hilbert90.isCMField(K) -> idele_hilbert90.theStarEqAdeleMapFactHolds(K)
     [using theory(idele_hilbert90) theStarEqAdeleMapFact]
   @u5 |
     local_components.leanGfContinuousAtPlaceStatement()
     [using theory(local_components) leanGfContinuousAtPlace]
   @u6 |
-    rational_points.theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImageStatement()
+    forall E: rational_points.CMField; forall n: rational_points.Nat;
+      rational_points.theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImageStatement(
+        E, n)
     [using theory(rational_points)
       theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImage]
   @u7 |
     base_change_support.leanMapHeckeFunStatement()
     [using theory(base_change_support) leanMapHeckeFun]
   @u8 |
-    congruence_level.leanIsOpenCongruenceGLSpanStatement()
+    forall n: congruence_level.Nat; forall a: congruence_level.RingInteger;
+      congruence_level.isCMField(congruence_level.fieldOfInteger(a)) ->
+      congruence_level.leanIsOpenCongruenceGLSpanStatement(n, a)
     [using theory(congruence_level) leanIsOpenCongruenceGLSpan]
   @u9 |
-    base_change_support.leanIsOpenProIwahoriStatement()
+    forall n: base_change_support.Nat; base_change_support.leanIsOpenProIwahoriStatement(n)
     [using theory(base_change_support) leanIsOpenProIwahori]
   @u10 |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @u11 |
-    hecke_l.aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+    forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(v) = K ->
+      hecke_l.aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)
     [using theory(hecke_l) aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySet]
   @u12 |
-    places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds()
+    forall K: places.NumberField; forall L: places.NumberField;
+      places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds(K, L)
     [using theory(places) theAdeleNormOfAnIntegralFiniteAdeleIsIntegral]
   @u13 |
-    places.theLemmaIsPlaceOverPlaceOfEmbHolds()
+    forall K: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> places.theLemmaIsPlaceOverPlaceOfEmbHolds(K, p)
     [using theory(places) theLemmaIsPlaceOverPlaceOfEmb]
   @u14 |
     places.theLemmaIsLocalGaloisOfFiniteHolds()
     [using theory(places) theLemmaIsLocalGaloisOfFinite]
   @u15 |
-    places.theLemmaExistsInducesPlaceHolds()
+    forall K: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> places.theLemmaExistsInducesPlaceHolds(K, p)
     [using theory(places) theLemmaExistsInducesPlace]
   @u16 |
-    places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement(E, p)
     [using theory(places) theNaturalPrimeLiesInThePlaceOfAnEmbedding]
   @u17 |
-    galois_rep.leanModelExistsGaloisRepStatement()
+    forall B: galois_rep.CMBase; forall a: galois_rep.Nat; forall d0: galois_rep.Nat;
+    forall iota: galois_rep.PadicEmbedding;
+      a != galois_rep.ZERO_NAT -> galois_rep.leanModelExistsGaloisRepStatement(B, a, d0, iota)
     [using theory(galois_rep) leanModelExistsGaloisRep]
   @u18 |
-    multiplicity_free_sum.leanExistsRepSpanDiagonalStatement()
+    forall iota: PadicEmbedding; forall E: NumberField;
+      multiplicity_free_sum.leanExistsRepSpanDiagonalStatement(iota, E)
     [using theory(multiplicity_free_sum) leanExistsRepSpanDiagonal]
   @u19 |
-    multiplicity_free_sum.leanExistsTwistAlgHeckeCharStatement()
+    forall iota: PadicEmbedding; forall E: CMField; forall d: Nat;
+      multiplicity_free_sum.leanExistsTwistAlgHeckeCharStatement(iota, E, d)
     [using theory(multiplicity_free_sum) leanExistsTwistAlgHeckeChar]
   @u20 |
-    multiplicity_free_sum.leanRankEqAndCharpolyEqStatement()
+    forall E: NumberField; forall n: Nat; forall N: Nat;
+      n != ZERO_NAT -> multiplicity_free_sum.leanRankEqAndCharpolyEqStatement(E, n, N)
     [using theory(multiplicity_free_sum) leanRankEqAndCharpolyEq]
   @u21 |
-    hodge_tate_cocharacter.leanAevalCocharacterEqZeroStatement()
+    forall p: Nat; forall n: Nat;
+      isPrime(p) -> hodge_tate_cocharacter.leanAevalCocharacterEqZeroStatement(p, n)
     [using theory(hodge_tate_cocharacter) leanAevalCocharacterEqZero]
   @u22 |
     hecke_operator_of_function.leanHasHeckePolyAtIsMonicOfDegreeStatement()
     [using theory(hecke_operator_of_function) leanHasHeckePolyAtIsMonicOfDegree]
   @u23 |
-    hecke_operator_of_function_r1.leanWeightNodupJumpsStatement()
+    forall E: CMField; forall N: Nat;
+      hecke_operator_of_function_r1.leanWeightNodupJumpsStatement(E, N)
     [using theory(hecke_operator_of_function_r1) leanWeightNodupJumps]
   @u24 |
-    split_place_count_r1.leanIsSplitPrimeToDiscStarNeStatement()
+    forall E: NumberField; forall d: Nat; forall w: FinitePlace;
+      isCMField(E) ->
+      fieldOfPlace(w) = E ->
+      split_place_count_r1.leanIsSplitPrimeToDiscStarNeStatement(E, d, w)
     [using theory(split_place_count_r1) leanIsSplitPrimeToDiscStarNe]
   @u25 |
-    main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds()
+    forall E: NumberField; forall l: Nat;
+      isCMField(E) ->
+      l != ZERO_NAT ->
+      main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)
     [using theory(main) eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet]
   @u26 |
-    algebra.theIsSplitOfQPrimeFactHolds()
+    forall E: CMField; forall w: FinitePlace;
+      isStablyUnramified(E) ->
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      isPrime(placeNorm(w)) ->
+      algebra.theIsSplitOfQPrimeFactHolds(E, w)
     [using theory(algebra) theIsSplitOfQPrimeFact]
   @u27 |
     cyclic_subrep.leanApplyMemCyclicSpanStatement()
@@ -216,71 +371,108 @@ proof
     common_eigenvectors.leanExistsEigencharacterStatement()
     [using theory(common_eigenvectors) leanExistsEigencharacter]
   @u31 |
-    number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+    forall d: number_theory.Nat;
+      number_theory.congruentMod(d, number_theory.THREE_NAT, number_theory.FOUR_NAT) ->
+      number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)
     [using theory(number_theory) theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusD]
   @u32 |
-    crystalline.aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSizeStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) ->
+      crystalline.aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSizeStatement(p)
     [using theory(crystalline) aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSize]
   @u33 |
-    crystalline.theIsPotCrysExistsIsHodgeTateFrameLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theIsPotCrysExistsIsHodgeTateFrameLemmaStatement(p)
     [using theory(crystalline) theIsPotCrysExistsIsHodgeTateFrameLemma]
   @u34 |
-    crystalline.theInvMulApplyOfIsHodgeTateFrameLemmaStatement()
+    forall p: crystalline.Nat;
+      mathlib_lib.isPrime(p) -> crystalline.theInvMulApplyOfIsHodgeTateFrameLemmaStatement(p)
     [using theory(crystalline) theInvMulApplyOfIsHodgeTateFrameLemma]
   @u35 |
-    tate_sen.theNearOneEqNhdsOneLemmaStatement()
+    forall p: tate_sen.Nat; mathlib_lib.isPrime(p) -> tate_sen.theNearOneEqNhdsOneLemmaStatement(p)
     [using theory(tate_sen) theNearOneEqNhdsOneLemma]
   @u36 |
-    wild_type_r1.leanAsAlgebraHomTauStatement()
+    forall N: wild_type_r1.RingInteger; forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(wild_type_r1.fieldOfInteger(N)) ->
+      wild_type_r1.leanAsAlgebraHomTauStatement(N, n)
     [using theory(wild_type_r1) leanAsAlgebraHomTau]
   @u37 |
-    wild_type_r1.leanCentralScalarMemGUStatement()
+    forall E: wild_type_r1.NumberField; forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(E) -> wild_type_r1.leanCentralScalarMemGUStatement(E, n)
     [using theory(wild_type_r1) leanCentralScalarMemGU]
   @u38 |
-    wild_type_r1.leanCommuteScalarGLStatement()
+    forall E: wild_type_r1.NumberField; forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(E) -> wild_type_r1.leanCommuteScalarGLStatement(E, n)
     [using theory(wild_type_r1) leanCommuteScalarGL]
   @u39 |
-    wild_type_r1.leanConjAtSplitDualComponentStatement()
+    forall w: wild_type_r1.FinitePlace; forall N: wild_type_r1.RingInteger;
+    forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(wild_type_r1.fieldOfPlace(w)) ->
+      wild_type_r1.starPlace(w) != w ->
+      wild_type_r1.fieldOfInteger(N) = wild_type_r1.fieldOfPlace(w) ->
+      wild_type_r1.leanConjAtSplitDualComponentStatement(w, N, n)
     [using theory(wild_type_r1) leanConjAtSplitDualComponent]
   @u40 |
-    wild_type_r1.leanEvalAtCentralScalarOfNeStatement()
+    forall w: wild_type_r1.FinitePlace; forall u: wild_type_r1.FinitePlace;
+    forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(wild_type_r1.fieldOfPlace(w)) ->
+      wild_type_r1.fieldOfPlace(u) = wild_type_r1.fieldOfPlace(w) ->
+      wild_type_r1.leanEvalAtCentralScalarOfNeStatement(w, u, n)
     [using theory(wild_type_r1) leanEvalAtCentralScalarOfNe]
   @u41 |
-    wild_type_r1.leanExistsLevelGUConjLeStatement()
+    forall E: wild_type_r1.NumberField; forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(E) -> wild_type_r1.leanExistsLevelGUConjLeStatement(E, n)
     [using theory(wild_type_r1) leanExistsLevelGUConjLe]
   @u42 |
-    wild_type_r1.leanMemLevelGUOfLocalStatement()
+    forall N: wild_type_r1.RingInteger; forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(wild_type_r1.fieldOfInteger(N)) ->
+      wild_type_r1.leanMemLevelGUOfLocalStatement(N, n)
     [using theory(wild_type_r1) leanMemLevelGUOfLocal]
   @u43 |
-    model_existence.leanExistsModelStatement()
+    forall B: model_existence.CMBase; forall d0: model_existence.Nat;
+    forall nu: model_existence.Nat;
+      nu != model_existence.ZERO_NAT -> model_existence.leanExistsModelStatement(B, d0, nu)
     [using theory(model_existence) leanExistsModel]
   @u44 |
-    integral_model.theConjEqSmulFactHolds()
+    forall B: integral_model.CMBase; forall n: integral_model.Nat;
+      integral_model.theConjEqSmulFactHolds(B, n)
     [using theory(integral_model) theConjEqSmulFact]
   @u45 |
     neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement()
     [using theory(neat_level_q2)
       aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugate]
   @u46 |
-    neat_level_r1.leanEventuallyIsNeatStatement()
+    forall B: neat_level_r1.CMBase; forall n: neat_level_r1.Nat;
+      neat_level_r1.leanEventuallyIsNeatStatement(B, n)
     [using theory(neat_level_r1) leanEventuallyIsNeat]
   @u47 |
-    neat_level.everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityFormStatement()
+    forall B: neat_level.CMBase; forall n: neat_level.Nat;
+      neat_level.everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityFormStatement(B, n)
     [using theory(neat_level) everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityForm]
   @u48 |
-    integral_model.theIsScalarFrameInvOneFactHolds()
+    forall B: integral_model.CMBase; forall n: integral_model.Nat;
+    forall N: integral_model.RingInteger;
+      integral_model.fieldOfInteger(N) =
+        integral_model.numberFieldOf(integral_model.cmFieldOfBase(B)) ->
+      integral_model.theIsScalarFrameInvOneFactHolds(B, n, N)
     [using theory(integral_model) theIsScalarFrameInvOneFact]
   @u49 |
-    universal_family.leanNonemptyUniversalFamilyStatement()
+    forall B: universal_family.CMBase; universal_family.leanNonemptyUniversalFamilyStatement(B)
     [using theory(universal_family) leanNonemptyUniversalFamily]
   @u50 |
-    definite_trace.leanTraceDefiniteFormsStatement()
+    forall B: definite_trace.CMBase; definite_trace.leanTraceDefiniteFormsStatement(B)
     [using theory(definite_trace) leanTraceDefiniteForms]
   @u51 |
-    pel_data_existence.leanExistsOccursInWeightStatement()
+    forall E: pel_data_existence.CMField; forall a: pel_data_existence.Nat;
+    forall d0: pel_data_existence.Nat;
+      pel_data_existence.leanExistsOccursInWeightStatement(E, a, d0)
     [using theory(pel_data_existence) leanExistsOccursInWeight]
   @u52 |
-    pel_data_existence.leanExistsPelStatement()
+    forall n: pel_data_existence.Nat; forall d: pel_data_existence.Nat;
+    forall E: pel_data_existence.CMField;
+      n != pel_data_existence.ZERO_NAT ->
+      pel_data_existence.isStablyUnramified(E) ->
+      pel_data_existence.leanExistsPelStatement(n, d, E)
     [using theory(pel_data_existence) leanExistsPel]
   @u53 |
     unramified.theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds()
@@ -292,10 +484,11 @@ proof
     unramified.aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds()
     [using theory(unramified) theMemSphericalAtIffFact]
   @u56 |
-    euler_product_s.leanFrequentlyPrimeQStatement()
+    forall K: euler_product_s.NumberField; euler_product_s.leanFrequentlyPrimeQStatement(K)
     [using theory(euler_product_s) leanFrequentlyPrimeQ]
   @u57 |
-    base_change_support.leanMemTrivialOnStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanMemTrivialOnStatement(E, n)
     [using theory(base_change_support) leanMemTrivialOn]
   @u58 |
     mathlib_r1s.aSetFamilyInfimumAndMultisetCardinalityAndFiniteGenerationFactsHoldHolds()
@@ -330,7 +523,13 @@ proof
     [using theory(mathlib_m4)
       twoEmbeddingsDefineTheSameInfinitePlaceExactlyWhenTheyAreEqualOrConjugate]
   @conclusion |
-    leanExistsRepOfCuspidalTypeStatement()
+    forall iota: PadicEmbedding; forall E: CMField; forall a: Nat; forall d: Nat;
+    forall w0: FinitePlace; forall v: FinitePlace; forall w1: FinitePlace;
+      isStablyUnramified(E) ->
+      fieldOfPlace(w0) = numberFieldOf(E) ->
+      fieldOfPlace(v) = numberFieldOf(E) ->
+      fieldOfPlace(w1) = numberFieldOf(E) ->
+      leanExistsRepOfCuspidalTypeStatement(iota, E, a, d, w0, v, w1)
     [using specialize leanExistsRepOfCuspidalTypeInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35
       u36 u37 u38 u39 u40 u41 u42 u43 u44 u45 u46 u47 u48 u49 u50 u51 u52 u53 u54 u55 u56 u57 u58

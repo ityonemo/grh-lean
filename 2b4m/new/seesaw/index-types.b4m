@@ -20,6 +20,7 @@ theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory mathlib_l5 <<< "../../mathlib-l5.b4m"
 theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 sort Nat = different.Nat
 sort Real = real.Real
@@ -28,6 +29,7 @@ sort Data = admissible_data.Data
 sort InfinitePlace = different.InfinitePlace
 sort Place = admissible_data.Place
 sort Int = mathlib_dataexist.Int
+sort FinitePlace = mathlib_dataexist.FinitePlace
 
 // `Data.Twist`: a tame character of the data with non-trivial tame part at every place of its set Q
 
@@ -539,7 +541,7 @@ qed
 // `Data.piGBar_ne_zero` (`New/Seesaw/IndexTypes`): Lean signature: lemma piGBar_ne_zero : D.piGBar ≠ 0
 // opaque: D.piGBar, Data.piGBar_ne_zero
 
-pred thePiGeneratorOfTheChosenPlacesIsNonzeroHolds()
+pred thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D: Data)
 
 intheory thePiGeneratorOfTheChosenPlacesIsNonzero
 
@@ -547,21 +549,22 @@ pred aProductOfPositiveIntegersIsNonzeroAndAProductWithAZeroFactorIsZeroHolds = 
 
 // `Data.piGBar_ne_zero`.
 hole thePiGeneratorOfTheChosenPlacesIsNonzeroInternals:
-  thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds() ->
+  (forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)) ->
   aProductOfPositiveIntegersIsNonzeroAndAProductWithAZeroFactorIsZeroHolds() ->
-  thePiGeneratorOfTheChosenPlacesIsNonzeroHolds()
+  forall D: Data; thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)
 
 // The statement of `Data.piGBar_ne_zero`, as quoted above.
-theorem thePiGeneratorOfTheChosenPlacesIsNonzero: thePiGeneratorOfTheChosenPlacesIsNonzeroHolds()
+theorem thePiGeneratorOfTheChosenPlacesIsNonzero:
+  forall D: Data; thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)
 proof
   @the-pi-generator-times-its-conjugate-is-the-product-of-the-level-primes |
-    thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds()
+    forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)
     [by cite thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimes]
   @a-product-of-positive-integers-is-nonzero-and-a-product-with-a-zero-factor-is-zero |
     aProductOfPositiveIntegersIsNonzeroAndAProductWithAZeroFactorIsZeroHolds()
     [using theory(mathlib_e5) aProductOfPositiveIntegersIsNonzeroAndAProductWithAZeroFactorIsZero]
   @conclusion |
-    thePiGeneratorOfTheChosenPlacesIsNonzeroHolds()
+    forall D: Data; thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)
     [using specialize thePiGeneratorOfTheChosenPlacesIsNonzeroInternals
       the-pi-generator-times-its-conjugate-is-the-product-of-the-level-primes
       a-product-of-positive-integers-is-nonzero-and-a-product-with-a-zero-factor-is-zero]
@@ -570,7 +573,7 @@ qed
 // `q_eq_g`: If a finite place w of E lies above the prime g_i of the data, then its absolute norm equals g_i; that is, w has residue degree one. [Lean: lemma q_eq_g {i} {w : FinPlace D.E} : ↑(D.g i) ∈ w.1 → w.q = D.g i]
 // opaque: D.g, D.E, w.q
 
-pred aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds()
+pred aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D: Data, i: Nat, w: FinitePlace)
 
 intheory aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNorm
 
@@ -578,18 +581,35 @@ pred aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds = weil_data_of_e.aF
 
 // `q_eq_g`.
 hole aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormInternals:
-  aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds() ->
-  aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds()
+  (forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+   forall w: weil_data_of_e.FinitePlace;
+     weil_data_of_e.isPrime(p) ->
+     weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+     weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+       weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+     weil_data_of_e.placeContainsNat(w, p) ->
+     aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)) ->
+  forall D: Data; forall i: Nat; forall w: FinitePlace;
+    aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)
 
 // The statement of `q_eq_g`, as quoted above.
 theorem aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNorm:
-  aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds()
+  forall D: Data; forall i: Nat; forall w: FinitePlace;
+    aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)
 proof
   @a-finite-place-above-prime-one-modulo-the-level-has-that-norm |
-    aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds()
+    forall P: weil_data_of_e.Parameters; forall s: weil_data_of_e.Nat; forall p: weil_data_of_e.Nat;
+    forall w: weil_data_of_e.FinitePlace;
+      weil_data_of_e.isPrime(p) ->
+      weil_data_of_e.fieldOfPlace(w) = weil_data_of_e.cyclotomicField(P, s) ->
+      weil_data_of_e.congruentMod(p, weil_data_of_e.ONE_NAT,
+        weil_data_of_e.mulNat(weil_data_of_e.levelTower(P, s), weil_data_of_e.primeOf(P))) ->
+      weil_data_of_e.placeContainsNat(w, p) ->
+      aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(P, s, p, w)
     [using theory(weil_data_of_e) aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNorm]
   @conclusion |
-    aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds()
+    forall D: Data; forall i: Nat; forall w: FinitePlace;
+      aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w)
     [using specialize aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormInternals
       a-finite-place-above-prime-one-modulo-the-level-has-that-norm]
 qed
@@ -597,27 +617,30 @@ qed
 // `omega_eq_one_of_not_isChosen`: [Lean: @[simp] lemma omega_eq_one_of_not_isChosen : ¬D.IsChosen w → D.ω w = 1]
 // opaque: D.IsChosen
 
-pred theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds()
+pred theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds(D: Data, w: FinitePlace)
 
 intheory theResidueCharacterIsTrivialAtAPlaceThatIsNotChosen
 
 // `omega_eq_one_of_not_isChosen`.
 hole theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenInternals:
-  theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds()
+  forall D: Data; forall w: FinitePlace;
+    theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds(D, w)
 
 // The statement of `omega_eq_one_of_not_isChosen`, as quoted above.
 theorem theResidueCharacterIsTrivialAtAPlaceThatIsNotChosen:
-  theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds()
+  forall D: Data; forall w: FinitePlace;
+    theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds(D, w)
 proof
   @conclusion |
-    theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds()
+    forall D: Data; forall w: FinitePlace;
+      theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds(D, w)
     [by cite theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenInternals]
 qed
 
 // `piGBar_mul_star`: [Lean: lemma piGBar_mul_star : D.piGBar * star D.piGBar = D.gProd]
 // opaque: D.piGBar, D.gProd
 
-pred thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds()
+pred thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D: Data)
 
 intheory thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimes
 
@@ -630,26 +653,34 @@ pred leanMapStarCMHolds = coprime_valuation.leanMapStarCMHolds
 
 intheory leanMapStarCM
 
-theorem leanMapStarCM: leanMapStarCMHolds()
+theorem leanMapStarCM:
+  forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+    coprime_valuation.isCMField(K) -> coprime_valuation.isCMField(L) -> leanMapStarCMHolds(K, L)
 proof
   @conclusion |
-    leanMapStarCMHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(K) -> coprime_valuation.isCMField(L) -> leanMapStarCMHolds(K, L)
     [using theory(coprime_valuation) leanMapStarCM]
 qed
 
 // `piGBar_mul_star`.
 hole thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesInternals:
-  leanMapStarCMHolds() -> thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds()
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+     coprime_valuation.isCMField(K) ->
+     coprime_valuation.isCMField(L) ->
+     leanMapStarCMHolds(K, L)) ->
+  forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)
 
 // The statement of `piGBar_mul_star`, as quoted above.
 theorem thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimes:
-  thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds()
+  forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)
 proof
   @lean-map-star-c-m |
-    leanMapStarCMHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(K) -> coprime_valuation.isCMField(L) -> leanMapStarCMHolds(K, L)
     [by cite leanMapStarCM]
   @conclusion |
-    thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds()
+    forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)
     [using specialize thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesInternals
       lean-map-star-c-m]
 qed
@@ -657,47 +688,47 @@ qed
 // `chi_hasWeight`: The character χ = `Data.χ` of U(1)(𝔸) has weight 0 and tame part ω = `Data.ω`. [Lean: lemma chi_hasWeight : D.χ.HasWeight 0 D.ω]
 // opaque: adeles
 
-pred theCharacterChiHasWeightZeroAndTameResidueCharacterHolds()
+pred theCharacterChiHasWeightZeroAndTameResidueCharacterHolds(D: Data)
 
 intheory theCharacterChiHasWeightZeroAndTameResidueCharacter
 
 // `chi_hasWeight`.
 hole theCharacterChiHasWeightZeroAndTameResidueCharacterInternals:
-  theCharacterChiHasWeightZeroAndTameResidueCharacterHolds()
+  forall D: Data; theCharacterChiHasWeightZeroAndTameResidueCharacterHolds(D)
 
 // The statement of `chi_hasWeight`, as quoted above.
 theorem theCharacterChiHasWeightZeroAndTameResidueCharacter:
-  theCharacterChiHasWeightZeroAndTameResidueCharacterHolds()
+  forall D: Data; theCharacterChiHasWeightZeroAndTameResidueCharacterHolds(D)
 proof
   @conclusion |
-    theCharacterChiHasWeightZeroAndTameResidueCharacterHolds()
+    forall D: Data; theCharacterChiHasWeightZeroAndTameResidueCharacterHolds(D)
     [by cite theCharacterChiHasWeightZeroAndTameResidueCharacterInternals]
 qed
 
 // `muFlat_hasWeight`: The character μ♭ = `Data.muFlat` of U(1)(𝔸) has weight σ ↦ −w₀(σ) and trivial tame part. [Lean: lemma muFlat_hasWeight : D.muFlat.HasWeight (-D.w 0 ·) 1]
 // opaque: adeles, D.muFlat.HasWeight, D.w, Data.muFlat
 
-pred theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds()
+pred theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds(D: Data)
 
 intheory theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePart
 
 // `muFlat_hasWeight`.
 hole theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartInternals:
-  theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds()
+  forall D: Data; theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds(D)
 
 // The statement of `muFlat_hasWeight`, as quoted above.
 theorem theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePart:
-  theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds()
+  forall D: Data; theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds(D)
 proof
   @conclusion |
-    theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds()
+    forall D: Data; theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds(D)
     [by cite theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartInternals]
 qed
 
 // `exists_cofactor`: Lean signature: lemma exists_cofactor {i} : ∃ c : ℕ, D.piGBar * star D.piGBar = D.g i * c ∧ (D.g i).Coprime c
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsCofactorHolds()
+pred leanExistsCofactorHolds(D: Data, i: Nat)
 pred theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime = good_idempotent.theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime
 pred distinctPrimesAreCoprimeHolds = mathlib_l5.distinctPrimesAreCoprimeHolds
 
@@ -705,12 +736,13 @@ pred distinctPrimesAreCoprimeHolds = mathlib_l5.distinctPrimesAreCoprimeHolds
 hole theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCofactorInternals:
   (forall D: Data;
      theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime(D)) ->
-  distinctPrimesAreCoprimeHolds() ->
-  leanExistsCofactorHolds()
+  (forall p: mathlib_l5.Nat; forall q: mathlib_l5.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_lib.isPrime(q) -> distinctPrimesAreCoprimeHolds(p, q)) ->
+  forall D: Data; forall i: Nat; leanExistsCofactorHolds(D, i)
 
 // For every index i the product of the pi generator and its conjugate is the prime g_i times a natural number coprime to g_i.
 theorem theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCofactor:
-  leanExistsCofactorHolds()
+  forall D: Data; forall i: Nat; leanExistsCofactorHolds(D, i)
 proof
   @a-place-of-the-twist-set-lies-above-the-level-norm-and-off-the-pi-and-the-level-prime |
     forall D: Data;
@@ -718,10 +750,11 @@ proof
     [using theory(good_idempotent)
       aPlaceOfTheTwistSetLiesAboveTheLevelNormAndOffThePiAndTheLevelPrime]
   @distinct-primes-are-coprime |
-    distinctPrimesAreCoprimeHolds()
+    forall p: mathlib_l5.Nat; forall q: mathlib_l5.Nat;
+      mathlib_lib.isPrime(p) -> mathlib_lib.isPrime(q) -> distinctPrimesAreCoprimeHolds(p, q)
     [using theory(mathlib_l5) distinctPrimesAreCoprime]
   @conclusion |
-    leanExistsCofactorHolds()
+    forall D: Data; forall i: Nat; leanExistsCofactorHolds(D, i)
     [using specialize theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCofactorInternals
       a-place-of-the-twist-set-lies-above-the-level-norm-and-off-the-pi-and-the-level-prime
       distinct-primes-are-coprime]
@@ -732,7 +765,7 @@ intheory theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCo
 // `orderOf_ω`: Lean signature: /-- At a chosen place w of E, the residue character ω_w has order exactly M_ω = (N₀d)^{s+6}. -/ lemma orderOf_ω (h : D.IsChosen w) : orderOf (D.ω w) = P.Mω D.s
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanOrderOfOmegaHolds()
+pred leanOrderOfOmegaHolds(D: Data, w: FinitePlace)
 pred aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds = mathlib_f5.aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds
 pred anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds = mathlib_f5.anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds
 pred theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds = mathlib_f5.theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds
@@ -742,10 +775,11 @@ hole theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevelInternals:
   aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds() ->
   anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds() ->
   theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds() ->
-  leanOrderOfOmegaHolds()
+  forall D: Data; forall w: FinitePlace; leanOrderOfOmegaHolds(D, w)
 
 // At a chosen place w the residue character has order exactly the omega level.
-theorem theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevel: leanOrderOfOmegaHolds()
+theorem theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevel:
+  forall D: Data; forall w: FinitePlace; leanOrderOfOmegaHolds(D, w)
 proof
   @a-cyclic-quotient-of-the-unit-group-of-afinite-field-has-amultiplicative-character-of-any-order-dividing-its-order |
     aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds()
@@ -760,7 +794,7 @@ proof
     [using theory(mathlib_f5)
       theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnity]
   @conclusion |
-    leanOrderOfOmegaHolds()
+    forall D: Data; forall w: FinitePlace; leanOrderOfOmegaHolds(D, w)
     [using specialize theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevelInternals
       a-cyclic-quotient-of-the-unit-group-of-afinite-field-has-amultiplicative-character-of-any-order-dividing-its-order
       an-element-of-agroup-has-order-dividing-nexactly-when-its-nth-power-is-the-identity-and-the-power-of-an-element-has-order-the-quotient
@@ -772,23 +806,23 @@ intheory theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevel
 // `finite_isChosen`: Lean signature: lemma finite_isChosen : {w | D.IsChosen w}.Finite
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFiniteIsChosenHolds()
+pred leanFiniteIsChosenHolds(D: Data)
 pred aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds = mathlib_f5.aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds
 
 // `finite_isChosen`.
 hole theChosenPlacesOfTheDataAreFiniteInternals:
   aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds() ->
-  leanFiniteIsChosenHolds()
+  forall D: Data; leanFiniteIsChosenHolds(D)
 
 // The statement of its Lean lemma as quoted above.
-theorem theChosenPlacesOfTheDataAreFinite: leanFiniteIsChosenHolds()
+theorem theChosenPlacesOfTheDataAreFinite: forall D: Data; leanFiniteIsChosenHolds(D)
 proof
   @a-nonzero-ideal-of-adedekind-domain-has-finitely-many-prime-factors-and-an-element-lies-in-an-ideal-exactly-when-the-ideal-divides-its-principal-ideal |
     aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds()
     [using theory(mathlib_f5)
       aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdeal]
   @conclusion |
-    leanFiniteIsChosenHolds()
+    forall D: Data; leanFiniteIsChosenHolds(D)
     [using specialize theChosenPlacesOfTheDataAreFiniteInternals
       a-nonzero-ideal-of-adedekind-domain-has-finitely-many-prime-factors-and-an-element-lies-in-an-ideal-exactly-when-the-ideal-divides-its-principal-ideal]
 qed
@@ -798,26 +832,27 @@ intheory theChosenPlacesOfTheDataAreFinite
 // `isChosen_iff`: Lean signature: lemma isChosen_iff : D.IsChosen w ↔ ∃ i, D.IsChosen w ∧ ↑(D.g i) ∈ w.1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsChosenIffHolds()
+pred leanIsChosenIffHolds(D: Data, w: FinitePlace)
 pred anIdealIsClosedUnderMultiplicationByAnyElementHolds = mathlib_f5.anIdealIsClosedUnderMultiplicationByAnyElementHolds
 
 // `isChosen_iff`.
 hole aChosenPlaceContainsOneOfTheLevelPrimesInternals:
-  thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds() ->
+  (forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)) ->
   anIdealIsClosedUnderMultiplicationByAnyElementHolds() ->
-  leanIsChosenIffHolds()
+  forall D: Data; forall w: FinitePlace; leanIsChosenIffHolds(D, w)
 
 // A chosen place contains the prime g_i for some index i.
-theorem aChosenPlaceContainsOneOfTheLevelPrimes: leanIsChosenIffHolds()
+theorem aChosenPlaceContainsOneOfTheLevelPrimes:
+  forall D: Data; forall w: FinitePlace; leanIsChosenIffHolds(D, w)
 proof
   @the-pi-generator-times-its-conjugate-is-the-product-of-the-level-primes |
-    thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds()
+    forall D: Data; thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D)
     [by cite thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimes]
   @an-ideal-is-closed-under-multiplication-by-any-element |
     anIdealIsClosedUnderMultiplicationByAnyElementHolds()
     [using theory(mathlib_f5) anIdealIsClosedUnderMultiplicationByAnyElement]
   @conclusion |
-    leanIsChosenIffHolds()
+    forall D: Data; forall w: FinitePlace; leanIsChosenIffHolds(D, w)
     [using specialize aChosenPlaceContainsOneOfTheLevelPrimesInternals
       the-pi-generator-times-its-conjugate-is-the-product-of-the-level-primes
       an-ideal-is-closed-under-multiplication-by-any-element]
@@ -828,32 +863,32 @@ intheory aChosenPlaceContainsOneOfTheLevelPrimes
 // `card_rowIndex` (`new/seesaw/index-types.b4m`): `lemma card_rowIndex : Fintype.card D.RowIndex = D.r`
 // opaque: Fintype, D.RowIndex, D.r, Fintype.card
 
-pred theCardRowIndexResultHolds()
+pred theCardRowIndexResultHolds(D: Data)
 
-hole theCardRowIndexResultInternals: theCardRowIndexResultHolds()
+hole theCardRowIndexResultInternals: forall D: Data; theCardRowIndexResultHolds(D)
 
 intheory theCardRowIndexResult
 
-theorem theCardRowIndexResult: theCardRowIndexResultHolds()
+theorem theCardRowIndexResult: forall D: Data; theCardRowIndexResultHolds(D)
 proof
   @conclusion |
-    theCardRowIndexResultHolds()
+    forall D: Data; theCardRowIndexResultHolds(D)
     [by cite theCardRowIndexResultInternals]
 qed
 
 // `π_mul_star` (`New/Seesaw/IndexTypes`): Lean signature: lemma π_mul_star : D.π * star D.π = D.N
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMulStarHolds()
+pred leanMulStarHolds(D: Data)
 
 // `π_mul_star`.
-hole leanMulStarInternals: leanMulStarHolds()
+hole leanMulStarInternals: forall D: Data; leanMulStarHolds(D)
 
 intheory leanMulStar
 
-theorem leanMulStar: leanMulStarHolds()
+theorem leanMulStar: forall D: Data; leanMulStarHolds(D)
 proof
   @conclusion |
-    leanMulStarHolds()
+    forall D: Data; leanMulStarHolds(D)
     [by cite leanMulStarInternals]
 qed

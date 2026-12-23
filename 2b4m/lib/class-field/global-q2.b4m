@@ -2,6 +2,14 @@
 // mirrors Lib.ClassField.Global.ArtinReciprocity and Lib.ClassField.Global.CMNorms
 
 theory global <<< "global.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort CMField = mathlib_lib.CMField
+sort Nat = mathlib_lib.Nat
+sort NumberField = mathlib_lib.NumberField
+
+pred isCMField = mathlib_lib.isCMField
+
 theory groups <<< "../general/groups.b4m"
 theory local_duality <<< "local-duality.b4m"
 theory adele_topology <<< "../adelic/adele-topology.b4m"
@@ -15,76 +23,94 @@ theory idele_hilbert90 <<< "../adelic/idele-hilbert90.b4m"
 theory matrix_approx <<< "../adelic/matrix-approx.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
 theory places <<< "places.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
 // `char_artinMap_principalIdele_eq_one_iff`: [Lean: lemma char_artinMap_principalIdele_eq_one_iff {χ} (h : ∀ c, IsComplexConj c → χ.1 c ≠ 0) b : abelianLift χ (artinMap Γ (principalIdele b)) = 1 ↔ 0 < Algebra.norm ℚ b.1]
 // opaque: abelianLift, artinMap, principalIdele, IsComplexConj, the quadratic character χ of the profinite Galois group; instance context: {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [EmbeddedNumberField K] [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω]
 
-pred leanCharArtinMapPrincipalIdeleEqOneIffStatement()
+pred leanCharArtinMapPrincipalIdeleEqOneIffStatement(K: NumberField)
 
 intheory leanCharArtinMapPrincipalIdeleEqOneIff
 
 // `char_artinMap_principalIdele_eq_one_iff`.
 hole leanCharArtinMapPrincipalIdeleEqOneIffInternals:
-  global.theLemmaArtinReciprocityCyclotomicHolds() ->
-  global.theLemmaCharArtinMapPrincipalIdeleEqOneHolds() ->
-  local_duality.theModularCyclotomicCharacterOfAComplexConjugationIsMinusOneStatement() ->
-  groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement() ->
-  leanCharArtinMapPrincipalIdeleEqOneIffStatement()
+  (forall K: NumberField; forall q: Nat;
+     mathlib_lib.isPrime(q) -> global.theLemmaArtinReciprocityCyclotomicHolds(K, q)) ->
+  (forall K: NumberField; global.theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)) ->
+  (forall N: local_duality.Nat;
+     N != mathlib.ZERO_NAT ->
+     local_duality.theModularCyclotomicCharacterOfAComplexConjugationIsMinusOneStatement(N)) ->
+  (forall n: groups.Nat;
+     n != groups.ZERO_NAT ->
+     groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement(
+       n)) ->
+  forall K: NumberField; leanCharArtinMapPrincipalIdeleEqOneIffStatement(K)
 
 // The statement of `char_artinMap_principalIdele_eq_one_iff`, as quoted above.
-theorem leanCharArtinMapPrincipalIdeleEqOneIff: leanCharArtinMapPrincipalIdeleEqOneIffStatement()
+theorem leanCharArtinMapPrincipalIdeleEqOneIff:
+  forall K: NumberField; leanCharArtinMapPrincipalIdeleEqOneIffStatement(K)
 proof
   @u1 |
-    global.theLemmaArtinReciprocityCyclotomicHolds()
+    forall K: NumberField; forall q: Nat;
+      mathlib_lib.isPrime(q) -> global.theLemmaArtinReciprocityCyclotomicHolds(K, q)
     [using theory(global) theLemmaArtinReciprocityCyclotomic]
   @u2 |
-    global.theLemmaCharArtinMapPrincipalIdeleEqOneHolds()
+    forall K: NumberField; global.theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)
     [using theory(global) theLemmaCharArtinMapPrincipalIdeleEqOne]
   @u3 |
-    local_duality.theModularCyclotomicCharacterOfAComplexConjugationIsMinusOneStatement()
+    forall N: local_duality.Nat;
+      N != mathlib.ZERO_NAT ->
+      local_duality.theModularCyclotomicCharacterOfAComplexConjugationIsMinusOneStatement(N)
     [using theory(local_duality) theModularCyclotomicCharacterOfAComplexConjugationIsMinusOne]
   @u4 |
-    groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement()
+    forall n: groups.Nat;
+      n != groups.ZERO_NAT ->
+      groups.aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderNStatement(
+        n)
     [using theory(groups)
       aHomomorphismFromAGroupKilledByNToTheRationalsModuloTheIntegersLiftsToTheCyclicGroupOfOrderN]
   @conclusion |
-    leanCharArtinMapPrincipalIdeleEqOneIffStatement()
+    forall K: NumberField; leanCharArtinMapPrincipalIdeleEqOneIffStatement(K)
     [using specialize leanCharArtinMapPrincipalIdeleEqOneIffInternals u1 u2 u3 u4]
 qed
 
 // `finAdeleIncl_adeleNorm_eq_mul_star`: [Lean: @[local simp] lemma finAdeleIncl_adeleNorm_eq_mul_star : ∀ y, finAdeleIncl (maximalRealSubfield L) L (adeleNorm _ _ y) = y * star y]
 // opaque: finAdeleIncl, adeleNorm, the maximal real subfield; instance context: {L : Type} [Field L] [NumberField L] [IsCMField L]
 
-pred leanFinAdeleInclAdeleNormEqMulStarStatement()
+pred leanFinAdeleInclAdeleNormEqMulStarStatement(L: NumberField)
 
 intheory leanFinAdeleInclAdeleNormEqMulStar
 
 // `finAdeleIncl_adeleNorm_eq_mul_star`.
 hole leanFinAdeleInclAdeleNormEqMulStarInternals:
-  rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds() ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds(E)) ->
   (forall F: adele_topology.NumberField;
      adele_topology.theFieldIsDenseInItsFiniteAdelesAsAPredicate(F)) ->
-  leanFinAdeleInclAdeleNormEqMulStarStatement()
+  forall L: NumberField; isCMField(L) -> leanFinAdeleInclAdeleNormEqMulStarStatement(L)
 
 // The statement of `finAdeleIncl_adeleNorm_eq_mul_star`, as quoted above.
-theorem leanFinAdeleInclAdeleNormEqMulStar: leanFinAdeleInclAdeleNormEqMulStarStatement()
+theorem leanFinAdeleInclAdeleNormEqMulStar:
+  forall L: NumberField; isCMField(L) -> leanFinAdeleInclAdeleNormEqMulStarStatement(L)
 proof
   @u1 |
-    rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds()
+    forall E: NumberField;
+      isCMField(E) -> rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds(E)
     [using theory(rational_points) theNormToTheMaximalRealSubfieldIsTheProductWithTheStar]
   @u2 |
     forall F: adele_topology.NumberField;
       adele_topology.theFieldIsDenseInItsFiniteAdelesAsAPredicate(F)
     [using theory(adele_topology) theFieldIsDenseInItsFiniteAdeles]
   @conclusion |
-    leanFinAdeleInclAdeleNormEqMulStarStatement()
+    forall L: NumberField; isCMField(L) -> leanFinAdeleInclAdeleNormEqMulStarStatement(L)
     [using specialize leanFinAdeleInclAdeleNormEqMulStarInternals u1 u2]
 qed
 
 // `bijective_cmType_restrict`: [Lean: lemma bijective_cmType_restrict : (Φ · |>.comp (maximalRealSubfield L).subtype).Bijective]
 // opaque: Φ, maximalRealSubfield, equivInfinitePlace; instance context: {L : Type} [Field L] [NumberField L] [IsCMField L]  {L : Type} [Field L] [CMType L]
 
-pred leanBijectiveCmTypeRestrictStatement()
+pred leanBijectiveCmTypeRestrictStatement(L: CMField)
 
 intheory leanBijectiveCmTypeRestrict
 
@@ -92,10 +118,10 @@ intheory leanBijectiveCmTypeRestrict
 hole leanBijectiveCmTypeRestrictInternals:
   mathlib_d2.theEmbeddingOfARealInfinitePlaceIsItsRealEmbeddingHolds() ->
   mathlib_q2.theInfinitePlacesOfACMFieldCorrespondToThoseOfItsMaximalRealSubfieldAndAnInjectiveCompositeWithALeftInverseIsBijectiveHolds() ->
-  leanBijectiveCmTypeRestrictStatement()
+  forall L: CMField; leanBijectiveCmTypeRestrictStatement(L)
 
 // The statement of `bijective_cmType_restrict`, as quoted above.
-theorem leanBijectiveCmTypeRestrict: leanBijectiveCmTypeRestrictStatement()
+theorem leanBijectiveCmTypeRestrict: forall L: CMField; leanBijectiveCmTypeRestrictStatement(L)
 proof
   @u1 |
     mathlib_d2.theEmbeddingOfARealInfinitePlaceIsItsRealEmbeddingHolds()
@@ -105,68 +131,101 @@ proof
     [using theory(mathlib_q2)
       theInfinitePlacesOfACMFieldCorrespondToThoseOfItsMaximalRealSubfieldAndAnInjectiveCompositeWithALeftInverseIsBijective]
   @conclusion |
-    leanBijectiveCmTypeRestrictStatement()
+    forall L: CMField; leanBijectiveCmTypeRestrictStatement(L)
     [using specialize leanBijectiveCmTypeRestrictInternals u1 u2]
 qed
 
 // `exists_eq_principalIdele_mul_norm`: [Lean: lemma exists_eq_principalIdele_mul_norm : (∀ {t}, star t.1 = ↑t → ∀ s : InfinitePlace L → ℤˣ, ∏ w, s w = 1 → ∃ x z, (t = 1 → ∀ φ, 0 < s (mk φ) * φ x.1) ∧ t = principalIdele x * (z * star z)) ∧ (∀ a z, star a.1 = ↑a → principalIdele (a : Lˣ) * (z * star z) = 1 → 0 < ∏ w, Φ w a.1) ∧ ∀ [SplittingChar L] (w : FinPlace L), star w = w → υ.atUnif w = -1]
 // opaque: principalIdele, adeleNorm, the infinite places of L, SplittingChar (υ.atUnif), the signs s w; instance context: {L : Type} [Field L] [NumberField L] [IsCMField L]  {L : Type} [Field L] [CMType L]
 
-pred leanExistsEqPrincipalIdeleMulNormStatement()
+pred leanExistsEqPrincipalIdeleMulNormStatement(L: CMField)
 
 intheory leanExistsEqPrincipalIdeleMulNorm
 
 // `exists_eq_principalIdele_mul_norm`.
 hole leanExistsEqPrincipalIdeleMulNormInternals:
-  coprime_valuation.leanAdeleMapApplyHolds() ->
-  idele_hilbert90.theLemmaExistsGalComapEqHolds() ->
-  base_change_support.leanAdeleMapIdStatement() ->
-  base_change_support.leanAdeleMapInjectiveStatement() ->
-  base_change_support.leanMemRangeFinAdeleInclIffStatement() ->
-  rational_points.theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroupHolds() ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+   forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.fieldOfPlace(w) = L -> coprime_valuation.leanAdeleMapApplyHolds(K, L, w)) ->
+  (forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+   forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+     idele_hilbert90.fieldOfPlace(u) = M ->
+     idele_hilbert90.fieldOfPlace(v) = M ->
+     idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)) ->
+  (forall K: base_change_support.NumberField; base_change_support.leanAdeleMapIdStatement(K)) ->
+  (forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+     base_change_support.leanAdeleMapInjectiveStatement(K, L)) ->
+  (forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+     base_change_support.leanMemRangeFinAdeleInclIffStatement(K, L)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     rational_points.theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroupHolds(
+       E)) ->
   (forall E: rational_points.CMField;
      rational_points.theTraceToTheMaximalRealSubfieldIsTheSumWithTheConjugate(E)) ->
   matrix_approx.leanDenseRangePhiHolds() ->
-  global.theLemmaArtinAtTrivialIffDecompGroupLeHolds() ->
-  global.leanIsPlaceOverSplitCompletelyHolds() ->
-  global.theLemmaArtinMapLocIdeleHolds() ->
-  global.theLemmaExistsCharOfIsCyclicHolds() ->
-  global.theLemmaIndexKerCharArtinMapHolds() ->
-  global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds() ->
-  hecke_l.theLemmaLocIdeleOfNeHolds() ->
-  local_duality.aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement() ->
-  places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement() ->
-  number_theory.theUpsilonEqProdMulOfVEqFactHolds() ->
-  number_theory.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds() ->
-  number_theory.theUpsilonToAdeleFactHolds() ->
+  (forall K: NumberField; global.theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)) ->
+  (forall K: NumberField; forall L: NumberField;
+     global.leanIsPlaceOverSplitCompletelyHolds(K, L)) ->
+  (forall K: NumberField; global.theLemmaArtinMapLocIdeleHolds(K)) ->
+  (forall K: NumberField; global.theLemmaExistsCharOfIsCyclicHolds(K)) ->
+  (forall K: NumberField; global.theLemmaIndexKerCharArtinMapHolds(K)) ->
+  (forall K: NumberField;
+     global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)) ->
+  (forall K: hecke_l.NumberField; forall w: hecke_l.FinitePlace; forall v: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(w) = K ->
+     hecke_l.fieldOfPlace(v) = K ->
+     hecke_l.theLemmaLocIdeleOfNeHolds(K, w, v)) ->
+  (forall K: local_duality.NumberField;
+     local_duality.aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement(K)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)) ->
+  (forall E: number_theory.CMField; number_theory.theUpsilonEqProdMulOfVEqFactHolds(E)) ->
+  (forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+     number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+     number_theory.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)) ->
+  (forall E: number_theory.CMField; number_theory.theUpsilonToAdeleFactHolds(E)) ->
   mathlib_d2.aCMFieldIsAQuadraticExtensionOfItsMaximalRealSubfieldWithTheDiscriminantFormulaHolds() ->
-  leanCharArtinMapPrincipalIdeleEqOneIffStatement() ->
-  leanFinAdeleInclAdeleNormEqMulStarStatement() ->
-  leanBijectiveCmTypeRestrictStatement() ->
+  (forall K: NumberField; leanCharArtinMapPrincipalIdeleEqOneIffStatement(K)) ->
+  (forall L: NumberField; isCMField(L) -> leanFinAdeleInclAdeleNormEqMulStarStatement(L)) ->
+  (forall L: CMField; leanBijectiveCmTypeRestrictStatement(L)) ->
   mathlib_q2.theNormOfAnElementIsTheProductOfItsEmbeddingsAndASubgroupOfIndexTwoIsDecidedByTheComplementAndAnOpenSetInAProductContainsADensePointHolds() ->
-  leanExistsEqPrincipalIdeleMulNormStatement()
+  forall L: CMField; leanExistsEqPrincipalIdeleMulNormStatement(L)
 
 // The statement of `exists_eq_principalIdele_mul_norm`, as quoted above.
-theorem leanExistsEqPrincipalIdeleMulNorm: leanExistsEqPrincipalIdeleMulNormStatement()
+theorem leanExistsEqPrincipalIdeleMulNorm:
+  forall L: CMField; leanExistsEqPrincipalIdeleMulNormStatement(L)
 proof
   @u1 |
-    coprime_valuation.leanAdeleMapApplyHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.fieldOfPlace(w) = L -> coprime_valuation.leanAdeleMapApplyHolds(K, L, w)
     [using theory(coprime_valuation) leanAdeleMapApply]
   @u2 |
-    idele_hilbert90.theLemmaExistsGalComapEqHolds()
+    forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+    forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+      idele_hilbert90.fieldOfPlace(u) = M ->
+      idele_hilbert90.fieldOfPlace(v) = M ->
+      idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)
     [using theory(idele_hilbert90)
       twoFinitePlacesOverTheSamePlaceOfTheBaseAreConjugateUnderTheGaloisGroup]
   @u3 |
-    base_change_support.leanAdeleMapIdStatement()
+    forall K: base_change_support.NumberField; base_change_support.leanAdeleMapIdStatement(K)
     [using theory(base_change_support) leanAdeleMapId]
   @u4 |
-    base_change_support.leanAdeleMapInjectiveStatement()
+    forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+      base_change_support.leanAdeleMapInjectiveStatement(K, L)
     [using theory(base_change_support) leanAdeleMapInjective]
   @u5 |
-    base_change_support.leanMemRangeFinAdeleInclIffStatement()
+    forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+      base_change_support.leanMemRangeFinAdeleInclIffStatement(K, L)
     [using theory(base_change_support) leanMemRangeFinAdeleInclIff]
   @u6 |
-    rational_points.theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroupHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      rational_points.theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroupHolds(
+        E)
     [using theory(rational_points)
       theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroup]
   @u7 |
@@ -178,61 +237,70 @@ proof
     matrix_approx.leanDenseRangePhiHolds()
     [using theory(matrix_approx) leanDenseRangePhi]
   @u9 |
-    global.theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+    forall K: NumberField; global.theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
     [using theory(global) theLemmaArtinAtTrivialIffDecompGroupLe]
   @u10 |
-    global.leanIsPlaceOverSplitCompletelyHolds()
+    forall K: NumberField; forall L: NumberField; global.leanIsPlaceOverSplitCompletelyHolds(K, L)
     [using theory(global) leanIsPlaceOverSplitCompletely]
   @u11 |
-    global.theLemmaArtinMapLocIdeleHolds()
+    forall K: NumberField; global.theLemmaArtinMapLocIdeleHolds(K)
     [using theory(global) theLemmaArtinMapLocIdele]
   @u12 |
-    global.theLemmaExistsCharOfIsCyclicHolds()
+    forall K: NumberField; global.theLemmaExistsCharOfIsCyclicHolds(K)
     [using theory(global) theLemmaExistsCharOfIsCyclic]
   @u13 |
-    global.theLemmaIndexKerCharArtinMapHolds()
+    forall K: NumberField; global.theLemmaIndexKerCharArtinMapHolds(K)
     [using theory(global) theLemmaIndexKerCharArtinMap]
   @u14 |
-    global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+    forall K: NumberField;
+      global.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
     [using theory(global)
       theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles]
   @u15 |
-    hecke_l.theLemmaLocIdeleOfNeHolds()
+    forall K: hecke_l.NumberField; forall w: hecke_l.FinitePlace; forall v: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(w) = K ->
+      hecke_l.fieldOfPlace(v) = K ->
+      hecke_l.theLemmaLocIdeleOfNeHolds(K, w, v)
     [using theory(hecke_l) theLemmaLocIdeleOfNe]
   @u16 |
-    local_duality.aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement()
+    forall K: local_duality.NumberField;
+      local_duality.aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement(K)
     [using theory(local_duality) aComplexConjugationDoesNotExistOverATotallyComplexField]
   @u17 |
-    places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)
     [using theory(places) theChosenValuationSubringOverAFinitePlaceLiesOverIt]
   @u18 |
-    number_theory.theUpsilonEqProdMulOfVEqFactHolds()
+    forall E: number_theory.CMField; number_theory.theUpsilonEqProdMulOfVEqFactHolds(E)
     [using theory(number_theory) theUpsilonEqProdMulOfVEqFact]
   @u19 |
-    number_theory.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+    forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+      number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+      number_theory.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
     [using theory(number_theory) theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser]
   @u20 |
-    number_theory.theUpsilonToAdeleFactHolds()
+    forall E: number_theory.CMField; number_theory.theUpsilonToAdeleFactHolds(E)
     [using theory(number_theory) theUpsilonToAdeleFact]
   @u21 |
     mathlib_d2.aCMFieldIsAQuadraticExtensionOfItsMaximalRealSubfieldWithTheDiscriminantFormulaHolds()
     [using theory(mathlib_d2)
       aCMFieldIsAQuadraticExtensionOfItsMaximalRealSubfieldWithTheDiscriminantFormula]
   @u22 |
-    leanCharArtinMapPrincipalIdeleEqOneIffStatement()
+    forall K: NumberField; leanCharArtinMapPrincipalIdeleEqOneIffStatement(K)
     [by cite leanCharArtinMapPrincipalIdeleEqOneIff]
   @u23 |
-    leanFinAdeleInclAdeleNormEqMulStarStatement()
+    forall L: NumberField; isCMField(L) -> leanFinAdeleInclAdeleNormEqMulStarStatement(L)
     [by cite leanFinAdeleInclAdeleNormEqMulStar]
   @u24 |
-    leanBijectiveCmTypeRestrictStatement()
+    forall L: CMField; leanBijectiveCmTypeRestrictStatement(L)
     [by cite leanBijectiveCmTypeRestrict]
   @u25 |
     mathlib_q2.theNormOfAnElementIsTheProductOfItsEmbeddingsAndASubgroupOfIndexTwoIsDecidedByTheComplementAndAnOpenSetInAProductContainsADensePointHolds()
     [using theory(mathlib_q2)
       theNormOfAnElementIsTheProductOfItsEmbeddingsAndASubgroupOfIndexTwoIsDecidedByTheComplementAndAnOpenSetInAProductContainsADensePoint]
   @conclusion |
-    leanExistsEqPrincipalIdeleMulNormStatement()
+    forall L: CMField; leanExistsEqPrincipalIdeleMulNormStatement(L)
     [using specialize leanExistsEqPrincipalIdeleMulNormInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12 u13 u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25]
 qed

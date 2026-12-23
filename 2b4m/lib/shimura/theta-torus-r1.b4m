@@ -1,5 +1,21 @@
 // examples/grh-lean/2b4m/lib/shimura/theta-torus-r1.b4m — lemmas of the reference's `Lib/Shimura/ThetaModuli/ThetaTorus` that other modules use.
 
+pred isCMField = mathlib_lib.isCMField
+
+theory peano <<< "std/peano.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory frames <<< "frames.b4m"
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+sort CMBase = frames.CMBase
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort CMField = mathlib_lib.CMField
+sort RingInteger = mathlib_dataexist.RingInteger
+
 theory additive_char_defs <<< "../adelic/additive-char-defs.b4m"
 theory appell_humbert_basics <<< "appell-humbert-basics.b4m"
 theory canonical_multiplier <<< "canonical-multiplier.b4m"
@@ -23,7 +39,7 @@ theory normal_generation_f <<< "normal-generation-f.b4m"
 // `PeriodMap.isSignedFrameFor`: [Lean: lemma PeriodMap.isSignedFrameFor {E} [Field E] [CMBase E] {V} [FinComplexSpace V] {D : PEL E} {g ℓ} (x : PeriodMap D g ℓ V) : IsSignedFrameFor g ℓ x.β]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPeriodMapIsSignedFrameForStatement()
+pred leanPeriodMapIsSignedFrameForStatement(B: CMBase)
 
 intheory leanPeriodMapIsSignedFrameFor
 
@@ -32,10 +48,10 @@ hole leanPeriodMapIsSignedFrameForInternals:
   appell_humbert_basics.theRiemannFormIsTheImaginaryPartOfTheDifferenceOfTheFormOverTwoPiStatement() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
   mathlib_d4.aSymmetricComplexMatrixWithAPositiveQuadraticFormOnNonzeroVectorsIsPositiveDefiniteStatement() ->
-  leanPeriodMapIsSignedFrameForStatement()
+  forall B: CMBase; leanPeriodMapIsSignedFrameForStatement(B)
 
 // The statement of `PeriodMap.isSignedFrameFor`, as quoted above.
-theorem leanPeriodMapIsSignedFrameFor: leanPeriodMapIsSignedFrameForStatement()
+theorem leanPeriodMapIsSignedFrameFor: forall B: CMBase; leanPeriodMapIsSignedFrameForStatement(B)
 proof
   @u1 |
     appell_humbert_basics.theRiemannFormIsTheImaginaryPartOfTheDifferenceOfTheFormOverTwoPiStatement()
@@ -49,48 +65,64 @@ proof
     [using theory(mathlib_d4)
       aSymmetricComplexMatrixWithAPositiveQuadraticFormOnNonzeroVectorsIsPositiveDefinite]
   @conclusion |
-    leanPeriodMapIsSignedFrameForStatement()
+    forall B: CMBase; leanPeriodMapIsSignedFrameForStatement(B)
     [using specialize leanPeriodMapIsSignedFrameForInternals u1 u2 u3]
 qed
 
 // `bicharacter_neg_eq_swap`: [Lean: lemma bicharacter_neg_eq_swap : x.bicharacter (x.torsionLift_mem s) (-t) = x.bicharacter (x.torsionLift_mem t) s] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanBicharacterNegEqSwapStatement()
+pred leanBicharacterNegEqSwapStatement(B: CMBase)
 
 intheory leanBicharacterNegEqSwap
 
 // `bicharacter_neg_eq_swap`.
 hole leanBicharacterNegEqSwapInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanBicharacterNegEqSwapStatement()
+  forall B: CMBase; leanBicharacterNegEqSwapStatement(B)
 
 // The statement of `bicharacter_neg_eq_swap`, as quoted above.
-theorem leanBicharacterNegEqSwap: leanBicharacterNegEqSwapStatement()
+theorem leanBicharacterNegEqSwap: forall B: CMBase; leanBicharacterNegEqSwapStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -108,24 +140,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u8 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u9 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u10 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u11 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u12 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u13 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u14 |
@@ -139,7 +177,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanBicharacterNegEqSwapStatement()
+    forall B: CMBase; leanBicharacterNegEqSwapStatement(B)
     [using specialize leanBicharacterNegEqSwapInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16]
 qed
@@ -147,15 +185,19 @@ qed
 // `exists_thetaCoord_sign_smul`: [Lean: lemma exists_thetaCoord_sign_smul (m : ℤˣ) : ∃ ε, ∀ z t, x.thetaCoord t (m.1 • z) = ε * x.thetaCoord (m.1 • t) z] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsThetaCoordSignSmulStatement()
+pred leanExistsThetaCoordSignSmulStatement(B: CMBase)
 
 intheory leanExistsThetaCoordSignSmul
 
 // `exists_thetaCoord_sign_smul`.
 hole leanExistsThetaCoordSignSmulInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier_r1.leanIsAppellHumbertNormalizedShiftNormalizedShiftStatement() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
@@ -163,28 +205,40 @@ hole leanExistsThetaCoordSignSmulInternals:
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality.theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanExistsThetaCoordSignSmulStatement()
+  forall B: CMBase; leanExistsThetaCoordSignSmulStatement(B)
 
 // The statement of `exists_thetaCoord_sign_smul`, as quoted above.
-theorem leanExistsThetaCoordSignSmul: leanExistsThetaCoordSignSmulStatement()
+theorem leanExistsThetaCoordSignSmul: forall B: CMBase; leanExistsThetaCoordSignSmulStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -211,24 +265,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u11 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u12 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u13 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u14 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u15 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u16 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u17 |
@@ -242,7 +302,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanExistsThetaCoordSignSmulStatement()
+    forall B: CMBase; leanExistsThetaCoordSignSmulStatement(B)
     [using specialize leanExistsThetaCoordSignSmulInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16 u17 u18 u19]
 qed
@@ -250,15 +310,19 @@ qed
 // `formSpan_eq_normBall`: [Lean: lemma formSpan_eq_normBall (G : HasGoodReduction x.B x.multiplier v D.r) bicharacter j : _root_.formSpan _ x.thetaCoord (D.r ^ j) = (G.pow j).normBall (x.thetaCoord bicharacter ^ D.r ^ j)] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFormSpanEqNormBallStatement()
+pred leanFormSpanEqNormBallStatement(B: CMBase)
 
 intheory leanFormSpanEqNormBall
 
 // `formSpan_eq_normBall`.
 hole leanFormSpanEqNormBallInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   sigma_curve.leanEqZeroOfEntireMulEqZeroHolds() ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier_r1.leanIsAppellHumbertNormalizedShiftNormalizedShiftStatement() ->
@@ -278,28 +342,40 @@ hole leanFormSpanEqNormBallInternals:
   lie_exponential_r1.leanIsAppellHumbertExpRiemannFormPowEqOneStatement() ->
   lie_exponential.leanThetaShiftMemHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanFormSpanEqNormBallStatement()
+  forall B: CMBase; leanFormSpanEqNormBallStatement(B)
 
 // The statement of `formSpan_eq_normBall`, as quoted above.
-theorem leanFormSpanEqNormBall: leanFormSpanEqNormBallStatement()
+theorem leanFormSpanEqNormBall: forall B: CMBase; leanFormSpanEqNormBallStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -362,24 +438,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u23 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u24 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u25 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u26 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u27 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u28 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u29 |
@@ -393,7 +475,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanFormSpanEqNormBallStatement()
+    forall B: CMBase; leanFormSpanEqNormBallStatement(B)
     [using specialize leanFormSpanEqNormBallInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14
       u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31]
 qed
@@ -401,15 +483,19 @@ qed
 // `hasGoodReduction_trivial`: [Lean: lemma hasGoodReduction_trivial : HasGoodReduction x.B x.multiplier 1 D.r] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHasGoodReductionTrivialStatement()
+pred leanHasGoodReductionTrivialStatement(B: CMBase)
 
 intheory leanHasGoodReductionTrivial
 
 // `hasGoodReduction_trivial`.
 hole leanHasGoodReductionTrivialInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   sigma_curve.leanEqZeroOfEntireMulEqZeroHolds() ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
@@ -419,28 +505,40 @@ hole leanHasGoodReductionTrivialInternals:
   normal_generation_r1.leanThetaNormZeroStatement() ->
   lie_exponential_r1.leanIsAppellHumbertExpRiemannFormPowEqOneStatement() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanHasGoodReductionTrivialStatement()
+  forall B: CMBase; leanHasGoodReductionTrivialStatement(B)
 
 // The statement of `hasGoodReduction_trivial`, as quoted above.
-theorem leanHasGoodReductionTrivial: leanHasGoodReductionTrivialStatement()
+theorem leanHasGoodReductionTrivial: forall B: CMBase; leanHasGoodReductionTrivialStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -473,24 +571,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u13 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u14 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u15 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u16 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u17 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u18 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u19 |
@@ -504,7 +608,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanHasGoodReductionTrivialStatement()
+    forall B: CMBase; leanHasGoodReductionTrivialStatement(B)
     [using specialize leanHasGoodReductionTrivialInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16 u17 u18 u19 u20 u21]
 qed
@@ -512,41 +616,58 @@ qed
 // `intAction_rescaledBeta_mem_latticeOver`: [Lean: lemma intAction_rescaledBeta_mem_latticeOver (h : S ≤ D.T) (k : u ∈ x.latticeOver S) : x.intAction D.rescaledBeta u ∈ x.latticeOver S] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntActionRescaledBetaMemLatticeOverStatement()
+pred leanIntActionRescaledBetaMemLatticeOverStatement(B: CMBase)
 
 intheory leanIntActionRescaledBetaMemLatticeOver
 
 // `intAction_rescaledBeta_mem_latticeOver`.
 hole leanIntActionRescaledBetaMemLatticeOverInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanIntActionRescaledBetaMemLatticeOverStatement()
+  forall B: CMBase; leanIntActionRescaledBetaMemLatticeOverStatement(B)
 
 // The statement of `intAction_rescaledBeta_mem_latticeOver`, as quoted above.
-theorem leanIntActionRescaledBetaMemLatticeOver: leanIntActionRescaledBetaMemLatticeOverStatement()
+theorem leanIntActionRescaledBetaMemLatticeOver:
+  forall B: CMBase; leanIntActionRescaledBetaMemLatticeOverStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -564,24 +685,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u8 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u9 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u10 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u11 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u12 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u13 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u14 |
@@ -595,7 +722,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanIntActionRescaledBetaMemLatticeOverStatement()
+    forall B: CMBase; leanIntActionRescaledBetaMemLatticeOverStatement(B)
     [using specialize leanIntActionRescaledBetaMemLatticeOverInternals u1 u2 u3 u4 u5 u6 u7 u8 u9
       u10 u11 u12 u13 u14 u15 u16]
 qed
@@ -603,41 +730,57 @@ qed
 // `isAppellHumbert_of_le`: [Lean: lemma isAppellHumbert_of_le {L} (hL : L ≤ x.latticeOver D.lagrangian) : IsAppellHumbert (L := L) x.B x.multiplier] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsAppellHumbertOfLeStatement()
+pred leanIsAppellHumbertOfLeStatement(B: CMBase)
 
 intheory leanIsAppellHumbertOfLe
 
 // `isAppellHumbert_of_le`.
 hole leanIsAppellHumbertOfLeInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanIsAppellHumbertOfLeStatement()
+  forall B: CMBase; leanIsAppellHumbertOfLeStatement(B)
 
 // The statement of `isAppellHumbert_of_le`, as quoted above.
-theorem leanIsAppellHumbertOfLe: leanIsAppellHumbertOfLeStatement()
+theorem leanIsAppellHumbertOfLe: forall B: CMBase; leanIsAppellHumbertOfLeStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -655,24 +798,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u8 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u9 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u10 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u11 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u12 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u13 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u14 |
@@ -686,7 +835,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanIsAppellHumbertOfLeStatement()
+    forall B: CMBase; leanIsAppellHumbertOfLeStatement(B)
     [using specialize leanIsAppellHumbertOfLeInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16]
 qed
@@ -694,60 +843,77 @@ qed
 // `latticeOver_mono`: [Lean: lemma latticeOver_mono (h : S ≤ S') : x.latticeOver S ≤ x.latticeOver S'] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanLatticeOverMonoStatement()
+pred leanLatticeOverMonoStatement(B: CMBase)
 
 intheory leanLatticeOverMono
 
 // `latticeOver_mono`.
-hole leanLatticeOverMonoInternals: leanLatticeOverMonoStatement()
+hole leanLatticeOverMonoInternals: forall B: CMBase; leanLatticeOverMonoStatement(B)
 
 // The statement of `latticeOver_mono`, as quoted above.
-theorem leanLatticeOverMono: leanLatticeOverMonoStatement()
+theorem leanLatticeOverMono: forall B: CMBase; leanLatticeOverMonoStatement(B)
 proof
   @conclusion |
-    leanLatticeOverMonoStatement()
+    forall B: CMBase; leanLatticeOverMonoStatement(B)
     [by cite leanLatticeOverMonoInternals]
 qed
 
 // `mem_lagrangian_of_bicharacter_sq`: [Lean: lemma mem_lagrangian_of_bicharacter_sq (h : ∀ l : D.lagrangian.addSubgroupOf D.T, x.bicharacter (x.torsionLift_mem s) l ^ 2 = 1) : ↑s ∈ D.lagrangian] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemLagrangianOfBicharacterSqStatement()
+pred leanMemLagrangianOfBicharacterSqStatement(B: CMBase)
 
 intheory leanMemLagrangianOfBicharacterSq
 
 // `mem_lagrangian_of_bicharacter_sq`.
 hole leanMemLagrangianOfBicharacterSqInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   lie_exponential_r1.leanCoeFourierCharEqExpStatement() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanMemLagrangianOfBicharacterSqStatement()
+  forall B: CMBase; leanMemLagrangianOfBicharacterSqStatement(B)
 
 // The statement of `mem_lagrangian_of_bicharacter_sq`, as quoted above.
-theorem leanMemLagrangianOfBicharacterSq: leanMemLagrangianOfBicharacterSqStatement()
+theorem leanMemLagrangianOfBicharacterSq:
+  forall B: CMBase; leanMemLagrangianOfBicharacterSqStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -768,24 +934,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u9 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u10 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u11 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u12 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u13 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u14 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u15 |
@@ -799,7 +971,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanMemLagrangianOfBicharacterSqStatement()
+    forall B: CMBase; leanMemLagrangianOfBicharacterSqStatement(B)
     [using specialize leanMemLagrangianOfBicharacterSqInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12 u13 u14 u15 u16 u17]
 qed
@@ -807,41 +979,57 @@ qed
 // `riemannPhase_rescaledBeta_eq`: [Lean: lemma riemannPhase_rescaledBeta_eq (h : u ∈ x.latticeOver D.T) (t : x.periodPoint y ∈ x.latticeOver D.T) (k : frameTorsionClass g z = frameTorsionClass g y) : x.B.riemannPhase (x.intAction D.rescaledBeta u) (x.periodPoint y) = x.B.riemannPhase (x.periodPoint z) ((.card D.T / 2) • u)] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanRiemannPhaseRescaledBetaEqStatement()
+pred leanRiemannPhaseRescaledBetaEqStatement(B: CMBase)
 
 intheory leanRiemannPhaseRescaledBetaEq
 
 // `riemannPhase_rescaledBeta_eq`.
 hole leanRiemannPhaseRescaledBetaEqInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanRiemannPhaseRescaledBetaEqStatement()
+  forall B: CMBase; leanRiemannPhaseRescaledBetaEqStatement(B)
 
 // The statement of `riemannPhase_rescaledBeta_eq`, as quoted above.
-theorem leanRiemannPhaseRescaledBetaEq: leanRiemannPhaseRescaledBetaEqStatement()
+theorem leanRiemannPhaseRescaledBetaEq: forall B: CMBase; leanRiemannPhaseRescaledBetaEqStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -859,24 +1047,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u8 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u9 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u10 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u11 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u12 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u13 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u14 |
@@ -890,7 +1084,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanRiemannPhaseRescaledBetaEqStatement()
+    forall B: CMBase; leanRiemannPhaseRescaledBetaEqStatement(B)
     [using specialize leanRiemannPhaseRescaledBetaEqInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16]
 qed
@@ -898,43 +1092,60 @@ qed
 // `thetaCoord_eq_of_mem_lagrangian`: [Lean: lemma thetaCoord_eq_of_mem_lagrangian (h : ↑s ∈ D.lagrangian) : x.thetaCoord s = x.thetaCoord 0] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaCoordEqOfMemLagrangianStatement()
+pred leanThetaCoordEqOfMemLagrangianStatement(B: CMBase)
 
 intheory leanThetaCoordEqOfMemLagrangian
 
 // `thetaCoord_eq_of_mem_lagrangian`.
 hole leanThetaCoordEqOfMemLagrangianInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   canonical_multiplier.leanMemThetaSpaceIffNormalizedShiftHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality.theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaCoordEqOfMemLagrangianStatement()
+  forall B: CMBase; leanThetaCoordEqOfMemLagrangianStatement(B)
 
 // The statement of `thetaCoord_eq_of_mem_lagrangian`, as quoted above.
-theorem leanThetaCoordEqOfMemLagrangian: leanThetaCoordEqOfMemLagrangianStatement()
+theorem leanThetaCoordEqOfMemLagrangian:
+  forall B: CMBase; leanThetaCoordEqOfMemLagrangianStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -958,24 +1169,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u10 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u11 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u12 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u13 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u14 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u15 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u16 |
@@ -989,7 +1206,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaCoordEqOfMemLagrangianStatement()
+    forall B: CMBase; leanThetaCoordEqOfMemLagrangianStatement(B)
     [using specialize leanThetaCoordEqOfMemLagrangianInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12 u13 u14 u15 u16 u17 u18]
 qed
@@ -997,42 +1214,58 @@ qed
 // `thetaCoord_mem_thetaSpace`: [Lean: @[simp] lemma thetaCoord_mem_thetaSpace : x.thetaCoord t ∈ x.B.thetaSpace x.multiplier] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaCoordMemThetaSpaceStatement()
+pred leanThetaCoordMemThetaSpaceStatement(B: CMBase)
 
 intheory leanThetaCoordMemThetaSpace
 
 // `thetaCoord_mem_thetaSpace`.
 hole leanThetaCoordMemThetaSpaceInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality.theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaCoordMemThetaSpaceStatement()
+  forall B: CMBase; leanThetaCoordMemThetaSpaceStatement(B)
 
 // The statement of `thetaCoord_mem_thetaSpace`, as quoted above.
-theorem leanThetaCoordMemThetaSpace: leanThetaCoordMemThetaSpaceStatement()
+theorem leanThetaCoordMemThetaSpace: forall B: CMBase; leanThetaCoordMemThetaSpaceStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1053,24 +1286,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u9 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u10 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u11 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u12 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u13 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u14 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u15 |
@@ -1084,7 +1323,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaCoordMemThetaSpaceStatement()
+    forall B: CMBase; leanThetaCoordMemThetaSpaceStatement(B)
     [using specialize leanThetaCoordMemThetaSpaceInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16 u17]
 qed
@@ -1092,43 +1331,60 @@ qed
 // `thetaCoord_mem_thetaSpace_lagrangian`: [Lean: lemma thetaCoord_mem_thetaSpace_lagrangian : x.thetaCoord t ∈ x.B.thetaSpace (L := x.latticeOver D.lagrangian) fun l ↦ x.multiplier l * x.B.riemannPhase l (x.torsionLift t)] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaCoordMemThetaSpaceLagrangianStatement()
+pred leanThetaCoordMemThetaSpaceLagrangianStatement(B: CMBase)
 
 intheory leanThetaCoordMemThetaSpaceLagrangian
 
 // `thetaCoord_mem_thetaSpace_lagrangian`.
 hole leanThetaCoordMemThetaSpaceLagrangianInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality.theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds() ->
   lie_exponential.leanThetaShiftMemHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaCoordMemThetaSpaceLagrangianStatement()
+  forall B: CMBase; leanThetaCoordMemThetaSpaceLagrangianStatement(B)
 
 // The statement of `thetaCoord_mem_thetaSpace_lagrangian`, as quoted above.
-theorem leanThetaCoordMemThetaSpaceLagrangian: leanThetaCoordMemThetaSpaceLagrangianStatement()
+theorem leanThetaCoordMemThetaSpaceLagrangian:
+  forall B: CMBase; leanThetaCoordMemThetaSpaceLagrangianStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1152,24 +1408,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u10 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u11 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u12 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u13 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u14 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u15 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u16 |
@@ -1183,7 +1445,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaCoordMemThetaSpaceLagrangianStatement()
+    forall B: CMBase; leanThetaCoordMemThetaSpaceLagrangianStatement(B)
     [using specialize leanThetaCoordMemThetaSpaceLagrangianInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10
       u11 u12 u13 u14 u15 u16 u17 u18]
 qed
@@ -1191,43 +1453,59 @@ qed
 // `thetaCoord_ne_zero`: [Lean: lemma thetaCoord_ne_zero : x.thetaCoord t ≠ 0] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaCoordNeZeroStatement()
+pred leanThetaCoordNeZeroStatement(B: CMBase)
 
 intheory leanThetaCoordNeZero
 
 // `thetaCoord_ne_zero`.
 hole leanThetaCoordNeZeroInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality.theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds() ->
   lie_exponential.leanThetaShiftThetaShiftHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaCoordNeZeroStatement()
+  forall B: CMBase; leanThetaCoordNeZeroStatement(B)
 
 // The statement of `thetaCoord_ne_zero`, as quoted above.
-theorem leanThetaCoordNeZero: leanThetaCoordNeZeroStatement()
+theorem leanThetaCoordNeZero: forall B: CMBase; leanThetaCoordNeZeroStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1251,24 +1529,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u10 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u11 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u12 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u13 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u14 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u15 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u16 |
@@ -1282,7 +1566,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaCoordNeZeroStatement()
+    forall B: CMBase; leanThetaCoordNeZeroStatement(B)
     [using specialize leanThetaCoordNeZeroInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14
       u15 u16 u17 u18]
 qed
@@ -1290,15 +1574,19 @@ qed
 // `thetaCoord_vector_ne_zero`: [Lean: lemma thetaCoord_vector_ne_zero z : (x.thetaCoord · z) ≠ 0] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaCoordVectorNeZeroStatement()
+pred leanThetaCoordVectorNeZeroStatement(B: CMBase)
 
 intheory leanThetaCoordVectorNeZero
 
 // `thetaCoord_vector_ne_zero`.
 hole leanThetaCoordVectorNeZeroInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   sigma_curve.leanIsAppellHumbertExistsApplyNeZeroHolds() ->
   sigma_curve.leanEqZeroOfEntireMulEqZeroHolds() ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
@@ -1321,28 +1609,40 @@ hole leanThetaCoordVectorNeZeroInternals:
   lie_exponential.leanThetaShiftMemHolds() ->
   lie_exponential.leanThetaShiftThetaShiftHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaCoordVectorNeZeroStatement()
+  forall B: CMBase; leanThetaCoordVectorNeZeroStatement(B)
 
 // The statement of `thetaCoord_vector_ne_zero`, as quoted above.
-theorem leanThetaCoordVectorNeZero: leanThetaCoordVectorNeZeroStatement()
+theorem leanThetaCoordVectorNeZero: forall B: CMBase; leanThetaCoordVectorNeZeroStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1414,24 +1714,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u26 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u27 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u28 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u29 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u30 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u31 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u32 |
@@ -1445,7 +1751,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaCoordVectorNeZeroStatement()
+    forall B: CMBase; leanThetaCoordVectorNeZeroStatement(B)
     [using specialize leanThetaCoordVectorNeZeroInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34]
 qed
@@ -1453,15 +1759,19 @@ qed
 // `thetaNorm_thetaCoord`: [Lean: lemma thetaNorm_thetaCoord i : x.B.thetaNorm v (x.thetaCoord i) = x.B.thetaNorm v (x.thetaCoord 0)] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaNormThetaCoordStatement()
+pred leanThetaNormThetaCoordStatement(B: CMBase)
 
 intheory leanThetaNormThetaCoord
 
 // `thetaNorm_thetaCoord`.
 hole leanThetaNormThetaCoordInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   sigma_curve.leanEqZeroOfEntireMulEqZeroHolds() ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier_r1.leanIsAppellHumbertNormalizedShiftNormalizedShiftStatement() ->
@@ -1477,28 +1787,40 @@ hole leanThetaNormThetaCoordInternals:
   normal_generation_r1.leanThetaNormZeroStatement() ->
   lie_exponential_r1.leanIsAppellHumbertExpRiemannFormPowEqOneStatement() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaNormThetaCoordStatement()
+  forall B: CMBase; leanThetaNormThetaCoordStatement(B)
 
 // The statement of `thetaNorm_thetaCoord`, as quoted above.
-theorem leanThetaNormThetaCoord: leanThetaNormThetaCoordStatement()
+theorem leanThetaNormThetaCoord: forall B: CMBase; leanThetaNormThetaCoordStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1549,24 +1871,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u19 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u20 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u21 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u22 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u23 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u24 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u25 |
@@ -1580,7 +1908,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaNormThetaCoordStatement()
+    forall B: CMBase; leanThetaNormThetaCoordStatement(B)
     [using specialize leanThetaNormThetaCoordInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27]
 qed
@@ -1588,15 +1916,19 @@ qed
 // `thetaShift_thetaCoord`: [Lean: lemma thetaShift_thetaCoord (hy : frameTorsionClass g y = s) t : x.B.thetaShift (x.periodPoint y) (x.thetaCoord t) = (x.multiplier (x.periodPoint y) * x.bicharacter (x.mem_latticeOver.2 (hy ▸ s.2)) t) • x.thetaCoord (s + t)] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanThetaShiftThetaCoordStatement()
+pred leanThetaShiftThetaCoordStatement(B: CMBase)
 
 intheory leanThetaShiftThetaCoord
 
 // `thetaShift_thetaCoord`.
 hole leanThetaShiftThetaCoordInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier_r1.leanIsAppellHumbertNormalizedShiftNormalizedShiftStatement() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
@@ -1604,28 +1936,40 @@ hole leanThetaShiftThetaCoordInternals:
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality.theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanThetaShiftThetaCoordStatement()
+  forall B: CMBase; leanThetaShiftThetaCoordStatement(B)
 
 // The statement of `thetaShift_thetaCoord`, as quoted above.
-theorem leanThetaShiftThetaCoord: leanThetaShiftThetaCoordStatement()
+theorem leanThetaShiftThetaCoord: forall B: CMBase; leanThetaShiftThetaCoordStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1652,24 +1996,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u11 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u12 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u13 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u14 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u15 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u16 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u17 |
@@ -1683,7 +2033,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanThetaShiftThetaCoordStatement()
+    forall B: CMBase; leanThetaShiftThetaCoordStatement(B)
     [using specialize leanThetaShiftThetaCoordInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13
       u14 u15 u16 u17 u18 u19]
 qed
@@ -1691,27 +2041,29 @@ qed
 // `torsionLift_mem`: [Lean: lemma torsionLift_mem : x.torsionLift s ∈ x.latticeOver D.T] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanTorsionLiftMemStatement()
+pred leanTorsionLiftMemStatement(B: CMBase)
 
 intheory leanTorsionLiftMem
 
 // `torsionLift_mem`.
 hole leanTorsionLiftMemInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanTorsionLiftMemStatement()
+  forall B: CMBase; leanTorsionLiftMemStatement(B)
 
 // The statement of `torsionLift_mem`, as quoted above.
-theorem leanTorsionLiftMem: leanTorsionLiftMemStatement()
+theorem leanTorsionLiftMem: forall B: CMBase; leanTorsionLiftMemStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u3 |
@@ -1725,50 +2077,67 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanTorsionLiftMemStatement()
+    forall B: CMBase; leanTorsionLiftMemStatement(B)
     [using specialize leanTorsionLiftMemInternals u1 u2 u3 u4 u5]
 qed
 
 // `valuation_multiplier_mul_bicharacter`: [Lean: lemma valuation_multiplier_mul_bicharacter (h : u ∈ x.latticeOver D.T) : v (x.multiplier u * x.bicharacter h t) = 1] instance context: {E n} {v : Valuation ℂ NNReal} [Field E] [CMBase E] [Fintype.{0} n] (D : PEL E) {D g ℓ y z V} [FinComplexSpace V] (x : PeriodMap D g ℓ V) (s t : D.T) {u S S'} (D g ℓ V) in {s t}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanValuationMultiplierMulBicharacterStatement()
+pred leanValuationMultiplierMulBicharacterStatement(B: CMBase)
 
 intheory leanValuationMultiplierMulBicharacter
 
 // `valuation_multiplier_mul_bicharacter`.
 hole leanValuationMultiplierMulBicharacterInternals:
   additive_char_defs.leanFourierCharEqOneHolds() ->
-  coprime_valuation.theCoeStarRingOfIntegersResultHolds() ->
-  coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
+  (forall x: RingInteger;
+     isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)) ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+       E)) ->
   groups.quantifyingOverAnEquivalentTypeIsTheSame() ->
   canonical_multiplier.anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds() ->
   theta_dimension.aMultipleOfADualLatticePointByAFixedNonzeroIntegerLiesInTheLatticeHolds() ->
   theta_orthogonality_r1.leanValuationEqOneOfPowEqOneStatement() ->
   lie_exponential_r1.leanIsAppellHumbertExpRiemannFormPowEqOneStatement() ->
   lie_exponential.leanRiemannFormSwapHolds() ->
-  moduli_point.theIsOpenPreimageTorsionClassFactHolds() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
-  period_lattice.theDenseRangeFrameCoordsFactHolds() ->
-  period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds() ->
-  riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds() ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
+  (forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat;
+     period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall c: RingInteger;
+     fieldOfInteger(c) = numberFieldOf(E) ->
+     period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)) ->
+  (forall B: CMBase;
+     riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+       B)) ->
   mathlib_r1f.theRelativeIndexOfSubgroupsIsCompatibleWithPreimagesAndInjectiveImagesHolds() ->
   mathlib_r1f.aClosedConditionHoldingOnADenseSetHoldsEverywhereHolds() ->
   mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds() ->
-  leanValuationMultiplierMulBicharacterStatement()
+  forall B: CMBase; leanValuationMultiplierMulBicharacterStatement(B)
 
 // The statement of `valuation_multiplier_mul_bicharacter`, as quoted above.
-theorem leanValuationMultiplierMulBicharacter: leanValuationMultiplierMulBicharacterStatement()
+theorem leanValuationMultiplierMulBicharacter:
+  forall B: CMBase; leanValuationMultiplierMulBicharacterStatement(B)
 proof
   @u1 |
     additive_char_defs.leanFourierCharEqOneHolds()
     [using theory(additive_char_defs) leanFourierCharEqOne]
   @u2 |
-    coprime_valuation.theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger;
+      isCMField(fieldOfInteger(x)) -> coprime_valuation.theCoeStarRingOfIntegersResultHolds(x)
     [using theory(coprime_valuation) theCoeStarRingOfIntegersResult]
   @u3 |
-    coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(
+        E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @u4 |
@@ -1792,24 +2161,30 @@ proof
     lie_exponential.leanRiemannFormSwapHolds()
     [using theory(lie_exponential) leanRiemannFormSwap]
   @u10 |
-    moduli_point.theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; moduli_point.theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @u11 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: NumberField; forall n: Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u12 |
-    period_lattice.theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; period_lattice.theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @u13 |
-    period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @u14 |
-    period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds()
+    forall E: CMField; forall n: Nat; forall c: RingInteger;
+      fieldOfInteger(c) = numberFieldOf(E) ->
+      period_lattice.theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c)
     [using theory(period_lattice) theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding]
   @u15 |
-    riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds()
+    forall B: CMBase;
+      riemann_form_adelic.theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
+        B)
     [using theory(riemann_form_adelic)
       theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing]
   @u16 |
@@ -1823,7 +2198,7 @@ proof
     mathlib_r1f.aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOneHolds()
     [using theory(mathlib_r1f) aGreatestElementIsTheSupremumAndUnitsOfTheIntegersArePlusOrMinusOne]
   @conclusion |
-    leanValuationMultiplierMulBicharacterStatement()
+    forall B: CMBase; leanValuationMultiplierMulBicharacterStatement(B)
     [using specialize leanValuationMultiplierMulBicharacterInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10
       u11 u12 u13 u14 u15 u16 u17 u18]
 qed

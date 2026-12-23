@@ -10,6 +10,10 @@ theory algebra <<< "../../lib/general/algebra.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory space_operations <<< "../../lib/adelic/space-operations.b4m"
 theory topology <<< "../../lib/general/topology.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_g5 <<< "../../mathlib-g5.b4m"
+
+sort Nat = peano.Nat
 
 pred theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement = unitary.theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement
 pred theMemMatchingPairsResultHolds = partners_match.theMemMatchingPairsResultHolds
@@ -21,7 +25,7 @@ pred theSmulMemFactHolds = local_height.theSmulMemFactHolds
 // `partner_mem_of_stdColDatum` (`new/exchange/stable-spaces.b4m`): `lemma partner_mem_of_stdColDatum {p x s} (hp : p ∈ P) (hx : IsIntMatrix O x) (hs : IsIntMatrix O s) (e₁ : s * x = 1) (r : _ → ℕ) (H : ∀ y, p y = r y • stdColDatum χ s y) (h₁ : r x ≠ 0) : Ψ ∈ P`
 // opaque: Matrix
 
-pred thePartnerMemOfStdColDatumResultHolds()
+pred thePartnerMemOfStdColDatumResultHolds(a: Nat, b: Nat, n: Nat)
 
 intheory thePartnerMemOfStdColDatumResult
 
@@ -68,10 +72,11 @@ pred theIsPrimitiveMatrixIffResultHolds = space_operations.theIsPrimitiveMatrixI
 
 intheory theIsPrimitiveMatrixIffResult
 
-theorem theIsPrimitiveMatrixIffResult: theIsPrimitiveMatrixIffResultHolds()
+theorem theIsPrimitiveMatrixIffResult:
+  forall n: space_operations.Nat; theIsPrimitiveMatrixIffResultHolds(n)
 proof
   @conclusion |
-    theIsPrimitiveMatrixIffResultHolds()
+    forall n: space_operations.Nat; theIsPrimitiveMatrixIffResultHolds(n)
     [using theory(space_operations) theIsPrimitiveMatrixIffResult]
 qed
 
@@ -83,10 +88,10 @@ pred theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds = gauss_sum.theIsPrimit
 intheory theIsPrimitiveMatrixIffIsIntegralUnitDetResult
 
 theorem theIsPrimitiveMatrixIffIsIntegralUnitDetResult:
-  theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+  forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
 proof
   @conclusion |
-    theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+    forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
     [using theory(gauss_sum) theIsPrimitiveMatrixIffIsIntegralUnitDetResult]
 qed
 
@@ -110,15 +115,16 @@ hole thePartnerMemOfStdColDatumResultInternals:
   theIntegralMemOfIsLocallyConstantResultHolds() ->
   theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement() ->
   theIsLocallyConstantCurryResultHolds() ->
-  theIsPrimitiveMatrixIffResultHolds() ->
-  theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds() ->
-  theMemMatchingPairsResultHolds() ->
+  (forall n: space_operations.Nat; theIsPrimitiveMatrixIffResultHolds(n)) ->
+  (forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)) ->
+  (forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)) ->
   theMulFirstColsResultHolds() ->
   theRightMulResultHolds() ->
-  thePartnerMemOfStdColDatumResultHolds()
+  forall a, b, n: Nat; thePartnerMemOfStdColDatumResultHolds(a, b, n)
 
 // The statement of `partner_mem_of_stdColDatum`, as quoted above.
-theorem thePartnerMemOfStdColDatumResult: thePartnerMemOfStdColDatumResultHolds()
+theorem thePartnerMemOfStdColDatumResult:
+  forall a, b, n: Nat; thePartnerMemOfStdColDatumResultHolds(a, b, n)
 proof
   @the-exists-first-cols-iff-result |
     theExistsFirstColsIffResultHolds()
@@ -133,13 +139,13 @@ proof
     theIsLocallyConstantCurryResultHolds()
     [by cite theIsLocallyConstantCurryResult]
   @the-is-primitive-matrix-iff-result |
-    theIsPrimitiveMatrixIffResultHolds()
+    forall n: space_operations.Nat; theIsPrimitiveMatrixIffResultHolds(n)
     [by cite theIsPrimitiveMatrixIffResult]
   @the-is-primitive-matrix-iff-is-integral-unit-det-result |
-    theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+    forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
     [by cite theIsPrimitiveMatrixIffIsIntegralUnitDetResult]
   @the-mem-matching-pairs-result |
-    theMemMatchingPairsResultHolds()
+    forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)
     [using theory(partners_match) theMemMatchingPairsResult]
   @the-mul-first-cols-result |
     theMulFirstColsResultHolds()
@@ -148,7 +154,7 @@ proof
     theRightMulResultHolds()
     [by cite theRightMulResult]
   @conclusion |
-    thePartnerMemOfStdColDatumResultHolds()
+    forall a, b, n: Nat; thePartnerMemOfStdColDatumResultHolds(a, b, n)
     [using specialize thePartnerMemOfStdColDatumResultInternals the-exists-first-cols-iff-result
       the-integral-mem-of-is-locally-constant-result
       the-integral-general-linear-group-is-compact-over-a-compact-ring
@@ -160,7 +166,7 @@ qed
 // `exists_stdRowDatum_eq_stdDatum` (`new/exchange/stable-spaces.b4m`): `lemma IntegralFrame.exists_stdRowDatum_eq_stdDatum σ : ∃ c, ‖c‖ = 1 ∧ stdRowDatum σ χ A.L' = A.stdDatum (c * invOnUnits χ ·.det)`
 // opaque: A.L, A.stdDatum
 
-pred theExistsStdRowDatumEqStdDatumResultHolds()
+pred theExistsStdRowDatumEqStdDatumResultHolds(n: Nat, m: Nat, b: Nat)
 
 intheory theExistsStdRowDatumEqStdDatumResult
 
@@ -210,13 +216,14 @@ qed
 hole theExistsStdRowDatumEqStdDatumResultInternals:
   theBlocksSpecResultHolds() ->
   theInvOnUnitsEqMulOfUnitResultHolds() ->
-  theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds() ->
+  (forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)) ->
   theNormEqOneResultHolds() ->
   quantifyingOverAnEquivalentTypeIsTheSame() ->
-  theExistsStdRowDatumEqStdDatumResultHolds()
+  forall n, m, b: Nat; theExistsStdRowDatumEqStdDatumResultHolds(n, m, b)
 
 // The statement of `exists_stdRowDatum_eq_stdDatum`, as quoted above.
-theorem theExistsStdRowDatumEqStdDatumResult: theExistsStdRowDatumEqStdDatumResultHolds()
+theorem theExistsStdRowDatumEqStdDatumResult:
+  forall n, m, b: Nat; theExistsStdRowDatumEqStdDatumResultHolds(n, m, b)
 proof
   @the-blocks-spec-result |
     theBlocksSpecResultHolds()
@@ -225,7 +232,7 @@ proof
     theInvOnUnitsEqMulOfUnitResultHolds()
     [by cite theInvOnUnitsEqMulOfUnitResult]
   @the-is-primitive-matrix-iff-is-integral-unit-det-result |
-    theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+    forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
     [by cite theIsPrimitiveMatrixIffIsIntegralUnitDetResult]
   @the-norm-eq-one-result |
     theNormEqOneResultHolds()
@@ -234,7 +241,7 @@ proof
     quantifyingOverAnEquivalentTypeIsTheSame()
     [using theory(groups) quantifyingOverTheImageOfAnEquivalenceIsQuantifyingOverTheSource]
   @conclusion |
-    theExistsStdRowDatumEqStdDatumResultHolds()
+    forall n, m, b: Nat; theExistsStdRowDatumEqStdDatumResultHolds(n, m, b)
     [using specialize theExistsStdRowDatumEqStdDatumResultInternals the-blocks-spec-result
       the-inv-on-units-eq-mul-of-unit-result the-is-primitive-matrix-iff-is-integral-unit-det-result
       the-norm-eq-one-result
@@ -244,7 +251,7 @@ qed
 // `partner_mem_of_unimodular_vanishing` (`new/exchange/stable-spaces.b4m`): `lemma IntegralFrame.partner_mem_of_unimodular_vanishing {ψ} {M : Submodule ℂ _} (hψ : HasIntegralConductor ψ) : let S (z : Matrix b b F) y`
 // opaque: Matrix
 
-pred thePartnerMemOfUnimodularVanishingResultHolds()
+pred thePartnerMemOfUnimodularVanishingResultHolds(a: Nat, b: Nat, m: Nat, n: Nat)
 
 intheory thePartnerMemOfUnimodularVanishingResult
 
@@ -330,19 +337,21 @@ hole thePartnerMemOfUnimodularVanishingResultInternals:
   theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement() ->
   theIsIntMatrixOfStdColDatumNeZeroResultHolds() ->
   theIsLocallyConstantCurryResultHolds() ->
-  theIsPrimitiveMatrixIffResultHolds() ->
-  theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds() ->
+  (forall n: space_operations.Nat; theIsPrimitiveMatrixIffResultHolds(n)) ->
+  (forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)) ->
   theIsPrimitiveMatrixOfStdColDatumNeZeroResultHolds() ->
   theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement() ->
-  theMemMatchingPairsResultHolds() ->
+  (forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)) ->
   theMulFirstColsResultHolds() ->
   theNormEqOneResultHolds() ->
   theRightMulResultHolds() ->
-  theSmulMemFactHolds() ->
-  thePartnerMemOfUnimodularVanishingResultHolds()
+  (forall iota: local_height.PadicPlace; forall n: local_height.Nat;
+     theSmulMemFactHolds(iota, n)) ->
+  forall a, b, m, n: Nat; thePartnerMemOfUnimodularVanishingResultHolds(a, b, m, n)
 
 // The statement of `partner_mem_of_unimodular_vanishing`, as quoted above.
-theorem thePartnerMemOfUnimodularVanishingResult: thePartnerMemOfUnimodularVanishingResultHolds()
+theorem thePartnerMemOfUnimodularVanishingResult:
+  forall a, b, m, n: Nat; thePartnerMemOfUnimodularVanishingResultHolds(a, b, m, n)
 proof
   @the-blocks-spec-result |
     theBlocksSpecResultHolds()
@@ -372,10 +381,10 @@ proof
     theIsLocallyConstantCurryResultHolds()
     [by cite theIsLocallyConstantCurryResult]
   @the-is-primitive-matrix-iff-result |
-    theIsPrimitiveMatrixIffResultHolds()
+    forall n: space_operations.Nat; theIsPrimitiveMatrixIffResultHolds(n)
     [by cite theIsPrimitiveMatrixIffResult]
   @the-is-primitive-matrix-iff-is-integral-unit-det-result |
-    theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+    forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
     [by cite theIsPrimitiveMatrixIffIsIntegralUnitDetResult]
   @the-is-primitive-matrix-of-std-col-datum-ne-zero-result |
     theIsPrimitiveMatrixOfStdColDatumNeZeroResultHolds()
@@ -384,7 +393,7 @@ proof
     theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement()
     [using theory(gauss_sum) theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnown]
   @the-mem-matching-pairs-result |
-    theMemMatchingPairsResultHolds()
+    forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)
     [using theory(partners_match) theMemMatchingPairsResult]
   @the-mul-first-cols-result |
     theMulFirstColsResultHolds()
@@ -396,10 +405,10 @@ proof
     theRightMulResultHolds()
     [by cite theRightMulResult]
   @the-smul-mem-fact |
-    theSmulMemFactHolds()
+    forall iota: local_height.PadicPlace; forall n: local_height.Nat; theSmulMemFactHolds(iota, n)
     [using theory(local_height) theSmulMemFact]
   @conclusion |
-    thePartnerMemOfUnimodularVanishingResultHolds()
+    forall a, b, m, n: Nat; thePartnerMemOfUnimodularVanishingResultHolds(a, b, m, n)
     [using specialize thePartnerMemOfUnimodularVanishingResultInternals the-blocks-spec-result
       the-det-mem-result the-exists-first-cols-iff-result
       the-exists-primitive-residue-add-char-result the-integral-mem-of-is-locally-constant-result

@@ -10,10 +10,18 @@ theory number_theory <<< "../../lib/general/number-theory.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory hecke_l <<< "../../lib/class-field/hecke-l.b4m"
 theory chebotarev <<< "../../lib/class-field/chebotarev.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory characters <<< "../../lib/padic-hodge/characters.b4m"
+theory local_global <<< "../../lib/galois-rep/local-global.b4m"
+theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 pred aPrimeIdealContainingAProductContainsAFactorHolds = mathlib_l3.aPrimeIdealContainingAProductContainsAFactorHolds
 
 sort Data = admissible_data.Data
+sort Nat = admissible_data.Nat
+
+macro isPrime(n) = mathlib.isPrime(n)
 
 // for a twist ϑ with level places L, each chosen place of L is a chosen place of the datum, is trivial for ϑ.ψ, and lies above the group order
 
@@ -55,16 +63,30 @@ intheory theAvatarOfAConjugateByTheGaloisActionIsTheProductOfTheAvatars
 
 // `avatar_conjGal_mul`.
 hole theAvatarOfAConjugateByTheGaloisActionIsTheProductOfTheAvatarsInternals:
-  mathlib_d7.theLemmaAvatarFrobHolds() ->
-  hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement() ->
-  theLemmaCycInvEqOfIsFrobHolds() ->
-  chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement() ->
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds() ->
-  hecke_l.theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement() ->
-  number_theory.theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement() ->
+  (forall iota: characters.PadicEmbedding; forall w: characters.FinitePlace;
+     mathlib_d7.theLemmaAvatarFrobHolds(iota, w)) ->
+  (forall E: hecke_l.CMField;
+     hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)) ->
+  (forall D: Data; forall ell: Nat; isPrime(ell) -> theLemmaCycInvEqOfIsFrobHolds(D, ell)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement(E)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall E: main.NumberField; forall l: main.Nat;
+     main.isCMField(E) ->
+     l != main.ZERO_NAT ->
+     main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)) ->
+  (forall E: hecke_l.CMField;
+     hecke_l.theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement(E)) ->
+  (forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+     number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+     number_theory.theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement(E,
+       w)) ->
   places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement() ->
-  places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement() ->
+  (forall E: places.NumberField; forall v: places.FinitePlace;
+     places.isCMField(E) ->
+     places.fieldOfPlace(v) = E ->
+     places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)) ->
   mathlib_d7.twoContinuousFunctionsThatAgreeOnADenseSetAgreeEverywhereHolds() ->
   forall D: Data;
     theAvatarAtAConjugatePlaceOfAProductIsTheProductOfTheAvatarsAtTheConjugatePlaces(D)
@@ -75,34 +97,47 @@ theorem theAvatarOfAConjugateByTheGaloisActionIsTheProductOfTheAvatars:
     theAvatarAtAConjugatePlaceOfAProductIsTheProductOfTheAvatarsAtTheConjugatePlaces(D)
 proof
   @the-lemma-avatar-frob |
-    mathlib_d7.theLemmaAvatarFrobHolds()
+    forall iota: characters.PadicEmbedding; forall w: characters.FinitePlace;
+      mathlib_d7.theLemmaAvatarFrobHolds(iota, w)
     [using theory(mathlib_d7) theLemmaAvatarFrob]
   @the-lemma-char-unramified-at-to-algebraic |
-    hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement()
+    forall E: hecke_l.CMField;
+      hecke_l.theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)
     [using theory(hecke_l) theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlace]
   @the-lemma-cyc-inv-eq-of-is-frob |
-    theLemmaCycInvEqOfIsFrobHolds()
+    forall D: Data; forall ell: Nat; isPrime(ell) -> theLemmaCycInvEqOfIsFrobHolds(D, ell)
     [by cite theLemmaCycInvEqOfIsFrob]
   @the-lemma-dense-of-most-frobenii |
-    chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElementsStatement(E)
     [using theory(chebotarev) aPropertyHoldingForMostFrobeniusDataHoldsOnADenseSetOfGaloisElements]
   @the-lemma-eventually-most-frobenii |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @eventually-a-finite-place-and-its-conjugate-avoid-a-finite-set |
-    main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds()
+    forall E: main.NumberField; forall l: main.Nat;
+      main.isCMField(E) ->
+      l != main.ZERO_NAT ->
+      main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)
     [using theory(main) eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet]
   @the-lemma-at-unif-star |
-    hecke_l.theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement()
+    forall E: hecke_l.CMField;
+      hecke_l.theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement(E)
     [using theory(hecke_l) theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverse]
   @the-lemma-upsilon-at-unif-mul-star |
-    number_theory.theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement()
+    forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+      number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+      number_theory.theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement(E, w)
     [using theory(number_theory) theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOne]
   @the-conjugate-place-of-a-place-over-a-place-lies-over-the-conjugate-place |
     places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement()
     [using theory(places) theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElement]
   @the-conjugate-place-of-a-place-over-a-place-is-over-the-star-of-that-place |
-    places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement()
+    forall E: places.NumberField; forall v: places.FinitePlace;
+      places.isCMField(E) ->
+      places.fieldOfPlace(v) = E ->
+      places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)
     [using theory(places) theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlace]
   @two-continuous-functions-that-agree-on-a-dense-set-agree-everywhere |
     mathlib_d7.twoContinuousFunctionsThatAgreeOnADenseSetAgreeEverywhereHolds()
@@ -129,10 +164,17 @@ intheory theAvatarOfACharacterIsLabelledAtASplitPlaceNotAboveTheStarOfTheTwist
 
 // `isLabelledAt_avatar`.
 hole theAvatarOfACharacterIsLabelledAtASplitPlaceNotAboveTheStarOfTheTwistInternals:
-  mathlib_d7.theLemmaAvatarCompatAtOfStablyUnramHolds() ->
-  hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalUnitIdeleIsItsTamePartAtTheSplitPlaceStatement() ->
-  mathlib_d7.theLemmaCharUnramifiedAtUpsilonHolds() ->
-  mathlib_d7.theLemmaPowApplyCharNameHolds() ->
+  (forall iota: main.PadicEmbedding; forall E: main.CMField; forall w: main.FinitePlace;
+     main.isStablyUnramified(E) ->
+     main.fieldOfPlace(w) = main.numberFieldOf(E) ->
+     mathlib_d7.theLemmaAvatarCompatAtOfStablyUnramHolds(iota, E, w)) ->
+  (forall E: hecke_character.CMField;
+     hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalUnitIdeleIsItsTamePartAtTheSplitPlaceStatement(
+       E)) ->
+  (forall E: hecke_l.CMField; mathlib_d7.theLemmaCharUnramifiedAtUpsilonHolds(E)) ->
+  (forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+   forall f: local_global.Nat; forall a: local_global.Nat;
+     local_global.fieldOfPlace(w) = E -> mathlib_d7.theLemmaPowApplyCharNameHolds(E, w, f, a)) ->
   forall D: Data; theAvatarOfACharacterTrivialAtTheStarOfASplitPlaceIsLabelledAtThePlace(D)
 
 // The avatar of a character that is trivial at the conjugate of a split place is labelled at that place.
@@ -140,17 +182,24 @@ theorem theAvatarOfACharacterIsLabelledAtASplitPlaceNotAboveTheStarOfTheTwist:
   forall D: Data; theAvatarOfACharacterTrivialAtTheStarOfASplitPlaceIsLabelledAtThePlace(D)
 proof
   @the-lemma-avatar-compat-at-of-stably-unram |
-    mathlib_d7.theLemmaAvatarCompatAtOfStablyUnramHolds()
+    forall iota: main.PadicEmbedding; forall E: main.CMField; forall w: main.FinitePlace;
+      main.isStablyUnramified(E) ->
+      main.fieldOfPlace(w) = main.numberFieldOf(E) ->
+      mathlib_d7.theLemmaAvatarCompatAtOfStablyUnramHolds(iota, E, w)
     [using theory(mathlib_d7) theLemmaAvatarCompatAtOfStablyUnram]
   @the-lemma-base-change-fin-part-loc-idele |
-    hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalUnitIdeleIsItsTamePartAtTheSplitPlaceStatement()
+    forall E: hecke_character.CMField;
+      hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalUnitIdeleIsItsTamePartAtTheSplitPlaceStatement(
+        E)
     [using theory(hecke_character)
       theBaseChangeOfACharacterOfGivenWeightAtALocalUnitIdeleIsItsTamePartAtTheSplitPlace]
   @the-lemma-char-unramified-at-upsilon |
-    mathlib_d7.theLemmaCharUnramifiedAtUpsilonHolds()
+    forall E: hecke_l.CMField; mathlib_d7.theLemmaCharUnramifiedAtUpsilonHolds(E)
     [using theory(mathlib_d7) theLemmaCharUnramifiedAtUpsilon]
   @the-lemma-pow-apply-char-name |
-    mathlib_d7.theLemmaPowApplyCharNameHolds()
+    forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+    forall f: local_global.Nat; forall a: local_global.Nat;
+      local_global.fieldOfPlace(w) = E -> mathlib_d7.theLemmaPowApplyCharNameHolds(E, w, f, a)
     [using theory(mathlib_d7) theLemmaPowApplyCharName]
   @conclusion |
     forall D: Data; theAvatarOfACharacterTrivialAtTheStarOfASplitPlaceIsLabelledAtThePlace(D)
@@ -168,8 +217,10 @@ intheory twoDistinctRootsOfUnityOfTheSameOrderHaveANormAtLeastTheOrderInTheirDif
 
 // `norm_natCast_le_norm_sub_of_pow_eq_one`.
 hole twoDistinctRootsOfUnityOfTheSameOrderHaveANormAtLeastTheOrderInTheirDifferenceInternals:
-  places.twoRootsOfUnityWhoseDifferenceHasSmallValuationAreEqualStatement() ->
-  mathlib_d7.theLemmaValuationIntQpBarLeIffHolds() ->
+  (forall N: places.Nat;
+     places.twoRootsOfUnityWhoseDifferenceHasSmallValuationAreEqualStatement(N)) ->
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaValuationIntQpBarLeIffHolds(p)) ->
   forall D: Data;
     theNormOfANaturalNumberIsAtMostTheNormOfTheDifferenceOfTwoDistinctRootsOfUnityOfThatOrder(D)
 
@@ -179,10 +230,11 @@ theorem twoDistinctRootsOfUnityOfTheSameOrderHaveANormAtLeastTheOrderInTheirDiff
     theNormOfANaturalNumberIsAtMostTheNormOfTheDifferenceOfTwoDistinctRootsOfUnityOfThatOrder(D)
 proof
   @the-lemma-eq-of-pow-eq-one-of-val-sub-lt |
-    places.twoRootsOfUnityWhoseDifferenceHasSmallValuationAreEqualStatement()
+    forall N: places.Nat; places.twoRootsOfUnityWhoseDifferenceHasSmallValuationAreEqualStatement(N)
     [using theory(places) twoRootsOfUnityWhoseDifferenceHasSmallValuationAreEqual]
   @the-lemma-valuation-int-qp-bar-le-iff |
-    mathlib_d7.theLemmaValuationIntQpBarLeIffHolds()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaValuationIntQpBarLeIffHolds(p)
     [using theory(mathlib_d7) theLemmaValuationIntQpBarLeIff]
   @conclusion |
     forall D: Data;
@@ -237,27 +289,36 @@ qed
 // `cycInv_eq_of_isFrob`: [Lean: lemma cycInv_eq_of_isFrob (x : FrobeniusDatum D.E) (h : ↑ℓ ∉ x.w.1) : cycInv ℓ _ (PadicAlgCl ℓ) x.frob = x.w.q]
 // opaque: D.E, x.frob, x.w, x.w.q
 
-pred theLemmaCycInvEqOfIsFrobHolds()
+pred theLemmaCycInvEqOfIsFrobHolds(D: Data, ell: Nat)
 
 intheory theLemmaCycInvEqOfIsFrob
 
 // `cycInv_eq_of_isFrob`.
 hole theLemmaCycInvEqOfIsFrobInternals:
-  places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement() ->
-  places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement() ->
-  theLemmaCycInvEqOfIsFrobHolds()
+  (forall l: places.Nat; forall q: places.Nat;
+     mathlib.isPrime(l) ->
+     places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement(l, q)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+     places.fieldOfPlace(v) = K ->
+     places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement(K, v, n)) ->
+  forall D: Data; forall ell: Nat; isPrime(ell) -> theLemmaCycInvEqOfIsFrobHolds(D, ell)
 
 // The statement of `cycInv_eq_of_isFrob`.
-theorem theLemmaCycInvEqOfIsFrob: theLemmaCycInvEqOfIsFrobHolds()
+theorem theLemmaCycInvEqOfIsFrob:
+  forall D: Data; forall ell: Nat; isPrime(ell) -> theLemmaCycInvEqOfIsFrobHolds(D, ell)
 proof
   @the-lemma-is-frob-cyc-char-eq |
-    places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement()
+    forall l: places.Nat; forall q: places.Nat;
+      mathlib.isPrime(l) ->
+      places.aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinalityStatement(l, q)
     [using theory(places) aFrobeniusElementActsOnTheCyclotomicCharacterByItsResidueCardinality]
   @a-natural-number-has-valuation-one-exactly-when-it-is-outside-the-place |
-    places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+      places.fieldOfPlace(v) = K ->
+      places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement(K, v, n)
     [using theory(places) aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlace]
   @conclusion |
-    theLemmaCycInvEqOfIsFrobHolds()
+    forall D: Data; forall ell: Nat; isPrime(ell) -> theLemmaCycInvEqOfIsFrobHolds(D, ell)
     [using specialize theLemmaCycInvEqOfIsFrobInternals the-lemma-is-frob-cyc-char-eq
       a-natural-number-has-valuation-one-exactly-when-it-is-outside-the-place]
 qed

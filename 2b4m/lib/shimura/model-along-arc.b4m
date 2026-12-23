@@ -1,5 +1,19 @@
 // examples/grh-lean/2b4m/lib/shimura/model-along-arc.b4m — the reference's `Lib/Shimura/Uniformisation/ModelAlongArc`'s directory: mirrored lemmas.
 
+theory frames <<< "frames.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+
+const ZERO_NAT = peano.ZERO
+
+sort CMBase = frames.CMBase
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort CMField = mathlib_lib.CMField
+sort Complex = complex.Complex
+
 pred aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds = period_lattice.aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds
 pred theFrameTorsionClassOfARationalLiftIsTheClassHolds = period_lattice.theFrameTorsionClassOfARationalLiftIsTheClassHolds
 pred theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds = theta_torus.theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds
@@ -44,35 +58,35 @@ pred theIsOpenPreimageTorsionClassFactHolds = moduli_point.theIsOpenPreimageTors
 // lemma exists_isogeny (z : GL D.Index E) (hz : ratConj z ℓ = ℓ') (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ} (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E) (hμ : IsScalarFrame k⁻¹ μ) : x'.baseHom = x.baseHom ∧ ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogeny ψ ∧ IsLinear ψ ∧ x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass ∧ (∀ y : D.Index → 𝔸f E, m.fullStructure.torsionPoint (torsionClass y) ≫ ψ = m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y))) ∧ ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z w)
 // opaque: adeles, finite adeles 𝔸f E, D.Index, k.val, m'.fullStructure.torsionPoint, m.fullStructure.torsionPoint, x'.TorusModel
 
-pred theExistsIsogenyFactHolds()
+pred theExistsIsogenyFactHolds(B: CMBase, mu: Nat)
 
 intheory theExistsIsogenyFact
 
 // lemma exists_isTranslationLift_of_dualLattice : ∀ b ∈ Y.automorphyForm.dualLattice (L := m.uniformisation.lattice), Nat.card D.dualTorsion • b ∈ m.uniformisation.lattice ∧ ∃ Φ : Module.End O ↥(y.lineBundle.H0 O), IsTranslationLift y.lineBundle (m.uniformisation.expMap b) Φ ∧ span O (Set.range (coordSection y.isProjEmbedding.isLinearSystem)) ∈ Φ.invtSubmodule
 // opaque: Module, Nat, Set, m.uniformisation.lattice, D.dualTorsion, Module.End, Nat.card, Set.range
 
-pred theExistsIsTranslationLiftOfDualLatticeFactHolds()
+pred theExistsIsTranslationLiftOfDualLatticeFactHolds(B: CMBase)
 
 intheory theExistsIsTranslationLiftOfDualLatticeFact
 
 // `exists_isTranslationLift_of_dualLattice`.
 hole theExistsIsTranslationLiftOfDualLatticeFactInternals:
-  theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds() ->
-  theDualLatticeOfAModelIsThePeriodLatticeHolds() ->
-  theExistsIsTranslationLiftOfDualLatticeFactHolds()
+  (forall B: CMBase; theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds(B)) ->
+  (forall B: CMBase; theDualLatticeOfAModelIsThePeriodLatticeHolds(B)) ->
+  forall B: CMBase; theExistsIsTranslationLiftOfDualLatticeFactHolds(B)
 
 // The statement of `exists_isTranslationLift_of_dualLattice`, as quoted above.
 theorem theExistsIsTranslationLiftOfDualLatticeFact:
-  theExistsIsTranslationLiftOfDualLatticeFactHolds()
+  forall B: CMBase; theExistsIsTranslationLiftOfDualLatticeFactHolds(B)
 proof
   @the-cardinality-multiple-of-adual-lattice-point-lies-in-the-period-lattice |
-    theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds()
+    forall B: CMBase; theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds(B)
     [using theory(theta_torus) theCardinalityMultipleOfADualLatticePointLiesInThePeriodLattice]
   @the-dual-lattice-of-amodel-is-the-period-lattice |
-    theDualLatticeOfAModelIsThePeriodLatticeHolds()
+    forall B: CMBase; theDualLatticeOfAModelIsThePeriodLatticeHolds(B)
     [using theory(theta_torus) theDualLatticeOfAModelIsThePeriodLattice]
   @conclusion |
-    theExistsIsTranslationLiftOfDualLatticeFactHolds()
+    forall B: CMBase; theExistsIsTranslationLiftOfDualLatticeFactHolds(B)
     [using specialize theExistsIsTranslationLiftOfDualLatticeFactInternals
       the-cardinality-multiple-of-adual-lattice-point-lies-in-the-period-lattice
       the-dual-lattice-of-amodel-is-the-period-lattice]
@@ -130,40 +144,41 @@ qed
 // `exists_isogeny`.
 hole theExistsIsogenyFactInternals:
   theCompIdFactHolds() ->
-  theConjEqSmulFactHolds() ->
-  theEqIffFactHolds() ->
+  (forall B: CMBase; forall n: Nat; theConjEqSmulFactHolds(B, n)) ->
+  (forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)) ->
   theExistsHomOfHasThetaCoordsFactHolds() ->
-  theExistsIsTranslationLiftOfDualLatticeFactHolds() ->
+  (forall B: CMBase; theExistsIsTranslationLiftOfDualLatticeFactHolds(B)) ->
   theFiniteFlatOfQuasiFiniteFactHolds() ->
   theHomExtFactHolds() ->
   theIsSeparatingFamilyAtGenericFactHolds() ->
   theLocallyQuasiFiniteOfPullPicClassFactHolds() ->
   theMapConjTransposeMulMulFactHolds() ->
-  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall E: NumberField; forall n: Nat;
+     theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   theMultiplierEqCanonicalMultiplierFactHolds() ->
   theOfRiemannFormEqFactHolds() ->
-  theRealVecActionMemFrameLatticeFactHolds() ->
-  theSmulReImFactHolds() ->
-  theTorsionPointCompFactHolds() ->
-  theExistsIsogenyFactHolds()
+  (forall E: CMField; forall n: Nat; theRealVecActionMemFrameLatticeFactHolds(E, n)) ->
+  (forall a: Complex; theSmulReImFactHolds(a)) ->
+  (forall B: CMBase; theTorsionPointCompFactHolds(B)) ->
+  forall B: CMBase; forall mu: Nat; theExistsIsogenyFactHolds(B, mu)
 
 // The statement of `exists_isogeny`, as quoted above.
-theorem theExistsIsogenyFact: theExistsIsogenyFactHolds()
+theorem theExistsIsogenyFact: forall B: CMBase; forall mu: Nat; theExistsIsogenyFactHolds(B, mu)
 proof
   @the-comp-id-fact-need |
     theCompIdFactHolds()
     [by cite theCompIdFactNeed]
   @the-conj-eq-smul-fact |
-    theConjEqSmulFactHolds()
+    forall B: CMBase; forall n: Nat; theConjEqSmulFactHolds(B, n)
     [using theory(integral_model) theConjEqSmulFact]
   @the-eq-iff-fact |
-    theEqIffFactHolds()
+    forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)
     [using theory(integral_model) theEqIffFact]
   @the-exists-hom-of-has-theta-coords-fact |
     theExistsHomOfHasThetaCoordsFactHolds()
     [using theory(arc_extension) theExistsHomOfHasThetaCoordsFact]
   @the-exists-is-translation-lift-of-dual-lattice-fact |
-    theExistsIsTranslationLiftOfDualLatticeFactHolds()
+    forall B: CMBase; theExistsIsTranslationLiftOfDualLatticeFactHolds(B)
     [by cite theExistsIsTranslationLiftOfDualLatticeFact]
   @the-finite-flat-of-quasi-finite-fact |
     theFiniteFlatOfQuasiFiniteFactHolds()
@@ -181,7 +196,8 @@ proof
     theMapConjTransposeMulMulFactHolds()
     [by cite theMapConjTransposeMulMulFactNeed]
   @a-class-lattice-consists-of-the-vectors-whose-frame-torsion-class-lies |
-    theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @the-multiplier-eq-canonical-multiplier-fact |
@@ -191,16 +207,16 @@ proof
     theOfRiemannFormEqFactHolds()
     [using theory(lie_exponential) theOfRiemannFormEqFact]
   @the-real-vec-action-mem-frame-lattice-fact |
-    theRealVecActionMemFrameLatticeFactHolds()
+    forall E: CMField; forall n: Nat; theRealVecActionMemFrameLatticeFactHolds(E, n)
     [using theory(period_lattice) theRealVecActionMemFrameLatticeFact]
   @the-smul-re-im-fact |
-    theSmulReImFactHolds()
+    forall a: Complex; theSmulReImFactHolds(a)
     [using theory(riemann_form_adelic) theSmulReImFact]
   @the-torsion-point-comp-fact |
-    theTorsionPointCompFactHolds()
+    forall B: CMBase; theTorsionPointCompFactHolds(B)
     [by cite theTorsionPointCompFact]
   @conclusion |
-    theExistsIsogenyFactHolds()
+    forall B: CMBase; forall mu: Nat; theExistsIsogenyFactHolds(B, mu)
     [using specialize theExistsIsogenyFactInternals the-comp-id-fact-need the-conj-eq-smul-fact
       the-eq-iff-fact the-exists-hom-of-has-theta-coords-fact
       the-exists-is-translation-lift-of-dual-lattice-fact the-finite-flat-of-quasi-finite-fact
@@ -214,35 +230,38 @@ qed
 // lemma exists_matrix_of_hom (m : x.TorusModel Y) (m' : x'.TorusModel Y') (ψ : x.groupScheme ⟶ x'.groupScheme) [hψ : IsLinear ψ] {μ : ℕ} (hμ : μ ≠ 0) (hψ_cls : x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass) : ∃ z : GL D.Index E, (∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z w)) ∧ (∀ y w : RealVectors E D.Index, μ * polarisationForm D Y.formMatrix y w = polarisationForm D (z.valᴴ * Y'.formMatrix * z) y w) ∧ ratConj z ℓ = ℓ'
 // opaque: D.Index, x'.lineBundle.picClass.pull, x.lineBundle.picClass
 
-pred theExistsMatrixOfHomFactHolds()
+pred theExistsMatrixOfHomFactHolds(B: CMBase, mu: Nat)
 
 intheory theExistsMatrixOfHomFact
 
 // lemma torsionPoint_frameTorsionClass (z : D.Index → E) : m.fullStructure.torsionPoint (Variety.frameTorsionClass g z) = m.uniformisation.expMap (Y.periodPoint z)
 // opaque: Y.periodPoint, m.fullStructure.torsionPoint, m.uniformisation.expMap
 
-pred theTorsionPointFrameTorsionClassFactHolds()
+pred theTorsionPointFrameTorsionClassFactHolds(B: CMBase)
 
 intheory theTorsionPointFrameTorsionClassFact
 
 // `torsionPoint_frameTorsionClass`.
 hole theTorsionPointFrameTorsionClassFactInternals:
-  aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds() ->
-  theFrameTorsionClassOfARationalLiftIsTheClassHolds() ->
-  theTorsionPointFrameTorsionClassFactHolds()
+  (forall B: CMBase;
+     aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds(B)) ->
+  (forall B: CMBase; theFrameTorsionClassOfARationalLiftIsTheClassHolds(B)) ->
+  forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)
 
 // The statement of `torsionPoint_frameTorsionClass`, as quoted above.
-theorem theTorsionPointFrameTorsionClassFact: theTorsionPointFrameTorsionClassFactHolds()
+theorem theTorsionPointFrameTorsionClassFact:
+  forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)
 proof
   @a-difference-of-period-points-lies-in-the-period-lattice-exactly-when-they-are-equal-on-the-frame |
-    aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds()
+    forall B: CMBase;
+      aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds(B)
     [using theory(period_lattice)
       aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrame]
   @the-frame-torsion-class-of-arational-lift-is-the-class |
-    theFrameTorsionClassOfARationalLiftIsTheClassHolds()
+    forall B: CMBase; theFrameTorsionClassOfARationalLiftIsTheClassHolds(B)
     [using theory(period_lattice) theFrameTorsionClassOfARationalLiftIsTheClass]
   @conclusion |
-    theTorsionPointFrameTorsionClassFactHolds()
+    forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)
     [using specialize theTorsionPointFrameTorsionClassFactInternals
       a-difference-of-period-points-lies-in-the-period-lattice-exactly-when-they-are-equal-on-the-frame
       the-frame-torsion-class-of-arational-lift-is-the-class]
@@ -268,29 +287,31 @@ qed
 // `exists_matrix_of_hom`.
 hole theExistsMatrixOfHomFactInternals:
   theCompHomFactHolds() ->
-  theEqIffFactHolds() ->
-  theExistsNsmulAdelicTorsionEqZeroFactHolds() ->
+  (forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)) ->
+  (forall E: NumberField; forall n: Nat; theExistsNsmulAdelicTorsionEqZeroFactHolds(E, n)) ->
   theLinearExtFactHolds() ->
   theMapConjTransposeMulMulFactHolds() ->
-  theNsmulMemLatticeOverFactHolds() ->
-  theRatConjEqFactHolds() ->
+  (forall B: CMBase; forall m: Nat; m != ZERO_NAT -> theNsmulMemLatticeOverFactHolds(B, m)) ->
+  (forall B: CMBase; forall n: Nat; theRatConjEqFactHolds(B, n)) ->
   theReindexEquivFactHolds() ->
   theRiemannFormEqOfIsFrameFactHolds() ->
-  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
-  theTorsionPointFrameTorsionClassFactHolds() ->
-  theExistsMatrixOfHomFactHolds()
+  (forall E: NumberField; forall n: Nat;
+     theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
+  (forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)) ->
+  forall B: CMBase; forall mu: Nat; mu != ZERO_NAT -> theExistsMatrixOfHomFactHolds(B, mu)
 
 // The statement of `exists_matrix_of_hom`, as quoted above.
-theorem theExistsMatrixOfHomFact: theExistsMatrixOfHomFactHolds()
+theorem theExistsMatrixOfHomFact:
+  forall B: CMBase; forall mu: Nat; mu != ZERO_NAT -> theExistsMatrixOfHomFactHolds(B, mu)
 proof
   @the-comp-hom-fact |
     theCompHomFactHolds()
     [using theory(holomorphic_family) theCompHomFact]
   @the-eq-iff-fact |
-    theEqIffFactHolds()
+    forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)
     [using theory(integral_model) theEqIffFact]
   @the-exists-nsmul-adelic-torsion-eq-zero-fact |
-    theExistsNsmulAdelicTorsionEqZeroFactHolds()
+    forall E: NumberField; forall n: Nat; theExistsNsmulAdelicTorsionEqZeroFactHolds(E, n)
     [using theory(moduli_point) theExistsNsmulAdelicTorsionEqZeroFact]
   @the-linear-ext-fact |
     theLinearExtFactHolds()
@@ -299,10 +320,10 @@ proof
     theMapConjTransposeMulMulFactHolds()
     [by cite theMapConjTransposeMulMulFactNeed]
   @the-nsmul-mem-lattice-over-fact |
-    theNsmulMemLatticeOverFactHolds()
+    forall B: CMBase; forall m: Nat; m != ZERO_NAT -> theNsmulMemLatticeOverFactHolds(B, m)
     [using theory(theta_torus) theNsmulMemLatticeOverFact]
   @the-rat-conj-eq-fact |
-    theRatConjEqFactHolds()
+    forall B: CMBase; forall n: Nat; theRatConjEqFactHolds(B, n)
     [using theory(riemann_form_adelic) theRatConjEqFact]
   @the-reindex-equiv-fact-need |
     theReindexEquivFactHolds()
@@ -311,14 +332,15 @@ proof
     theRiemannFormEqOfIsFrameFactHolds()
     [using theory(theta_coords) theRiemannFormEqOfIsFrameFact]
   @a-class-lattice-consists-of-the-vectors-whose-frame-torsion-class-lies |
-    theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @the-torsion-point-frame-torsion-class-fact |
-    theTorsionPointFrameTorsionClassFactHolds()
+    forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)
     [by cite theTorsionPointFrameTorsionClassFact]
   @conclusion |
-    theExistsMatrixOfHomFactHolds()
+    forall B: CMBase; forall mu: Nat; mu != ZERO_NAT -> theExistsMatrixOfHomFactHolds(B, mu)
     [using specialize theExistsMatrixOfHomFactInternals the-comp-hom-fact the-eq-iff-fact
       the-exists-nsmul-adelic-torsion-eq-zero-fact the-linear-ext-fact
       the-map-conj-transpose-mul-mul-fact-need the-nsmul-mem-lattice-over-fact the-rat-conj-eq-fact
@@ -330,31 +352,31 @@ qed
 // lemma torsionPoint_comp (m : x.TorusModel Y) (m' : x'.TorusModel Y') {z : GL D.Index E} {ψ : x.groupScheme ⟶ x'.groupScheme} (h_periods : ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z.val w)) (y : D.Index → 𝔸f E) : m.fullStructure.torsionPoint (torsionClass y) ≫ ψ = m'.fullStructure.torsionPoint (torsionClass ((g'⁻¹ * toFinGL z * g).val *ᵥ y))
 // opaque: adeles, finite adeles 𝔸f E, D.Index, m'.fullStructure.torsionPoint, m.fullStructure.torsionPoint, x'.TorusModel, x'.groupScheme
 
-pred theTorsionPointCompFactHolds()
+pred theTorsionPointCompFactHolds(B: CMBase)
 
 intheory theTorsionPointCompFact
 
 // `torsionPoint_comp`.
 hole theTorsionPointCompFactInternals:
-  theDenseRangeFrameCoordsFactHolds() ->
-  theIsOpenPreimageTorsionClassFactHolds() ->
-  theTorsionPointFrameTorsionClassFactHolds() ->
-  theTorsionPointCompFactHolds()
+  (forall E: NumberField; forall n: Nat; theDenseRangeFrameCoordsFactHolds(E, n)) ->
+  (forall E: NumberField; forall n: Nat; theIsOpenPreimageTorsionClassFactHolds(E, n)) ->
+  (forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)) ->
+  forall B: CMBase; theTorsionPointCompFactHolds(B)
 
 // The statement of `torsionPoint_comp`, as quoted above.
-theorem theTorsionPointCompFact: theTorsionPointCompFactHolds()
+theorem theTorsionPointCompFact: forall B: CMBase; theTorsionPointCompFactHolds(B)
 proof
   @the-dense-range-frame-coords-fact |
-    theDenseRangeFrameCoordsFactHolds()
+    forall E: NumberField; forall n: Nat; theDenseRangeFrameCoordsFactHolds(E, n)
     [using theory(period_lattice) theDenseRangeFrameCoordsFact]
   @the-is-open-preimage-torsion-class-fact |
-    theIsOpenPreimageTorsionClassFactHolds()
+    forall E: NumberField; forall n: Nat; theIsOpenPreimageTorsionClassFactHolds(E, n)
     [using theory(moduli_point) theIsOpenPreimageTorsionClassFact]
   @the-torsion-point-frame-torsion-class-fact |
-    theTorsionPointFrameTorsionClassFactHolds()
+    forall B: CMBase; theTorsionPointFrameTorsionClassFactHolds(B)
     [by cite theTorsionPointFrameTorsionClassFact]
   @conclusion |
-    theTorsionPointCompFactHolds()
+    forall B: CMBase; theTorsionPointCompFactHolds(B)
     [using specialize theTorsionPointCompFactInternals the-dense-range-frame-coords-fact
       the-is-open-preimage-torsion-class-fact the-torsion-point-frame-torsion-class-fact]
 qed

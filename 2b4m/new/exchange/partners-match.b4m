@@ -1,11 +1,20 @@
 // new/exchange/partners-match.b4m — the reference's `New/Exchange/PartnersMatch`.
 
 theory frames <<< "../../lib/shimura/frames.b4m"
+
+sort NumberField = frames.NumberField
+
+pred isCMField = frames.isCMField
+
 theory groups <<< "../../lib/general/groups.b4m"
 theory unitary <<< "../../lib/adelic/unitary.b4m"
 theory block_partners <<< "../../new/exchange/block-partners.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory gauss_sum <<< "../../lib/weil/gauss-sum.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_g5 <<< "../../mathlib-g5.b4m"
+
+sort Nat = peano.Nat
 
 pred theImageOfACompactSetUnderAContinuousMapIsCompactStatement = groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement
 pred theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement = unitary.theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement
@@ -14,14 +23,14 @@ pred theIsClopenPrimitiveResultHolds = block_partners.theIsClopenPrimitiveResult
 pred theLocalSectionOfPrimitiveResultHolds = block_partners.theLocalSectionOfPrimitiveResultHolds
 
 // `mem_matchingPairs` (`new/exchange/partners-match.b4m`): `lemma IsPartner.mem_matchingPairs {a b n} [Fintype a] [Fintype b] [Fintype n] {F} [SemilocalField F] {χ e Φ Ψ} (hχ : TameLocalChar χ) (h : @IsPartner F a b n _ _ O e χ Φ Ψ) (hΨ : IsLocallyConstant Ψ) : (Φ, Ψ) ∈ matchingPairs χ e`
-// opaque: Fintype, IsPartner.mem_matchingPairs, instance [Fintype a], instance [Fintype b], instance [Fintype n], instance [SemilocalField F]
+// opaque: IsPartner.mem_matchingPairs, instance [SemilocalField F]
 
-pred theMemMatchingPairsResultHolds()
+pred theMemMatchingPairsResultHolds(a: Nat, b: Nat, n: Nat)
 
 intheory theMemMatchingPairsResult
 
 // `det_fromRows_invLastRows` (`lib/general/linear-algebra.b4m`): `lemma det_fromRows_invLastRows [Fintype a] s : ((fromRows s (invLastRows e k)).submatrix e.symm id).det * k.1.det = (s * firstCols e k).det`
-// opaque: Fintype, e.symm, instance [Fintype a]
+// opaque: e.symm
 
 pred theDetFromRowsInvLastRowsResultHolds = linear_algebra.theTheDeterminantOfTheFirstRowsAndTheInverseLastRowsOfAMatrixIsTheDeterminantOfTheProductWithTheFirstColumnsHolds
 
@@ -113,10 +122,10 @@ pred theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds = gauss_sum.theIsPrimit
 intheory theIsPrimitiveMatrixIffIsIntegralUnitDetResult
 
 theorem theIsPrimitiveMatrixIffIsIntegralUnitDetResult:
-  theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+  forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
 proof
   @conclusion |
-    theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+    forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
     [using theory(gauss_sum) theIsPrimitiveMatrixIffIsIntegralUnitDetResult]
 qed
 
@@ -175,17 +184,17 @@ hole theMemMatchingPairsResultInternals:
   theInvFirstRowsMulFirstColsResultHolds() ->
   theIsClopenPrimitiveResultHolds() ->
   theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement() ->
-  theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds() ->
+  (forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)) ->
   theLocalSectionOfPrimitiveResultHolds() ->
   aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds() ->
-  theMulIffResultHolds() ->
+  (forall E: NumberField; isCMField(E) -> theMulIffResultHolds(E)) ->
   theOfSupportPrimitiveResultHolds() ->
   theRightMulResultHolds() ->
   theTransposeMemSchwartzBruhatResultHolds() ->
-  theMemMatchingPairsResultHolds()
+  forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)
 
 // The statement of `mem_matchingPairs`, as quoted above.
-theorem theMemMatchingPairsResult: theMemMatchingPairsResultHolds()
+theorem theMemMatchingPairsResult: forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)
 proof
   @the-det-from-rows-inv-last-rows-result |
     theDetFromRowsInvLastRowsResultHolds()
@@ -215,7 +224,7 @@ proof
     theIntegralGeneralLinearGroupIsCompactOverACompactRingStatement()
     [using theory(unitary) theIntegralGeneralLinearGroupIsCompactOverACompactRing]
   @the-is-primitive-matrix-iff-is-integral-unit-det-result |
-    theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds()
+    forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)
     [by cite theIsPrimitiveMatrixIffIsIntegralUnitDetResult]
   @the-local-section-of-primitive-result |
     theLocalSectionOfPrimitiveResultHolds()
@@ -225,7 +234,7 @@ proof
     [using theory(groups)
       aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries]
   @the-mul-iff-result |
-    theMulIffResultHolds()
+    forall E: NumberField; isCMField(E) -> theMulIffResultHolds(E)
     [using theory(frames)
       theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar]
   @the-of-support-primitive-result |
@@ -238,7 +247,7 @@ proof
     theTransposeMemSchwartzBruhatResultHolds()
     [by cite theTransposeMemSchwartzBruhatResult]
   @conclusion |
-    theMemMatchingPairsResultHolds()
+    forall a, b, n: Nat; theMemMatchingPairsResultHolds(a, b, n)
     [using specialize theMemMatchingPairsResultInternals the-det-from-rows-inv-last-rows-result
       the-exists-first-cols-eq-mul-result the-exists-first-cols-iff-result
       the-exists-inv-last-rows-iff-transpose-result the-has-left-inv-inv-last-rows-transpose-result

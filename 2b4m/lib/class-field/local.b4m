@@ -17,6 +17,10 @@ theory mathlib_g62 <<< "../../mathlib-g6.b4m"
 theory places6 <<< "places.b4m"
 theory global <<< "global.b4m"
 theory mathlib_j1 <<< "../../mathlib-j1.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory period_rings <<< "../padic-hodge/period-rings.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
 
 pred aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement = coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement
 pred theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalFieldStatement = places.theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalFieldStatement
@@ -28,6 +32,12 @@ pred aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement = h
 pred theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement = hecke_l.theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement
 pred aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement = groups.aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement
 
+sort NumberField = places.NumberField
+sort FinitePlace = coprime_valuation.FinitePlace
+sort Nat = mathlib.Nat
+
+oper fieldOfPlace = coprime_valuation.fieldOfPlace
+
 // What this file proves:
 
 intheory theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement
@@ -37,28 +47,38 @@ intheory theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement
 // symbol of some x ∈ K_w^× with v x = exp (−n) (`exists_localArtin_eq`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+pred theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K: NumberField, w: FinitePlace, n: Nat)
 
 // `exists_localArtin_eq`.
 hole theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElementInternals:
-  theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalFieldStatement() ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K ->
+     theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalFieldStatement(K, v)) ->
   aProfiniteCharacterOfTheAbsoluteGaloisGroupOfALocalFieldIsDeterminedByItsValueAtAFrobeniusElementStatement() ->
   aFrobeniusElementTimesAnInertiaElementDiffersFromTheFrobeniusByInertiaStatement() ->
   aPowerOfAFrobeniusElementIsAFrobeniusElementForThePowerOfTheExponentStatement() ->
-  theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement() ->
-  aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement() ->
-  theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement() ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K ->
+     aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)) ->
+  (forall K: NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)) ->
   aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement() ->
-  aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement() ->
-  theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+  (forall w: coprime_valuation.FinitePlace;
+     aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)) ->
+  forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+    fieldOfPlace(w) = K -> theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
 
 // An element of the decomposition group acting on residues as a power of the norm is the local
 // Artin symbol of a local element of the matching valuation.
 theorem theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElement:
-  theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+  forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+    fieldOfPlace(w) = K -> theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
 proof
   @s1 |
-    theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalFieldStatement()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K ->
+      theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalFieldStatement(K, v)
     [using theory(places) theDecompositionGroupOfAPlaceIsTheGaloisGroupOfAHenselianLocalField]
   @s2 |
     aProfiniteCharacterOfTheAbsoluteGaloisGroupOfALocalFieldIsDeterminedByItsValueAtAFrobeniusElementStatement()
@@ -71,23 +91,28 @@ proof
     aPowerOfAFrobeniusElementIsAFrobeniusElementForThePowerOfTheExponentStatement()
     [using theory(places) aPowerOfAFrobeniusElementIsAFrobeniusElementForThePowerOfTheExponent]
   @s5 |
-    theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)
     [using theory(hecke_l) theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdele]
   @s6 |
-    aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K ->
+      aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)
     [using theory(hecke_l) aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySet]
   @s7 |
-    theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+    forall K: NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)
     [using theory(hecke_l) theIdelesThatAreUnitsEverywhereFormACompactSubgroup]
   @s8 |
     aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement()
     [using theory(groups)
       aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLifts]
   @s9 |
-    aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+    forall w: coprime_valuation.FinitePlace;
+      aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
     [using theory(coprime_valuation) aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne]
   @conclusion |
-    theLocalArtinSymbolRealisesTheFrobeniusPowerStatement()
+    forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+      fieldOfPlace(w) = K -> theLocalArtinSymbolRealisesTheFrobeniusPowerStatement(K, w, n)
     [using specialize theLocalArtinSymbolOfASuitableIdeleIsTheClassOfTheFrobeniusPowerElementInternals
       s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed
@@ -95,38 +120,53 @@ qed
 // `artinAt_eq_of_localArtin_eq`: [Lean: lemma artinAt_eq_of_localArtin_eq {x} {g : decompGroup Γ A} (hg : localArtin Γ A w x = g) : artinAt Γ w x = g]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+pred theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(
+  K: NumberField,
+  w: FinitePlace)
 
 hole theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeInternals:
-  places.theLemmaExistsSmulHolds() ->
-  places2.theLemmaIsPlaceOverPlaceOverHolds() ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaExistsSmulHolds(K, v)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places2.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
   places.theLemmaSmulEqComapHolds() ->
-  places2.theLemmaAdeleNormFinAdeleInclHolds() ->
-  theLemmaLocalArtinAdeleNormHolds() ->
-  theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+  (forall K1: NumberField; forall L: NumberField;
+     places2.theLemmaAdeleNormFinAdeleInclHolds(K1, L)) ->
+  (forall K: NumberField; forall k: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaLocalArtinAdeleNormHolds(K, k, w)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K ->
+    theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
 
 intheory theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree
 
 theorem theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree:
-  theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K ->
+    theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
 proof
   @s1 |
-    places.theLemmaExistsSmulHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaExistsSmulHolds(K, v)
     [using theory(places) theLemmaExistsSmul]
   @s2 |
-    places2.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places2.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places2) theLemmaIsPlaceOverPlaceOver]
   @s3 |
     places.theLemmaSmulEqComapHolds()
     [using theory(places) theLemmaSmulEqComap]
   @s4 |
-    places2.theLemmaAdeleNormFinAdeleInclHolds()
+    forall K1: NumberField; forall L: NumberField; places2.theLemmaAdeleNormFinAdeleInclHolds(K1, L)
     [using theory(places2) theLemmaAdeleNormFinAdeleIncl]
   @s5 |
-    theLemmaLocalArtinAdeleNormHolds()
+    forall K: NumberField; forall k: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaLocalArtinAdeleNormHolds(K, k, w)
     [by cite theLemmaLocalArtinAdeleNorm]
   @conclusion |
-    theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using specialize theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeInternals
       s1 s2 s3 s4 s5]
 qed
@@ -134,30 +174,37 @@ qed
 // `tame_inertia`: [Lean: lemma tame_inertia {P} [Monoid P] (f : Gal(Ω/K) →* P) (hf : ∀ᶠ g in nhds 1, g ∈ inertiaGroup _ A → f g = 1) {n : ℕ} (hn : A.valuation n = 1) (hP : ∀ g ∈ inertiaGroup _ A, f g ^ n = 1) (s : inertiaGroup Gal(Ω/K) A) : (∃ i, f s = f h.tameGenerator ^ i) ∧ ∀ q φ, IsFrob A q φ → f (φ * s * φ⁻¹) = f s ^ q]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds()
+pred theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds(
+  K: NumberField,
+  n: Nat)
 
 hole theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityInternals:
-  theLemmaExistsTameGeneratorHolds() ->
-  places.theLemmaDecompGroupSpecHolds() ->
+  (forall K: NumberField; theLemmaExistsTameGeneratorHolds(K)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)) ->
   places.theLemmaIsLocalGaloisTameInertiaHolds() ->
-  theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds()
+  forall K: NumberField; forall n: Nat;
+    theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds(K, n)
 
 intheory theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinality
 
 theorem theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinality:
-  theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds()
+  forall K: NumberField; forall n: Nat;
+    theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds(K, n)
 proof
   @s1 |
-    theLemmaExistsTameGeneratorHolds()
+    forall K: NumberField; theLemmaExistsTameGeneratorHolds(K)
     [by cite theLemmaExistsTameGenerator]
   @s2 |
-    places.theLemmaDecompGroupSpecHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places) theLemmaDecompGroupSpec]
   @s3 |
     places.theLemmaIsLocalGaloisTameInertiaHolds()
     [using theory(places) theLemmaIsLocalGaloisTameInertia]
   @conclusion |
-    theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds()
+    forall K: NumberField; forall n: Nat;
+      theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds(K, n)
     [using specialize theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityInternals
       s1 s2 s3]
 qed
@@ -165,7 +212,7 @@ qed
 // `localArtin_adeleNorm`: [Lean: lemma localArtin_adeleNorm {Γ' k : Type} [Group Γ'] [TopologicalSpace Γ'] [Field k] [EmbeddedNumberField k] [MulSemiringAction Γ' Ω] [IsProGalois Γ' k Ω] [Algebra k K] (ψ : Γ →* Γ') (j : Ω →+* Ω]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLocalArtinAdeleNormHolds()
+pred theLemmaLocalArtinAdeleNormHolds(K: NumberField, k: NumberField, w: FinitePlace)
 
 hole theLemmaLocalArtinAdeleNormInternals:
   mathlib_g6.theLemmaAbelianizationExtHolds() ->
@@ -173,14 +220,18 @@ hole theLemmaLocalArtinAdeleNormInternals:
   galois_cohomology.theLemmaCyclicClassCorestrictH0Holds() ->
   galois_cohomology2.theLemmaCyclicClassEqZeroIffNormHolds() ->
   places.theLemmaExistsGaloisRestrictHolds() ->
-  places2.theLemmaExistsIsCompletionEmbHolds() ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places2.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
   local_duality.theLemmaExistsResH2ClassOfInvEqHolds() ->
   local_duality.theLemmaIsClassOfInvClassOfInvHolds() ->
-  theLemmaLocalArtinAdeleNormHolds()
+  forall K: NumberField; forall k: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaLocalArtinAdeleNormHolds(K, k, w)
 
 intheory theLemmaLocalArtinAdeleNorm
 
-theorem theLemmaLocalArtinAdeleNorm: theLemmaLocalArtinAdeleNormHolds()
+theorem theLemmaLocalArtinAdeleNorm:
+  forall K: NumberField; forall k: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaLocalArtinAdeleNormHolds(K, k, w)
 proof
   @s1 |
     mathlib_g6.theLemmaAbelianizationExtHolds()
@@ -198,7 +249,8 @@ proof
     places.theLemmaExistsGaloisRestrictHolds()
     [using theory(places) theLemmaExistsGaloisRestrict]
   @s6 |
-    places2.theLemmaExistsIsCompletionEmbHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places2.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places2) theLemmaExistsIsCompletionEmb]
   @s7 |
     local_duality.theLemmaExistsResH2ClassOfInvEqHolds()
@@ -207,43 +259,52 @@ proof
     local_duality.theLemmaIsClassOfInvClassOfInvHolds()
     [using theory(local_duality) theLemmaIsClassOfInvClassOfInv]
   @conclusion |
-    theLemmaLocalArtinAdeleNormHolds()
+    forall K: NumberField; forall k: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaLocalArtinAdeleNormHolds(K, k, w)
     [using specialize theLemmaLocalArtinAdeleNormInternals s1 s2 s3 s4 s5 s6 s7 s8]
 qed
 
 // `exists_tameGenerator`: [Lean: lemma exists_tameGenerator : ∃ γ : inertiaGroup Gal(Ω/K) A, ∀ n : ℕ, A.valuation n = 1 → ∃ π : Kˣ, ∃ y, IsUniformiser A π.1 ∧ y ^ n = algebraMap K Ω π ∧ IsPrimitiveRoot (γ • y / y) n]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsTameGeneratorHolds()
+pred theLemmaExistsTameGeneratorHolds(K: NumberField)
 
 hole theLemmaExistsTameGeneratorInternals:
-  places.theLemmaDecompGroupSpecHolds() ->
-  places2.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds() ->
-  places3.theLemmaExistsUniformiserHolds() ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)) ->
+  (forall n: Nat;
+     n != mathlib.ZERO_NAT -> places2.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds(n)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places3.theLemmaExistsUniformiserHolds(K, v)) ->
   places.theLemmaIsClosedSetOfSmulHolds() ->
-  places2.theLemmaIsUniformiserIffHolds() ->
+  (forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+     fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places2.theLemmaIsUniformiserIffHolds(K, v, p)) ->
   places3.theLemmaNeZeroOfTameRootHolds() ->
   places4.theLemmaSmulRootEqRatioMulHolds() ->
-  theLemmaExistsTameGeneratorHolds()
+  forall K: NumberField; theLemmaExistsTameGeneratorHolds(K)
 
 intheory theLemmaExistsTameGenerator
 
-theorem theLemmaExistsTameGenerator: theLemmaExistsTameGeneratorHolds()
+theorem theLemmaExistsTameGenerator: forall K: NumberField; theLemmaExistsTameGeneratorHolds(K)
 proof
   @s1 |
-    places.theLemmaDecompGroupSpecHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places) theLemmaDecompGroupSpec]
   @s2 |
-    places2.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds()
+    forall n: Nat;
+      n != mathlib.ZERO_NAT -> places2.theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEqHolds(n)
     [using theory(places2) theLemmaIsLocalGaloisExistsInertiaSmulEqOfPowEq]
   @s3 |
-    places3.theLemmaExistsUniformiserHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places3.theLemmaExistsUniformiserHolds(K, v)
     [using theory(places3) theLemmaExistsUniformiser]
   @s4 |
     places.theLemmaIsClosedSetOfSmulHolds()
     [using theory(places) theLemmaIsClosedSetOfSmul]
   @s5 |
-    places2.theLemmaIsUniformiserIffHolds()
+    forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+      fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places2.theLemmaIsUniformiserIffHolds(K, v, p)
     [using theory(places2) theLemmaIsUniformiserIff]
   @s6 |
     places3.theLemmaNeZeroOfTameRootHolds()
@@ -252,100 +313,129 @@ proof
     places4.theLemmaSmulRootEqRatioMulHolds()
     [using theory(places4) theLemmaSmulRootEqRatioMul]
   @conclusion |
-    theLemmaExistsTameGeneratorHolds()
+    forall K: NumberField; theLemmaExistsTameGeneratorHolds(K)
     [using specialize theLemmaExistsTameGeneratorInternals s1 s2 s3 s4 s5 s6 s7]
 qed
 
 // `exists_frob_inv_eq_localArtin`: [Lean: lemma exists_frob_inv_eq_localArtin {x} (hx : v x.1 = exp (-1)) : ∃ s : decompGroup Γ A, IsFrob A w.q s.1 ∧ localArtin Γ A w x = s⁻¹]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsFrobInvEqLocalArtinHolds()
+pred theLemmaExistsFrobInvEqLocalArtinHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaExistsFrobInvEqLocalArtinInternals:
   local_duality.theLemmaExistsFrobOfIsUniformiserHolds() ->
-  places3.theLemmaExistsIsCompletionEmbHolds() ->
-  theLemmaIsLocalArtinLocalArtinHolds() ->
-  places4.theLemmaIsUniformiserIffHolds() ->
-  places5.theLemmaResidueCardEqHolds() ->
-  theLemmaExistsFrobInvEqLocalArtinHolds()
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places3.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
+  (forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+     fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)) ->
+  (forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+     fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places4.theLemmaIsUniformiserIffHolds(K, v, p)) ->
+  (forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+     fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places5.theLemmaResidueCardEqHolds(K, v, p)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)
 
 intheory theLemmaExistsFrobInvEqLocalArtin
 
-theorem theLemmaExistsFrobInvEqLocalArtin: theLemmaExistsFrobInvEqLocalArtinHolds()
+theorem theLemmaExistsFrobInvEqLocalArtin:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)
 proof
   @s1 |
     local_duality.theLemmaExistsFrobOfIsUniformiserHolds()
     [using theory(local_duality) theLemmaExistsFrobOfIsUniformiser]
   @s2 |
-    places3.theLemmaExistsIsCompletionEmbHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places3.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places3) theLemmaExistsIsCompletionEmb]
   @s3 |
-    theLemmaIsLocalArtinLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+      fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
     [by cite theLemmaIsLocalArtinLocalArtin]
   @s4 |
-    places4.theLemmaIsUniformiserIffHolds()
+    forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+      fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places4.theLemmaIsUniformiserIffHolds(K, v, p)
     [using theory(places4) theLemmaIsUniformiserIff]
   @s5 |
-    places5.theLemmaResidueCardEqHolds()
+    forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+      fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places5.theLemmaResidueCardEqHolds(K, v, p)
     [using theory(places5) theLemmaResidueCardEq]
   @conclusion |
-    theLemmaExistsFrobInvEqLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)
     [using specialize theLemmaExistsFrobInvEqLocalArtinInternals s1 s2 s3 s4 s5]
 qed
 
 // `abelianLift_artinAt_eq_one_iff`: [Lean: lemma abelianLift_artinAt_eq_one_iff {χ x} : abelianLift χ (artinAt Γ w (ideleAt w (principalIdele x))) = 1 ↔ (unitsModule Γ).resH2 (decompGroup Γ A) (cyclicClass _ χ (DiscreteUnits.ofBase Γ Ω (.ofMul x))) = 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinAtEqOneIffHolds()
+pred theLemmaAbelianLiftArtinAtEqOneIffHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaAbelianLiftArtinAtEqOneIffInternals:
-  theLemmaAbelianLiftArtinAtPrincipalHolds() ->
-  places.theLemmaDecompGroupSpecHolds() ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)) ->
   local_duality.theLemmaIsClassOfInvClassOfInvHolds() ->
-  mathlib_g62.theLemmaValuationIntQpBarLtOneIffHolds() ->
-  theLemmaAbelianLiftArtinAtEqOneIffHolds()
+  (forall p: period_rings.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_g62.theLemmaValuationIntQpBarLtOneIffHolds(p)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)
 
 intheory theLemmaAbelianLiftArtinAtEqOneIff
 
-theorem theLemmaAbelianLiftArtinAtEqOneIff: theLemmaAbelianLiftArtinAtEqOneIffHolds()
+theorem theLemmaAbelianLiftArtinAtEqOneIff:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)
 proof
   @s1 |
-    theLemmaAbelianLiftArtinAtPrincipalHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)
     [by cite theLemmaAbelianLiftArtinAtPrincipal]
   @s2 |
-    places.theLemmaDecompGroupSpecHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places) theLemmaDecompGroupSpec]
   @s3 |
     local_duality.theLemmaIsClassOfInvClassOfInvHolds()
     [using theory(local_duality) theLemmaIsClassOfInvClassOfInv]
   @s4 |
-    mathlib_g62.theLemmaValuationIntQpBarLtOneIffHolds()
+    forall p: period_rings.Nat;
+      mathlib_lib.isPrime(p) -> mathlib_g62.theLemmaValuationIntQpBarLtOneIffHolds(p)
     [using theory(mathlib_g62) theLemmaValuationIntQpBarLtOneIff]
   @conclusion |
-    theLemmaAbelianLiftArtinAtEqOneIffHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)
     [using specialize theLemmaAbelianLiftArtinAtEqOneIffInternals s1 s2 s3 s4]
 qed
 
 // `isLocalArtin_localArtin`: [Lean: lemma isLocalArtin_localArtin {p} [Fact p.Prime] [Algebra (LocField w) (PadicAlgCl p)] {j} (F : IsCompletionEmb w p Γ A j) : let f]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsLocalArtinLocalArtinHolds()
+pred theLemmaIsLocalArtinLocalArtinHolds(K: NumberField, w: FinitePlace, p: Nat)
 
 hole theLemmaIsLocalArtinLocalArtinInternals:
   mathlib_g6.theLemmaAbelianizationExtHolds() ->
   local_duality.theLemmaClassOfInvBijectiveHolds() ->
-  theLemmaContinuousHomLocFieldUnitsHolds() ->
-  places3.theLemmaDecompGroupSpecHolds() ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places3.theLemmaDecompGroupSpecHolds(K, v)) ->
   mathlib_g62.theLemmaExistsHomAbelianLiftEqHolds() ->
-  places6.theLemmaExistsUniformiserHolds() ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places6.theLemmaExistsUniformiserHolds(K, v)) ->
   local_duality.theLemmaIsClassOfInvClassOfInvHolds() ->
-  places3.theLemmaIsUniformiserIffHolds() ->
+  (forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+     fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places3.theLemmaIsUniformiserIffHolds(K, v, p)) ->
   places4.theLemmaIsUniformiserOrdRatEqOneHolds() ->
-  theLemmaIsLocalArtinLocalArtinHolds()
+  forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+    fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
 
 intheory theLemmaIsLocalArtinLocalArtin
 
-theorem theLemmaIsLocalArtinLocalArtin: theLemmaIsLocalArtinLocalArtinHolds()
+theorem theLemmaIsLocalArtinLocalArtin:
+  forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+    fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
 proof
   @s1 |
     mathlib_g6.theLemmaAbelianizationExtHolds()
@@ -354,74 +444,93 @@ proof
     local_duality.theLemmaClassOfInvBijectiveHolds()
     [using theory(local_duality) theLemmaClassOfInvBijective]
   @s3 |
-    theLemmaContinuousHomLocFieldUnitsHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)
     [by cite theLemmaContinuousHomLocFieldUnits]
   @s4 |
-    places3.theLemmaDecompGroupSpecHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places3.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places3) theLemmaDecompGroupSpec]
   @s5 |
     mathlib_g62.theLemmaExistsHomAbelianLiftEqHolds()
     [using theory(mathlib_g62) theLemmaExistsHomAbelianLiftEq]
   @s6 |
-    places6.theLemmaExistsUniformiserHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places6.theLemmaExistsUniformiserHolds(K, v)
     [using theory(places6) theLemmaExistsUniformiser]
   @s7 |
     local_duality.theLemmaIsClassOfInvClassOfInvHolds()
     [using theory(local_duality) theLemmaIsClassOfInvClassOfInv]
   @s8 |
-    places3.theLemmaIsUniformiserIffHolds()
+    forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+      fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places3.theLemmaIsUniformiserIffHolds(K, v, p)
     [using theory(places3) theLemmaIsUniformiserIff]
   @s9 |
     places4.theLemmaIsUniformiserOrdRatEqOneHolds()
     [using theory(places4) theLemmaIsUniformiserOrdRatEqOne]
   @conclusion |
-    theLemmaIsLocalArtinLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+      fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
     [using specialize theLemmaIsLocalArtinLocalArtinInternals s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed
 
 // `abelianLift_artinAt_principal`: [Lean: lemma abelianLift_artinAt_principal χ x : classOfInv _ (fixedFieldOf (decompGroup Γ A)) A (abelianLift χ (artinAt Γ w (ideleAt w (principalIdele x)))).toAdd = -(unitsModule Γ).resH2 (decompGroup Γ A) (cyclicClass _ χ (DiscreteUnits.ofBase Γ Ω (.ofMul x)))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinAtPrincipalHolds()
+pred theLemmaAbelianLiftArtinAtPrincipalHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaAbelianLiftArtinAtPrincipalInternals:
-  theLemmaAbelianLiftArtinAtHolds() ->
-  places.theLemmaExistsIsCompletionEmbHolds() ->
-  theLemmaIsLocalArtinLocalArtinHolds() ->
-  theLemmaAbelianLiftArtinAtPrincipalHolds()
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtHolds(K, w)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
+  (forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+     fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)
 
 intheory theLemmaAbelianLiftArtinAtPrincipal
 
-theorem theLemmaAbelianLiftArtinAtPrincipal: theLemmaAbelianLiftArtinAtPrincipalHolds()
+theorem theLemmaAbelianLiftArtinAtPrincipal:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)
 proof
   @s1 |
-    theLemmaAbelianLiftArtinAtHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtHolds(K, w)
     [by cite theLemmaAbelianLiftArtinAt]
   @s2 |
-    places.theLemmaExistsIsCompletionEmbHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places) theLemmaExistsIsCompletionEmb]
   @s3 |
-    theLemmaIsLocalArtinLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+      fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
     [by cite theLemmaIsLocalArtinLocalArtin]
   @conclusion |
-    theLemmaAbelianLiftArtinAtPrincipalHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)
     [using specialize theLemmaAbelianLiftArtinAtPrincipalInternals s1 s2 s3]
 qed
 
 // `continuous_hom_locField_units`: [Lean: lemma continuous_hom_locField_units [IsTopologicalGroup Γ] [CompactSpace Γ] [TotallyDisconnectedSpace Γ] (f : (LocField w)ˣ →* TopologicalAbelianization Γ) : Continuous f]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaContinuousHomLocFieldUnitsHolds()
+pred theLemmaContinuousHomLocFieldUnitsHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaContinuousHomLocFieldUnitsInternals:
   mathlib_g6.theLemmaContinuousAbelianLiftHolds() ->
   mathlib_g62.theLemmaContinuousIffIsOpenKerHolds() ->
-  theLemmaIsOpenOfForallPowMemHolds() ->
-  theLemmaContinuousHomLocFieldUnitsHolds()
+  (forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+     fieldOfPlace(w) = K -> n != mathlib.ZERO_NAT -> theLemmaIsOpenOfForallPowMemHolds(K, w, n)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)
 
 intheory theLemmaContinuousHomLocFieldUnits
 
-theorem theLemmaContinuousHomLocFieldUnits: theLemmaContinuousHomLocFieldUnitsHolds()
+theorem theLemmaContinuousHomLocFieldUnits:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)
 proof
   @s1 |
     mathlib_g6.theLemmaContinuousAbelianLiftHolds()
@@ -430,188 +539,253 @@ proof
     mathlib_g62.theLemmaContinuousIffIsOpenKerHolds()
     [using theory(mathlib_g62) theLemmaContinuousIffIsOpenKer]
   @s3 |
-    theLemmaIsOpenOfForallPowMemHolds()
+    forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+      fieldOfPlace(w) = K -> n != mathlib.ZERO_NAT -> theLemmaIsOpenOfForallPowMemHolds(K, w, n)
     [by cite theLemmaIsOpenOfForallPowMem]
   @conclusion |
-    theLemmaContinuousHomLocFieldUnitsHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)
     [using specialize theLemmaContinuousHomLocFieldUnitsInternals s1 s2 s3]
 qed
 
 // `abelianLift_artinAt`: [Lean: lemma abelianLift_artinAt χ x : abelianLift χ (artinAt Γ w x) = abelianLift (comap (subgroupIncl _) χ) (localArtin Γ A w x)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinAtHolds()
+pred theLemmaAbelianLiftArtinAtHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaAbelianLiftArtinAtInternals:
-  theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  theLemmaAbelianLiftArtinAtHolds()
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K ->
+     theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtHolds(K, w)
 
 intheory theLemmaAbelianLiftArtinAt
 
-theorem theLemmaAbelianLiftArtinAt: theLemmaAbelianLiftArtinAtHolds()
+theorem theLemmaAbelianLiftArtinAt:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtHolds(K, w)
 proof
   @s1 |
-    theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [by cite theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @conclusion |
-    theLemmaAbelianLiftArtinAtHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaAbelianLiftArtinAtHolds(K, w)
     [using specialize theLemmaAbelianLiftArtinAtInternals s1]
 qed
 
 // `isOpen_of_forall_pow_mem`: [Lean: lemma isOpen_of_forall_pow_mem {n} (hn : n ≠ 0) {T : Subgroup (LocField w)ˣ} (h : ∀ y, y ^ n ∈ T) : T.IsOpen]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsOpenOfForallPowMemHolds()
+pred theLemmaIsOpenOfForallPowMemHolds(K: NumberField, w: FinitePlace, n: Nat)
 
-hole theLemmaIsOpenOfForallPowMemInternals: theLemmaIsOpenOfForallPowMemHolds()
+hole theLemmaIsOpenOfForallPowMemInternals:
+  forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+    fieldOfPlace(w) = K -> n != mathlib.ZERO_NAT -> theLemmaIsOpenOfForallPowMemHolds(K, w, n)
 
 intheory theLemmaIsOpenOfForallPowMem
 
-theorem theLemmaIsOpenOfForallPowMem: theLemmaIsOpenOfForallPowMemHolds()
+theorem theLemmaIsOpenOfForallPowMem:
+  forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+    fieldOfPlace(w) = K -> n != mathlib.ZERO_NAT -> theLemmaIsOpenOfForallPowMemHolds(K, w, n)
 proof
   @conclusion |
-    theLemmaIsOpenOfForallPowMemHolds()
+    forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+      fieldOfPlace(w) = K -> n != mathlib.ZERO_NAT -> theLemmaIsOpenOfForallPowMemHolds(K, w, n)
     [by cite theLemmaIsOpenOfForallPowMemInternals]
 qed
 
 // `exists_inertia_eq_localArtin`: [Lean: lemma exists_inertia_eq_localArtin {x} (hx : v x.1 = 1) : ∃ s : decompGroup Γ A, ↑s ∈ inertiaGroup Γ A ∧ localArtin Γ A w x = s]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsInertiaEqLocalArtinHolds()
+pred theLemmaExistsInertiaEqLocalArtinHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaExistsInertiaEqLocalArtinInternals:
-  theLemmaExistsFrobInvEqLocalArtinHolds() ->
-  coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement() ->
-  theLemmaExistsInertiaEqLocalArtinHolds()
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)) ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaExistsInertiaEqLocalArtinHolds(K, w)
 
 intheory theLemmaExistsInertiaEqLocalArtin
 
-theorem theLemmaExistsInertiaEqLocalArtin: theLemmaExistsInertiaEqLocalArtinHolds()
+theorem theLemmaExistsInertiaEqLocalArtin:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaExistsInertiaEqLocalArtinHolds(K, w)
 proof
   @s1 |
-    theLemmaExistsFrobInvEqLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)
     [by cite theLemmaExistsFrobInvEqLocalArtin]
   @s2 |
-    coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
     [using theory(coprime_valuation) aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne]
   @conclusion |
-    theLemmaExistsInertiaEqLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaExistsInertiaEqLocalArtinHolds(K, w)
     [using specialize theLemmaExistsInertiaEqLocalArtinInternals s1 s2]
 qed
 
 // `exists_localArtin_eq`: [Lean: lemma exists_localArtin_eq {q g} (hs : IsFrob A q g⁻¹) (n : ℕ) (e : q = w.q ^ n]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsLocalArtinEqHolds()
+pred theLemmaExistsLocalArtinEqHolds(K: NumberField, w: FinitePlace, n: Nat)
 
 hole theLemmaExistsLocalArtinEqInternals:
-  theLemmaContinuousHomLocFieldUnitsHolds() ->
-  places.theLemmaDecompGroupSpecHolds() ->
-  theLemmaDenseRangeLocalArtinHolds() ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)) ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaDenseRangeLocalArtinHolds(K, w)) ->
   places2.theLemmaExistsUniqueUnramifiedCharHolds() ->
-  theLemmaExistsFrobInvEqLocalArtinHolds() ->
-  theLemmaExistsLocalArtinEqHolds()
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)) ->
+  forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+    fieldOfPlace(w) = K -> theLemmaExistsLocalArtinEqHolds(K, w, n)
 
 intheory theLemmaExistsLocalArtinEq
 
-theorem theLemmaExistsLocalArtinEq: theLemmaExistsLocalArtinEqHolds()
+theorem theLemmaExistsLocalArtinEq:
+  forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+    fieldOfPlace(w) = K -> theLemmaExistsLocalArtinEqHolds(K, w, n)
 proof
   @s1 |
-    theLemmaContinuousHomLocFieldUnitsHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaContinuousHomLocFieldUnitsHolds(K, w)
     [by cite theLemmaContinuousHomLocFieldUnits]
   @s2 |
-    places.theLemmaDecompGroupSpecHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places) theLemmaDecompGroupSpec]
   @s3 |
-    theLemmaDenseRangeLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaDenseRangeLocalArtinHolds(K, w)
     [by cite theLemmaDenseRangeLocalArtin]
   @s4 |
     places2.theLemmaExistsUniqueUnramifiedCharHolds()
     [using theory(places2) theLemmaExistsUniqueUnramifiedChar]
   @s5 |
-    theLemmaExistsFrobInvEqLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaExistsFrobInvEqLocalArtinHolds(K, w)
     [by cite theLemmaExistsFrobInvEqLocalArtin]
   @conclusion |
-    theLemmaExistsLocalArtinEqHolds()
+    forall K: NumberField; forall w: FinitePlace; forall n: Nat;
+      fieldOfPlace(w) = K -> theLemmaExistsLocalArtinEqHolds(K, w, n)
     [using specialize theLemmaExistsLocalArtinEqInternals s1 s2 s3 s4 s5]
 qed
 
 // `denseRange_localArtin`: [Lean: lemma denseRange_localArtin : DenseRange (localArtin Γ A w)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaDenseRangeLocalArtinHolds()
+pred theLemmaDenseRangeLocalArtinHolds(K: NumberField, w: FinitePlace)
 
 hole theLemmaDenseRangeLocalArtinInternals:
   local_duality.theLemmaCharEqZeroOfCyclicClassEqZeroHolds() ->
-  places3.theLemmaExistsIsCompletionEmbHolds() ->
-  theLemmaIsLocalArtinLocalArtinHolds() ->
-  global.theGlobalArtinMapIsSurjectiveStatement() ->
-  theLemmaDenseRangeLocalArtinHolds()
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places3.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
+  (forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+     fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)) ->
+  (forall K: global.NumberField; global.theGlobalArtinMapIsSurjectiveStatement(K)) ->
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaDenseRangeLocalArtinHolds(K, w)
 
 intheory theLemmaDenseRangeLocalArtin
 
-theorem theLemmaDenseRangeLocalArtin: theLemmaDenseRangeLocalArtinHolds()
+theorem theLemmaDenseRangeLocalArtin:
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K -> theLemmaDenseRangeLocalArtinHolds(K, w)
 proof
   @s1 |
     local_duality.theLemmaCharEqZeroOfCyclicClassEqZeroHolds()
     [using theory(local_duality) theLemmaCharEqZeroOfCyclicClassEqZero]
   @s2 |
-    places3.theLemmaExistsIsCompletionEmbHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places3.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places3) theLemmaExistsIsCompletionEmb]
   @s3 |
-    theLemmaIsLocalArtinLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+      fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
     [by cite theLemmaIsLocalArtinLocalArtin]
   @s4 |
-    global.theGlobalArtinMapIsSurjectiveStatement()
+    forall K: global.NumberField; global.theGlobalArtinMapIsSurjectiveStatement(K)
     [using theory(global) theGlobalArtinMapIsSurjective]
   @conclusion |
-    theLemmaDenseRangeLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K -> theLemmaDenseRangeLocalArtinHolds(K, w)
     [using specialize theLemmaDenseRangeLocalArtinInternals s1 s2 s3 s4]
 qed
 
 // `localArtin_tame_symbol` (`Lib/ClassField/Local/ArtinMapAtPlace`): [Lean: lemma localArtin_tame_symbol {π} (hπ : IsUniformiser A π) {s : decompGroup Γ A} {u} (hu : v u.1 = 1) (e : localArtin Γ A w u = s) {y} (hy : y ^ (w.q - 1) = algebraMap K Ω π) {x} : v (u.1 - algebraMap K _ x) < 1 ↔ A.valuation (s.1 • y / y - algebraMap K Ω x) < 1]
 // opaque: localArtin, decompGroup, IsUniformiser, ClosurePlace.valuation
 
-pred theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds()
+pred theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds(
+  K: NumberField,
+  w: FinitePlace)
 
 hole theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserInternals:
-  coprime_valuation.theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds() ->
-  places.theLemmaIsUniformiserIffHolds() ->
-  places.theLemmaExistsIsCompletionEmbHolds() ->
-  theLemmaIsLocalArtinLocalArtinHolds() ->
-  places2.theLemmaResidueCardEqHolds() ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(
+       w)) ->
+  (forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+     fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places.theLemmaIsUniformiserIffHolds(K, v, p)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
+  (forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+     fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)) ->
+  (forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+     fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places2.theLemmaResidueCardEqHolds(K, v, p)) ->
   places.theLemmaNeZeroOfTameRootHolds() ->
   local_duality.theLemmaExistsFrobOfIsUniformiserHolds() ->
   places.theLemmaFrobeniusSpecHolds() ->
-  places.theLemmaCycCharModOfMemInertiaGroupHolds() ->
-  galois_cohomology.theLemmaExistsKummerCocycleHolds() ->
-  galois_cohomology.theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitHolds() ->
+  (forall N: Nat; N != mathlib.ZERO_NAT -> places.theLemmaCycCharModOfMemInertiaGroupHolds(N)) ->
+  (forall n: galois_cohomology.Nat;
+     n != peano.ZERO -> galois_cohomology.theLemmaExistsKummerCocycleHolds(n)) ->
+  (forall n: galois_cohomology.Nat;
+     n != peano.ZERO ->
+     galois_cohomology.theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitHolds(
+       n)) ->
   galois_cohomology.theCupProductIsAnticommutativeWhenTheBilinearFormIsFlippedHolds() ->
   local_duality.theLemmaIsClassOfInvClassOfInvHolds() ->
   places.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement() ->
   mathlib_j1.twoValuationsAreEquivalentExactlyWhenTheirValuationSubringsAgreeAndTheSetOfElementsOfValuationBelowOneIsAnAdditiveSubgroupStatement() ->
-  theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds()
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K ->
+    theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds(K, w)
 
 intheory theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiser
 
 theorem theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiser:
-  theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds()
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K ->
+    theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds(K, w)
 proof
   @the-valuation-of-the-image-of-a-field-element-in-the-completion-is-its |
-    coprime_valuation.theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(
+        w)
     [using theory(coprime_valuation)
       theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace]
   @the-lemma-is-uniformiser-iff |
-    places.theLemmaIsUniformiserIffHolds()
+    forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+      fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places.theLemmaIsUniformiserIffHolds(K, v, p)
     [using theory(places) theLemmaIsUniformiserIff]
   @the-lemma-exists-is-completion-emb |
-    places.theLemmaExistsIsCompletionEmbHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places) theLemmaExistsIsCompletionEmb]
   @the-lemma-is-local-artin-local-artin |
-    theLemmaIsLocalArtinLocalArtinHolds()
+    forall K: NumberField; forall w: FinitePlace; forall p: Nat;
+      fieldOfPlace(w) = K -> mathlib.isPrime(p) -> theLemmaIsLocalArtinLocalArtinHolds(K, w, p)
     [by cite theLemmaIsLocalArtinLocalArtin]
   @the-lemma-residue-card-eq |
-    places2.theLemmaResidueCardEqHolds()
+    forall K: NumberField; forall v: FinitePlace; forall p: Nat;
+      fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places2.theLemmaResidueCardEqHolds(K, v, p)
     [using theory(places2) theLemmaResidueCardEq]
   @the-lemma-ne-zero-of-tame-root |
     places.theLemmaNeZeroOfTameRootHolds()
@@ -623,13 +797,17 @@ proof
     places.theLemmaFrobeniusSpecHolds()
     [using theory(places) theLemmaFrobeniusSpec]
   @the-lemma-cyc-char-mod-of-mem-inertia-group |
-    places.theLemmaCycCharModOfMemInertiaGroupHolds()
+    forall N: Nat; N != mathlib.ZERO_NAT -> places.theLemmaCycCharModOfMemInertiaGroupHolds(N)
     [using theory(places) theLemmaCycCharModOfMemInertiaGroup]
   @the-lemma-exists-kummer-cocycle |
-    galois_cohomology.theLemmaExistsKummerCocycleHolds()
+    forall n: galois_cohomology.Nat;
+      n != peano.ZERO -> galois_cohomology.theLemmaExistsKummerCocycleHolds(n)
     [using theory(galois_cohomology) theLemmaExistsKummerCocycle]
   @the-two-cocycle-of-a-root-of-an-invariant-unit-has-class-minus-the-cyc |
-    galois_cohomology.theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitHolds()
+    forall n: galois_cohomology.Nat;
+      n != peano.ZERO ->
+      galois_cohomology.theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitHolds(
+        n)
     [using theory(galois_cohomology)
       theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnit]
   @the-cup-product-is-anticommutative-when-the-bilinear-form-is-flipped |
@@ -647,7 +825,9 @@ proof
     [using theory(mathlib_j1)
       twoValuationsAreEquivalentExactlyWhenTheirValuationSubringsAgreeAndTheSetOfElementsOfValuationBelowOneIsAnAdditiveSubgroup]
   @conclusion |
-    theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserHolds(K, w)
     [using specialize theTameSymbolOfAUnitIsTheCongruenceOfTheLocalArtinSymbolActingOnARootOfAUniformiserInternals
       the-valuation-of-the-image-of-a-field-element-in-the-completion-is-its
       the-lemma-is-uniformiser-iff the-lemma-exists-is-completion-emb

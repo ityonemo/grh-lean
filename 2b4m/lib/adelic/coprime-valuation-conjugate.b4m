@@ -4,7 +4,16 @@
 // mirrors Lib.Adelic.Adeles.CoprimeValuation
 
 theory coprime_valuation <<< "coprime-valuation.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort NumberField = mathlib_dataexist.NumberField
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper starPlace = mathlib_dataexist.starPlace
+
+pred isCMField = mathlib_lib.isCMField
 pred theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds = coprime_valuation.theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds
 pred theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds = coprime_valuation.theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds
 pred theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds = coprime_valuation.theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds
@@ -18,9 +27,14 @@ intheory theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationA
 
 // `valuation_star`: `erw [← v_algebraMap_eq_valuation x, ← v_conjLoc rfl, locMap_algebraMap]; aesop`.
 hole theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementInternals:
-  theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds() ->
-  theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds() ->
-  theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds() ->
+  (forall w: FinitePlace;
+     theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)) ->
+  (forall u: FinitePlace; forall w: FinitePlace;
+     isCMField(fieldOfPlace(u)) ->
+     starPlace(u) = w ->
+     theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)) ->
+  (forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)) ->
   theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds()
 
 // The valuation of the conjugate of x at the conjugate place is the valuation of x at the place.
@@ -28,15 +42,20 @@ theorem theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAt
   theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds()
 proof
   @the-valuation-of-the-image-is-the-valuation |
-    theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+    forall w: FinitePlace;
+      theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)
     [using theory(coprime_valuation)
       theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace]
   @the-local-norm-is-preserved-by-conjugation |
-    theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+    forall u: FinitePlace; forall w: FinitePlace;
+      isCMField(fieldOfPlace(u)) ->
+      starPlace(u) = w ->
+      theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)
     [using theory(coprime_valuation)
       theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlaces]
   @the-local-map-is-the-image |
-    theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)
     [using theory(coprime_valuation) theLocalMapOfAFieldElementIsItsImageInTheCompletion]
   @conclusion |
     theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds()

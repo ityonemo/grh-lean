@@ -4,36 +4,43 @@ theory algebra <<< "../general/algebra.b4m"
 theory multivariate_hensel <<< "../general/multivariate-hensel.b4m"
 theory reduction_mod_p <<< "../padic-comparison/reduction-mod-p.b4m"
 theory mathlib_r1b <<< "../../mathlib-r1b.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort Nat = mathlib.Nat
 
 // `line_mayer_vietoris`: [Lean: lemma line_mayer_vietoris [IsDomain A] [IsDomain D] {ℓ} [ThePrime ℓ] (u : IsUnit (ℓ : A)) [IsAIC A] [IsAIC B] [IsAIC C] (hA : ∀ (x : B) (y : C), (x : D) = y → (x, y) ∈ range (algebraMap A _)) (i : (∃ a, algebraMap A B a * (1 - t) = 1 ∧ (algebraMap A C a - 1) * (s - 1) = 1 ∧ Away a B ∧ (a * (a - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε, ε + r * ε ^ 2 = 1)) ∨ IsAICLocal A) (hI : ∀ {E} [CommRing.{0} E] (ψ : A →+* E), ∀ x ∈ I.map ψ, ∃ i ∈ I, ψ i ∣ x) {J L K h₁ h₂} (e : (I.map (algebraMap A B), I.map (algebraMap A C), I.map (algebraMap A D)) = (J, L, K)) : let r := J.quotientMap K (algebraMap ..) h₁; let q := L.quotientMap K (algebraMap ..) h₂; (∀ {x y}, IsClopen x → IsClopen y → PrimeSpectrum.comap r ⁻¹' x = PrimeSpectrum.comap q ⁻¹' y → ∃ k : A, x = basicOpen (k : B ⧸ J) ∧ y = basicOpen (k : C ⧸ L)) ∧ ∀ u, ∃ a b, u = (locConstSpec ⟨ZMod ℓ⟩).map (ofHom r) a - (locConstSpec _).map (ofHom q) b] instance context: {ι A B C D : Type} [CommRing A] [CommRing B] [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B D] [Algebra C D] [IsScalarTower A B D] (I : Ideal A) [IsScalarTower A C D] (t : B) (s : C) [Away t D] [Away s D] (hts : (t * s : D) = 1) (hD : ∀ x : D, IsIntegral A[(t : D), ↑s] x)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanLineMayerVietorisStatement()
+pred leanLineMayerVietorisStatement(ell: Nat)
 
 intheory leanLineMayerVietoris
 
 // `line_mayer_vietoris`.
 hole leanLineMayerVietorisInternals:
-  algebra.theLemmaExistsPowEqHolds() ->
+  (forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)) ->
   multivariate_hensel.leanIsAICLocalMultivariateHenselStatement() ->
-  reduction_mod_p.leanExistsRingHomOfLocallyConstantStatement() ->
+  (forall p: reduction_mod_p.Nat;
+     reduction_mod_p.isPrime(p) ->
+     reduction_mod_p.leanExistsRingHomOfLocallyConstantStatement(p)) ->
   mathlib_r1b.aFiniteSpanOverANoetherianSubringIsNoetherianAndProductsAndPowersOfSpansAreSpansOfProductsHolds() ->
   mathlib_r1b.theCyclotomicPolynomialHasPrimitiveRootsAsRootsAndEveryRootOfUnityIsAPowerOfAPrimitiveOneHolds() ->
   mathlib_r1b.aWellFoundedRelationHasNoInfiniteDescentAndOneMinusXDividesOneMinusAPowerOfXHolds() ->
   mathlib_r1b.aClopenSetOfThePrimeSpectrumIsTheBasicOpenSetOfAnIdempotentAndIdealsOfAProductRingAreProductsHolds() ->
-  leanLineMayerVietorisStatement()
+  forall ell: Nat; mathlib.isPrime(ell) -> leanLineMayerVietorisStatement(ell)
 
 // The statement of `line_mayer_vietoris`, as quoted above.
-theorem leanLineMayerVietoris: leanLineMayerVietorisStatement()
+theorem leanLineMayerVietoris:
+  forall ell: Nat; mathlib.isPrime(ell) -> leanLineMayerVietorisStatement(ell)
 proof
   @u1 |
-    algebra.theLemmaExistsPowEqHolds()
+    forall n: algebra.Nat; n != algebra.ZERO_NAT -> algebra.theLemmaExistsPowEqHolds(n)
     [using theory(algebra) theLemmaExistsPowEq]
   @u2 |
     multivariate_hensel.leanIsAICLocalMultivariateHenselStatement()
     [using theory(multivariate_hensel) leanIsAICLocalMultivariateHensel]
   @u3 |
-    reduction_mod_p.leanExistsRingHomOfLocallyConstantStatement()
+    forall p: reduction_mod_p.Nat;
+      reduction_mod_p.isPrime(p) -> reduction_mod_p.leanExistsRingHomOfLocallyConstantStatement(p)
     [using theory(reduction_mod_p) leanExistsRingHomOfLocallyConstant]
   @u4 |
     mathlib_r1b.aFiniteSpanOverANoetherianSubringIsNoetherianAndProductsAndPowersOfSpansAreSpansOfProductsHolds()
@@ -52,6 +59,6 @@ proof
     [using theory(mathlib_r1b)
       aClopenSetOfThePrimeSpectrumIsTheBasicOpenSetOfAnIdempotentAndIdealsOfAProductRingAreProducts]
   @conclusion |
-    leanLineMayerVietorisStatement()
+    forall ell: Nat; mathlib.isPrime(ell) -> leanLineMayerVietorisStatement(ell)
     [using specialize leanLineMayerVietorisInternals u1 u2 u3 u4 u5 u6 u7]
 qed

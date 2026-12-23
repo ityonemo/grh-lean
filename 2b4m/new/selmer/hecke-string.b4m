@@ -12,6 +12,8 @@ theory weight_congruence <<< "../../lib/galois-rep/weight-congruence.b4m"
 theory pseudocharacter <<< "../../lib/galois-rep/pseudocharacter.b4m"
 theory tadic <<< "../../lib/local-gl/tadic.b4m"
 theory local_global <<< "../../lib/galois-rep/local-global.b4m"
+theory global <<< "../../lib/class-field/global.b4m"
+theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
 
 sort Data = admissible_data.Data
 
@@ -41,18 +43,39 @@ intheory theRootStringOfAHeckePolynomialStartsAtTheFrobeniusValueTimesTheNormPow
 
 // `eventually_heckePoly_eq_string_mul`.
 hole theHeckePolynomialAtMostFrobeniusPlacesIsAStringMultipleOfAnIntegralPolynomialInternals:
-  mathlib_d7.theLemmaAlgHeckeCharContinuousAvatarHolds() ->
-  linear_algebra.theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement() ->
-  apt_tuple_defs.theLemmaChiOneInvSpecHolds() ->
-  level_places_chosen.theLemmaCycInvEqOfIsFrobHolds() ->
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds() ->
+  (forall K: global.NumberField; mathlib_d7.theLemmaAlgHeckeCharContinuousAvatarHolds(K)) ->
+  (forall n: linear_algebra.Nat; forall k: linear_algebra.Nat;
+     linear_algebra.theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement(
+       n, k)) ->
+  (forall D: apt_tuple_defs.Data; forall iota: apt_tuple_defs.PadicEmbedding;
+   forall r: apt_tuple_defs.Nat; forall n: apt_tuple_defs.Nat; forall w: apt_tuple_defs.FinitePlace;
+   forall k: apt_tuple_defs.Nat;
+     (not apt_tuple_defs.placeContainsNat(w, apt_tuple_defs.primeOfEmbedding(iota))) ->
+     apt_tuple_defs.theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)) ->
+  (forall D: level_places_chosen.Data; forall ell: level_places_chosen.Nat;
+     level_places_chosen.isPrime(ell) ->
+     level_places_chosen.theLemmaCycInvEqOfIsFrobHolds(D, ell)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall E: main.NumberField; forall l: main.Nat;
+     main.isCMField(E) ->
+     l != main.ZERO_NAT ->
+     main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)) ->
   (forall D: Data;
      everyEntryOfTheRootStringOfAHeckePolynomialIsARootAtAFrobeniusValueTimesANormPower(D)) ->
-  weight_congruence.aContinuousCharacterOfACompactGroupIntoTheUnitsOfTheAlgebraicClosureOfThePadicsHasNormOneStatement() ->
-  mathlib_d7.theLemmaAttachedGalRepHolds() ->
-  mathlib_d7.theLemmaIsEigenformHolds() ->
-  weight_congruence.aPolynomialDividingAProductWithAMonicPolynomialHasCoefficientsBoundedByTheProductBoundStatement() ->
+  (forall l: weight_congruence.Nat;
+     weight_congruence.isPrime(l) ->
+     weight_congruence.aContinuousCharacterOfACompactGroupIntoTheUnitsOfTheAlgebraicClosureOfThePadicsHasNormOneStatement(
+       l)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     n != cusp_forms.ZERO_NAT -> mathlib_d7.theLemmaAttachedGalRepHolds(E, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     cusp_forms.isStablyUnramified(E) -> mathlib_d7.theLemmaIsEigenformHolds(E, n)) ->
+  (forall l: weight_congruence.Nat; forall i: weight_congruence.Nat;
+   forall eta: weight_congruence.Real;
+     weight_congruence.isPrime(l) ->
+     weight_congruence.aPolynomialDividingAProductWithAMonicPolynomialHasCoefficientsBoundedByTheProductBoundStatement(
+       l, i, eta)) ->
   mathlib_d7.aFamilyOfPairwiseCoprimeFactorsDividingAnElementHasProductDividingItHolds() ->
   mathlib_d7.aPolynomialWithCoefficientsOfNormBelowOneOnTheProductWithAMonicHasAnIntegralMultipleOfValueOneHolds() ->
   forall D: Data; theHeckePolynomialsOfAFamilyOfEigensystemsAreEventuallyStringMultiples(D)
@@ -63,40 +86,60 @@ theorem theHeckePolynomialAtMostFrobeniusPlacesIsAStringMultipleOfAnIntegralPoly
   forall D: Data; theHeckePolynomialsOfAFamilyOfEigensystemsAreEventuallyStringMultiples(D)
 proof
   @the-lemma-alg-hecke-char-continuous-avatar |
-    mathlib_d7.theLemmaAlgHeckeCharContinuousAvatarHolds()
+    forall K: global.NumberField; mathlib_d7.theLemmaAlgHeckeCharContinuousAvatarHolds(K)
     [using theory(mathlib_d7) theLemmaAlgHeckeCharContinuousAvatar]
   @the-lemma-charpoly-smul-coeff |
-    linear_algebra.theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement()
+    forall n: linear_algebra.Nat; forall k: linear_algebra.Nat;
+      linear_algebra.theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement(
+        n, k)
     [using theory(linear_algebra)
       theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePower]
   @the-lemma-chi-one-inv-spec |
-    apt_tuple_defs.theLemmaChiOneInvSpecHolds()
+    forall D: apt_tuple_defs.Data; forall iota: apt_tuple_defs.PadicEmbedding;
+    forall r: apt_tuple_defs.Nat; forall n: apt_tuple_defs.Nat;
+    forall w: apt_tuple_defs.FinitePlace; forall k: apt_tuple_defs.Nat;
+      (not apt_tuple_defs.placeContainsNat(w, apt_tuple_defs.primeOfEmbedding(iota))) ->
+      apt_tuple_defs.theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)
     [using theory(apt_tuple_defs) theLemmaChiOneInvSpec]
   @the-lemma-cyc-inv-eq-of-is-frob |
-    level_places_chosen.theLemmaCycInvEqOfIsFrobHolds()
+    forall D: level_places_chosen.Data; forall ell: level_places_chosen.Nat;
+      level_places_chosen.isPrime(ell) -> level_places_chosen.theLemmaCycInvEqOfIsFrobHolds(D, ell)
     [using theory(level_places_chosen) theLemmaCycInvEqOfIsFrob]
   @the-lemma-eventually-most-frobenii |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @eventually-a-finite-place-and-its-conjugate-avoid-a-finite-set |
-    main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds()
+    forall E: main.NumberField; forall l: main.Nat;
+      main.isCMField(E) ->
+      l != main.ZERO_NAT ->
+      main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)
     [using theory(main) eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet]
   @the-root-string-of-a-hecke-polynomial-starts-at-the-frobenius-value-times-the-norm-powers |
     forall D: Data;
       everyEntryOfTheRootStringOfAHeckePolynomialIsARootAtAFrobeniusValueTimesANormPower(D)
     [by cite theRootStringOfAHeckePolynomialStartsAtTheFrobeniusValueTimesTheNormPowers]
   @the-lemma-norm-eq-one-of-continuous |
-    weight_congruence.aContinuousCharacterOfACompactGroupIntoTheUnitsOfTheAlgebraicClosureOfThePadicsHasNormOneStatement()
+    forall l: weight_congruence.Nat;
+      weight_congruence.isPrime(l) ->
+      weight_congruence.aContinuousCharacterOfACompactGroupIntoTheUnitsOfTheAlgebraicClosureOfThePadicsHasNormOneStatement(
+        l)
     [using theory(weight_congruence)
       aContinuousCharacterOfACompactGroupIntoTheUnitsOfTheAlgebraicClosureOfThePadicsHasNormOne]
   @the-lemma-attached-gal-rep |
-    mathlib_d7.theLemmaAttachedGalRepHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      n != cusp_forms.ZERO_NAT -> mathlib_d7.theLemmaAttachedGalRepHolds(E, n)
     [using theory(mathlib_d7) theLemmaAttachedGalRep]
   @the-lemma-is-eigenform |
-    mathlib_d7.theLemmaIsEigenformHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      cusp_forms.isStablyUnramified(E) -> mathlib_d7.theLemmaIsEigenformHolds(E, n)
     [using theory(mathlib_d7) theLemmaIsEigenform]
   @the-lemma-norm-coeff-le-of-mul-monic |
-    weight_congruence.aPolynomialDividingAProductWithAMonicPolynomialHasCoefficientsBoundedByTheProductBoundStatement()
+    forall l: weight_congruence.Nat; forall i: weight_congruence.Nat;
+    forall eta: weight_congruence.Real;
+      weight_congruence.isPrime(l) ->
+      weight_congruence.aPolynomialDividingAProductWithAMonicPolynomialHasCoefficientsBoundedByTheProductBoundStatement(
+        l, i, eta)
     [using theory(weight_congruence)
       aPolynomialDividingAProductWithAMonicPolynomialHasCoefficientsBoundedByTheProductBound]
   @a-family-of-pairwise-coprime-factors-dividing-an-element-has-product-dividing-it |
@@ -150,15 +193,32 @@ qed
 
 // `isRoot_hecke_string`.
 hole theRootStringOfAHeckePolynomialStartsAtTheFrobeniusValueTimesTheNormPowersInternals:
-  apt_tuple_defs.theLemmaChiOneInvSpecHolds() ->
+  (forall D: apt_tuple_defs.Data; forall iota: apt_tuple_defs.PadicEmbedding;
+   forall r: apt_tuple_defs.Nat; forall n: apt_tuple_defs.Nat; forall w: apt_tuple_defs.FinitePlace;
+   forall k: apt_tuple_defs.Nat;
+     (not apt_tuple_defs.placeContainsNat(w, apt_tuple_defs.primeOfEmbedding(iota))) ->
+     apt_tuple_defs.theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)) ->
   main.aPolynomialAnnihilatingAMatrixHasEveryCharacteristicRootAsARootStatement() ->
   tadic.aRootOfTheHeckePolynomialOfLargeNormGivesAStringOfRootsStatement() ->
-  local_global.theLocalFormRepresentationOfASpaceIsUnitaryForTheChosenFormTranslationStatement() ->
-  mathlib_d7.theLemmaSphericalCompatStdHolds() ->
-  places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement() ->
-  places.aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement() ->
-  mathlib_d7.theLemmaAttachedGalRepHolds() ->
-  mathlib_d7.theLemmaIsEigenformHolds() ->
+  (forall E: local_global.CMField; forall n: local_global.Nat; forall w: local_global.FinitePlace;
+     local_global.fieldOfPlace(w) = local_global.numberFieldOf(E) ->
+     local_global.theLocalFormRepresentationOfASpaceIsUnitaryForTheChosenFormTranslationStatement(E,
+       n, w)) ->
+  (forall iota: main.PadicEmbedding; forall W: main.WeilData; forall n: main.Nat;
+   forall w: main.FinitePlace;
+     n != main.ZERO_NAT ->
+     main.fieldOfPlace(w) = main.numberFieldOf(main.cmFieldOf(W)) ->
+     mathlib_d7.theLemmaSphericalCompatStdHolds(iota, W, n, w)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement(K, v)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     n != cusp_forms.ZERO_NAT -> mathlib_d7.theLemmaAttachedGalRepHolds(E, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     cusp_forms.isStablyUnramified(E) -> mathlib_d7.theLemmaIsEigenformHolds(E, n)) ->
   forall D: Data;
     everyEntryOfTheRootStringOfAHeckePolynomialIsARootAtAFrobeniusValueTimesANormPower(D)
 
@@ -169,7 +229,11 @@ theorem theRootStringOfAHeckePolynomialStartsAtTheFrobeniusValueTimesTheNormPowe
     everyEntryOfTheRootStringOfAHeckePolynomialIsARootAtAFrobeniusValueTimesANormPower(D)
 proof
   @the-lemma-chi-one-inv-spec |
-    apt_tuple_defs.theLemmaChiOneInvSpecHolds()
+    forall D: apt_tuple_defs.Data; forall iota: apt_tuple_defs.PadicEmbedding;
+    forall r: apt_tuple_defs.Nat; forall n: apt_tuple_defs.Nat;
+    forall w: apt_tuple_defs.FinitePlace; forall k: apt_tuple_defs.Nat;
+      (not apt_tuple_defs.placeContainsNat(w, apt_tuple_defs.primeOfEmbedding(iota))) ->
+      apt_tuple_defs.theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)
     [using theory(apt_tuple_defs) theLemmaChiOneInvSpec]
   @the-lemma-is-root-of-is-root-charpoly |
     main.aPolynomialAnnihilatingAMatrixHasEveryCharacteristicRootAsARootStatement()
@@ -178,23 +242,36 @@ proof
     tadic.aRootOfTheHeckePolynomialOfLargeNormGivesAStringOfRootsStatement()
     [using theory(tadic) aRootOfTheHeckePolynomialOfLargeNormGivesAStringOfRoots]
   @the-lemma-is-unitary-local-form-rep |
-    local_global.theLocalFormRepresentationOfASpaceIsUnitaryForTheChosenFormTranslationStatement()
+    forall E: local_global.CMField; forall n: local_global.Nat; forall w: local_global.FinitePlace;
+      local_global.fieldOfPlace(w) = local_global.numberFieldOf(E) ->
+      local_global.theLocalFormRepresentationOfASpaceIsUnitaryForTheChosenFormTranslationStatement(
+        E, n, w)
     [using theory(local_global)
       theLocalFormRepresentationOfASpaceIsUnitaryForTheChosenFormTranslation]
   @the-lemma-spherical-compat-std |
-    mathlib_d7.theLemmaSphericalCompatStdHolds()
+    forall iota: main.PadicEmbedding; forall W: main.WeilData; forall n: main.Nat;
+    forall w: main.FinitePlace;
+      n != main.ZERO_NAT ->
+      main.fieldOfPlace(w) = main.numberFieldOf(main.cmFieldOf(W)) ->
+      mathlib_d7.theLemmaSphericalCompatStdHolds(iota, W, n, w)
     [using theory(mathlib_d7) theLemmaSphericalCompatStd]
   @the-chosen-valuation-subring-over-a-finite-place-lies-over-it |
-    places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)
     [using theory(places) theChosenValuationSubringOverAFinitePlaceLiesOverIt]
   @a-place-above-a-finite-place-has-a-frobenius-element |
-    places.aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.aPlaceAboveAFinitePlaceHasAFrobeniusElementStatement(K, v)
     [using theory(places) aPlaceAboveAFinitePlaceHasAFrobeniusElement]
   @the-lemma-attached-gal-rep |
-    mathlib_d7.theLemmaAttachedGalRepHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      n != cusp_forms.ZERO_NAT -> mathlib_d7.theLemmaAttachedGalRepHolds(E, n)
     [using theory(mathlib_d7) theLemmaAttachedGalRep]
   @the-lemma-is-eigenform |
-    mathlib_d7.theLemmaIsEigenformHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      cusp_forms.isStablyUnramified(E) -> mathlib_d7.theLemmaIsEigenformHolds(E, n)
     [using theory(mathlib_d7) theLemmaIsEigenform]
   @conclusion |
     forall D: Data;

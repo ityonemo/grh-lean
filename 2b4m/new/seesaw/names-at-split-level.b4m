@@ -10,6 +10,13 @@ theory groups <<< "../../lib/general/groups.b4m"
 theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory local_components <<< "../../lib/adelic/local-components.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort Nat = number_theory.Nat
+sort CMField = number_theory.CMField
+sort WeilData = number_theory.WeilData
+
+macro isPrime(n) = mathlib.isPrime(n)
 
 // `exists_sub_residueOverN_mem_iff`: for z there is b such that for all residues y, the idempotent times (z - residueOverN y) is integral iff y = b
 // opaque: the vocabulary of the quoted Lean statement
@@ -17,7 +24,7 @@ theory local_components <<< "../../lib/adelic/local-components.b4m"
 pred theClassIntegralOfAFiniteLinearCombinationOfTranslatesIsTheCombinationOfTheClassIntegralsStatement = class_mean.theClassIntegralOfAFiniteLinearCombinationOfTranslatesIsTheCombinationOfTheClassIntegralsStatement
 pred thePairWeilNameOnFactHolds = dual_pair.thePairWeilNameOnFactHolds
 pred anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement = number_theory.anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement
-pred theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds()
+pred theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds(E: CMField, N: Nat)
 
 intheory theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlace
 
@@ -30,10 +37,10 @@ pred leanEvalPlacesMemOHolds = hecke_character.theEvalPlacesMemOResultHolds
 
 intheory leanEvalPlacesMemO
 
-theorem leanEvalPlacesMemO: leanEvalPlacesMemOHolds()
+theorem leanEvalPlacesMemO: forall E: hecke_character.CMField; leanEvalPlacesMemOHolds(E)
 proof
   @conclusion |
-    leanEvalPlacesMemOHolds()
+    forall E: hecke_character.CMField; leanEvalPlacesMemOHolds(E)
     [using theory(hecke_character) theEvalPlacesMemOResult]
 qed
 
@@ -46,10 +53,10 @@ pred leanResidueAtEqZeroHolds = hecke_character.leanResidueAtEqZeroHolds
 
 intheory leanResidueAtEqZero
 
-theorem leanResidueAtEqZero: leanResidueAtEqZeroHolds()
+theorem leanResidueAtEqZero: forall E: hecke_character.CMField; leanResidueAtEqZeroHolds(E)
 proof
   @conclusion |
-    leanResidueAtEqZeroHolds()
+    forall E: hecke_character.CMField; leanResidueAtEqZeroHolds(E)
     [using theory(hecke_character) leanResidueAtEqZero]
 qed
 
@@ -63,27 +70,31 @@ pred theNaturalCastOfTheValueOfAnElementOfZModIsTheElementHolds = mathlib_d6.the
 
 // `exists_sub_residueOverN_mem_iff`.
 hole theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceInternals:
-  leanEvalPlacesMemOHolds() ->
-  leanResidueAtEqZeroHolds() ->
-  anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement() ->
+  (forall E: hecke_character.CMField; leanEvalPlacesMemOHolds(E)) ->
+  (forall E: hecke_character.CMField; leanResidueAtEqZeroHolds(E)) ->
+  (forall E: number_theory.NumberField;
+     anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)) ->
   theValuationOfAQuotientIsAtMostOneExactlyWhenTheNumeratorIsBoundedByTheDenominatorHolds() ->
   theNaturalNumberCastsAndMultiplesAndSumsOfMembersLieInASubsemiringHolds() ->
   aChosenPreimageOfAnElementOfTheRangeOfAMapIsAPreimageHolds() ->
   theNaturalCastOfTheValueOfAnElementOfZModIsTheElementHolds() ->
-  theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds()
+  forall E: CMField; forall N: Nat;
+    isPrime(N) -> theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds(E, N)
 
 // The statement of `exists_sub_residueOverN_mem_iff`, as quoted above.
 theorem theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlace:
-  theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds()
+  forall E: CMField; forall N: Nat;
+    isPrime(N) -> theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds(E, N)
 proof
   @lean-eval-places-mem-o |
-    leanEvalPlacesMemOHolds()
+    forall E: hecke_character.CMField; leanEvalPlacesMemOHolds(E)
     [by cite leanEvalPlacesMemO]
   @lean-residue-at-eq-zero |
-    leanResidueAtEqZeroHolds()
+    forall E: hecke_character.CMField; leanResidueAtEqZeroHolds(E)
     [by cite leanResidueAtEqZero]
   @lean-mem-o-loc-prod |
-    anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+    forall E: number_theory.NumberField;
+      anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)
     [using theory(number_theory) anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIs]
   @the-valuation-of-a-quotient-is-at-most-one-exactly-when-the-numerator-is-bounded-by-the-denominator |
     theValuationOfAQuotientIsAtMostOneExactlyWhenTheNumeratorIsBoundedByTheDenominatorHolds()
@@ -99,7 +110,8 @@ proof
     theNaturalCastOfTheValueOfAnElementOfZModIsTheElementHolds()
     [using theory(mathlib_d6) theNaturalCastOfTheValueOfAnElementOfZModIsTheElement]
   @conclusion |
-    theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds()
+    forall E: CMField; forall N: Nat;
+      isPrime(N) -> theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds(E, N)
     [using specialize theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceInternals
       lean-eval-places-mem-o lean-residue-at-eq-zero lean-mem-o-loc-prod
       the-valuation-of-a-quotient-is-at-most-one-exactly-when-the-numerator-is-bounded-by-the-denominator
@@ -111,7 +123,7 @@ qed
 // `atPlaces_embedGL`: [Lean: @[simp] lemma atPlaces_embedGL : atPlaces P (embedGL g) = g]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds()
+pred theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds(E: CMField, n: Nat)
 
 intheory theAtPlacesOfAnEmbeddedMatrixIsTheMatrix
 
@@ -133,88 +145,104 @@ qed
 
 // `atPlaces_embedGL`.
 hole theAtPlacesOfAnEmbeddedMatrixIsTheMatrixInternals:
-  leanAtPlaceAtSplitsHolds() -> theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds()
+  leanAtPlaceAtSplitsHolds() ->
+  forall E: CMField; forall n: Nat; theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds(E, n)
 
 // The statement of `atPlaces_embedGL`, as quoted above.
-theorem theAtPlacesOfAnEmbeddedMatrixIsTheMatrix: theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds()
+theorem theAtPlacesOfAnEmbeddedMatrixIsTheMatrix:
+  forall E: CMField; forall n: Nat; theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds(E, n)
 proof
   @lean-at-place-at-splits |
     leanAtPlaceAtSplitsHolds()
     [by cite leanAtPlaceAtSplits]
   @conclusion |
-    theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds()
+    forall E: CMField; forall n: Nat; theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds(E, n)
     [using specialize theAtPlacesOfAnEmbeddedMatrixIsTheMatrixInternals lean-at-place-at-splits]
 qed
 
 // `disjoint_star`: [Lean: lemma disjoint_star : Set.IsConjDisjoint (E]
 // opaque: Set, Set.IsConjDisjoint
 
-pred theSplitPlacesAreDisjointFromTheirConjugatesHolds()
+pred theSplitPlacesAreDisjointFromTheirConjugatesHolds(E: CMField)
 
 intheory theSplitPlacesAreDisjointFromTheirConjugates
 
 // `disjoint_star`.
 hole theSplitPlacesAreDisjointFromTheirConjugatesInternals:
-  theSplitPlacesAreDisjointFromTheirConjugatesHolds()
+  forall E: CMField; theSplitPlacesAreDisjointFromTheirConjugatesHolds(E)
 
 // The statement of `disjoint_star`, as quoted above.
 theorem theSplitPlacesAreDisjointFromTheirConjugates:
-  theSplitPlacesAreDisjointFromTheirConjugatesHolds()
+  forall E: CMField; theSplitPlacesAreDisjointFromTheirConjugatesHolds(E)
 proof
   @conclusion |
-    theSplitPlacesAreDisjointFromTheirConjugatesHolds()
+    forall E: CMField; theSplitPlacesAreDisjointFromTheirConjugatesHolds(E)
     [by cite theSplitPlacesAreDisjointFromTheirConjugatesInternals]
 qed
 
 // `natCast_mem`: [Lean: lemma natCast_mem : ∀ w ∈ P, ↑N ∈ w.1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLevelIsInEveryPlaceOfTheSplitSetHolds()
+pred theLevelIsInEveryPlaceOfTheSplitSetHolds(E: CMField, N: Nat)
 
 intheory theLevelIsInEveryPlaceOfTheSplitSet
 
 // `natCast_mem`.
-hole theLevelIsInEveryPlaceOfTheSplitSetInternals: theLevelIsInEveryPlaceOfTheSplitSetHolds()
+hole theLevelIsInEveryPlaceOfTheSplitSetInternals:
+  forall E: CMField; forall N: Nat; theLevelIsInEveryPlaceOfTheSplitSetHolds(E, N)
 
 // The statement of `natCast_mem`, as quoted above.
-theorem theLevelIsInEveryPlaceOfTheSplitSet: theLevelIsInEveryPlaceOfTheSplitSetHolds()
+theorem theLevelIsInEveryPlaceOfTheSplitSet:
+  forall E: CMField; forall N: Nat; theLevelIsInEveryPlaceOfTheSplitSetHolds(E, N)
 proof
   @conclusion |
-    theLevelIsInEveryPlaceOfTheSplitSetHolds()
+    forall E: CMField; forall N: Nat; theLevelIsInEveryPlaceOfTheSplitSetHolds(E, N)
     [by cite theLevelIsInEveryPlaceOfTheSplitSetInternals]
 qed
 
 // `liftFn_eq_residueDatum`: [Lean: lemma liftFn_eq_residueDatum : h.liftFn f ∘ (vecToMat · |>.map (evalPlaces _)) = residueDatum _ fun T ↦ f (of fun i j w ↦ residueEquiv w (T w i j))]
 // opaque: h.liftFn
 
-pred theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds()
+pred theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds(
+  E: CMField,
+  n: Nat,
+  n1: Nat,
+  N: Nat)
 
 intheory theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatrices
 
 // `liftFn_eq_residueDatum`.
 hole theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesInternals:
-  theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds()
+  forall E: CMField; forall n: Nat; forall n1: Nat; forall N: Nat;
+    isPrime(N) -> theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds(E, n, n1, N)
 
 // The statement of `liftFn_eq_residueDatum`, as quoted above.
 theorem theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatrices:
-  theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds()
+  forall E: CMField; forall n: Nat; forall n1: Nat; forall N: Nat;
+    isPrime(N) -> theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds(E, n, n1, N)
 proof
   @conclusion |
-    theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds()
+    forall E: CMField; forall n: Nat; forall n1: Nat; forall N: Nat;
+      isPrime(N) ->
+      theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesHolds(E, n, n1, N)
     [by cite theLiftedFunctionIsTheResidueDatumOfTheFunctionOfResidueMatricesInternals]
 qed
 
 // `pairWeilFinite_name`: Let g, k be supported on P ∪ P̄ and f a function of residue matrices mod N. For every finite datum v, ω_{a,b}(g,k) sends the operator named by f applied to v to that named by S ↦ f(k⁻¹Sg) applied to v, times explicit characters `IsSplitLevel.detCharAt` of g⁻¹ and k. [Lean: lemma pairWeilFinite_name k v : pairWeilFinite _ _ a b (embedGL g, h.embedGL k) (name (liftFn f) v) = ((detCharAt (b.spaceChar (card n')) (card n') g)⁻¹ * detCharAt (a.spaceChar (card n)) (card n) k) • h.name (liftFn f <| k⁻¹.1 * · * g.1) v]
 // opaque: IsSplitLevel.detCharAt, a.spaceChar, b.spaceChar, h.embedGL, h.name
 
-pred thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds()
+pred thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds(
+  W: WeilData,
+  n: Nat,
+  n1: Nat,
+  N: Nat)
 
 intheory thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperator
 
 // `embedGL_mem_supportedOn` (`New/Seesaw/NamesAtSplitLevel`): Lean signature: lemma embedGL_mem_supportedOn : embedGL g ∈ supportedOn n P
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEmbedGLMemSupportedOnHolds()
+pred leanEmbedGLMemSupportedOnHolds(E: CMField, n: Nat)
 
 // `atSplits_mem_supportedOn`: Lean signature: lemma atSplits_mem_supportedOn g : atSplits hS g ∈ supportedOn n S
 // opaque: the vocabulary of the quoted Lean statement
@@ -234,16 +262,18 @@ qed
 
 // `embedGL_mem_supportedOn`.
 hole anEmbeddedElementOfTheGroupIsSupportedOnTheSplitSetInternals:
-  leanAtSplitsMemSupportedOnHolds() -> leanEmbedGLMemSupportedOnHolds()
+  leanAtSplitsMemSupportedOnHolds() ->
+  forall E: CMField; forall n: Nat; leanEmbedGLMemSupportedOnHolds(E, n)
 
 // The embedding of a group element at the split places is supported on the split set whenever the star of a split place is not a split place.
-theorem anEmbeddedElementOfTheGroupIsSupportedOnTheSplitSet: leanEmbedGLMemSupportedOnHolds()
+theorem anEmbeddedElementOfTheGroupIsSupportedOnTheSplitSet:
+  forall E: CMField; forall n: Nat; leanEmbedGLMemSupportedOnHolds(E, n)
 proof
   @lean-at-splits-mem-supported-on |
     leanAtSplitsMemSupportedOnHolds()
     [by cite leanAtSplitsMemSupportedOn]
   @conclusion |
-    leanEmbedGLMemSupportedOnHolds()
+    forall E: CMField; forall n: Nat; leanEmbedGLMemSupportedOnHolds(E, n)
     [using specialize anEmbeddedElementOfTheGroupIsSupportedOnTheSplitSetInternals
       lean-at-splits-mem-supported-on]
 qed
@@ -255,30 +285,36 @@ intheory anEmbeddedElementOfTheGroupIsSupportedOnTheSplitSet
 
 // `pairWeilFinite_name`.
 hole thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorInternals:
-  theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds() ->
-  theSplitPlacesAreDisjointFromTheirConjugatesHolds() ->
-  leanEmbedGLMemSupportedOnHolds() ->
-  thePairWeilNameOnFactHolds() ->
-  thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds()
+  (forall E: CMField; forall n: Nat; theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds(E, n)) ->
+  (forall E: CMField; theSplitPlacesAreDisjointFromTheirConjugatesHolds(E)) ->
+  (forall E: CMField; forall n: Nat; leanEmbedGLMemSupportedOnHolds(E, n)) ->
+  (forall E: dual_pair.CMField; thePairWeilNameOnFactHolds(E)) ->
+  forall W: WeilData; forall n: Nat; forall n1: Nat; forall N: Nat;
+    isPrime(N) ->
+    thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds(W, n, n1, N)
 
 // The statement of `pairWeilFinite_name`, as quoted above.
 theorem thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperator:
-  thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds()
+  forall W: WeilData; forall n: Nat; forall n1: Nat; forall N: Nat;
+    isPrime(N) ->
+    thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds(W, n, n1, N)
 proof
   @the-at-places-of-an-embedded-matrix-is-the-matrix |
-    theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds()
+    forall E: CMField; forall n: Nat; theAtPlacesOfAnEmbeddedMatrixIsTheMatrixHolds(E, n)
     [by cite theAtPlacesOfAnEmbeddedMatrixIsTheMatrix]
   @the-split-places-are-disjoint-from-their-conjugates |
-    theSplitPlacesAreDisjointFromTheirConjugatesHolds()
+    forall E: CMField; theSplitPlacesAreDisjointFromTheirConjugatesHolds(E)
     [by cite theSplitPlacesAreDisjointFromTheirConjugates]
   @lean-embed-g-l-mem-supported-on |
-    leanEmbedGLMemSupportedOnHolds()
+    forall E: CMField; forall n: Nat; leanEmbedGLMemSupportedOnHolds(E, n)
     [by cite anEmbeddedElementOfTheGroupIsSupportedOnTheSplitSet]
   @lean-pair-weil-name-on |
-    thePairWeilNameOnFactHolds()
+    forall E: dual_pair.CMField; thePairWeilNameOnFactHolds(E)
     [using theory(dual_pair) thePairWeilNameOnFact]
   @conclusion |
-    thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds()
+    forall W: WeilData; forall n: Nat; forall n1: Nat; forall N: Nat;
+      isPrime(N) ->
+      thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorHolds(W, n, n1, N)
     [using specialize thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperatorInternals
       the-at-places-of-an-embedded-matrix-is-the-matrix
       the-split-places-are-disjoint-from-their-conjugates lean-embed-g-l-mem-supported-on
@@ -289,24 +325,25 @@ qed
 // opaque: Matrix, LinearMap, finite sums over a Finset, IsJointlyInvariant.sum_chain_mem_nsmul
 // opaque: Finset, LinearMap, Matrix, finite sums over a Finset, IsJointlyInvariant.sum_chain_mem_nsmul
 
-pred aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds()
+pred aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds(E: CMField)
 
 intheory aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSet
 
 // `exists_linear_chain_eq_pure` (`New/Seesaw/NamesAtSplitLevel`): Lean signature: lemma exists_linear_chain_eq_pure j φ g : ∃ β : _ →ₗ[ℂ] _, ∀ Φ, (chain k Φ j φ).1 g = β (TensorChain.pure Φ j)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsLinearChainEqPureHolds()
+pred leanExistsLinearChainEqPureHolds(E: CMField, j: Nat)
 
 // `exists_linear_chain_eq_pure`.
 hole aChainOfLiftedTensorsIsALinearFunctionOfThePureTensorInternals:
-  leanExistsLinearChainEqPureHolds()
+  forall E: CMField; forall j: Nat; leanExistsLinearChainEqPureHolds(E, j)
 
 //
-theorem aChainOfLiftedTensorsIsALinearFunctionOfThePureTensor: leanExistsLinearChainEqPureHolds()
+theorem aChainOfLiftedTensorsIsALinearFunctionOfThePureTensor:
+  forall E: CMField; forall j: Nat; leanExistsLinearChainEqPureHolds(E, j)
 proof
   @conclusion |
-    leanExistsLinearChainEqPureHolds()
+    forall E: CMField; forall j: Nat; leanExistsLinearChainEqPureHolds(E, j)
     [by cite aChainOfLiftedTensorsIsALinearFunctionOfThePureTensorInternals]
 qed
 
@@ -336,19 +373,19 @@ pred theMultipleOfAnElementIsTheSumOfItsTermsAndNsmulOfAProductIsTheNestedMultip
 
 // `sum_chain_mem_nsmul`.
 hole aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetInternals:
-  leanExistsLinearChainEqPureHolds() ->
+  (forall E: CMField; forall j: Nat; leanExistsLinearChainEqPureHolds(E, j)) ->
   theClassIntegralOfAFiniteLinearCombinationOfTranslatesIsTheCombinationOfTheClassIntegralsStatement() ->
   leanClassIntegralMemNsmulHolds() ->
   theProductOverARangeWithTheLastFactorSplitOffOnTheLeftHolds() ->
   theMultipleOfAnElementIsTheSumOfItsTermsAndNsmulOfAProductIsTheNestedMultipleHolds() ->
-  aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds()
+  forall E: CMField; aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds(E)
 
 // The statement of `sum_chain_mem_nsmul`, as quoted above.
 theorem aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSet:
-  aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds()
+  forall E: CMField; aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds(E)
 proof
   @lean-exists-linear-chain-eq-pure |
-    leanExistsLinearChainEqPureHolds()
+    forall E: CMField; forall j: Nat; leanExistsLinearChainEqPureHolds(E, j)
     [by cite aChainOfLiftedTensorsIsALinearFunctionOfThePureTensor]
   @lean-class-integral-sum |
     theClassIntegralOfAFiniteLinearCombinationOfTranslatesIsTheCombinationOfTheClassIntegralsStatement()
@@ -365,7 +402,7 @@ proof
     [using theory(mathlib_e5)
       theMultipleOfAnElementIsTheSumOfItsTermsAndNsmulOfAProductIsTheNestedMultiple]
   @conclusion |
-    aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds()
+    forall E: CMField; aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetHolds(E)
     [using specialize aJointlyInvariantChainSumLiesInTheMultipleOfTheValueSetInternals
       lean-exists-linear-chain-eq-pure lean-class-integral-sum lean-class-integral-mem-nsmul
       the-product-over-a-range-with-the-last-factor-split-off-on-the-left
@@ -375,24 +412,24 @@ qed
 // `exists_inclGL_eq`: Lean signature: lemma exists_inclGL_eq {f} {g : GL n (LocProd P)} (a : Λ.liftFn f g ≠ 0) (b : liftFn f ↑g⁻¹ ≠ 0) : ∃ k, f (reductionGL k).1 ≠ 0 ∧ inclGL k = g
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsInclGLEqHolds()
+pred leanExistsInclGLEqHolds(W: WeilData, n: Nat, N: Nat)
 pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds = groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds
 
 // `exists_inclGL_eq`.
 hole aGroupElementWithNonzeroLiftAtItselfAndItsInverseIsTheInclusionOfAnIntegralElementInternals:
   aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds() ->
-  leanExistsInclGLEqHolds()
+  forall W: WeilData; forall n: Nat; forall N: Nat; isPrime(N) -> leanExistsInclGLEqHolds(W, n, N)
 
 // If the lift of f is nonzero at g and at g⁻¹, then g is the inclusion of an element whose reduction has nonzero value of f.
 theorem aGroupElementWithNonzeroLiftAtItselfAndItsInverseIsTheInclusionOfAnIntegralElement:
-  leanExistsInclGLEqHolds()
+  forall W: WeilData; forall n: Nat; forall N: Nat; isPrime(N) -> leanExistsInclGLEqHolds(W, n, N)
 proof
   @a-matrix-is-in-the-integral-linear-group-exactly-when-it-and-its-inverse-have-integral-entries |
     aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds()
     [using theory(groups)
       aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries]
   @conclusion |
-    leanExistsInclGLEqHolds()
+    forall W: WeilData; forall n: Nat; forall N: Nat; isPrime(N) -> leanExistsInclGLEqHolds(W, n, N)
     [using specialize aGroupElementWithNonzeroLiftAtItselfAndItsInverseIsTheInclusionOfAnIntegralElementInternals
       a-matrix-is-in-the-integral-linear-group-exactly-when-it-and-its-inverse-have-integral-entries]
 qed
@@ -402,18 +439,18 @@ intheory aGroupElementWithNonzeroLiftAtItselfAndItsInverseIsTheInclusionOfAnInte
 // `chain₂_equivariant`: Lean signature: lemma chain₂_equivariant t p φ : chain₂ k (fun i ↦ twoKernelAction k a i (t i)) p (algFormRep _ _ (a 0) φ) = algFormRep _ _ (a _) (chain₂ k t p φ)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanChainEquivariantHolds()
+pred leanChainEquivariantHolds(E: CMField, p: Nat)
 
 // `chain₂_equivariant`.
 hole theTwoKernelChainIsEquivariantForTheActionOnTheAlgebraicFormRepresentationInternals:
-  leanChainEquivariantHolds()
+  forall E: CMField; forall p: Nat; leanChainEquivariantHolds(E, p)
 
 // The chain of two-kernel actions applied to the algebraic form representation of φ is the algebraic form representation of the chain of φ.
 theorem theTwoKernelChainIsEquivariantForTheActionOnTheAlgebraicFormRepresentation:
-  leanChainEquivariantHolds()
+  forall E: CMField; forall p: Nat; leanChainEquivariantHolds(E, p)
 proof
   @conclusion |
-    leanChainEquivariantHolds()
+    forall E: CMField; forall p: Nat; leanChainEquivariantHolds(E, p)
     [by cite theTwoKernelChainIsEquivariantForTheActionOnTheAlgebraicFormRepresentationInternals]
 qed
 
@@ -422,7 +459,7 @@ intheory theTwoKernelChainIsEquivariantForTheActionOnTheAlgebraicFormRepresentat
 // `pairWeilFinite_scalarFin`: Lean signature: lemma pairWeilFinite_scalarFin (a b : AutChar E) ν ν' : pairWeilFinite (stdSpace ..) (stdSpace ..) a b (scalarFin n ν, scalarFin n' ν') = pairChar (s
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPairWeilFiniteScalarFinHolds()
+pred leanPairWeilFiniteScalarFinHolds(W: WeilData, n: Nat, n1: Nat)
 
 // `onHom_scalarFin`: Lean signature: lemma G.onHom_scalarFin ν ν' : (onHom ((1, scalarFin n ν), 1, scalarFin _ ν') : G E (homSigns s s')) = (1, scalarFin _ (ν' / ν))
 // opaque: the vocabulary of the quoted Lean statement
@@ -433,10 +470,10 @@ pred leanOnHomScalarFinHolds = dual_pair.leanOnHomScalarFinHolds
 
 intheory leanOnHomScalarFin
 
-theorem leanOnHomScalarFin: leanOnHomScalarFinHolds()
+theorem leanOnHomScalarFin: forall E: dual_pair.CMField; leanOnHomScalarFinHolds(E)
 proof
   @conclusion |
-    leanOnHomScalarFinHolds()
+    forall E: dual_pair.CMField; leanOnHomScalarFinHolds(E)
     [using theory(dual_pair) leanOnHomScalarFin]
 qed
 
@@ -444,22 +481,22 @@ pred aHomomorphismSendsOneToOneAndAQuotientToTheQuotientOfTheImagesHolds = mathl
 
 // `pairWeilFinite_scalarFin`.
 hole thePairWeilActionAtTwoScalarsIsTheCharacterTimesTheActionAtTheirRatioInternals:
-  leanOnHomScalarFinHolds() ->
+  (forall E: dual_pair.CMField; leanOnHomScalarFinHolds(E)) ->
   aHomomorphismSendsOneToOneAndAQuotientToTheQuotientOfTheImagesHolds() ->
-  leanPairWeilFiniteScalarFinHolds()
+  forall W: WeilData; forall n: Nat; forall n1: Nat; leanPairWeilFiniteScalarFinHolds(W, n, n1)
 
 // The finite pair Weil action at the pair of scalars (ν, ν') is the pair character times the action at (1, ν'/ν).
 theorem thePairWeilActionAtTwoScalarsIsTheCharacterTimesTheActionAtTheirRatio:
-  leanPairWeilFiniteScalarFinHolds()
+  forall W: WeilData; forall n: Nat; forall n1: Nat; leanPairWeilFiniteScalarFinHolds(W, n, n1)
 proof
   @lean-on-hom-scalar-fin |
-    leanOnHomScalarFinHolds()
+    forall E: dual_pair.CMField; leanOnHomScalarFinHolds(E)
     [by cite leanOnHomScalarFin]
   @a-homomorphism-sends-one-to-one-and-aquotient-to-the-quotient-of-the-images |
     aHomomorphismSendsOneToOneAndAQuotientToTheQuotientOfTheImagesHolds()
     [using theory(mathlib_f5) aHomomorphismSendsOneToOneAndAQuotientToTheQuotientOfTheImages]
   @conclusion |
-    leanPairWeilFiniteScalarFinHolds()
+    forall W: WeilData; forall n: Nat; forall n1: Nat; leanPairWeilFiniteScalarFinHolds(W, n, n1)
     [using specialize thePairWeilActionAtTwoScalarsIsTheCharacterTimesTheActionAtTheirRatioInternals
       lean-on-hom-scalar-fin
       a-homomorphism-sends-one-to-one-and-aquotient-to-the-quotient-of-the-images]

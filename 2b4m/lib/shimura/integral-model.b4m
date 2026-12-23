@@ -1,5 +1,11 @@
 // examples/grh-lean/2b4m/lib/shimura/integral-model.b4m — the reference's `Lib/Shimura/IntegralModel`:
 
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper cmFieldOfBase = frames.cmFieldOfBase
+
+sort RingInteger = mathlib_dataexist.RingInteger
+
 pred aPositiveDefiniteMatrixHasPositiveTraceHolds = mathlib_f3.aPositiveDefiniteMatrixHasPositiveTraceHolds
 
 theory mathlib_f3 <<< "../../mathlib-f3.b4m"
@@ -26,6 +32,9 @@ theory analysis <<< "../general/analysis.b4m"
 theory mathlib_d1 <<< "../../mathlib-d1.b4m"
 theory mathlib_l2 <<< "../../mathlib-l2.b4m"
 theory frames <<< "frames.b4m"
+
+sort CMBase = frames.CMBase
+
 theory lifted_isogenies <<< "lifted-isogenies.b4m"
 theory model_along_arc <<< "model-along-arc.b4m"
 theory rigid_fibres <<< "rigid-fibres.b4m"
@@ -182,25 +191,25 @@ qed
 // `mem_intGL`: lemma mem_intGL {g : GL n R} : g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds()
+pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n: Nat)
 
 intheory aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntries
 
 // `mem_intGL, intGL`.
 hole aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesInternals:
   aRingHomomorphismCommutesWithMatrixProductsAndAnInjectiveOneIsInjectiveOnMatricesHolds() ->
-  aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds()
+  forall n: Nat; aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n)
 
 // The statement of `mem_intGL, intGL`, as quoted above.
 theorem aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntries:
-  aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds()
+  forall n: Nat; aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n)
 proof
   @a-ring-homomorphism-commutes-with-matrix-products-and-an-injective-one-is |
     aRingHomomorphismCommutesWithMatrixProductsAndAnInjectiveOneIsInjectiveOnMatricesHolds()
     [using theory(mathlib_d1)
       aRingHomomorphismCommutesWithMatrixProductsAndAnInjectiveOneIsInjectiveOnMatrices]
   @conclusion |
-    aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds()
+    forall n: Nat; aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n)
     [using specialize aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesInternals
       a-ring-homomorphism-commutes-with-matrix-products-and-an-injective-one-is]
 qed
@@ -208,7 +217,7 @@ qed
 // `mem_intGL_iff_det`: lemma New.mem_intGL_iff_det {n F : Type*} [Field F] [Valued F ℤᵐ⁰] [Fintype n] [DecidableEq n] {g : GL n F} : g ∈ intGL n 𝒪[F] ↔ (∀ a b : n, v (g a b) ≤ 1) ∧ v g.val.det = 1
 // opaque: Fintype, New.mem_intGL_iff_det, g.val.det, instance [Field F], instance [Valued F ℤᵐ⁰], instance [Fintype n], instance [DecidableEq n]
 
-pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds()
+pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n: Nat)
 
 intheory aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminant
 
@@ -216,11 +225,11 @@ intheory aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminant
 hole aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantInternals:
   aRingHomomorphismCommutesWithTheDeterminantHolds() ->
   anElementOfTheIntegersOfAValuationIsAUnitExactlyWhenItsValuationIsOneHolds() ->
-  aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds()
+  forall n: Nat; aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n)
 
 // The statement of `mem_intGL_iff_det, intGL`, as quoted above.
 theorem aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminant:
-  aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds()
+  forall n: Nat; aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n)
 proof
   @a-ring-homomorphism-commutes-with-the-determinant |
     aRingHomomorphismCommutesWithTheDeterminantHolds()
@@ -229,7 +238,7 @@ proof
     anElementOfTheIntegersOfAValuationIsAUnitExactlyWhenItsValuationIsOneHolds()
     [using theory(mathlib_d1) anElementOfTheIntegersOfAValuationIsAUnitExactlyWhenItsValuationIsOne]
   @conclusion |
-    aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds()
+    forall n: Nat; aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n)
     [using specialize aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantInternals
       a-ring-homomorphism-commutes-with-the-determinant
       an-element-of-the-integers-of-a-valuation-is-a-unit-exactly]
@@ -238,28 +247,31 @@ qed
 // lemma ThetaFamily.IsPointOf.eq_iff {u : Spec (CommRingCat.of ℂ) ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left} (hs : X.IsPointOf 𝔪 a s) (hu : X.IsPointOf 𝔪 b u) : s = u ↔ ∃ z : GL D.Index E, a.IsLevelIso (levelGU D.Index D.level ⊓ levelGU D.Index 𝔪) z b
 // opaque: ThetaFamily.IsPointOf.eq_iff, X.IsPointOf, a.IsLevelIso
 
-pred theEqIffFactHolds()
+pred theEqIffFactHolds(B: CMBase, nu: Nat)
 
 intheory theEqIffFact
 
 // lemma levelGU.isScalarFrame_inv_one (h : x ∈ levelGU n 𝔑) : IsScalarFrame x⁻¹ 1
 // opaque: levelGU.isScalarFrame_inv_one
 
-pred theIsScalarFrameInvOneFactHolds()
+pred theIsScalarFrameInvOneFactHolds(B: CMBase, n: Nat, N: RingInteger)
 
 intheory theIsScalarFrameInvOneFact
 
 // lemma IsScalarFrame.eq_one_of_mem_levelGU (hx : x ∈ levelGU n 𝔑) (hframe : IsScalarFrame x⁻¹ c) : c = 1
 // opaque: IsScalarFrame.eq_one_of_mem_levelGU
 
-pred theEqOneOfMemLevelGUFactHolds()
+pred theEqOneOfMemLevelGUFactHolds(B: CMBase, n: Nat, N: RingInteger)
 
 intheory theEqOneOfMemLevelGUFact
 
 // lemma mem_GUPlus_of_mem_levelGU (hx : x ∈ levelGU n 𝔑) : x ∈ GUPlus E n
 // opaque: the vocabulary of the quoted Lean statement
 
-pred anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+pred anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(
+  E: NumberField,
+  n: Nat,
+  N: RingInteger)
 
 intheory anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplier
 
@@ -282,17 +294,26 @@ qed
 // `mem_GUPlus_of_mem_levelGU`.
 hole anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierInternals:
   theIsIntMatrixInvFactHolds() ->
-  anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+  forall E: NumberField; forall n: Nat; forall N: RingInteger;
+    isCMField(E) ->
+    fieldOfInteger(N) = E ->
+    anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(E, n, N)
 
 // The statement of `mem_GUPlus_of_mem_levelGU`, as quoted above.
 theorem anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplier:
-  anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+  forall E: NumberField; forall n: Nat; forall N: RingInteger;
+    isCMField(E) ->
+    fieldOfInteger(N) = E ->
+    anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(E, n, N)
 proof
   @the-is-int-matrix-inv-fact-need |
     theIsIntMatrixInvFactHolds()
     [by cite theIsIntMatrixInvFactNeed]
   @conclusion |
-    anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+    forall E: NumberField; forall n: Nat; forall N: RingInteger;
+      isCMField(E) ->
+      fieldOfInteger(N) = E ->
+      anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(E, n, N)
     [using specialize anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierInternals
       the-is-int-matrix-inv-fact-need]
 qed
@@ -300,7 +321,7 @@ qed
 // lemma IsFrameFor.exists_intCast_eq (h : x ∈ GUPlus E n) : IsFrameFor ((c : E) • 1) x → ∃ z : ℤ, z = c | ⟨_, e⟩ => by simpa [isIntegral_ratCast_iff] using fun i ↦ congr($(gram_inv_of_gram_eq e) i i ∈ Ô E).mp (sum_mem (by simp [mul_mem, h.2, -coe_units_inv, star_eq_adeleMap]))
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aScalarFrameOfAnIntegralElementIsAnIntegerHolds()
+pred aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B: CMBase, n: Nat)
 
 intheory aScalarFrameOfAnIntegralElementIsAnInteger
 
@@ -329,10 +350,11 @@ pred theStarEqAdeleMapFactHolds = idele_hilbert90.theStarEqAdeleMapFactHolds
 
 intheory theStarEqAdeleMapFactNeed
 
-theorem theStarEqAdeleMapFactNeed: theStarEqAdeleMapFactHolds()
+theorem theStarEqAdeleMapFactNeed:
+  forall K: NumberField; isCMField(K) -> theStarEqAdeleMapFactHolds(K)
 proof
   @conclusion |
-    theStarEqAdeleMapFactHolds()
+    forall K: NumberField; isCMField(K) -> theStarEqAdeleMapFactHolds(K)
     [using theory(idele_hilbert90) theStarEqAdeleMapFact]
 qed
 
@@ -342,12 +364,12 @@ hole aScalarFrameOfAnIntegralElementIsAnIntegerInternals:
   aSubringIsClosedUnderFiniteSumsHolds() ->
   aSubringIsClosedUnderProductsAndNaturalNumbersHolds() ->
   theGramInvOfGramEqFactHolds() ->
-  theStarEqAdeleMapFactHolds() ->
-  aScalarFrameOfAnIntegralElementIsAnIntegerHolds()
+  (forall K: NumberField; isCMField(K) -> theStarEqAdeleMapFactHolds(K)) ->
+  forall B: CMBase; forall n: Nat; aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B, n)
 
 // The statement of `IsFrameFor.exists_intCast_eq`, as quoted above.
 theorem aScalarFrameOfAnIntegralElementIsAnInteger:
-  aScalarFrameOfAnIntegralElementIsAnIntegerHolds()
+  forall B: CMBase; forall n: Nat; aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B, n)
 proof
   @a-rational-number-is-integral-over-the-integers-exactly-when-it-is-an-integer |
     aRationalNumberIsIntegralOverTheIntegersExactlyWhenItIsAnIntegerHolds()
@@ -362,10 +384,10 @@ proof
     theGramInvOfGramEqFactHolds()
     [by cite theGramInvOfGramEqFactNeed]
   @the-star-eq-adele-map-fact-need |
-    theStarEqAdeleMapFactHolds()
+    forall K: NumberField; isCMField(K) -> theStarEqAdeleMapFactHolds(K)
     [by cite theStarEqAdeleMapFactNeed]
   @conclusion |
-    aScalarFrameOfAnIntegralElementIsAnIntegerHolds()
+    forall B: CMBase; forall n: Nat; aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B, n)
     [using specialize aScalarFrameOfAnIntegralElementIsAnIntegerInternals
       a-rational-number-is-integral-over-the-integers-exactly-when-it-is-an-integer
       a-subring-is-closed-under-finite-sums a-subring-is-closed-under-products-and-natural-numbers
@@ -374,21 +396,31 @@ qed
 
 // `eq_one_of_mem_levelGU`.
 hole theEqOneOfMemLevelGUFactInternals:
-  anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds() ->
-  aScalarFrameOfAnIntegralElementIsAnIntegerHolds() ->
-  theEqOneOfMemLevelGUFactHolds()
+  (forall E: NumberField; forall n: Nat; forall N: RingInteger;
+     isCMField(E) ->
+     fieldOfInteger(N) = E ->
+     anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(E, n, N)) ->
+  (forall B: CMBase; forall n: Nat; aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B, n)) ->
+  forall B: CMBase; forall n: Nat; forall N: RingInteger;
+    fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theEqOneOfMemLevelGUFactHolds(B, n, N)
 
 // The statement of `eq_one_of_mem_levelGU`, as quoted above.
-theorem theEqOneOfMemLevelGUFact: theEqOneOfMemLevelGUFactHolds()
+theorem theEqOneOfMemLevelGUFact:
+  forall B: CMBase; forall n: Nat; forall N: RingInteger;
+    fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theEqOneOfMemLevelGUFactHolds(B, n, N)
 proof
   @an-element-of-the-level-subgroup-lies-in-the-similitude-group-with-positive-multiplier |
-    anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds()
+    forall E: NumberField; forall n: Nat; forall N: RingInteger;
+      isCMField(E) ->
+      fieldOfInteger(N) = E ->
+      anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(E, n, N)
     [by cite anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplier]
   @a-scalar-frame-of-an-integral-element-is-an-integer |
-    aScalarFrameOfAnIntegralElementIsAnIntegerHolds()
+    forall B: CMBase; forall n: Nat; aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B, n)
     [by cite aScalarFrameOfAnIntegralElementIsAnInteger]
   @conclusion |
-    theEqOneOfMemLevelGUFactHolds()
+    forall B: CMBase; forall n: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theEqOneOfMemLevelGUFactHolds(B, n, N)
     [using specialize theEqOneOfMemLevelGUFactInternals
       an-element-of-the-level-subgroup-lies-in-the-similitude-group-with-positive-multiplier
       a-scalar-frame-of-an-integral-element-is-an-integer]
@@ -396,16 +428,25 @@ qed
 
 // `isScalarFrame_inv_one`.
 hole theIsScalarFrameInvOneFactInternals:
-  theEqOneOfMemLevelGUFactHolds() -> theIsScalarFrameInvOneFactHolds()
+  (forall B: CMBase; forall n: Nat; forall N: RingInteger;
+     fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+     theEqOneOfMemLevelGUFactHolds(B, n, N)) ->
+  forall B: CMBase; forall n: Nat; forall N: RingInteger;
+    fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theIsScalarFrameInvOneFactHolds(B, n, N)
 
 // The statement of `isScalarFrame_inv_one`, as quoted above.
-theorem theIsScalarFrameInvOneFact: theIsScalarFrameInvOneFactHolds()
+theorem theIsScalarFrameInvOneFact:
+  forall B: CMBase; forall n: Nat; forall N: RingInteger;
+    fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theIsScalarFrameInvOneFactHolds(B, n, N)
 proof
   @the-eq-one-of-mem-level-gu-fact |
-    theEqOneOfMemLevelGUFactHolds()
+    forall B: CMBase; forall n: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theEqOneOfMemLevelGUFactHolds(B, n, N)
     [by cite theEqOneOfMemLevelGUFact]
   @conclusion |
-    theIsScalarFrameInvOneFactHolds()
+    forall B: CMBase; forall n: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+      theIsScalarFrameInvOneFactHolds(B, n, N)
     [using specialize theIsScalarFrameInvOneFactInternals the-eq-one-of-mem-level-gu-fact]
 qed
 
@@ -459,25 +500,28 @@ qed
 
 // `eq_iff`.
 hole theEqIffFactInternals:
-  theConjIffFactHolds() ->
+  (forall B: CMBase; theConjIffFactHolds(B)) ->
   theEqOfHomFactHolds() ->
   theIdCompFactHolds() ->
-  theIsRigidPullbackFactHolds() ->
-  theIsScalarFrameInvOneFactHolds() ->
+  (forall B: CMBase; theIsRigidPullbackFactHolds(B)) ->
+  (forall B: CMBase; forall n: Nat; forall N: RingInteger;
+     fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+     theIsScalarFrameInvOneFactHolds(B, n, N)) ->
   theIsUnitAlgebraMapFinAdeleFactHolds() ->
-  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall E: NumberField; forall n: Nat;
+     theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   theMulIffFactHolds() ->
   thePairingCompFactHolds() ->
   aMultipleOfAnElementKillsTheQuotientByTheIdealItGeneratesStatement() ->
-  theTorsionClassMulVecEqZeroFactHolds() ->
-  theTorsionPointCompFactHolds() ->
-  theEqIffFactHolds()
+  (forall E: NumberField; forall n: Nat; theTorsionClassMulVecEqZeroFactHolds(E, n)) ->
+  (forall B: CMBase; theTorsionPointCompFactHolds(B)) ->
+  forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)
 
 // The statement of `eq_iff`, as quoted above.
-theorem theEqIffFact: theEqIffFactHolds()
+theorem theEqIffFact: forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)
 proof
   @the-conj-iff-fact |
-    theConjIffFactHolds()
+    forall B: CMBase; theConjIffFactHolds(B)
     [using theory(frames) theConjIffFact]
   @the-eq-of-hom-fact |
     theEqOfHomFactHolds()
@@ -486,16 +530,19 @@ proof
     theIdCompFactHolds()
     [by cite theIdCompFactNeed]
   @the-is-rigid-pullback-fact |
-    theIsRigidPullbackFactHolds()
+    forall B: CMBase; theIsRigidPullbackFactHolds(B)
     [using theory(rigid_fibres) theIsRigidPullbackFact]
   @the-is-scalar-frame-inv-one-fact |
-    theIsScalarFrameInvOneFactHolds()
+    forall B: CMBase; forall n: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+      theIsScalarFrameInvOneFactHolds(B, n, N)
     [by cite theIsScalarFrameInvOneFact]
   @the-is-unit-algebra-map-fin-adele-fact-need |
     theIsUnitAlgebraMapFinAdeleFactHolds()
     [by cite theIsUnitAlgebraMapFinAdeleFactNeed]
   @a-class-lattice-consists-of-the-vectors-whose-frame-torsion-class-lies |
-    theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: NumberField; forall n: Nat;
+      theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @the-mul-iff-fact-need |
@@ -508,13 +555,13 @@ proof
     aMultipleOfAnElementKillsTheQuotientByTheIdealItGeneratesStatement()
     [using theory(mathlib_d4) aMultipleOfAnElementKillsTheQuotientByTheIdealItGenerates]
   @the-torsion-class-mul-vec-eq-zero-fact |
-    theTorsionClassMulVecEqZeroFactHolds()
+    forall E: NumberField; forall n: Nat; theTorsionClassMulVecEqZeroFactHolds(E, n)
     [using theory(moduli_point) theTorsionClassMulVecEqZeroFact]
   @the-torsion-point-comp-fact |
-    theTorsionPointCompFactHolds()
+    forall B: CMBase; theTorsionPointCompFactHolds(B)
     [using theory(model_along_arc) theTorsionPointCompFact]
   @conclusion |
-    theEqIffFactHolds()
+    forall B: CMBase; forall nu: Nat; theEqIffFactHolds(B, nu)
     [using specialize theEqIffFactInternals the-conj-iff-fact the-eq-of-hom-fact
       the-id-comp-fact-need the-is-rigid-pullback-fact the-is-scalar-frame-inv-one-fact
       the-is-unit-algebra-map-fin-adele-fact-need
@@ -526,14 +573,14 @@ qed
 // lemma IsSignedFrameFor.conj_eq_smul (h : IsSignedFrameFor x ℓ β) (h' : IsSignedFrameFor x' ℓ' β') (H : IsScalarFrame (x'⁻¹ * toFinGL y * x)⁻¹ c) : yᴴ * β' * y.1 = (c : E) • β
 // opaque: IsSignedFrameFor.conj_eq_smul
 
-pred theConjEqSmulFactHolds()
+pred theConjEqSmulFactHolds(B: CMBase, n: Nat)
 
 intheory theConjEqSmulFact
 
 // lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFrameFor β' x) (hpos : (β.map (Φ w)).PosDef) (hpos' : (β'.map (Φ w)).PosDef) : β' = β
 // opaque: the vocabulary of the quoted Lean statement
 
-pred twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds()
+pred twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B: CMBase, n: Nat)
 
 intheory twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlace
 
@@ -546,39 +593,44 @@ pred theAdeleCombinationReprFactHolds = idele_hilbert90.theAdeleCombinationReprF
 
 intheory theAdeleCombinationReprFactNeed
 
-theorem theAdeleCombinationReprFactNeed: theAdeleCombinationReprFactHolds()
+theorem theAdeleCombinationReprFactNeed:
+  forall K: NumberField; forall L: NumberField; theAdeleCombinationReprFactHolds(K, L)
 proof
   @conclusion |
-    theAdeleCombinationReprFactHolds()
+    forall K: NumberField; forall L: NumberField; theAdeleCombinationReprFactHolds(K, L)
     [using theory(idele_hilbert90) theAdeleCombinationReprFact]
 qed
 
 // `IsFrameFor.unique`.
 hole twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceInternals:
   aPositiveDefiniteMatrixHasPositiveTraceHolds() ->
-  theEqOneOfMemLevelGUFactHolds() ->
+  (forall B: CMBase; forall n: Nat; forall N: RingInteger;
+     fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) ->
+     theEqOneOfMemLevelGUFactHolds(B, n, N)) ->
   theGramInvOfGramEqFactHolds() ->
-  theAdeleCombinationReprFactHolds() ->
-  twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds()
+  (forall K: NumberField; forall L: NumberField; theAdeleCombinationReprFactHolds(K, L)) ->
+  forall B: CMBase; forall n: Nat; twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B, n)
 
 // The statement of `IsFrameFor.unique`, as quoted above.
 theorem twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlace:
-  twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds()
+  forall B: CMBase; forall n: Nat; twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B, n)
 proof
   @a-positive-definite-matrix-has-positive-trace |
     aPositiveDefiniteMatrixHasPositiveTraceHolds()
     [using theory(mathlib_f3) aPositiveDefiniteMatrixHasPositiveTrace]
   @the-eq-one-of-mem-level-g-u-fact |
-    theEqOneOfMemLevelGUFactHolds()
+    forall B: CMBase; forall n: Nat; forall N: RingInteger;
+      fieldOfInteger(N) = numberFieldOf(cmFieldOfBase(B)) -> theEqOneOfMemLevelGUFactHolds(B, n, N)
     [by cite theEqOneOfMemLevelGUFact]
   @the-gram-inv-of-gram-eq-fact-need |
     theGramInvOfGramEqFactHolds()
     [by cite theGramInvOfGramEqFactNeed]
   @the-adele-combination-repr-fact-need |
-    theAdeleCombinationReprFactHolds()
+    forall K: NumberField; forall L: NumberField; theAdeleCombinationReprFactHolds(K, L)
     [by cite theAdeleCombinationReprFactNeed]
   @conclusion |
-    twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds()
+    forall B: CMBase; forall n: Nat;
+      twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B, n)
     [using specialize twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceInternals
       a-positive-definite-matrix-has-positive-trace the-eq-one-of-mem-level-g-u-fact
       the-gram-inv-of-gram-eq-fact-need the-adele-combination-repr-fact-need]
@@ -587,29 +639,31 @@ qed
 // `conj_eq_smul`.
 hole theConjEqSmulFactInternals:
   theMulIffFactHolds() ->
-  twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds() ->
-  aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds() ->
+  (forall B: CMBase; forall n: Nat;
+     twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B, n)) ->
+  (forall B: CMBase; aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)) ->
   aSquareHermitianConjugateOfAPositiveDefiniteMatrixByAUnitIsPositiveDefiniteExactlyWhenTheMatrixIsHolds() ->
-  theConjEqSmulFactHolds()
+  forall B: CMBase; forall n: Nat; theConjEqSmulFactHolds(B, n)
 
 // The statement of `conj_eq_smul`, as quoted above.
-theorem theConjEqSmulFact: theConjEqSmulFactHolds()
+theorem theConjEqSmulFact: forall B: CMBase; forall n: Nat; theConjEqSmulFactHolds(B, n)
 proof
   @the-mul-iff-fact-need |
     theMulIffFactHolds()
     [by cite theMulIffFactNeed]
   @two-signed-frames-of-the-same-element-agree-at-an-infinite-place |
-    twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds()
+    forall B: CMBase; forall n: Nat;
+      twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B, n)
     [by cite twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlace]
   @a-frame-for-aconjugate-is-aframe-exactly-when-the-conjugate-of-the-frame-is |
-    aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds()
+    forall B: CMBase; aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)
     [using theory(frames) aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIs]
   @a-square-hermitian-conjugate-of-apositive-definite-matrix-by-aunit-is-positive-definite-exactly-when-the-matrix-is |
     aSquareHermitianConjugateOfAPositiveDefiniteMatrixByAUnitIsPositiveDefiniteExactlyWhenTheMatrixIsHolds()
     [using theory(mathlib_e2)
       aSquareHermitianConjugateOfAPositiveDefiniteMatrixByAUnitIsPositiveDefiniteExactlyWhenTheMatrixIs]
   @conclusion |
-    theConjEqSmulFactHolds()
+    forall B: CMBase; forall n: Nat; theConjEqSmulFactHolds(B, n)
     [using specialize theConjEqSmulFactInternals the-mul-iff-fact-need
       two-signed-frames-of-the-same-element-agree-at-an-infinite-place
       a-frame-for-aconjugate-is-aframe-exactly-when-the-conjugate-of-the-frame-is
@@ -619,43 +673,43 @@ qed
 // lemma IsGroupBaseChange.nsmul_id_comp (m : ℕ) : (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left
 // opaque: p.left, IsGroupBaseChange.nsmul_id_comp
 
-pred theNsmulIdCompFactHolds()
+pred theNsmulIdCompFactHolds(B: CMBase, m: Nat)
 
 intheory theNsmulIdCompFact
 
 // lemma IsGroupBaseChange.smul_id_comp (m : O) : (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds()
+pred aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B: CMBase)
 
 intheory aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjection
 
 // `IsGroupBaseChange.smul_id_comp`.
 hole aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionInternals:
-  aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds()
+  forall B: CMBase; aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B)
 
 // The statement of `IsGroupBaseChange.smul_id_comp`, as quoted above.
 theorem aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjection:
-  aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds()
+  forall B: CMBase; aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B)
 proof
   @conclusion |
-    aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds()
+    forall B: CMBase; aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B)
     [by cite aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionInternals]
 qed
 
 // `nsmul_id_comp`.
 hole theNsmulIdCompFactInternals:
-  aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds() ->
-  theNsmulIdCompFactHolds()
+  (forall B: CMBase; aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B)) ->
+  forall B: CMBase; forall m: Nat; theNsmulIdCompFactHolds(B, m)
 
 // The statement of `nsmul_id_comp`, as quoted above.
-theorem theNsmulIdCompFact: theNsmulIdCompFactHolds()
+theorem theNsmulIdCompFact: forall B: CMBase; forall m: Nat; theNsmulIdCompFactHolds(B, m)
 proof
   @a-multiple-of-the-identity-of-the-base-change-is-compatible-with-the-projection |
-    aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds()
+    forall B: CMBase; aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B)
     [by cite aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjection]
   @conclusion |
-    theNsmulIdCompFactHolds()
+    forall B: CMBase; forall m: Nat; theNsmulIdCompFactHolds(B, m)
     [using specialize theNsmulIdCompFactInternals
       a-multiple-of-the-identity-of-the-base-change-is-compatible-with-the-projection]
 qed
@@ -663,37 +717,37 @@ qed
 // lemma IsGroupBaseChange.translation_comp z : (_root_.translation (h.pullSection z)).left ≫ p.left = p.left ≫ (_root_.translation z).left
 // opaque: p.left, IsGroupBaseChange.translation_comp, h.pullSection
 
-pred theTranslationCompFactHolds()
+pred theTranslationCompFactHolds(B: CMBase)
 
 intheory theTranslationCompFact
 
 // `translation_comp`.
-hole theTranslationCompFactInternals: theTranslationCompFactHolds()
+hole theTranslationCompFactInternals: forall B: CMBase; theTranslationCompFactHolds(B)
 
 // The statement of `translation_comp`, as quoted above.
-theorem theTranslationCompFact: theTranslationCompFactHolds()
+theorem theTranslationCompFact: forall B: CMBase; theTranslationCompFactHolds(B)
 proof
   @conclusion |
-    theTranslationCompFactHolds()
+    forall B: CMBase; theTranslationCompFactHolds(B)
     [by cite theTranslationCompFactInternals]
 qed
 
 // @[reassoc] lemma IsGroupBaseChange.pullSection_comp z : (h.pullSection z).left ≫ p.left = b ≫ z.left
 // opaque: the vocabulary of the quoted Lean statement
 
-pred thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds()
+pred thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B: CMBase)
 
 intheory thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBase
 
 // `IsGroupBaseChange.pullSection_comp`.
 hole thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseInternals:
-  thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds()
+  forall B: CMBase; thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)
 
 // The statement of `IsGroupBaseChange.pullSection_comp`, as quoted above.
 theorem thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBase:
-  thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds()
+  forall B: CMBase; thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)
 proof
   @conclusion |
-    thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds()
+    forall B: CMBase; thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B)
     [by cite thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseInternals]
 qed

@@ -13,6 +13,12 @@ theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
 theory landherr <<< "../../lib/adelic/landherr.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort WeilData = number_theory.WeilData
+sort CMField = number_theory.CMField
+sort Nat = peano.Nat
 
 pred theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement = gauss_sum.theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement
 pred theSumOfTheAdditiveCharacterOfATraceProductIsTheCardinalityOrZeroStatement = gauss_sum.theSumOfTheAdditiveCharacterOfATraceProductIsTheCardinalityOrZeroStatement
@@ -119,9 +125,9 @@ proof
 qed
 
 // `thetaLarge_move` (`new/exchange/square-law-fourier.b4m`): `lemma thetaLarge_move [WeilData E] (c : GL n E) (k : G E s) (hk : W.x = (c.map toAdele)⁻¹ * W₁.x * k.toUnitary) {μ} (𝔠 : SplitTameChar E μ) : ∃ u : Circle, ∀ v Φ g, thetaLarge W V 𝔠 v Φ g = u * thetaLarge W₁ V₁ 𝔠 v Φ (k * g)`
-// opaque: W.x, c.map, k.toUnitary, instance [WeilData E]
+// opaque: W.x, c.map, k.toUnitary
 
-pred theThetaLargeMoveResultHolds()
+pred theThetaLargeMoveResultHolds(W: WeilData, n: Nat, a: Nat)
 
 intheory theThetaLargeMoveResult
 
@@ -149,10 +155,10 @@ pred theMemRatVectorsHomResultHolds = dual_pair.theMemRatVectorsHomResultHolds
 
 intheory theMemRatVectorsHomResult
 
-theorem theMemRatVectorsHomResult: theMemRatVectorsHomResultHolds()
+theorem theMemRatVectorsHomResult: forall E: dual_pair.CMField; theMemRatVectorsHomResultHolds(E)
 proof
   @conclusion |
-    theMemRatVectorsHomResultHolds()
+    forall E: dual_pair.CMField; theMemRatVectorsHomResultHolds(E)
     [using theory(dual_pair) theMemRatVectorsHomResult]
 qed
 
@@ -163,10 +169,10 @@ pred theThetaRatMulResultHolds = dual_pair.theThetaRatMulResultHolds
 
 intheory theThetaRatMulResult
 
-theorem theThetaRatMulResult: theThetaRatMulResultHolds()
+theorem theThetaRatMulResult: forall E: dual_pair.CMField; theThetaRatMulResultHolds(E)
 proof
   @conclusion |
-    theThetaRatMulResultHolds()
+    forall E: dual_pair.CMField; theThetaRatMulResultHolds(E)
     [using theory(dual_pair) theThetaRatMulResult]
 qed
 
@@ -175,27 +181,28 @@ pred theThetaVacElemEqProdLineThetaResultHolds = dual_pair.theExistsMapsToRatVec
 // `thetaLarge_move`.
 hole theThetaLargeMoveResultInternals:
   theExistsEqMoveResultHolds() ->
-  theExistsMapsToRatVectorsResultHolds() ->
-  theExtOfVacElemResultHolds() ->
+  (forall E: dual_pair.CMField; theExistsMapsToRatVectorsResultHolds(E)) ->
+  (forall E: construction.CMField; theExtOfVacElemResultHolds(E)) ->
   theQuotientMeasureOfAFunctionIsPreservedByAnEquivariantMeasurePreservingMapStatement() ->
   aBijectionOfIndexTypesPreservesTheCountingMeasureHolds() ->
-  theMemRatVectorsHomResultHolds() ->
+  (forall E: dual_pair.CMField; theMemRatVectorsHomResultHolds(E)) ->
   quantifyingOverAnEquivalentTypeIsTheSame() ->
-  theThetaRatMulResultHolds() ->
-  theThetaVacElemEqProdLineThetaResultHolds() ->
-  theThetaLargeMoveResultHolds()
+  (forall E: dual_pair.CMField; theThetaRatMulResultHolds(E)) ->
+  (forall E: dual_pair.CMField; theThetaVacElemEqProdLineThetaResultHolds(E)) ->
+  forall W: WeilData; forall n, a: Nat; theThetaLargeMoveResultHolds(W, n, a)
 
 // The statement of `thetaLarge_move`, as quoted above.
-theorem theThetaLargeMoveResult: theThetaLargeMoveResultHolds()
+theorem theThetaLargeMoveResult:
+  forall W: WeilData; forall n, a: Nat; theThetaLargeMoveResultHolds(W, n, a)
 proof
   @the-exists-eq-move-result |
     theExistsEqMoveResultHolds()
     [by cite theExistsEqMoveResult]
   @the-exists-maps-to-rat-vectors-result |
-    theExistsMapsToRatVectorsResultHolds()
+    forall E: dual_pair.CMField; theExistsMapsToRatVectorsResultHolds(E)
     [using theory(dual_pair) theExistsMapsToRatVectorsFact]
   @the-ext-of-vac-elem-result |
-    theExtOfVacElemResultHolds()
+    forall E: construction.CMField; theExtOfVacElemResultHolds(E)
     [using theory(construction) theExtOfVacElemFact]
   @the-quotient-measure-of-a-function-is-preserved-by-an-equivariant-measure-preserving-map |
     theQuotientMeasureOfAFunctionIsPreservedByAnEquivariantMeasurePreservingMapStatement()
@@ -205,19 +212,19 @@ proof
     aBijectionOfIndexTypesPreservesTheCountingMeasureHolds()
     [using theory(quotient_measure) aBijectionOfIndexTypesPreservesTheCountingMeasure]
   @the-mem-rat-vectors-hom-result |
-    theMemRatVectorsHomResultHolds()
+    forall E: dual_pair.CMField; theMemRatVectorsHomResultHolds(E)
     [by cite theMemRatVectorsHomResult]
   @quantifying-over-the-image-of-an-equivalence-is-quantifying-over-the-source |
     quantifyingOverAnEquivalentTypeIsTheSame()
     [using theory(groups) quantifyingOverTheImageOfAnEquivalenceIsQuantifyingOverTheSource]
   @the-theta-rat-mul-result |
-    theThetaRatMulResultHolds()
+    forall E: dual_pair.CMField; theThetaRatMulResultHolds(E)
     [by cite theThetaRatMulResult]
   @the-theta-vac-elem-eq-prod-line-theta-result |
-    theThetaVacElemEqProdLineThetaResultHolds()
+    forall E: dual_pair.CMField; theThetaVacElemEqProdLineThetaResultHolds(E)
     [using theory(dual_pair) theExistsMapsToRatVectorsFact]
   @conclusion |
-    theThetaLargeMoveResultHolds()
+    forall W: WeilData; forall n, a: Nat; theThetaLargeMoveResultHolds(W, n, a)
     [using specialize theThetaLargeMoveResultInternals the-exists-eq-move-result
       the-exists-maps-to-rat-vectors-result the-ext-of-vac-elem-result
       the-quotient-measure-of-a-function-is-preserved-by-an-equivariant-measure-preserving-map
@@ -229,7 +236,7 @@ qed
 // `isForm_neg_iff_and_integral_neg` (`new/exchange/square-law-fourier.b4m`): `lemma isForm_neg_iff_and_integral_neg (S : Space E _ (-s)) (Γ : ∀ g, G.neg g ∈ S.Γ ↔ g ∈ W.Γ`
 // opaque: G.neg
 
-pred theIsFormNegIffAndIntegralNegResultHolds()
+pred theIsFormNegIffAndIntegralNegResultHolds(E: CMField, n: Nat)
 
 intheory theIsFormNegIffAndIntegralNegResult
 
@@ -249,16 +256,18 @@ qed
 
 // `isForm_neg_iff_and_integral_neg`.
 hole theIsFormNegIffAndIntegralNegResultInternals:
-  theMeasurePreservingHaarUResultHolds() -> theIsFormNegIffAndIntegralNegResultHolds()
+  theMeasurePreservingHaarUResultHolds() ->
+  forall E: CMField; forall n: Nat; theIsFormNegIffAndIntegralNegResultHolds(E, n)
 
 // The statement of `isForm_neg_iff_and_integral_neg`, as quoted above.
-theorem theIsFormNegIffAndIntegralNegResult: theIsFormNegIffAndIntegralNegResultHolds()
+theorem theIsFormNegIffAndIntegralNegResult:
+  forall E: CMField; forall n: Nat; theIsFormNegIffAndIntegralNegResultHolds(E, n)
 proof
   @the-measure-preserving-haar-u-result |
     theMeasurePreservingHaarUResultHolds()
     [by cite theMeasurePreservingHaarUResult]
   @conclusion |
-    theIsFormNegIffAndIntegralNegResultHolds()
+    forall E: CMField; forall n: Nat; theIsFormNegIffAndIntegralNegResultHolds(E, n)
     [using specialize theIsFormNegIffAndIntegralNegResultInternals
       the-measure-preserving-haar-u-result]
 qed

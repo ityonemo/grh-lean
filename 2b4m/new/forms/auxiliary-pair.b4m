@@ -8,6 +8,10 @@ theory schur_module <<< "../../lib/gln/schur-module.b4m"
 theory lift <<< "../../lib/weil/lift.b4m"
 theory fock <<< "../../lib/weil/fock.b4m"
 theory theta <<< "../../lib/discrete-series/theta.b4m"
+theory mathlib_g5 <<< "../../mathlib-g5.b4m"
+
+sort WeilData = lift.WeilData
+sort Nat = cusp_forms.Nat
 
 // `AuxPair.isHCParam_paramV`. IsHCParam O.κ O.detExp O.paramV.
 // opaque: AuxPair.isHCParam_paramV, O.detExp, O.paramV
@@ -16,7 +20,7 @@ pred theLemmaPairThetaMulHolds = dual_pair.theLemmaPairThetaMulHolds
 pred thePairWeilModDatumKfFactHolds = dual_pair.thePairWeilModDatumKfFactHolds
 pred theRealPairWeilPolyVectorFactHolds = dual_pair.theRealPairWeilPolyVectorFactHolds
 pred theStandardParameterIsAHarishChandraParameterHolds = cusp_forms.theStandardParameterIsAHarishChandraParameterHolds
-pred theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement()
+pred theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement(E: CMField, r: Nat, n: Nat)
 
 intheory theParameterOfAnAuxiliaryPairIsAHarishChandraParameter
 
@@ -25,18 +29,21 @@ intheory theParameterOfAnAuxiliaryPairIsAHarishChandraParameter
 
 // `AuxPair.isHCParam_paramV`.
 hole theParameterOfAnAuxiliaryPairIsAHarishChandraParameterInternals:
-  theStandardParameterIsAHarishChandraParameterHolds() ->
-  theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement()
+  (forall n: cusp_forms.Nat; theStandardParameterIsAHarishChandraParameterHolds(n)) ->
+  forall E: CMField; forall r, n: Nat;
+    theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement(E, r, n)
 
 // The statement of `AuxPair.isHCParam_paramV`, as quoted above.
 theorem theParameterOfAnAuxiliaryPairIsAHarishChandraParameter:
-  theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement()
+  forall E: CMField; forall r, n: Nat;
+    theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement(E, r, n)
 proof
   @lean-is-h-c-param-hc-parameter |
-    theStandardParameterIsAHarishChandraParameterHolds()
+    forall n: cusp_forms.Nat; theStandardParameterIsAHarishChandraParameterHolds(n)
     [using theory(cusp_forms) theStandardParameterIsAHarishChandraParameter]
   @conclusion |
-    theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement()
+    forall E: CMField; forall r, n: Nat;
+      theParameterOfAnAuxiliaryPairIsAHarishChandraParameterStatement(E, r, n)
     [using specialize theParameterOfAnAuxiliaryPairIsAHarishChandraParameterInternals
       lean-is-h-c-param-hc-parameter]
 qed
@@ -45,7 +52,7 @@ qed
 // opaque: finite products over a Finset
 // opaque: Finset, finite products over a Finset
 
-pred theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds()
+pred theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E: CMField, r: Nat, n: Nat)
 
 intheory theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLetters
 
@@ -56,23 +63,26 @@ pred aPolynomialSubstitutionOfASubstitutionIsTheComposedSubstitutionAndSumsCommu
 
 // `realPairWeil_fockLetters`.
 hole theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersInternals:
-  theRealPairWeilPolyVectorFactHolds() ->
+  (forall E: dual_pair.NumberField; theRealPairWeilPolyVectorFactHolds(E)) ->
   aPolynomialSubstitutionOfASubstitutionIsTheComposedSubstitutionAndSumsCommuteHolds() ->
-  theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds()
+  forall E: CMField; forall r, n: Nat;
+    theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E, r, n)
 
 // The statement of `realPairWeil_fockLetters`, as quoted above.
 theorem theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLetters:
-  theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds()
+  forall E: CMField; forall r, n: Nat;
+    theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E, r, n)
 proof
   @lean-real-pair-weil-poly-vector |
-    theRealPairWeilPolyVectorFactHolds()
+    forall E: dual_pair.NumberField; theRealPairWeilPolyVectorFactHolds(E)
     [using theory(dual_pair) theRealPairWeilPolyVectorFact]
   @a-polynomial-substitution-of-a-substitution-is-the-composed-substitution-and-sums-commute |
     aPolynomialSubstitutionOfASubstitutionIsTheComposedSubstitutionAndSumsCommuteHolds()
     [using theory(mathlib_e5)
       aPolynomialSubstitutionOfASubstitutionIsTheComposedSubstitutionAndSumsCommute]
   @conclusion |
-    theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds()
+    forall E: CMField; forall r, n: Nat;
+      theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E, r, n)
     [using specialize theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersInternals
       lean-real-pair-weil-poly-vector
       a-polynomial-substitution-of-a-substitution-is-the-composed-substitution-and-sums-commute]
@@ -81,7 +91,10 @@ qed
 // `realPairWeil_harmonicPoly`: In the real Weil representation of the auxiliary pair with weights r₋ and any γ', a real point y of U(V) sends the Fock vector of the harmonic polynomial P at conj(ξ) to that of P at conj(ρ(y)ξ), ρ = `conjWeylRep`. [Lean: lemma AuxPair.realPairWeil_harmonicPoly {γ'} y ξ : realPairWeil (s]
 // opaque: AuxPair.realPairWeil_harmonicPoly
 
-pred theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds()
+pred theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds(
+  E: CMField,
+  r: Nat,
+  n: Nat)
 
 intheory theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomial
 
@@ -103,26 +116,31 @@ qed
 
 // `realPairWeil_harmonicPoly`.
 hole theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialInternals:
-  theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds() ->
-  theRealPairWeilPolyVectorFactHolds() ->
+  (forall E: CMField; forall r, n: Nat;
+     theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E, r, n)) ->
+  (forall E: dual_pair.NumberField; theRealPairWeilPolyVectorFactHolds(E)) ->
   leanPolyVectorInjectiveHolds() ->
-  theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds()
+  forall E: CMField; forall r, n: Nat;
+    theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds(E, r, n)
 
 // The statement of `realPairWeil_harmonicPoly`, as quoted above.
 theorem theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomial:
-  theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds()
+  forall E: CMField; forall r, n: Nat;
+    theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds(E, r, n)
 proof
   @the-real-pair-weil-operator-substitutes-the-matrix-in-the-fock-letters |
-    theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds()
+    forall E: CMField; forall r, n: Nat;
+      theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E, r, n)
     [by cite theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLetters]
   @lean-real-pair-weil-poly-vector |
-    theRealPairWeilPolyVectorFactHolds()
+    forall E: dual_pair.NumberField; theRealPairWeilPolyVectorFactHolds(E)
     [using theory(dual_pair) theRealPairWeilPolyVectorFact]
   @lean-poly-vector-injective |
     leanPolyVectorInjectiveHolds()
     [by cite leanPolyVectorInjective]
   @conclusion |
-    theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds()
+    forall E: CMField; forall r, n: Nat;
+      theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialHolds(E, r, n)
     [using specialize theRealPairWeilOperatorSendsTheHarmonicPolynomialToTheRotatedHarmonicPolynomialInternals
       the-real-pair-weil-operator-substitutes-the-matrix-in-the-fock-letters
       lean-real-pair-weil-poly-vector lean-poly-vector-injective]
@@ -132,7 +150,10 @@ qed
 // opaque: finite products over a Finset, O.auxDatum, O.chosenPlace, AuxPair.pairWeil_upsilon, O.auxLevelChar, O.incl
 // opaque: Finset, finite products over a Finset, O.auxDatum, O.chosenPlace, AuxPair.pairWeil_upsilon, O.auxLevelChar, O.incl
 
-pred thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds()
+pred thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds(
+  W: WeilData,
+  n: Nat,
+  m: Nat)
 
 intheory thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharacters
 
@@ -141,18 +162,21 @@ intheory thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharacters
 
 // `pairWeil_upsilon`.
 hole thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersInternals:
-  thePairWeilModDatumKfFactHolds() ->
-  thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds()
+  (forall E: dual_pair.CMField; thePairWeilModDatumKfFactHolds(E)) ->
+  forall W: WeilData; forall n, m: Nat;
+    thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds(W, n, m)
 
 // The statement of `pairWeil_upsilon`, as quoted above.
 theorem thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharacters:
-  thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds()
+  forall W: WeilData; forall n, m: Nat;
+    thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds(W, n, m)
 proof
   @lean-pair-weil-mod-datum-kf |
-    thePairWeilModDatumKfFactHolds()
+    forall E: dual_pair.CMField; thePairWeilModDatumKfFactHolds(E)
     [using theory(dual_pair) thePairWeilModDatumKfFact]
   @conclusion |
-    thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds()
+    forall W: WeilData; forall n, m: Nat;
+      thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds(W, n, m)
     [using specialize thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersInternals
       lean-pair-weil-mod-datum-kf]
 qed
@@ -160,14 +184,14 @@ qed
 // `theta_eq_smul_star_lift_swap`: For a form Ξ on V, the lift θΞ to W is dim V_λ' · [K₀ : level] times the complex conjugate of the descent of conj(F_Ξ) with datum P_{v⁺} ⊗ Υ, where F_Ξ and v⁺ are taken for the parameter `AuxPair.paramV`. [Lean: lemma AuxPair.theta_eq_smul_star_lift_swap Ξ : O.θ Ξ = (card (WeylIndex n O.κ) * stdLevelIndex O.levelGroup : ℂ) • star (Space.lift O.pairThetaKernel.swap (O.fockDatum (highestVector _ O.paramV)) (star (ofAlgForm O.paramV 1 Ξ.1)))]
 // opaque: O.paramV, AuxPair.paramV, AuxPair.theta_eq_smul_star_lift_swap, O.fockDatum, O.levelGroup
 
-pred theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds()
+pred theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds(W: WeilData, r: Nat, n: Nat)
 
 intheory theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescent
 
 // `conjKernel_equivariant` (`New/Forms/AuxiliaryPair`): Lean signature: lemma AuxPair.conjKernel_equivariant γ k v g x : O.conjKernel g (stdEmbFin γ * x * k.1) (O.levelChar k • (stdSpace ..).weightRep _ O.detExp γ v) = O.conjKernel g x v
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanConjKernelEquivariantHolds()
+pred leanConjKernelEquivariantHolds(W: WeilData, r: Nat, n: Nat)
 
 // `isOfFinOrder_level_char`: Lean signature: lemma isOfFinOrder_level_char k : IsOfFinOrder (χ.comp (levelOf.reduction ..) k)
 // opaque: the vocabulary of the quoted Lean statement
@@ -178,10 +202,11 @@ pred leanIsOfFinOrderLevelCharHolds = cusp_forms.leanIsOfFinOrderLevelCharHolds
 
 intheory leanIsOfFinOrderLevelChar
 
-theorem leanIsOfFinOrderLevelChar: leanIsOfFinOrderLevelCharHolds()
+theorem leanIsOfFinOrderLevelChar:
+  forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; leanIsOfFinOrderLevelCharHolds(E, n)
 proof
   @conclusion |
-    leanIsOfFinOrderLevelCharHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; leanIsOfFinOrderLevelCharHolds(E, n)
     [using theory(cusp_forms) leanIsOfFinOrderLevelChar]
 qed
 
@@ -195,21 +220,21 @@ pred theInverseOfAComplexNumberOfNormOneIsItsConjugateHolds = mathlib_f5.theInve
 
 // `conjKernel_equivariant`.
 hole theConjugateKernelOfAnAuxiliaryPairIsEquivariantForTheStandardEmbeddingAndTheLevelInternals:
-  leanIsOfFinOrderLevelCharHolds() ->
-  theLemmaPairThetaMulHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; leanIsOfFinOrderLevelCharHolds(E, n)) ->
+  (forall E: dual_pair.CMField; theLemmaPairThetaMulHolds(E)) ->
   (forall E: CMField; theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
   theInverseOfAComplexNumberOfNormOneIsItsConjugateHolds() ->
-  leanConjKernelEquivariantHolds()
+  forall W: WeilData; forall r, n: Nat; leanConjKernelEquivariantHolds(W, r, n)
 
 // Right multiplication by an element k of the level and left translation by a standard embedding multiply the conjugate kernel of an auxiliary pair by the level character, through the Weil representation.
 theorem theConjugateKernelOfAnAuxiliaryPairIsEquivariantForTheStandardEmbeddingAndTheLevel:
-  leanConjKernelEquivariantHolds()
+  forall W: WeilData; forall r, n: Nat; leanConjKernelEquivariantHolds(W, r, n)
 proof
   @lean-is-of-fin-order-level-char |
-    leanIsOfFinOrderLevelCharHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; leanIsOfFinOrderLevelCharHolds(E, n)
     [by cite leanIsOfFinOrderLevelChar]
   @lean-pair-theta-mul |
-    theLemmaPairThetaMulHolds()
+    forall E: dual_pair.CMField; theLemmaPairThetaMulHolds(E)
     [using theory(dual_pair) theLemmaPairThetaMulFact]
   @the-theta-functional-is-invariant-under-rational-left-translation-of-the-group |
     forall E: CMField; theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)
@@ -218,7 +243,7 @@ proof
     theInverseOfAComplexNumberOfNormOneIsItsConjugateHolds()
     [using theory(mathlib_f5) theInverseOfAComplexNumberOfNormOneIsItsConjugate]
   @conclusion |
-    leanConjKernelEquivariantHolds()
+    forall W: WeilData; forall r, n: Nat; leanConjKernelEquivariantHolds(W, r, n)
     [using specialize theConjugateKernelOfAnAuxiliaryPairIsEquivariantForTheStandardEmbeddingAndTheLevelInternals
       lean-is-of-fin-order-level-char lean-pair-theta-mul
       the-theta-functional-is-invariant-under-rational-left-translation-of-the-group
@@ -229,26 +254,31 @@ intheory theConjugateKernelOfAnAuxiliaryPairIsEquivariantForTheStandardEmbedding
 
 // `theta_eq_smul_star_lift_swap`.
 hole theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentInternals:
-  leanConjKernelEquivariantHolds() ->
-  thePairWeilModDatumKfFactHolds() ->
-  thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds() ->
-  theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds()
+  (forall W: WeilData; forall r, n: Nat; leanConjKernelEquivariantHolds(W, r, n)) ->
+  (forall E: dual_pair.CMField; thePairWeilModDatumKfFactHolds(E)) ->
+  (forall W: WeilData; forall n, m: Nat;
+     thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds(W, n, m)) ->
+  forall W: WeilData; forall r, n: Nat;
+    theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds(W, r, n)
 
 // The statement of `theta_eq_smul_star_lift_swap`, as quoted above.
 theorem theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescent:
-  theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds()
+  forall W: WeilData; forall r, n: Nat;
+    theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds(W, r, n)
 proof
   @lean-conj-kernel-equivariant |
-    leanConjKernelEquivariantHolds()
+    forall W: WeilData; forall r, n: Nat; leanConjKernelEquivariantHolds(W, r, n)
     [by cite theConjugateKernelOfAnAuxiliaryPairIsEquivariantForTheStandardEmbeddingAndTheLevel]
   @lean-pair-weil-mod-datum-kf |
-    thePairWeilModDatumKfFactHolds()
+    forall E: dual_pair.CMField; thePairWeilModDatumKfFactHolds(E)
     [using theory(dual_pair) thePairWeilModDatumKfFact]
   @the-pair-weil-operator-multiplies-the-auxiliary-datum-by-the-product-of-characters |
-    thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds()
+    forall W: WeilData; forall n, m: Nat;
+      thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharactersHolds(W, n, m)
     [by cite thePairWeilOperatorMultipliesTheAuxiliaryDatumByTheProductOfCharacters]
   @conclusion |
-    theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds()
+    forall W: WeilData; forall r, n: Nat;
+      theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds(W, r, n)
     [using specialize theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentInternals
       lean-conj-kernel-equivariant lean-pair-weil-mod-datum-kf
       the-pair-weil-operator-multiplies-the-auxiliary-datum-by-the-product-of-characters]
@@ -257,7 +287,7 @@ qed
 // `AuxPair.FitsParams.exists_isJointHarmonic`: Lean signature: lemma AuxPair.FitsParams.exists_isJointHarmonic {l} (h : O.FitsParams l) : ∃ Φ : _ → _, (∀ w, IsJointHarmonic (.std 1 O.signs (negCount O.signs) (-((card n / 2 : ℕ) + O.weight w))) (O.paramV w) (-l w) (Φ w)) ∧ O.harmonicPoly (highestVector _ O.paramV) = ∏ w, (Φ w).rename (w, ·) ∧ ∀ w c, (toHCParam O.signs (-l w)).lowestKType c = staircaseWeight n O.signs
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFitsParamsExistsIsJointHarmonicHolds()
+pred leanFitsParamsExistsIsJointHarmonicHolds(E: CMField, r: Nat, n: Nat)
 pred theDiagramWeightAtAPositionIsTheSumOfTheColumnLengthsBelowItStatement = schur_module.theDiagramWeightAtAPositionIsTheSumOfTheColumnLengthsBelowItStatement
 pred aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds = cusp_forms.aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds
 
@@ -297,22 +327,25 @@ pred theStaircaseHarmonicHighestFactHolds = lift.theStaircaseHarmonicHighestFact
 // `AuxPair.FitsParams.exists_isJointHarmonic`.
 hole anAuxiliaryPairFittingParametersHasJointHarmonicsInternals:
   theDiagramWeightAtAPositionIsTheSumOfTheColumnLengthsBelowItStatement() ->
-  aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds() ->
+  (forall n: cusp_forms.Nat;
+     aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)) ->
   leanExistsEquivDecrPositionHolds() ->
   leanIsPreJointHarmonicHolds() ->
-  theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds() ->
-  theStaircaseHarmonicHighestFactHolds() ->
-  leanFitsParamsExistsIsJointHarmonicHolds()
+  (forall n: cusp_forms.Nat;
+     theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n)) ->
+  (forall E: mathlib_g5.CMField; theStaircaseHarmonicHighestFactHolds(E)) ->
+  forall E: CMField; forall r, n: Nat; leanFitsParamsExistsIsJointHarmonicHolds(E, r, n)
 
 // An auxiliary pair fitting the parameters has joint harmonics of the prescribed weights.
 theorem anAuxiliaryPairFittingParametersHasJointHarmonics:
-  leanFitsParamsExistsIsJointHarmonicHolds()
+  forall E: CMField; forall r, n: Nat; leanFitsParamsExistsIsJointHarmonicHolds(E, r, n)
 proof
   @the-diagram-weight-at-aposition-is-the-sum-of-the-column-lengths-below-it |
     theDiagramWeightAtAPositionIsTheSumOfTheColumnLengthsBelowItStatement()
     [using theory(schur_module) theDiagramWeightAtAPositionIsTheSumOfTheColumnLengthsBelowIt]
   @a-harish-chandra-parameter-is-the-standard-parameter-at-its-decreasing-positions |
-    aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds()
+    forall n: cusp_forms.Nat;
+      aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n)
     [using theory(cusp_forms) aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositions]
   @lean-exists-equiv-decr-position |
     leanExistsEquivDecrPositionHolds()
@@ -321,14 +354,15 @@ proof
     leanIsPreJointHarmonicHolds()
     [by cite leanIsPreJointHarmonic]
   @the-lowest-ktype-of-aharish-chandra-parameter-is-the-weight-plus-the-diagram-weight |
-    theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds()
+    forall n: cusp_forms.Nat;
+      theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n)
     [using theory(cusp_forms)
       theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeight]
   @the-staircase-harmonic-highest-fact |
-    theStaircaseHarmonicHighestFactHolds()
+    forall E: mathlib_g5.CMField; theStaircaseHarmonicHighestFactHolds(E)
     [using theory(lift) theStaircaseHarmonicHighestFact]
   @conclusion |
-    leanFitsParamsExistsIsJointHarmonicHolds()
+    forall E: CMField; forall r, n: Nat; leanFitsParamsExistsIsJointHarmonicHolds(E, r, n)
     [using specialize anAuxiliaryPairFittingParametersHasJointHarmonicsInternals
       the-diagram-weight-at-aposition-is-the-sum-of-the-column-lengths-below-it
       a-harish-chandra-parameter-is-the-standard-parameter-at-its-decreasing-positions

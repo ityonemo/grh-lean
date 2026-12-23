@@ -25,18 +25,27 @@ theory zpow_sum <<< "../general/zpow-sum.b4m"
 theory mathlib_e5 <<< "../../mathlib-e5.b4m"
 theory mathlib_r1e <<< "../../mathlib-r1e.b4m"
 theory unramified <<< "../weil/unramified.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory frames <<< "frames.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort Nat = mathlib_lib.Nat
+sort CMBase = frames.CMBase
 
 // `UniversalFamily.congruence_step`: [Lean: lemma UniversalFamily.congruence_step {E k d d₀} [Field E] [CMBase E] {D R} [HasQuadSubfield d₀ E] (U : UniversalFamily D R) (hβ : D.β = algebraMap _ _ (c₀ d₀)) {V : ValuationSubring ℂ} {z : ModuliPoint E D.Index d} {s} (o : U.family.IsPointOf 1 z s) {w : SplitFinPlace E} [Field k] [IsAlgClosed k] {π : V →+* k} (hπ : (⇑π).Surjective) {x₀ : ThetaObject U.family _} (b₀ : x₀.IsPullbackAlong (specMap π) (s ≫ hom _)) (hk : w.1.1 = RingHom.ker x₀.baseHom) (hw : D.IsGoodAt w.1.1) (hG : IsSafe D.𝔑 w) {l} [Fact l.Prime] [CharP k l] {m α : Submodule .. → _} (hq : ∀ A, l ^ m A = w.1.q ^ (D.rank - finrank (ResField w.1) A)) (S : ∀ A, U.family.IsPointOf 1 (z.act ⟨_, heckeIsogeny_mem_GUPlus w A⟩ 1) (α A)) : ∃ W ≠ ⊥, (fun A ↦ specMap ((iterateFrobenius _ l (m A)).comp π) ≫ α A).FactorsThrough (· ⊔ W)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanUniversalFamilyCongruenceStepStatement()
+pred leanUniversalFamilyCongruenceStepStatement(B: CMBase)
 
 intheory leanUniversalFamilyCongruenceStep
 
 // `UniversalFamily.congruence_step`.
 hole leanUniversalFamilyCongruenceStepInternals:
-  adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds() ->
-  adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement() ->
+  (forall w: adele_topology.FinitePlace; forall x: adele_topology.RingInteger;
+     adele_topology.fieldOfInteger(x) = adele_topology.fieldOfPlace(w) ->
+     adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds(w, x)) ->
+  (forall w: adele_topology.FinitePlace;
+     adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement(w)) ->
   (forall w: adele_topology.FinitePlace;
      adele_topology.residueFieldSize(w) = adele_topology.placeNorm(w)) ->
   zpow_sum.leanNullstellensatzExistsLeKerStatement() ->
@@ -49,51 +58,84 @@ hole leanUniversalFamilyCongruenceStepInternals:
        quad_field.mulInteger(y, quad_field.starInteger(y))) ->
   kernel_ring_r1.leanIsLinearSmulCompStatement() ->
   kernel_ring_r1.leanEqZeroIffFactorsZeroSectionStatement() ->
-  theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement() ->
-  theta_family_r1.leanCompToFamilyStatement() ->
+  (forall B: theta_family_r1.CMBase;
+     theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement(B)) ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanCompToFamilyStatement(B)) ->
   theta_family_r1.leanExistsFactorThroughIsogenyStatement() ->
-  theta_family_r1.leanExistsIsPullbackAlongStatement() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanExistsIsPullbackAlongStatement(B)) ->
   theta_family.theFiniteFlatOfQuasiFiniteFactHolds() ->
   groups.leanGramInvOfGramEqHolds() ->
-  kernel_reduction.leanExistsParamPowCardEqZeroStatement() ->
-  drinfeld_lifting.leanPicClassPullAbsFrobeniusStatement() ->
+  (forall B: kernel_reduction.CMBase; kernel_reduction.leanExistsParamPowCardEqZeroStatement(B)) ->
+  (forall B: CMBase; forall l: Nat; forall f: Nat;
+     mathlib_lib.isPrime(l) -> drinfeld_lifting.leanPicClassPullAbsFrobeniusStatement(B, l, f)) ->
   theta_family.theLineBundleEqPullFactHolds() ->
   section_lifts.theLocallyQuasiFiniteOfPullPicClassFactHolds() ->
-  group_base_change.leanIsGroupBaseChangeExistsHomBaseChangeStatement() ->
-  model_along_arc.theExistsIsogenyFactHolds() ->
-  moduli_point.theTorsionClassMulVecEqZeroFactHolds() ->
-  lifted_isogenies_r1.leanThetaObjectIsRigidEqZeroOfPairingEqZeroStatement() ->
+  (forall B: CMBase; group_base_change.leanIsGroupBaseChangeExistsHomBaseChangeStatement(B)) ->
+  (forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+     model_along_arc.theExistsIsogenyFactHolds(B, mu)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.theTorsionClassMulVecEqZeroFactHolds(E, n)) ->
+  (forall B: lifted_isogenies_r1.CMBase; forall l: lifted_isogenies_r1.Nat;
+     mathlib.isPrime(l) ->
+     lifted_isogenies_r1.leanThetaObjectIsRigidEqZeroOfPairingEqZeroStatement(B, l)) ->
   unramified.theBasicCosetRepSpecFactHolds() ->
-  drinfeld_lifting.leanAbsFrobeniusCommStatement() ->
-  drinfeld_lifting.leanCompAbsFrobeniusStatement() ->
+  (forall B: CMBase; forall f: Nat; drinfeld_lifting.leanAbsFrobeniusCommStatement(B, f)) ->
+  (forall B: CMBase; forall f: Nat; drinfeld_lifting.leanCompAbsFrobeniusStatement(B, f)) ->
   arc_extension.theClassOfAMultipleOfTheDiagonalIsTheMultipleOfThePairingHolds() ->
-  theta_family_r1.leanIsProjEmbeddingStatement() ->
-  universal_points_e.leanExistsResidueTorsionEmbStatement() ->
-  universal_points_e.leanHeckeIsogenyTorsionClassStatement() ->
-  universal_points_e.leanIsScalarFrameHeckeIsogenyStatement() ->
-  universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement() ->
-  wild_type_r1.leanHeckeIsogenyMemGUPlusStatement() ->
-  kernel_reduction_e.leanKerFactorsOfTorsionPointStatement() ->
-  moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds() ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsProjEmbeddingStatement(B)) ->
+  (forall w: universal_points_e.FinitePlace; forall n: universal_points_e.Nat;
+     universal_points_e.leanExistsResidueTorsionEmbStatement(w, n)) ->
+  (forall B: universal_points_e.CMBase; forall n: universal_points_e.Nat;
+   forall w: universal_points_e.FinitePlace;
+     universal_points_e.fieldOfPlace(w) =
+       universal_points_e.numberFieldOf(universal_points_e.cmFieldOfBase(B)) ->
+     universal_points_e.starPlace(w) != w ->
+     universal_points_e.leanHeckeIsogenyTorsionClassStatement(B, n, w)) ->
+  (forall B: universal_points_e.CMBase; forall n: universal_points_e.Nat;
+   forall w: universal_points_e.FinitePlace;
+     universal_points_e.fieldOfPlace(w) =
+       universal_points_e.numberFieldOf(universal_points_e.cmFieldOfBase(B)) ->
+     universal_points_e.starPlace(w) != w ->
+     universal_points_e.leanIsScalarFrameHeckeIsogenyStatement(B, n, w)) ->
+  (forall B: universal_points_e.CMBase; forall n: universal_points_e.Nat;
+   forall w: universal_points_e.FinitePlace;
+     universal_points_e.fieldOfPlace(w) =
+       universal_points_e.numberFieldOf(universal_points_e.cmFieldOfBase(B)) ->
+     universal_points_e.starPlace(w) != w ->
+     universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)) ->
+  (forall w: wild_type_r1.FinitePlace; forall n: wild_type_r1.Nat;
+     wild_type_r1.isCMField(wild_type_r1.fieldOfPlace(w)) ->
+     wild_type_r1.starPlace(w) != w ->
+     wild_type_r1.leanHeckeIsogenyMemGUPlusStatement(w, n)) ->
+  (forall B: kernel_reduction_e.CMBase;
+     kernel_reduction_e.leanKerFactorsOfTorsionPointStatement(B)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E,
+       n)) ->
   (forall E: adele_topology.CMField;
      adele_topology.theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)) ->
-  drinfeld_lifting_e.leanAbsFrobeniusApplyStatement() ->
-  theta_family_r1.leanIsGroupBaseChangeStatement() ->
-  integral_model.theNsmulIdCompFactHolds() ->
+  (forall B: CMBase; forall f: Nat; drinfeld_lifting_e.leanAbsFrobeniusApplyStatement(B, f)) ->
+  (forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)) ->
+  (forall B: integral_model.CMBase; forall m: integral_model.Nat;
+     integral_model.theNsmulIdCompFactHolds(B, m)) ->
   mathlib_r1e.theFrobeniusIsBijectiveOnAnAlgebraicallyClosedFieldAndClosedImmersionsAreStableUnderBaseChangeAndPullbacksLiftPointsHolds() ->
   mathlib_r1e.theFibresOfAHomomorphismAreKernelTorsorsAndSubgroupOrderTimesIndexIsGroupOrderAndFiniteVectorSpacesHavePowerSizeHolds() ->
   mathlib_e5.aMultipleOfAnElementOfAnIdealIsInTheIdealHolds() ->
   mathlib_r1e.aFiniteTorsionFreeModuleOverAValuationRingIsFreeAndItsReductionHasTheSameRankHolds() ->
-  leanUniversalFamilyCongruenceStepStatement()
+  forall B: CMBase; leanUniversalFamilyCongruenceStepStatement(B)
 
 // The statement of `UniversalFamily.congruence_step`, as quoted above.
-theorem leanUniversalFamilyCongruenceStep: leanUniversalFamilyCongruenceStepStatement()
+theorem leanUniversalFamilyCongruenceStep:
+  forall B: CMBase; leanUniversalFamilyCongruenceStepStatement(B)
 proof
   @u1 |
-    adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds()
+    forall w: adele_topology.FinitePlace; forall x: adele_topology.RingInteger;
+      adele_topology.fieldOfInteger(x) = adele_topology.fieldOfPlace(w) ->
+      adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds(w, x)
     [using theory(adele_topology) anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlace]
   @u2 |
-    adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement()
+    forall w: adele_topology.FinitePlace;
+      adele_topology.theMapFromTheIntegersToAResidueFieldIsSurjectiveStatement(w)
     [using theory(adele_topology) theMapFromTheIntegersToAResidueFieldIsSurjective]
   @u3 |
     forall w: adele_topology.FinitePlace;
@@ -122,16 +164,16 @@ proof
     kernel_ring_r1.leanEqZeroIffFactorsZeroSectionStatement()
     [using theory(kernel_ring_r1) leanEqZeroIffFactorsZeroSection]
   @u10 |
-    theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsPullbackAlongBaseHomEqCompStatement(B)
     [using theory(theta_family_r1) leanIsPullbackAlongBaseHomEqComp]
   @u11 |
-    theta_family_r1.leanCompToFamilyStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanCompToFamilyStatement(B)
     [using theory(theta_family_r1) leanCompToFamily]
   @u12 |
     theta_family_r1.leanExistsFactorThroughIsogenyStatement()
     [using theory(theta_family_r1) leanExistsFactorThroughIsogeny]
   @u13 |
-    theta_family_r1.leanExistsIsPullbackAlongStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanExistsIsPullbackAlongStatement(B)
     [using theory(theta_family_r1) leanExistsIsPullbackAlong]
   @u14 |
     theta_family.theFiniteFlatOfQuasiFiniteFactHolds()
@@ -140,10 +182,11 @@ proof
     groups.leanGramInvOfGramEqHolds()
     [using theory(groups) leanGramInvOfGramEq]
   @u16 |
-    kernel_reduction.leanExistsParamPowCardEqZeroStatement()
+    forall B: kernel_reduction.CMBase; kernel_reduction.leanExistsParamPowCardEqZeroStatement(B)
     [using theory(kernel_reduction) leanExistsParamPowCardEqZero]
   @u17 |
-    drinfeld_lifting.leanPicClassPullAbsFrobeniusStatement()
+    forall B: CMBase; forall l: Nat; forall f: Nat;
+      mathlib_lib.isPrime(l) -> drinfeld_lifting.leanPicClassPullAbsFrobeniusStatement(B, l, f)
     [using theory(drinfeld_lifting) leanPicClassPullAbsFrobenius]
   @u18 |
     theta_family.theLineBundleEqPullFactHolds()
@@ -152,52 +195,76 @@ proof
     section_lifts.theLocallyQuasiFiniteOfPullPicClassFactHolds()
     [using theory(section_lifts) theLocallyQuasiFiniteOfPullPicClassFact]
   @u20 |
-    group_base_change.leanIsGroupBaseChangeExistsHomBaseChangeStatement()
+    forall B: CMBase; group_base_change.leanIsGroupBaseChangeExistsHomBaseChangeStatement(B)
     [using theory(group_base_change) leanIsGroupBaseChangeExistsHomBaseChange]
   @u21 |
-    model_along_arc.theExistsIsogenyFactHolds()
+    forall B: model_along_arc.CMBase; forall mu: model_along_arc.Nat;
+      model_along_arc.theExistsIsogenyFactHolds(B, mu)
     [using theory(model_along_arc) theExistsIsogenyFact]
   @u22 |
-    moduli_point.theTorsionClassMulVecEqZeroFactHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.theTorsionClassMulVecEqZeroFactHolds(E, n)
     [using theory(moduli_point) theTorsionClassMulVecEqZeroFact]
   @u23 |
-    lifted_isogenies_r1.leanThetaObjectIsRigidEqZeroOfPairingEqZeroStatement()
+    forall B: lifted_isogenies_r1.CMBase; forall l: lifted_isogenies_r1.Nat;
+      mathlib.isPrime(l) ->
+      lifted_isogenies_r1.leanThetaObjectIsRigidEqZeroOfPairingEqZeroStatement(B, l)
     [using theory(lifted_isogenies_r1) leanThetaObjectIsRigidEqZeroOfPairingEqZero]
   @u24 |
     unramified.theBasicCosetRepSpecFactHolds()
     [using theory(unramified) theBasicCosetRepSpecFact]
   @u25 |
-    drinfeld_lifting.leanAbsFrobeniusCommStatement()
+    forall B: CMBase; forall f: Nat; drinfeld_lifting.leanAbsFrobeniusCommStatement(B, f)
     [using theory(drinfeld_lifting) leanAbsFrobeniusComm]
   @u26 |
-    drinfeld_lifting.leanCompAbsFrobeniusStatement()
+    forall B: CMBase; forall f: Nat; drinfeld_lifting.leanCompAbsFrobeniusStatement(B, f)
     [using theory(drinfeld_lifting) leanCompAbsFrobenius]
   @u27 |
     arc_extension.theClassOfAMultipleOfTheDiagonalIsTheMultipleOfThePairingHolds()
     [using theory(arc_extension) theClassOfAMultipleOfTheDiagonalIsTheMultipleOfThePairingNeed]
   @u28 |
-    theta_family_r1.leanIsProjEmbeddingStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsProjEmbeddingStatement(B)
     [using theory(theta_family_r1) leanIsProjEmbedding]
   @u29 |
-    universal_points_e.leanExistsResidueTorsionEmbStatement()
+    forall w: universal_points_e.FinitePlace; forall n: universal_points_e.Nat;
+      universal_points_e.leanExistsResidueTorsionEmbStatement(w, n)
     [using theory(universal_points_e) leanExistsResidueTorsionEmb]
   @u30 |
-    universal_points_e.leanHeckeIsogenyTorsionClassStatement()
+    forall B: universal_points_e.CMBase; forall n: universal_points_e.Nat;
+    forall w: universal_points_e.FinitePlace;
+      universal_points_e.fieldOfPlace(w) =
+        universal_points_e.numberFieldOf(universal_points_e.cmFieldOfBase(B)) ->
+      universal_points_e.starPlace(w) != w ->
+      universal_points_e.leanHeckeIsogenyTorsionClassStatement(B, n, w)
     [using theory(universal_points_e) leanHeckeIsogenyTorsionClass]
   @u31 |
-    universal_points_e.leanIsScalarFrameHeckeIsogenyStatement()
+    forall B: universal_points_e.CMBase; forall n: universal_points_e.Nat;
+    forall w: universal_points_e.FinitePlace;
+      universal_points_e.fieldOfPlace(w) =
+        universal_points_e.numberFieldOf(universal_points_e.cmFieldOfBase(B)) ->
+      universal_points_e.starPlace(w) != w ->
+      universal_points_e.leanIsScalarFrameHeckeIsogenyStatement(B, n, w)
     [using theory(universal_points_e) leanIsScalarFrameHeckeIsogeny]
   @u32 |
-    universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement()
+    forall B: universal_points_e.CMBase; forall n: universal_points_e.Nat;
+    forall w: universal_points_e.FinitePlace;
+      universal_points_e.fieldOfPlace(w) =
+        universal_points_e.numberFieldOf(universal_points_e.cmFieldOfBase(B)) ->
+      universal_points_e.starPlace(w) != w ->
+      universal_points_e.leanHeckeIsogenyInvAtEqBasicCosetRepStatement(B, n, w)
     [using theory(universal_points_e) leanHeckeIsogenyInvAtEqBasicCosetRep]
   @u33 |
-    wild_type_r1.leanHeckeIsogenyMemGUPlusStatement()
+    forall w: wild_type_r1.FinitePlace; forall n: wild_type_r1.Nat;
+      wild_type_r1.isCMField(wild_type_r1.fieldOfPlace(w)) ->
+      wild_type_r1.starPlace(w) != w ->
+      wild_type_r1.leanHeckeIsogenyMemGUPlusStatement(w, n)
     [using theory(wild_type_r1) leanHeckeIsogenyMemGUPlus]
   @u34 |
-    kernel_reduction_e.leanKerFactorsOfTorsionPointStatement()
+    forall B: kernel_reduction_e.CMBase; kernel_reduction_e.leanKerFactorsOfTorsionPointStatement(B)
     [using theory(kernel_reduction_e) leanKerFactorsOfTorsionPoint]
   @u35 |
-    moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      moduli_point.aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n)
     [using theory(moduli_point)
       aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors]
   @u36 |
@@ -205,13 +272,14 @@ proof
       adele_topology.theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)
     [using theory(adele_topology) theConjugateOfAnIntegralFiniteAdeleIsIntegral]
   @u37 |
-    drinfeld_lifting_e.leanAbsFrobeniusApplyStatement()
+    forall B: CMBase; forall f: Nat; drinfeld_lifting_e.leanAbsFrobeniusApplyStatement(B, f)
     [using theory(drinfeld_lifting_e) leanAbsFrobeniusApply]
   @u38 |
-    theta_family_r1.leanIsGroupBaseChangeStatement()
+    forall B: theta_family_r1.CMBase; theta_family_r1.leanIsGroupBaseChangeStatement(B)
     [using theory(theta_family_r1) leanIsGroupBaseChange]
   @u39 |
-    integral_model.theNsmulIdCompFactHolds()
+    forall B: integral_model.CMBase; forall m: integral_model.Nat;
+      integral_model.theNsmulIdCompFactHolds(B, m)
     [using theory(integral_model) theNsmulIdCompFact]
   @u40 |
     mathlib_r1e.theFrobeniusIsBijectiveOnAnAlgebraicallyClosedFieldAndClosedImmersionsAreStableUnderBaseChangeAndPullbacksLiftPointsHolds()
@@ -229,7 +297,7 @@ proof
     [using theory(mathlib_r1e)
       aFiniteTorsionFreeModuleOverAValuationRingIsFreeAndItsReductionHasTheSameRank]
   @conclusion |
-    leanUniversalFamilyCongruenceStepStatement()
+    forall B: CMBase; leanUniversalFamilyCongruenceStepStatement(B)
     [using specialize leanUniversalFamilyCongruenceStepInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12 u13 u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34
       u35 u36 u37 u38 u39 u40 u41 u42 u43]

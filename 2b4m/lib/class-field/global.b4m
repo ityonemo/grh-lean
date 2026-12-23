@@ -2,6 +2,14 @@
 // global class field theory, the Artin map and detecting points of cocycles.
 
 theory places <<< "places.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = mathlib_lib.Nat
+sort NumberField = mathlib_lib.NumberField
+
+pred isCMField = mathlib_lib.isCMField
+
 theory mathlib_k2 <<< "../../mathlib-k2.b4m"
 theory mathlib_l2 <<< "../../mathlib-l2.b4m"
 theory hecke_l <<< "hecke-l.b4m"
@@ -37,6 +45,7 @@ theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
 theory places_local_frobenius <<< "places-local-frobenius.b4m"
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
+theory mathlib <<< "../../mathlib.b4m"
 
 pred theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds = places.theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds
 pred theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement = hecke_l.theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement
@@ -68,40 +77,47 @@ intheory everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroup
 // opaque: finite products over a Finset
 // opaque: Finset, finite products over a Finset
 
-pred theDetectingPointsOfLocallyConstantHomomorphismsStatement()
+pred theDetectingPointsOfLocallyConstantHomomorphismsStatement(K: NumberField, m: Nat)
 
 // `exists_detecting_points_hom`.
 hole aGlobalCocycleIsDetectedAtFinitelyManyPointsOfTheGaloisGroupInternals:
-  theClassGroupIsTheQuotientOfTheFiniteIdelesByThePrincipalAndUnitIdelesStatement() ->
-  theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds() ->
+  (forall K: places.NumberField;
+     theClassGroupIsTheQuotientOfTheFiniteIdelesByThePrincipalAndUnitIdelesStatement(K)) ->
+  (forall K: hecke_l.NumberField; theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K)) ->
   anAdditiveHomomorphismToTheRationalsModuloTheIntegersDetectsEveryNonzeroElementStatement() ->
-  aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement() ->
-  theGlobalArtinMapIsSurjectiveStatement() ->
-  theDetectingPointsOfLocallyConstantHomomorphismsStatement()
+  (forall K: local_duality.NumberField;
+     aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement(K)) ->
+  (forall K: NumberField; theGlobalArtinMapIsSurjectiveStatement(K)) ->
+  forall K: NumberField; forall m: Nat;
+    theDetectingPointsOfLocallyConstantHomomorphismsStatement(K, m)
 
 // Finitely many Galois elements detect every locally constant homomorphism killed by m and
 // unramified outside S.
 theorem aGlobalCocycleIsDetectedAtFinitelyManyPointsOfTheGaloisGroup:
-  theDetectingPointsOfLocallyConstantHomomorphismsStatement()
+  forall K: NumberField; forall m: Nat;
+    theDetectingPointsOfLocallyConstantHomomorphismsStatement(K, m)
 proof
   @s1 |
-    theClassGroupIsTheQuotientOfTheFiniteIdelesByThePrincipalAndUnitIdelesStatement()
+    forall K: places.NumberField;
+      theClassGroupIsTheQuotientOfTheFiniteIdelesByThePrincipalAndUnitIdelesStatement(K)
     [using theory(places) theClassGroupIsTheQuotientOfTheFiniteIdelesByThePrincipalAndUnitIdeles]
   @s2 |
-    theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds()
+    forall K: hecke_l.NumberField; theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K)
     [using theory(hecke_l) theIdelesThatAreUnitsOffASetIncreaseWithTheSet]
   @s3 |
     anAdditiveHomomorphismToTheRationalsModuloTheIntegersDetectsEveryNonzeroElementStatement()
     [using theory(groups)
       anAdditiveHomomorphismToTheRationalsModuloTheIntegersDetectsEveryNonzeroElement]
   @s4 |
-    aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement()
+    forall K: local_duality.NumberField;
+      aComplexConjugationDoesNotExistOverATotallyComplexFieldStatement(K)
     [using theory(local_duality) aComplexConjugationDoesNotExistOverATotallyComplexField]
   @s5 |
-    theGlobalArtinMapIsSurjectiveStatement()
+    forall K: NumberField; theGlobalArtinMapIsSurjectiveStatement(K)
     [by cite theGlobalArtinMapIsSurjective]
   @conclusion |
-    theDetectingPointsOfLocallyConstantHomomorphismsStatement()
+    forall K: NumberField; forall m: Nat;
+      theDetectingPointsOfLocallyConstantHomomorphismsStatement(K, m)
     [using specialize aGlobalCocycleIsDetectedAtFinitelyManyPointsOfTheGaloisGroupInternals s1 s2 s3
       s4 s5]
 qed
@@ -110,23 +126,31 @@ qed
 // places of S have finite index, at most n^(2|S| + [K : ℚ]) (`index_pow_at_places_le`)
 // opaque: instance [K : ℚ]
 
-pred theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement()
+pred theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement(K: NumberField, n: Nat)
 
 // `index_pow_at_places_le`.
 hole theFiniteIdelesThatArePowersAtFinitelyManyPlacesHaveFiniteIndexInternals:
-  theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement() ->
-  theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement()
+  (forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(v) = K ->
+     theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)) ->
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO -> theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement(K, n)
 
 // The finite ideles that are n-th powers at the places of S have finite index at most n^(2|S| +
 // [K : ℚ]).
 theorem theFiniteIdelesThatArePowersAtFinitelyManyPlacesHaveFiniteIndex:
-  theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement()
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO -> theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement(K, n)
 proof
   @s1 |
-    theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement()
+    forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(v) = K ->
+      theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)
     [using theory(hecke_l) theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdele]
   @conclusion |
-    theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO ->
+      theIndexOfTheIdelesThatArePowersAtFinitelyManyPlacesIsBoundedStatement(K, n)
     [using specialize theFiniteIdelesThatArePowersAtFinitelyManyPlacesHaveFiniteIndexInternals s1]
 qed
 
@@ -136,51 +160,63 @@ qed
 // `mem_of_forall_abelianLift`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theGlobalArtinMapIsSurjectiveStatement()
+pred theGlobalArtinMapIsSurjectiveStatement(K: NumberField)
 
 // `artinMap_surjective`.
 hole theGlobalArtinMapIsSurjectiveInternals:
-  anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement() ->
+  (forall K: places.NumberField;
+     anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement(
+       K)) ->
   theDegreeOfTheFixedFieldOfAClosedSubgroupIsTheIndexOfTheSubgroupStatement() ->
-  theChosenValuationSubringOverAFinitePlaceLiesOverItStatement() ->
-  aConstantFamilyHasThePrimeDensityOfItsConstantStatement() ->
-  theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement() ->
-  theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement() ->
-  theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement() ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)) ->
+  (forall K: hecke_l.NumberField; aConstantFamilyHasThePrimeDensityOfItsConstantStatement(K)) ->
+  (forall K: hecke_l.NumberField;
+     theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement(K)) ->
+  (forall K: hecke_l.NumberField;
+     theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)) ->
+  (forall K: hecke_l.NumberField; theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)) ->
   aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement() ->
-  theGlobalArtinMapIsSurjectiveStatement()
+  forall K: NumberField; theGlobalArtinMapIsSurjectiveStatement(K)
 
 // The global Artin map from the finite ideles onto the abelianised Galois group is surjective.
-theorem theGlobalArtinMapIsSurjective: theGlobalArtinMapIsSurjectiveStatement()
+theorem theGlobalArtinMapIsSurjective:
+  forall K: NumberField; theGlobalArtinMapIsSurjectiveStatement(K)
 proof
   @s1 |
-    anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement()
+    forall K: places.NumberField;
+      anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement(
+        K)
     [using theory(places)
       anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndex]
   @s2 |
     theDegreeOfTheFixedFieldOfAClosedSubgroupIsTheIndexOfTheSubgroupStatement()
     [using theory(places) theDegreeOfTheFixedFieldOfAClosedSubgroupIsTheIndexOfTheSubgroup]
   @s3 |
-    theChosenValuationSubringOverAFinitePlaceLiesOverItStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      theChosenValuationSubringOverAFinitePlaceLiesOverItStatement(K, v)
     [using theory(places) theChosenValuationSubringOverAFinitePlaceLiesOverIt]
   @s4 |
-    aConstantFamilyHasThePrimeDensityOfItsConstantStatement()
+    forall K: hecke_l.NumberField; aConstantFamilyHasThePrimeDensityOfItsConstantStatement(K)
     [using theory(hecke_l) aConstantFamilyHasThePrimeDensityOfItsConstant]
   @s5 |
-    theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement()
+    forall K: hecke_l.NumberField;
+      theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement(K)
     [using theory(hecke_l) theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstant]
   @s6 |
-    theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+    forall K: hecke_l.NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)
     [using theory(hecke_l) theIdelesThatAreUnitsEverywhereFormACompactSubgroup]
   @s7 |
-    theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement()
+    forall K: hecke_l.NumberField; theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)
     [using theory(hecke_l) theIdelesThatAreUnitsOffASetFormAnOpenSubgroup]
   @s8 |
     aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement()
     [using theory(groups)
       aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLifts]
   @conclusion |
-    theGlobalArtinMapIsSurjectiveStatement()
+    forall K: NumberField; theGlobalArtinMapIsSurjectiveStatement(K)
     [using specialize theGlobalArtinMapIsSurjectiveInternals s1 s2 s3 s4 s5 s6 s7 s8]
 qed
 
@@ -191,7 +227,7 @@ qed
 // opaque: finite products over a Finset
 // opaque: Finset, finite products over a Finset
 
-pred everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds()
+pred everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds(K: NumberField)
 
 // `exists_comp_artinMap` (`Lib/ClassField/Global/Avatars`): over a totally complex number field K,
 // a continuous homomorphism θ from the finite ideles to a T1 group C that is trivial on the
@@ -199,40 +235,66 @@ pred everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds()
 // Galois group Γ: μ g = θ x whenever artinMap Γ x = g.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+pred theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+  K: NumberField)
 
 intheory theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMap
 
 hole theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapInternals:
-  places.anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement() ->
-  places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement() ->
-  hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents() ->
+  (forall K: places.NumberField;
+     places.anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement(
+       K)) ->
+  (forall K: places.NumberField;
+     places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement(
+       K)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(
+       K)) ->
   groups.anAdditiveHomomorphismToTheRationalsModuloTheIntegersDetectsEveryNonzeroElementStatement() ->
   mathlib_l1.theInverseImageOfTheImageOfASubgroupIsItselfWhenTheKernelIsBelowItHolds() ->
   mathlib_l5.aFieldOverATotallyComplexFieldIsTotallyComplexHolds() ->
-  hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds() ->
-  mathlib_d3.theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds() ->
-  mathlib_d3.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds() ->
-  places.theNormMapOnTheIdelesOfAFiniteExtensionIsContinuousStatedStatement() ->
-  mathlib_d3.theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds() ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+       K)) ->
+  (forall K: NumberField;
+     mathlib_d3.theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds(
+       K)) ->
+  (forall K: NumberField;
+     mathlib_d3.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(
+       K)) ->
+  (forall K1: places.NumberField; forall L: places.NumberField;
+     places.theNormMapOnTheIdelesOfAFiniteExtensionIsContinuousStatedStatement(K1, L)) ->
+  (forall K: NumberField; forall n: Nat;
+     n != peano.ZERO ->
+     mathlib_d3.theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds(
+       K, n)) ->
   mathlib_d3.aSurjectiveContinuousHomomorphismFromASigmaCompactGroupIsAQuotientMapAndFactorsContinuousMapsThroughItHolds() ->
   mathlib_d3.aGroupWhoseQuotientByAnElementOfTheCenterChainIsCyclicIsCommutativeAndCommutativeQuotientsContainTheCommutatorHolds() ->
-  theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+  forall K: NumberField;
+    theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+      K)
 
 // The statement of `exists_comp_artinMap`, as quoted above.
 theorem theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMap:
-  theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+  forall K: NumberField;
+    theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+      K)
 proof
   @an-open-subgroup-of-the-finite-ideles-containing-the-totally-positive-principal-ideles-has-finite-index |
-    places.anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement()
+    forall K: places.NumberField;
+      places.anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndexStatement(
+        K)
     [using theory(places)
       anOpenSubgroupOfTheFiniteIdelesContainingTheTotallyPositivePrincipalIdelesHasFiniteIndex]
   @the-ideles-are-a-product-of-a-principal-idele-and-an-idele-that-is-a-unit-outside-a-finite-set |
-    places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement()
+    forall K: places.NumberField;
+      places.theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSetStatement(K)
     [using theory(places)
       theIdelesAreAProductOfAPrincipalIdeleAndAnIdeleThatIsAUnitOutsideAFiniteSet]
   @every-closed-subgroup-of-the-finite-ideles-containing-the-local-components-of-an-idele-contains-it |
-    hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents()
+    forall K: hecke_l.NumberField;
+      hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(
+        K)
     [using theory(hecke_l)
       everyClosedSubgroupOfTheFiniteIdelesContainingTheLocalComponentsOfAnIdeleContainsIt]
   @an-additive-homomorphism-to-the-rationals-modulo-the-integers-detects-every-nonzero-element |
@@ -246,22 +308,32 @@ proof
     mathlib_l5.aFieldOverATotallyComplexFieldIsTotallyComplexHolds()
     [using theory(mathlib_l5) aFieldOverATotallyComplexFieldIsTotallyComplex]
   @a-finite-idele-is-trivial-on-the-local-units-at-all-but-finitely-many-places-when-its-character-has-open-kernel |
-    hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+    forall K: hecke_l.NumberField;
+      hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+        K)
     [using theory(hecke_l)
       aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernel]
   @the-artin-map-of-a-global-field-is-a-continuous-open-surjection-onto-the-abelianised-galois-group |
-    mathlib_d3.theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds()
+    forall K: NumberField;
+      mathlib_d3.theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds(
+        K)
     [using theory(mathlib_d3)
       theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroup]
   @the-artin-map-agrees-with-the-norm-of-the-idele-and-kills-totally-positive-principal-ideles |
-    mathlib_d3.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+    forall K: NumberField;
+      mathlib_d3.theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(
+        K)
     [using theory(mathlib_d3)
       theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles]
   @the-norm-map-on-the-ideles-of-a-finite-extension-is-continuous |
-    places.theNormMapOnTheIdelesOfAFiniteExtensionIsContinuousStatedStatement()
+    forall K1: places.NumberField; forall L: places.NumberField;
+      places.theNormMapOnTheIdelesOfAFiniteExtensionIsContinuousStatedStatement(K1, L)
     [using theory(places) theNormMapOnTheIdelesOfAFiniteExtensionIsContinuousStated]
   @every-finite-cyclic-extension-character-has-a-kummer-character-above-it |
-    mathlib_d3.theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO ->
+      mathlib_d3.theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds(
+        K, n)
     [using theory(mathlib_d3)
       theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhere]
   @a-surjective-continuous-homomorphism-from-a-sigma-compact-group-is-a-quotient-map-and-factors-continuous-maps-through-it |
@@ -273,7 +345,9 @@ proof
     [using theory(mathlib_d3)
       aGroupWhoseQuotientByAnElementOfTheCenterChainIsCyclicIsCommutativeAndCommutativeQuotientsContainTheCommutator]
   @conclusion |
-    theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+    forall K: NumberField;
+      theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+        K)
     [using specialize theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapInternals
       an-open-subgroup-of-the-finite-ideles-containing-the-totally-positive-principal-ideles-has-finite-index
       the-ideles-are-a-product-of-a-principal-idele-and-an-idele-that-is-a-unit-outside-a-finite-set
@@ -293,13 +367,16 @@ qed
 hole everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupInternals:
   mathlib_l2.aFiniteProductOfContinuousFunctionsIsContinuousStatement() ->
   mathlib_l2.aSubgroupContainingAnOpenSubgroupIsOpenStatement() ->
-  theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds() ->
-  theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds() ->
-  everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds()
+  (forall K: NumberField;
+     theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+       K)) ->
+  (forall E: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds(E, p)) ->
+  forall K: NumberField; everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds(K)
 
 // Every algebraic Hecke character has a continuous Galois avatar, compatible with the Artin map.
 theorem everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroup:
-  everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds()
+  forall K: NumberField; everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds(K)
 proof
   @a-finite-product-of-continuous-functions-is-continuous |
     mathlib_l2.aFiniteProductOfContinuousFunctionsIsContinuousStatement()
@@ -308,14 +385,17 @@ proof
     mathlib_l2.aSubgroupContainingAnOpenSubgroupIsOpenStatement()
     [using theory(mathlib_l2) aSubgroupContainingAnOpenSubgroupIsOpen]
   @the-existence-of-a-character-of-the-galois-group-agreeing-with-a-continuous-character-of-the-ideles-through-the-artin-map |
-    theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+    forall K: NumberField;
+      theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+        K)
     [by cite
       theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMap]
   @the-adele-extension-of-a-place-embedding-is-continuous |
-    theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds(E, p)
     [using theory(places) theAdeleExtensionOfAPlaceEmbeddingIsContinuous]
   @conclusion |
-    everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds()
+    forall K: NumberField; everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupHolds(K)
     [using specialize everyHeckeCharacterHasACompatibleAvatarOnTheGaloisGroupInternals
       a-finite-product-of-continuous-functions-is-continuous
       a-subgroup-containing-an-open-subgroup-is-open
@@ -326,42 +406,45 @@ qed
 // lemma hasse_norm [IsCyclic Gal(L/K)] (x : Kˣ) (H : ∀ v : FinPlace K, algebraMap K _ x ∈ closure (range fun y : L ↦ algebraMap K (LocField v) (norm K y))) (h : IsTotallyPositive x.1) : ∃ z : Lˣ, z.map (norm K) = x
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds()
+pred theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds(K: NumberField)
 
 hole theHasseNormTheoremForACyclicExtensionOfNumberFieldsInternals:
-  local.theLemmaAbelianLiftArtinAtEqOneIffHolds() ->
-  theLemmaAbelianLiftArtinAtOfMemClosureHolds() ->
-  theLemmaAlbertBrauerHasseNoetherHolds() ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)) ->
+  (forall K: NumberField; forall L: NumberField;
+     theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)) ->
+  (forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)) ->
   galois_cohomology.theLemmaCyclicClassEqZeroIffNormHolds() ->
-  theLemmaExistsCharOfIsCyclicHolds() ->
+  (forall K: NumberField; theLemmaExistsCharOfIsCyclicHolds(K)) ->
   local_duality.theLemmaExistsResH2CyclicClassEqZeroHolds() ->
-  theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds()
+  forall K: NumberField; theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds(K)
 
 intheory theHasseNormTheoremForACyclicExtensionOfNumberFields
 
 theorem theHasseNormTheoremForACyclicExtensionOfNumberFields:
-  theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds()
+  forall K: NumberField; theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds(K)
 proof
   @s1 |
-    local.theLemmaAbelianLiftArtinAtEqOneIffHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)
     [using theory(local) theLemmaAbelianLiftArtinAtEqOneIff]
   @s2 |
-    theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
     [by cite theLemmaAbelianLiftArtinAtOfMemClosure]
   @s3 |
-    theLemmaAlbertBrauerHasseNoetherHolds()
+    forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)
     [by cite theLemmaAlbertBrauerHasseNoether]
   @s4 |
     galois_cohomology.theLemmaCyclicClassEqZeroIffNormHolds()
     [using theory(galois_cohomology) theLemmaCyclicClassEqZeroIffNorm]
   @s5 |
-    theLemmaExistsCharOfIsCyclicHolds()
+    forall K: NumberField; theLemmaExistsCharOfIsCyclicHolds(K)
     [by cite theLemmaExistsCharOfIsCyclic]
   @s6 |
     local_duality.theLemmaExistsResH2CyclicClassEqZeroHolds()
     [using theory(local_duality) theLemmaExistsResH2CyclicClassEqZero]
   @conclusion |
-    theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds()
+    forall K: NumberField; theHasseNormTheoremForACyclicExtensionOfNumberFieldsHolds(K)
     [using specialize theHasseNormTheoremForACyclicExtensionOfNumberFieldsInternals s1 s2 s3 s4 s5
       s6]
 qed
@@ -369,31 +452,36 @@ qed
 // lemma adeleNorm_mem_closure {K L} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L] {y v} : adeleNorm K L y v ∈ closure (range (algebraMap K _ <| Algebra.norm K (S := L) ·))
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds()
+pred theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds(
+  K: NumberField,
+  L: NumberField)
 
 hole theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldInternals:
   mathlib_g6.theImageOfAnElementOfTheClosureUnderAContinuousMapLiesInTheClosureOfTheImageHolds() ->
-  adele_topology.leanContinuousEvalAtHolds() ->
+  (forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)) ->
   mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds() ->
-  theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds()
+  forall K: NumberField; forall L: NumberField;
+    theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds(K, L)
 
 intheory theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheField
 
 theorem theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheField:
-  theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds()
+  forall K: NumberField; forall L: NumberField;
+    theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds(K, L)
 proof
   @s1 |
     mathlib_g6.theImageOfAnElementOfTheClosureUnderAContinuousMapLiesInTheClosureOfTheImageHolds()
     [using theory(mathlib_g6)
       theImageOfAnElementOfTheClosureUnderAContinuousMapLiesInTheClosureOfTheImage]
   @s2 |
-    adele_topology.leanContinuousEvalAtHolds()
+    forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)
     [using theory(adele_topology) leanContinuousEvalAt]
   @s3 |
     mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds()
     [using theory(mathlib_e2) theRationalFieldIsDenseInTheFiniteAdeles]
   @conclusion |
-    theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds()
+    forall K: NumberField; forall L: NumberField;
+      theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldHolds(K, L)
     [using specialize theAdeleNormOfAFiniteAdeleLiesInTheClosureOfTheNormsOfTheFieldInternals s1 s2
       s3]
 qed
@@ -401,18 +489,22 @@ qed
 // lemma finAdeleIncl_adeleNorm_eq_mul_star : ∀ y, finAdeleIncl (maximalRealSubfield L) L (adeleNorm _ _ y) = y * star y
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds()
+pred theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds(L: NumberField)
 
 hole theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarInternals:
   mathlib_d3.twoContinuousMapsAgreeingOnADenseSubsetAreEqualHolds() ->
   mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds() ->
-  rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds() ->
-  theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds()
+  (forall E: NumberField;
+     isCMField(E) ->
+     rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds(E)) ->
+  forall L: NumberField;
+    isCMField(L) -> theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds(L)
 
 intheory theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStar
 
 theorem theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStar:
-  theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds()
+  forall L: NumberField;
+    isCMField(L) -> theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds(L)
 proof
   @s1 |
     mathlib_d3.twoContinuousMapsAgreeingOnADenseSubsetAreEqualHolds()
@@ -421,68 +513,74 @@ proof
     mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds()
     [using theory(mathlib_e2) theRationalFieldIsDenseInTheFiniteAdeles]
   @s3 |
-    rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds()
+    forall E: NumberField;
+      isCMField(E) -> rational_points.theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds(E)
     [using theory(rational_points) theNormToTheMaximalRealSubfieldIsTheProductWithTheStar]
   @conclusion |
-    theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds()
+    forall L: NumberField;
+      isCMField(L) -> theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarHolds(L)
     [using specialize theAdeleNormOfAFiniteAdeleOfACMFieldIsTheProductWithItsStarInternals s1 s2 s3]
 qed
 
 // `artinMap_surjective, continuous_artinMap, artinMap.isOpenMap_of_sigmaCompact`: the Artin map from the ideles of a number field to the abelianised Galois group of its absolute Galois extension is surjective, continuous and open onto its image
 // opaque: artinMap.isOpenMap_of_sigmaCompact
 
-pred theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds()
+pred theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds(
+  K: NumberField)
 
 hole theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupInternals:
-  theLemmaArtinMapPrincipalIdeleHolds() ->
-  places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds() ->
-  hecke_l.theLemmaHasPrimeDensityCardDegreeOneHolds() ->
-  hecke_l2.theLemmaHasPrimeDensityConstHolds() ->
-  hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds() ->
+  (forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)) ->
+  (forall K: places.NumberField; places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theLemmaHasPrimeDensityCardDegreeOneHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l2.theLemmaHasPrimeDensityConstHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds(K)) ->
   mathlib_g6.theLemmaContinuousIffIsOpenKerHolds() ->
-  theLemmaEventuallyArtinAtEqOneHolds() ->
-  theLemmaArtinMapLocIdeleHolds() ->
+  (forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)) ->
+  (forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)) ->
   places2.theLemmaFinrankFixedFieldOfHolds() ->
-  theLemmaArtinAtTrivialIffDecompGroupLeHolds() ->
-  theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds()
+  (forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)) ->
+  forall K: NumberField;
+    theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds(K)
 
 intheory theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroup
 
 theorem theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroup:
-  theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds()
+  forall K: NumberField;
+    theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds(K)
 proof
   @s1 |
-    theLemmaArtinMapPrincipalIdeleHolds()
+    forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)
     [by cite theLemmaArtinMapPrincipalIdele]
   @s2 |
-    places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds()
+    forall K: places.NumberField; places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds(K)
     [using theory(places) theLemmaFiniteIndexIdeleSubgroupOfIsOpen]
   @s3 |
-    hecke_l.theLemmaHasPrimeDensityCardDegreeOneHolds()
+    forall K: hecke_l.NumberField; hecke_l.theLemmaHasPrimeDensityCardDegreeOneHolds(K)
     [using theory(hecke_l) theLemmaHasPrimeDensityCardDegreeOne]
   @s4 |
-    hecke_l2.theLemmaHasPrimeDensityConstHolds()
+    forall K: hecke_l.NumberField; hecke_l2.theLemmaHasPrimeDensityConstHolds(K)
     [using theory(hecke_l2) theLemmaHasPrimeDensityConst]
   @s5 |
-    hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds()
+    forall K: hecke_l.NumberField; hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
     [using theory(hecke_l) theLemmaIsCompactIdelesUnitOffEmpty]
   @s6 |
     mathlib_g6.theLemmaContinuousIffIsOpenKerHolds()
     [using theory(mathlib_g6) theLemmaContinuousIffIsOpenKer]
   @s7 |
-    theLemmaEventuallyArtinAtEqOneHolds()
+    forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
     [by cite theLemmaEventuallyArtinAtEqOne]
   @s8 |
-    theLemmaArtinMapLocIdeleHolds()
+    forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)
     [by cite theLemmaArtinMapLocIdele]
   @s9 |
     places2.theLemmaFinrankFixedFieldOfHolds()
     [using theory(places2) theLemmaFinrankFixedFieldOf]
   @s10 |
-    theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+    forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
     [by cite theLemmaArtinAtTrivialIffDecompGroupLe]
   @conclusion |
-    theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds()
+    forall K: NumberField;
+      theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupHolds(K)
     [using specialize theArtinMapOfAGlobalFieldIsAContinuousOpenSurjectionOntoTheAbelianisedGaloisGroupInternals
       s1 s2 s3 s4 s5 s6 s7 s8 s9 s10]
 qed
@@ -490,56 +588,72 @@ qed
 // `artinMap_principalIdele, artinMap_adeleNorm, map_adeleNorm_principalIdele, char_artinMap_eq_one_iff`: the Artin map of a principal idele of a totally positive element is trivial, is compatible with the adele norm of an extension, and a character is trivial on the Artin image exactly when it is trivial on the idele
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+pred theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(
+  K: NumberField)
 
 hole theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesInternals:
   mathlib_g6.theLemmaAbelianizationExtHolds() ->
-  theLemmaArtinReciprocityHolds() ->
+  (forall K: NumberField; theLemmaArtinReciprocityHolds(K)) ->
   local_duality2.theLemmaExistsResH2CyclicClassEqZeroHolds() ->
-  places.theLemmaAdeleNormLocIdeleHolds() ->
-  local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  places2.theLemmaIsPlaceOverPlaceOverHolds() ->
-  local2.theLemmaLocalArtinAdeleNormHolds() ->
-  hecke_l.theLemmaMemOfLocIdeleMemHolds() ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+     places.fieldOfPlace(w) = L -> places.theLemmaAdeleNormLocIdeleHolds(K, L, w)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places2.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  (forall K: local.NumberField; forall k: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local2.theLemmaLocalArtinAdeleNormHolds(K, k, w)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theLemmaMemOfLocIdeleMemHolds(K)) ->
   places2.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement() ->
   places3.theLemmaExistsGaloisRestrictHolds() ->
-  theLemmaSecondInequalityHolds() ->
-  idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds() ->
-  theLemmaEventuallyArtinAtEqOneHolds() ->
-  theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds() ->
-  theLemmaIndexKerCharArtinMapHolds() ->
-  hecke_l2.theLemmaLocIdeleMemIdelesUnitOffHolds() ->
-  hecke_l3.theLemmaIsCompactIdelesUnitOffEmptyHolds() ->
-  theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+  (forall K: NumberField; forall L: NumberField; theLemmaSecondInequalityHolds(K, L)) ->
+  (forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+     idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L)) ->
+  (forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)) ->
+  (forall K: NumberField; forall L: NumberField;
+     theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds(K, L)) ->
+  (forall K: NumberField; theLemmaIndexKerCharArtinMapHolds(K)) ->
+  (forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+     hecke_l.fieldOfPlace(v) = K -> hecke_l2.theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)) ->
+  (forall K: hecke_l.NumberField; hecke_l3.theLemmaIsCompactIdelesUnitOffEmptyHolds(K)) ->
+  forall K: NumberField;
+    theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
 
 intheory theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles
 
 theorem theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles:
-  theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+  forall K: NumberField;
+    theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
 proof
   @s1 |
     mathlib_g6.theLemmaAbelianizationExtHolds()
     [using theory(mathlib_g6) theLemmaAbelianizationExt]
   @s2 |
-    theLemmaArtinReciprocityHolds()
+    forall K: NumberField; theLemmaArtinReciprocityHolds(K)
     [by cite theLemmaArtinReciprocity]
   @s3 |
     local_duality2.theLemmaExistsResH2CyclicClassEqZeroHolds()
     [using theory(local_duality2) theLemmaExistsResH2CyclicClassEqZero]
   @s4 |
-    places.theLemmaAdeleNormLocIdeleHolds()
+    forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+      places.fieldOfPlace(w) = L -> places.theLemmaAdeleNormLocIdeleHolds(K, L, w)
     [using theory(places) theLemmaAdeleNormLocIdele]
   @s5 |
-    local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s6 |
-    places2.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places2.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places2) theLemmaIsPlaceOverPlaceOver]
   @s7 |
-    local2.theLemmaLocalArtinAdeleNormHolds()
+    forall K: local.NumberField; forall k: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local2.theLemmaLocalArtinAdeleNormHolds(K, k, w)
     [using theory(local2) theLemmaLocalArtinAdeleNorm]
   @s8 |
-    hecke_l.theLemmaMemOfLocIdeleMemHolds()
+    forall K: hecke_l.NumberField; hecke_l.theLemmaMemOfLocIdeleMemHolds(K)
     [using theory(hecke_l) theLemmaMemOfLocIdeleMem]
   @s9 |
     places2.theValuationOfTheCompositeWithAnEmbeddingIsBelowOneExactlyWhenTheValuationOfTheImageIsStatement()
@@ -549,28 +663,32 @@ proof
     places3.theLemmaExistsGaloisRestrictHolds()
     [using theory(places3) theLemmaExistsGaloisRestrict]
   @s11 |
-    theLemmaSecondInequalityHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaSecondInequalityHolds(K, L)
     [by cite theLemmaSecondInequality]
   @s12 |
-    idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds()
+    forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+      idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L)
     [using theory(idele_hilbert90) theMapOfFinitePlacesInducedByAFieldMapIsSurjective]
   @s13 |
-    theLemmaEventuallyArtinAtEqOneHolds()
+    forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
     [by cite theLemmaEventuallyArtinAtEqOne]
   @s14 |
-    theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds()
+    forall K: NumberField; forall L: NumberField;
+      theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds(K, L)
     [by cite theLemmaExistsLocalNormOfAbelianLiftArtinAt]
   @s15 |
-    theLemmaIndexKerCharArtinMapHolds()
+    forall K: NumberField; theLemmaIndexKerCharArtinMapHolds(K)
     [by cite theLemmaIndexKerCharArtinMap]
   @s16 |
-    hecke_l2.theLemmaLocIdeleMemIdelesUnitOffHolds()
+    forall K: hecke_l.NumberField; forall v: hecke_l.FinitePlace;
+      hecke_l.fieldOfPlace(v) = K -> hecke_l2.theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)
     [using theory(hecke_l2) theLemmaLocIdeleMemIdelesUnitOff]
   @s17 |
-    hecke_l3.theLemmaIsCompactIdelesUnitOffEmptyHolds()
+    forall K: hecke_l.NumberField; hecke_l3.theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
     [using theory(hecke_l3) theLemmaIsCompactIdelesUnitOffEmpty]
   @conclusion |
-    theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+    forall K: NumberField;
+      theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
     [using specialize theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesInternals
       s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12 s13 s14 s15 s16 s17]
 qed
@@ -578,54 +696,65 @@ qed
 // `exists_kummer_chars` (`Lib/ClassField/Global/Avatars`): when the cyclotomic character modulo n is trivial on the Galois group there is an additive map κ from the units to the cocycles with Kummer characters κ_x, ζ^{κ_x(g)} = ga/a for a^n = x; and for K totally complex, a finite S containing the places over n with principal ideles times S-unit ideles all of the ideles, an idele killed by every κ_u composed with the Artin map (u an S-unit) is a principal idele times an idele that is an n-th power at S and a unit elsewhere
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds()
+pred theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds(
+  K: NumberField,
+  n: Nat)
 
 hole theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereInternals:
-  theLemmaArtinMapSurjectiveHolds() ->
+  (forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)) ->
   mathlib_g6.theLemmaCardHomQZHolds() ->
-  greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds() ->
-  places.theLemmaCycCharModEqOneIffHolds() ->
-  places2.theLemmaDirichletUnitTheoremHolds() ->
+  (forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)) ->
+  (forall N: places.Nat; N != mathlib.ZERO_NAT -> places.theLemmaCycCharModEqOneIffHolds(N)) ->
+  (forall K: places.NumberField; places2.theLemmaDirichletUnitTheoremHolds(K)) ->
   mathlib_g63.theLemmaEqZeroOfForallHomEqZeroHolds() ->
-  theLemmaEqZeroOfUnramifiedOffHolds() ->
-  galois_cohomology.theLemmaExistsKummerCocycleHolds() ->
-  local_duality2.theLemmaFalseOfIsTotallyComplexHolds() ->
-  theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds()
+  (forall K: NumberField; theLemmaEqZeroOfUnramifiedOffHolds(K)) ->
+  (forall n: Nat; n != peano.ZERO -> galois_cohomology.theLemmaExistsKummerCocycleHolds(n)) ->
+  (forall K: local_duality.NumberField; local_duality2.theLemmaFalseOfIsTotallyComplexHolds(K)) ->
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO ->
+    theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds(
+      K, n)
 
 intheory theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhere
 
 theorem theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhere:
-  theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds()
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO ->
+    theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds(
+      K, n)
 proof
   @s1 |
-    theLemmaArtinMapSurjectiveHolds()
+    forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
     [by cite theLemmaArtinMapSurjective]
   @s2 |
     mathlib_g6.theLemmaCardHomQZHolds()
     [using theory(mathlib_g6) theLemmaCardHomQZ]
   @s3 |
-    greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds()
+    forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)
     [using theory(greenberg_wiles) theLemmaCokerKerIndexEqPowFinrank]
   @s4 |
-    places.theLemmaCycCharModEqOneIffHolds()
+    forall N: places.Nat; N != mathlib.ZERO_NAT -> places.theLemmaCycCharModEqOneIffHolds(N)
     [using theory(places) theLemmaCycCharModEqOneIff]
   @s5 |
-    places2.theLemmaDirichletUnitTheoremHolds()
+    forall K: places.NumberField; places2.theLemmaDirichletUnitTheoremHolds(K)
     [using theory(places2) theLemmaDirichletUnitTheorem]
   @s6 |
     mathlib_g63.theLemmaEqZeroOfForallHomEqZeroHolds()
     [using theory(mathlib_g63) theLemmaEqZeroOfForallHomEqZero]
   @s7 |
-    theLemmaEqZeroOfUnramifiedOffHolds()
+    forall K: NumberField; theLemmaEqZeroOfUnramifiedOffHolds(K)
     [by cite theLemmaEqZeroOfUnramifiedOff]
   @s8 |
-    galois_cohomology.theLemmaExistsKummerCocycleHolds()
+    forall n: Nat; n != peano.ZERO -> galois_cohomology.theLemmaExistsKummerCocycleHolds(n)
     [using theory(galois_cohomology) theLemmaExistsKummerCocycle]
   @s9 |
-    local_duality2.theLemmaFalseOfIsTotallyComplexHolds()
+    forall K: local_duality.NumberField; local_duality2.theLemmaFalseOfIsTotallyComplexHolds(K)
     [using theory(local_duality2) theLemmaFalseOfIsTotallyComplex]
   @conclusion |
-    theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO ->
+      theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereHolds(
+        K, n)
     [using specialize theKummerCharactersExistAndAnIdeleKilledByThemIsAPrincipalIdeleTimesAnNthPowerAtTheSetAndAUnitElsewhereInternals
       s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed
@@ -633,325 +762,372 @@ qed
 // `AlgHeckeChar.continuous_avatar`: [Lean: @[fun_prop] lemma AlgHeckeChar.continuous_avatar : Continuous (avatar θ)]
 // opaque: continuity, AlgHeckeChar.continuous_avatar
 
-pred theLemmaAlgHeckeCharContinuousAvatarHolds()
+pred theLemmaAlgHeckeCharContinuousAvatarHolds(K: NumberField)
 
-hole theLemmaAlgHeckeCharContinuousAvatarInternals: theLemmaAlgHeckeCharContinuousAvatarHolds()
+hole theLemmaAlgHeckeCharContinuousAvatarInternals:
+  forall K: NumberField; theLemmaAlgHeckeCharContinuousAvatarHolds(K)
 
 intheory theLemmaAlgHeckeCharContinuousAvatar
 
-theorem theLemmaAlgHeckeCharContinuousAvatar: theLemmaAlgHeckeCharContinuousAvatarHolds()
+theorem theLemmaAlgHeckeCharContinuousAvatar:
+  forall K: NumberField; theLemmaAlgHeckeCharContinuousAvatarHolds(K)
 proof
   @conclusion |
-    theLemmaAlgHeckeCharContinuousAvatarHolds()
+    forall K: NumberField; theLemmaAlgHeckeCharContinuousAvatarHolds(K)
     [by cite theLemmaAlgHeckeCharContinuousAvatarInternals]
 qed
 
 // `avatar_localArtin`: Let A lie over v, with v ∤ p or n_σ = 0 whenever ιℓ∘σ induces v. If g in the decomposition group D of A has class Art_v(x) in D^ab, the avatar of (θ, n) at g is ιℓ(θ(x)), x an idele at v. [Lean: lemma AlgHeckeChar.avatar_localArtin {A v} (h : IsPlaceOver A v) (hv : ↑p ∉ v.1 ∨ ∀ σ, inducedPrime σ = v → θ.1.2.toAdd σ = 0) {x g} (hg : localArtin Gal(Ω/K') A v x = ⟦g⟧) : (avatar θ g).1 = ιℓ (θ.1.1 (locIdele v x))]
 // opaque: AlgHeckeChar.avatar_localArtin
 
-pred theLemmaAvatarLocalArtinHolds()
+pred theLemmaAvatarLocalArtinHolds(K: NumberField, p: Nat)
 
 hole theLemmaAvatarLocalArtinInternals:
-  local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  theLemmaExistsAvatarHolds() ->
-  theLemmaAvatarLocalArtinHolds()
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  (forall K: NumberField; theLemmaExistsAvatarHolds(K)) ->
+  forall K: NumberField; forall p: Nat;
+    mathlib_lib.isPrime(p) -> theLemmaAvatarLocalArtinHolds(K, p)
 
 intheory theLemmaAvatarLocalArtin
 
-theorem theLemmaAvatarLocalArtin: theLemmaAvatarLocalArtinHolds()
+theorem theLemmaAvatarLocalArtin:
+  forall K: NumberField; forall p: Nat;
+    mathlib_lib.isPrime(p) -> theLemmaAvatarLocalArtinHolds(K, p)
 proof
   @s1 |
-    local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s2 |
-    theLemmaExistsAvatarHolds()
+    forall K: NumberField; theLemmaExistsAvatarHolds(K)
     [by cite theLemmaExistsAvatar]
   @conclusion |
-    theLemmaAvatarLocalArtinHolds()
+    forall K: NumberField; forall p: Nat;
+      mathlib_lib.isPrime(p) -> theLemmaAvatarLocalArtinHolds(K, p)
     [using specialize theLemmaAvatarLocalArtinInternals s1 s2]
 qed
 
 // `AlgHeckeChar.avatar_localArtin`: [Lean: lemma avatar_localArtin {A v} (h : IsPlaceOver A v) (hv : ↑p ∉ v.1 ∨ ∀ σ, inducedPrime σ = v → θ.1.2.toAdd σ = 0) {x g} (hg : localArtin Gal(Ω/K') A v x = ⟦g⟧) : (avatar θ g).1 = ιℓ (θ.1.1 (locIdele v x))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAlgHeckeCharAvatarLocalArtinHolds()
+pred theLemmaAlgHeckeCharAvatarLocalArtinHolds(K: NumberField, p: Nat)
 
 hole theLemmaAlgHeckeCharAvatarLocalArtinInternals:
-  local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  theLemmaExistsAvatarHolds() ->
-  theLemmaAlgHeckeCharAvatarLocalArtinHolds()
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  (forall K: NumberField; theLemmaExistsAvatarHolds(K)) ->
+  forall K: NumberField; forall p: Nat;
+    mathlib_lib.isPrime(p) -> theLemmaAlgHeckeCharAvatarLocalArtinHolds(K, p)
 
 intheory theLemmaAlgHeckeCharAvatarLocalArtin
 
-theorem theLemmaAlgHeckeCharAvatarLocalArtin: theLemmaAlgHeckeCharAvatarLocalArtinHolds()
+theorem theLemmaAlgHeckeCharAvatarLocalArtin:
+  forall K: NumberField; forall p: Nat;
+    mathlib_lib.isPrime(p) -> theLemmaAlgHeckeCharAvatarLocalArtinHolds(K, p)
 proof
   @s1 |
-    local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s2 |
-    theLemmaExistsAvatarHolds()
+    forall K: NumberField; theLemmaExistsAvatarHolds(K)
     [by cite theLemmaExistsAvatar]
   @conclusion |
-    theLemmaAlgHeckeCharAvatarLocalArtinHolds()
+    forall K: NumberField; forall p: Nat;
+      mathlib_lib.isPrime(p) -> theLemmaAlgHeckeCharAvatarLocalArtinHolds(K, p)
     [using specialize theLemmaAlgHeckeCharAvatarLocalArtinInternals s1 s2]
 qed
 
 // `artinMap_surjective`: [Lean: lemma artinMap_surjective : Surjective (artinMap Γ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinMapSurjectiveHolds()
+pred theLemmaArtinMapSurjectiveHolds(K: NumberField)
 
 hole theLemmaArtinMapSurjectiveInternals:
-  theLemmaArtinAtTrivialIffDecompGroupLeHolds() ->
-  theLemmaArtinMapLocIdeleHolds() ->
-  theLemmaArtinMapPrincipalIdeleHolds() ->
-  places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds() ->
+  (forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)) ->
+  (forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)) ->
+  (forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)) ->
+  (forall K: places.NumberField; places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds(K)) ->
   places2.theLemmaFinrankFixedFieldOfHolds() ->
-  hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds() ->
-  hecke_l4.theLemmaHasPrimeDensityConstHolds() ->
-  hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds() ->
-  hecke_l2.theLemmaIsOpenIdelesUnitOffHolds() ->
-  theLemmaArtinMapSurjectiveHolds()
+  (forall K: hecke_l.NumberField; hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l4.theLemmaHasPrimeDensityConstHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l2.theLemmaIsOpenIdelesUnitOffHolds(K)) ->
+  forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
 
 intheory theLemmaArtinMapSurjective
 
-theorem theLemmaArtinMapSurjective: theLemmaArtinMapSurjectiveHolds()
+theorem theLemmaArtinMapSurjective: forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
 proof
   @s1 |
-    theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+    forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
     [by cite theLemmaArtinAtTrivialIffDecompGroupLe]
   @s2 |
-    theLemmaArtinMapLocIdeleHolds()
+    forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)
     [by cite theLemmaArtinMapLocIdele]
   @s3 |
-    theLemmaArtinMapPrincipalIdeleHolds()
+    forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)
     [by cite theLemmaArtinMapPrincipalIdele]
   @s4 |
-    places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds()
+    forall K: places.NumberField; places.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds(K)
     [using theory(places) theLemmaFiniteIndexIdeleSubgroupOfIsOpen]
   @s5 |
     places2.theLemmaFinrankFixedFieldOfHolds()
     [using theory(places2) theLemmaFinrankFixedFieldOf]
   @s6 |
-    hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds()
+    forall K: hecke_l.NumberField; hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds(K)
     [using theory(hecke_l3) theLemmaHasPrimeDensityCardDegreeOne]
   @s7 |
-    hecke_l4.theLemmaHasPrimeDensityConstHolds()
+    forall K: hecke_l.NumberField; hecke_l4.theLemmaHasPrimeDensityConstHolds(K)
     [using theory(hecke_l4) theLemmaHasPrimeDensityConst]
   @s8 |
-    hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds()
+    forall K: hecke_l.NumberField; hecke_l.theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
     [using theory(hecke_l) theLemmaIsCompactIdelesUnitOffEmpty]
   @s9 |
-    hecke_l2.theLemmaIsOpenIdelesUnitOffHolds()
+    forall K: hecke_l.NumberField; hecke_l2.theLemmaIsOpenIdelesUnitOffHolds(K)
     [using theory(hecke_l2) theLemmaIsOpenIdelesUnitOff]
   @conclusion |
-    theLemmaArtinMapSurjectiveHolds()
+    forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
     [using specialize theLemmaArtinMapSurjectiveInternals s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed
 
 // `second_inequality`: [Lean: lemma second_inequality L [Field L] [NumberField L] [Algebra K L] [IsGalois K L] (h : W.IsOpen) (h' : ∀ x, IsTotallyPositive x.1 → principalIdele (x : Kˣ) ∈ W) (h₁ : ∀ y, .map (adeleNorm K L) y ∈ W) : FiniteIndex W ∧ W.index ≤ finrank K L ∧ ∀ a, ∃ᶠ v in .cofinite, v.q.Prime ∧ locIdele v (uniformizer v) / a ∈ W]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSecondInequalityHolds()
+pred theLemmaSecondInequalityHolds(K: NumberField, L: NumberField)
 
 hole theLemmaSecondInequalityInternals:
-  places.theLemmaAdeleNormLocIdeleHolds() ->
-  hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds() ->
-  idele_hilbert90.theLemmaExistsGalComapEqHolds() ->
-  theLemmaExistsHasPrimeDensityRayCharHolds() ->
-  places2.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds() ->
-  hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds() ->
-  hecke_l4.theLemmaHasPrimeDensityConstHolds() ->
-  hecke_l5.theLemmaReLeReHolds() ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+     places.fieldOfPlace(w) = L -> places.theLemmaAdeleNormLocIdeleHolds(K, L, w)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+       K)) ->
+  (forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+   forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+     idele_hilbert90.fieldOfPlace(u) = M ->
+     idele_hilbert90.fieldOfPlace(v) = M ->
+     idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)) ->
+  (forall K: NumberField; theLemmaExistsHasPrimeDensityRayCharHolds(K)) ->
+  (forall K: places.NumberField; places2.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l4.theLemmaHasPrimeDensityConstHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l5.theLemmaReLeReHolds(K)) ->
   norm_abs_value.theLemmaVLocalNormHolds() ->
-  theLemmaSecondInequalityHolds()
+  forall K: NumberField; forall L: NumberField; theLemmaSecondInequalityHolds(K, L)
 
 intheory theLemmaSecondInequality
 
-theorem theLemmaSecondInequality: theLemmaSecondInequalityHolds()
+theorem theLemmaSecondInequality:
+  forall K: NumberField; forall L: NumberField; theLemmaSecondInequalityHolds(K, L)
 proof
   @s1 |
-    places.theLemmaAdeleNormLocIdeleHolds()
+    forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+      places.fieldOfPlace(w) = L -> places.theLemmaAdeleNormLocIdeleHolds(K, L, w)
     [using theory(places) theLemmaAdeleNormLocIdele]
   @s2 |
-    hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+    forall K: hecke_l.NumberField;
+      hecke_l.aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+        K)
     [using theory(hecke_l)
       aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernel]
   @s3 |
-    idele_hilbert90.theLemmaExistsGalComapEqHolds()
+    forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+    forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+      idele_hilbert90.fieldOfPlace(u) = M ->
+      idele_hilbert90.fieldOfPlace(v) = M ->
+      idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)
     [using theory(idele_hilbert90)
       twoFinitePlacesOverTheSamePlaceOfTheBaseAreConjugateUnderTheGaloisGroup]
   @s4 |
-    theLemmaExistsHasPrimeDensityRayCharHolds()
+    forall K: NumberField; theLemmaExistsHasPrimeDensityRayCharHolds(K)
     [by cite theLemmaExistsHasPrimeDensityRayChar]
   @s5 |
-    places2.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds()
+    forall K: places.NumberField; places2.theLemmaFiniteIndexIdeleSubgroupOfIsOpenHolds(K)
     [using theory(places2) theLemmaFiniteIndexIdeleSubgroupOfIsOpen]
   @s6 |
-    hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds()
+    forall K: hecke_l.NumberField; hecke_l3.theLemmaHasPrimeDensityCardDegreeOneHolds(K)
     [using theory(hecke_l3) theLemmaHasPrimeDensityCardDegreeOne]
   @s7 |
-    hecke_l4.theLemmaHasPrimeDensityConstHolds()
+    forall K: hecke_l.NumberField; hecke_l4.theLemmaHasPrimeDensityConstHolds(K)
     [using theory(hecke_l4) theLemmaHasPrimeDensityConst]
   @s8 |
-    hecke_l5.theLemmaReLeReHolds()
+    forall K: hecke_l.NumberField; hecke_l5.theLemmaReLeReHolds(K)
     [using theory(hecke_l5) theLemmaReLeRe]
   @s9 |
     norm_abs_value.theLemmaVLocalNormHolds()
     [using theory(norm_abs_value)
       theValuationOfTheLocalNormOfALocalIdeleIsThePowerOfTheValuationOfTheIdele]
   @conclusion |
-    theLemmaSecondInequalityHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaSecondInequalityHolds(K, L)
     [using specialize theLemmaSecondInequalityInternals s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed
 
 // `continuous_artinMap`: [Lean: @[fun_prop] lemma continuous_artinMap : Continuous (artinMap Γ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaContinuousArtinMapHolds()
+pred theLemmaContinuousArtinMapHolds(K: NumberField)
 
 hole theLemmaContinuousArtinMapInternals:
   mathlib_g6.theLemmaContinuousIffIsOpenKerHolds() ->
-  theLemmaEventuallyArtinAtEqOneHolds() ->
-  theLemmaContinuousArtinMapHolds()
+  (forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)) ->
+  forall K: NumberField; theLemmaContinuousArtinMapHolds(K)
 
 intheory theLemmaContinuousArtinMap
 
-theorem theLemmaContinuousArtinMap: theLemmaContinuousArtinMapHolds()
+theorem theLemmaContinuousArtinMap: forall K: NumberField; theLemmaContinuousArtinMapHolds(K)
 proof
   @s1 |
     mathlib_g6.theLemmaContinuousIffIsOpenKerHolds()
     [using theory(mathlib_g6) theLemmaContinuousIffIsOpenKer]
   @s2 |
-    theLemmaEventuallyArtinAtEqOneHolds()
+    forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
     [by cite theLemmaEventuallyArtinAtEqOne]
   @conclusion |
-    theLemmaContinuousArtinMapHolds()
+    forall K: NumberField; theLemmaContinuousArtinMapHolds(K)
     [using specialize theLemmaContinuousArtinMapInternals s1 s2]
 qed
 
 // `artinMap_principalIdele`: [Lean: lemma artinMap_principalIdele {x} (h : IsTotallyPositive x.1) : artinMap Γ (principalIdele x) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinMapPrincipalIdeleHolds()
+pred theLemmaArtinMapPrincipalIdeleHolds(K: NumberField)
 
 hole theLemmaArtinMapPrincipalIdeleInternals:
   mathlib_g6.theLemmaAbelianizationExtHolds() ->
-  theLemmaArtinReciprocityHolds() ->
+  (forall K: NumberField; theLemmaArtinReciprocityHolds(K)) ->
   local_duality2.theLemmaExistsResH2CyclicClassEqZeroHolds() ->
-  theLemmaArtinMapPrincipalIdeleHolds()
+  forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)
 
 intheory theLemmaArtinMapPrincipalIdele
 
-theorem theLemmaArtinMapPrincipalIdele: theLemmaArtinMapPrincipalIdeleHolds()
+theorem theLemmaArtinMapPrincipalIdele:
+  forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)
 proof
   @s1 |
     mathlib_g6.theLemmaAbelianizationExtHolds()
     [using theory(mathlib_g6) theLemmaAbelianizationExt]
   @s2 |
-    theLemmaArtinReciprocityHolds()
+    forall K: NumberField; theLemmaArtinReciprocityHolds(K)
     [by cite theLemmaArtinReciprocity]
   @s3 |
     local_duality2.theLemmaExistsResH2CyclicClassEqZeroHolds()
     [using theory(local_duality2) theLemmaExistsResH2CyclicClassEqZero]
   @conclusion |
-    theLemmaArtinMapPrincipalIdeleHolds()
+    forall K: NumberField; theLemmaArtinMapPrincipalIdeleHolds(K)
     [using specialize theLemmaArtinMapPrincipalIdeleInternals s1 s2 s3]
 qed
 
 // `abelianLift_artinMap_adeleNorm`: [Lean: @[simp] lemma abelianLift_artinMap_adeleNorm y : abelianLift χ (artinMap Γ (.map (adeleNorm K L) y)) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinMapAdeleNormHolds()
+pred theLemmaAbelianLiftArtinMapAdeleNormHolds(K: NumberField, L: NumberField)
 
 hole theLemmaAbelianLiftArtinMapAdeleNormInternals:
-  theLemmaAbelianLiftArtinAtOfMemClosureHolds() ->
-  theLemmaAbelianLiftArtinMapEqFinprodHolds() ->
-  theLemmaAbelianLiftArtinMapAdeleNormHolds()
+  (forall K: NumberField; forall L: NumberField;
+     theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)) ->
+  (forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)) ->
+  forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinMapAdeleNormHolds(K, L)
 
 intheory theLemmaAbelianLiftArtinMapAdeleNorm
 
-theorem theLemmaAbelianLiftArtinMapAdeleNorm: theLemmaAbelianLiftArtinMapAdeleNormHolds()
+theorem theLemmaAbelianLiftArtinMapAdeleNorm:
+  forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinMapAdeleNormHolds(K, L)
 proof
   @s1 |
-    theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
     [by cite theLemmaAbelianLiftArtinAtOfMemClosure]
   @s2 |
-    theLemmaAbelianLiftArtinMapEqFinprodHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
     [by cite theLemmaAbelianLiftArtinMapEqFinprod]
   @conclusion |
-    theLemmaAbelianLiftArtinMapAdeleNormHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinMapAdeleNormHolds(K, L)
     [using specialize theLemmaAbelianLiftArtinMapAdeleNormInternals s1 s2]
 qed
 
 // `abelianLift_artinAt_of_mem_closure`: [Lean: lemma abelianLift_artinAt_of_mem_closure {v : FinPlace K} {u} (h : u.1 ∈ _root_.closure (.range (algebraMap K _ <| Algebra.norm K (S]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+pred theLemmaAbelianLiftArtinAtOfMemClosureHolds(K: NumberField, L: NumberField)
 
 hole theLemmaAbelianLiftArtinAtOfMemClosureInternals:
-  local.theLemmaAbelianLiftArtinAtEqOneIffHolds() ->
-  theLemmaAdeleNormMemClosureHolds() ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)) ->
+  (forall K: NumberField; forall L: NumberField; theLemmaAdeleNormMemClosureHolds(K, L)) ->
   mathlib_g6.theLemmaContinuousAbelianLiftHolds() ->
-  local2.theLemmaContinuousHomLocFieldUnitsHolds() ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local2.theLemmaContinuousHomLocFieldUnitsHolds(K, w)) ->
   galois_cohomology2.theLemmaCyclicClassEqZeroIffNormHolds() ->
-  places.theLemmaIsPlaceOverPlaceOverHolds() ->
-  theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
 
 intheory theLemmaAbelianLiftArtinAtOfMemClosure
 
-theorem theLemmaAbelianLiftArtinAtOfMemClosure: theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+theorem theLemmaAbelianLiftArtinAtOfMemClosure:
+  forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
 proof
   @s1 |
-    local.theLemmaAbelianLiftArtinAtEqOneIffHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)
     [using theory(local) theLemmaAbelianLiftArtinAtEqOneIff]
   @s2 |
-    theLemmaAdeleNormMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAdeleNormMemClosureHolds(K, L)
     [by cite theLemmaAdeleNormMemClosure]
   @s3 |
     mathlib_g6.theLemmaContinuousAbelianLiftHolds()
     [using theory(mathlib_g6) theLemmaContinuousAbelianLift]
   @s4 |
-    local2.theLemmaContinuousHomLocFieldUnitsHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local2.theLemmaContinuousHomLocFieldUnitsHolds(K, w)
     [using theory(local2) theLemmaContinuousHomLocFieldUnits]
   @s5 |
     galois_cohomology2.theLemmaCyclicClassEqZeroIffNormHolds()
     [using theory(galois_cohomology2) theLemmaCyclicClassEqZeroIffNorm]
   @s6 |
-    places.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places) theLemmaIsPlaceOverPlaceOver]
   @conclusion |
-    theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
     [using specialize theLemmaAbelianLiftArtinAtOfMemClosureInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `albert_brauer_hasse_noether`: [Lean: lemma albert_brauer_hasse_noether α (h : ∀ {A : ClosurePlace} {v : FinPlace K}, IsPlaceOver A v → (unitsModule Γ).resH2 (decompGroup Γ A) α = 0) (U : OpenSubgroup Γ) (c : ∀ c, IsComplexConj c → c ∈ U) (e : resH2 _ U α = 0) : α = 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAlbertBrauerHasseNoetherHolds()
+pred theLemmaAlbertBrauerHasseNoetherHolds(K: NumberField)
 
 hole theLemmaAlbertBrauerHasseNoetherInternals:
-  local.theLemmaAbelianLiftArtinAtEqOneIffHolds() ->
-  theLemmaAbelianLiftArtinAtOfMemClosureHolds() ->
-  greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds() ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)) ->
+  (forall K: NumberField; forall L: NumberField;
+     theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)) ->
+  (forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)) ->
   galois_cohomology2.theLemmaCyclicClassEqZeroIffNormHolds() ->
   galois_cohomology3.theLemmaCyclicClassSpecHolds() ->
-  places.theLemmaDirichletUnitTheoremHolds() ->
-  theLemmaEventuallyArtinAtEqOneHolds() ->
-  theLemmaAlbertBrauerHasseNoetherHolds()
+  (forall K: places.NumberField; places.theLemmaDirichletUnitTheoremHolds(K)) ->
+  (forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)) ->
+  forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)
 
 intheory theLemmaAlbertBrauerHasseNoether
 
-theorem theLemmaAlbertBrauerHasseNoether: theLemmaAlbertBrauerHasseNoetherHolds()
+theorem theLemmaAlbertBrauerHasseNoether:
+  forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)
 proof
   @s1 |
-    local.theLemmaAbelianLiftArtinAtEqOneIffHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtEqOneIffHolds(K, w)
     [using theory(local) theLemmaAbelianLiftArtinAtEqOneIff]
   @s2 |
-    theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
     [by cite theLemmaAbelianLiftArtinAtOfMemClosure]
   @s3 |
-    greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds()
+    forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)
     [using theory(greenberg_wiles) theLemmaCokerKerIndexEqPowFinrank]
   @s4 |
     galois_cohomology2.theLemmaCyclicClassEqZeroIffNormHolds()
@@ -960,29 +1136,29 @@ proof
     galois_cohomology3.theLemmaCyclicClassSpecHolds()
     [using theory(galois_cohomology3) theLemmaCyclicClassSpec]
   @s6 |
-    places.theLemmaDirichletUnitTheoremHolds()
+    forall K: places.NumberField; places.theLemmaDirichletUnitTheoremHolds(K)
     [using theory(places) theLemmaDirichletUnitTheorem]
   @s7 |
-    theLemmaEventuallyArtinAtEqOneHolds()
+    forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
     [by cite theLemmaEventuallyArtinAtEqOne]
   @conclusion |
-    theLemmaAlbertBrauerHasseNoetherHolds()
+    forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)
     [using specialize theLemmaAlbertBrauerHasseNoetherInternals s1 s2 s3 s4 s5 s6 s7]
 qed
 
 // `exists_char_of_isCyclic`: [Lean: lemma exists_char_of_isCyclic (c : IsCyclic Gal(L/K)) : ∃ χ : QZChar Gal(Ω/K), IsProGalois (ker χ) L Ω]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsCharOfIsCyclicHolds()
+pred theLemmaExistsCharOfIsCyclicHolds(K: NumberField)
 
 hole theLemmaExistsCharOfIsCyclicInternals:
   places.theLemmaExistsGaloisRestrictHolds() ->
   galois_cohomology.theLemmaExistsKerEqOfIsCyclicHolds() ->
-  theLemmaExistsCharOfIsCyclicHolds()
+  forall K: NumberField; theLemmaExistsCharOfIsCyclicHolds(K)
 
 intheory theLemmaExistsCharOfIsCyclic
 
-theorem theLemmaExistsCharOfIsCyclic: theLemmaExistsCharOfIsCyclicHolds()
+theorem theLemmaExistsCharOfIsCyclic: forall K: NumberField; theLemmaExistsCharOfIsCyclicHolds(K)
 proof
   @s1 |
     places.theLemmaExistsGaloisRestrictHolds()
@@ -991,637 +1167,740 @@ proof
     galois_cohomology.theLemmaExistsKerEqOfIsCyclicHolds()
     [using theory(galois_cohomology) theLemmaExistsKerEqOfIsCyclic]
   @conclusion |
-    theLemmaExistsCharOfIsCyclicHolds()
+    forall K: NumberField; theLemmaExistsCharOfIsCyclicHolds(K)
     [using specialize theLemmaExistsCharOfIsCyclicInternals s1 s2]
 qed
 
 // `eventually_artinAt_eq_one`: [Lean: lemma QZChar.eventually_artinAt_eq_one : ∀ᶠ a in nhds 1, a ∈ idelesUnitOff ∅ ∧ ∀ v, abelianLift χ (artinAt Γ v (ideleAt v a)) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaEventuallyArtinAtEqOneHolds()
+pred theLemmaEventuallyArtinAtEqOneHolds(K: NumberField)
 
 hole theLemmaEventuallyArtinAtEqOneInternals:
-  theLemmaArtinAtUnitsTrivialIffUnramifiedHolds() ->
-  local.theLemmaContinuousHomLocFieldUnitsHolds() ->
+  (forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaContinuousHomLocFieldUnitsHolds(K, w)) ->
   mathlib_g6.theLemmaContinuousIffIsOpenKerHolds() ->
-  places2.theLemmaFiniteRamifiedHolds() ->
-  hecke_l3.theLemmaIsOpenIdelesUnitOffHolds() ->
+  (forall K: places.NumberField; places2.theLemmaFiniteRamifiedHolds(K)) ->
+  (forall K: hecke_l.NumberField; hecke_l3.theLemmaIsOpenIdelesUnitOffHolds(K)) ->
   mathlib_g63.theLemmaIsOpenKerHolds() ->
-  places4.theLemmaIsPlaceOverPlaceOverHolds() ->
-  hecke_l.theMemIdelesUnitOffResultHolds() ->
-  theLemmaEventuallyArtinAtEqOneHolds()
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places4.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theMemIdelesUnitOffResultHolds(K)) ->
+  forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
 
 intheory theLemmaEventuallyArtinAtEqOne
 
-theorem theLemmaEventuallyArtinAtEqOne: theLemmaEventuallyArtinAtEqOneHolds()
+theorem theLemmaEventuallyArtinAtEqOne:
+  forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
 proof
   @s1 |
-    theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+    forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
     [by cite theLemmaArtinAtUnitsTrivialIffUnramified]
   @s2 |
-    local.theLemmaContinuousHomLocFieldUnitsHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaContinuousHomLocFieldUnitsHolds(K, w)
     [using theory(local) theLemmaContinuousHomLocFieldUnits]
   @s3 |
     mathlib_g6.theLemmaContinuousIffIsOpenKerHolds()
     [using theory(mathlib_g6) theLemmaContinuousIffIsOpenKer]
   @s4 |
-    places2.theLemmaFiniteRamifiedHolds()
+    forall K: places.NumberField; places2.theLemmaFiniteRamifiedHolds(K)
     [using theory(places2) theLemmaFiniteRamified]
   @s5 |
-    hecke_l3.theLemmaIsOpenIdelesUnitOffHolds()
+    forall K: hecke_l.NumberField; hecke_l3.theLemmaIsOpenIdelesUnitOffHolds(K)
     [using theory(hecke_l3) theLemmaIsOpenIdelesUnitOff]
   @s6 |
     mathlib_g63.theLemmaIsOpenKerHolds()
     [using theory(mathlib_g63) theLemmaIsOpenKer]
   @s7 |
-    places4.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places4.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places4) theLemmaIsPlaceOverPlaceOver]
   @s8 |
-    hecke_l.theMemIdelesUnitOffResultHolds()
+    forall K: hecke_l.NumberField; hecke_l.theMemIdelesUnitOffResultHolds(K)
     [using theory(hecke_l) theMemIdelesUnitOffResult]
   @conclusion |
-    theLemmaEventuallyArtinAtEqOneHolds()
+    forall K: NumberField; theLemmaEventuallyArtinAtEqOneHolds(K)
     [using specialize theLemmaEventuallyArtinAtEqOneInternals s1 s2 s3 s4 s5 s6 s7 s8]
 qed
 
 // `artinMap_locIdele`: [Lean: @[simp] lemma artinMap_locIdele v x : artinMap Γ (locIdele v x) = artinAt Γ v x]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinMapLocIdeleHolds()
+pred theLemmaArtinMapLocIdeleHolds(K: NumberField)
 
-hole theLemmaArtinMapLocIdeleInternals: theLemmaArtinMapLocIdeleHolds()
+hole theLemmaArtinMapLocIdeleInternals: forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)
 
 intheory theLemmaArtinMapLocIdele
 
-theorem theLemmaArtinMapLocIdele: theLemmaArtinMapLocIdeleHolds()
+theorem theLemmaArtinMapLocIdele: forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)
 proof
   @conclusion |
-    theLemmaArtinMapLocIdeleHolds()
+    forall K: NumberField; theLemmaArtinMapLocIdeleHolds(K)
     [by cite theLemmaArtinMapLocIdeleInternals]
 qed
 
 // `artinAt_trivial_iff_decompGroup_le`: [Lean: lemma IsPlaceOver.artinAt_trivial_iff_decompGroup_le : (∀ x, abelianLift χ (artinAt Γ v x) = 1) ↔ decompGroup Γ A ≤ ker χ]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+pred theLemmaArtinAtTrivialIffDecompGroupLeHolds(K: NumberField)
 
 hole theLemmaArtinAtTrivialIffDecompGroupLeInternals:
-  theLemmaRangeAbelianLiftArtinAtHolds() -> theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+  (forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)) ->
+  forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
 
 intheory theLemmaArtinAtTrivialIffDecompGroupLe
 
-theorem theLemmaArtinAtTrivialIffDecompGroupLe: theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+theorem theLemmaArtinAtTrivialIffDecompGroupLe:
+  forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
 proof
   @s1 |
-    theLemmaRangeAbelianLiftArtinAtHolds()
+    forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)
     [by cite theLemmaRangeAbelianLiftArtinAt]
   @conclusion |
-    theLemmaArtinAtTrivialIffDecompGroupLeHolds()
+    forall K: NumberField; theLemmaArtinAtTrivialIffDecompGroupLeHolds(K)
     [using specialize theLemmaArtinAtTrivialIffDecompGroupLeInternals s1]
 qed
 
 // `artin_reciprocity`: [Lean: lemma artin_reciprocity {ξ x} (U : OpenSubgroup Γ) (c : ∀ c, IsComplexConj c → c ∈ U) (e : (unitsModule Γ).resH2 U (cyclicClass _ ξ (DiscreteUnits.ofBase Γ Ω (.ofMul x))) = 0) : abelianLift ξ (artinMap Γ (principalIdele x)) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinReciprocityHolds()
+pred theLemmaArtinReciprocityHolds(K: NumberField)
 
 hole theLemmaArtinReciprocityInternals:
-  local.theLemmaAbelianLiftArtinAtPrincipalHolds() ->
-  theLemmaAbelianLiftArtinMapEqFinprodHolds() ->
-  theLemmaAlbertBrauerHasseNoetherHolds() ->
-  theLemmaArtinReciprocityCyclotomicHolds() ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)) ->
+  (forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)) ->
+  (forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)) ->
+  (forall K: NumberField; forall q: Nat;
+     mathlib_lib.isPrime(q) -> theLemmaArtinReciprocityCyclotomicHolds(K, q)) ->
   galois_cohomology.theLemmaCyclicClassSpecHolds() ->
-  places2.theLemmaDecompGroupSpecHolds() ->
-  places3.theLemmaExistsIsFrobHolds() ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places2.theLemmaDecompGroupSpecHolds(K, v)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places3.theLemmaExistsIsFrobHolds(K, v)) ->
   local_duality3.theLemmaIsClassOfInvClassOfInvHolds() ->
-  places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement() ->
-  theLemmaArtinReciprocityHolds()
+  (forall K: places.NumberField; forall L: places.NumberField; forall u: places.FinitePlace;
+     places.fieldOfPlace(u) = L ->
+     places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement(K, L,
+       u)) ->
+  forall K: NumberField; theLemmaArtinReciprocityHolds(K)
 
 intheory theLemmaArtinReciprocity
 
-theorem theLemmaArtinReciprocity: theLemmaArtinReciprocityHolds()
+theorem theLemmaArtinReciprocity: forall K: NumberField; theLemmaArtinReciprocityHolds(K)
 proof
   @s1 |
-    local.theLemmaAbelianLiftArtinAtPrincipalHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtPrincipalHolds(K, w)
     [using theory(local) theLemmaAbelianLiftArtinAtPrincipal]
   @s2 |
-    theLemmaAbelianLiftArtinMapEqFinprodHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
     [by cite theLemmaAbelianLiftArtinMapEqFinprod]
   @s3 |
-    theLemmaAlbertBrauerHasseNoetherHolds()
+    forall K: NumberField; theLemmaAlbertBrauerHasseNoetherHolds(K)
     [by cite theLemmaAlbertBrauerHasseNoether]
   @s4 |
-    theLemmaArtinReciprocityCyclotomicHolds()
+    forall K: NumberField; forall q: Nat;
+      mathlib_lib.isPrime(q) -> theLemmaArtinReciprocityCyclotomicHolds(K, q)
     [by cite theLemmaArtinReciprocityCyclotomic]
   @s5 |
     galois_cohomology.theLemmaCyclicClassSpecHolds()
     [using theory(galois_cohomology) theLemmaCyclicClassSpec]
   @s6 |
-    places2.theLemmaDecompGroupSpecHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places2.theLemmaDecompGroupSpecHolds(K, v)
     [using theory(places2) theLemmaDecompGroupSpec]
   @s7 |
-    places3.theLemmaExistsIsFrobHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places3.theLemmaExistsIsFrobHolds(K, v)
     [using theory(places3) theLemmaExistsIsFrob]
   @s8 |
     local_duality3.theLemmaIsClassOfInvClassOfInvHolds()
     [using theory(local_duality3) theLemmaIsClassOfInvClassOfInv]
   @s9 |
-    places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall u: places.FinitePlace;
+      places.fieldOfPlace(u) = L ->
+      places.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement(K, L, u)
     [using theory(places) aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerField]
   @conclusion |
-    theLemmaArtinReciprocityHolds()
+    forall K: NumberField; theLemmaArtinReciprocityHolds(K)
     [using specialize theLemmaArtinReciprocityInternals s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed
 
 // `exists_localNorm_of_abelianLift_artinAt`: [Lean: lemma exists_localNorm_of_abelianLift_artinAt {w : FinPlace L} {x} (hx : abelianLift χ (artinAt Γ _ x) = 1) : ∃ y, localNorm K w y = x]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds()
+pred theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds(K: NumberField, L: NumberField)
 
 hole theLemmaExistsLocalNormOfAbelianLiftArtinAtInternals:
-  local.theLemmaAbelianLiftArtinAtHolds() ->
-  places2.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement() ->
-  places3.theLemmaIsPlaceOverPlaceOverHolds() ->
-  local3.theLemmaLocalArtinAdeleNormHolds() ->
-  theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds()
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtHolds(K, w)) ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall u: places.FinitePlace;
+     places.fieldOfPlace(u) = L ->
+     places2.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement(K, L,
+       u)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places3.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  (forall K: local.NumberField; forall k: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local3.theLemmaLocalArtinAdeleNormHolds(K, k, w)) ->
+  forall K: NumberField; forall L: NumberField;
+    theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds(K, L)
 
 intheory theLemmaExistsLocalNormOfAbelianLiftArtinAt
 
 theorem theLemmaExistsLocalNormOfAbelianLiftArtinAt:
-  theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds()
+  forall K: NumberField; forall L: NumberField;
+    theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds(K, L)
 proof
   @s1 |
-    local.theLemmaAbelianLiftArtinAtHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtHolds(K, w)
     [using theory(local) theLemmaAbelianLiftArtinAt]
   @s2 |
-    places2.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall u: places.FinitePlace;
+      places.fieldOfPlace(u) = L ->
+      places2.aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerFieldStatement(K, L, u)
     [using theory(places2) aPlaceOverAPlaceOfALargerFieldIsOverItsRestrictionToTheSmallerField]
   @s3 |
-    places3.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places3.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places3) theLemmaIsPlaceOverPlaceOver]
   @s4 |
-    local3.theLemmaLocalArtinAdeleNormHolds()
+    forall K: local.NumberField; forall k: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local3.theLemmaLocalArtinAdeleNormHolds(K, k, w)
     [using theory(local3) theLemmaLocalArtinAdeleNorm]
   @conclusion |
-    theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds()
+    forall K: NumberField; forall L: NumberField;
+      theLemmaExistsLocalNormOfAbelianLiftArtinAtHolds(K, L)
     [using specialize theLemmaExistsLocalNormOfAbelianLiftArtinAtInternals s1 s2 s3 s4]
 qed
 
 // `index_ker_char_artinMap`: [Lean: lemma index_ker_char_artinMap : ((abelianLift χ).comp (artinMap Γ)).ker.index = finrank K L]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIndexKerCharArtinMapHolds()
+pred theLemmaIndexKerCharArtinMapHolds(K: NumberField)
 
 hole theLemmaIndexKerCharArtinMapInternals:
-  theLemmaArtinMapSurjectiveHolds() ->
+  (forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)) ->
   places.theLemmaEqFixingSubgroupOfIsProGaloisHolds() ->
-  theLemmaIndexKerCharArtinMapHolds()
+  forall K: NumberField; theLemmaIndexKerCharArtinMapHolds(K)
 
 intheory theLemmaIndexKerCharArtinMap
 
-theorem theLemmaIndexKerCharArtinMap: theLemmaIndexKerCharArtinMapHolds()
+theorem theLemmaIndexKerCharArtinMap: forall K: NumberField; theLemmaIndexKerCharArtinMapHolds(K)
 proof
   @s1 |
-    theLemmaArtinMapSurjectiveHolds()
+    forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
     [by cite theLemmaArtinMapSurjective]
   @s2 |
     places.theLemmaEqFixingSubgroupOfIsProGaloisHolds()
     [using theory(places) theLemmaEqFixingSubgroupOfIsProGalois]
   @conclusion |
-    theLemmaIndexKerCharArtinMapHolds()
+    forall K: NumberField; theLemmaIndexKerCharArtinMapHolds(K)
     [using specialize theLemmaIndexKerCharArtinMapInternals s1 s2]
 qed
 
 // `eq_zero_of_unramified_off`: [Lean: lemma QZChar.eq_zero_of_unramified_off (hd : principalIdele.range ⊔ idelesUnitOff S = ⊤) {V} [AddCommGroup V] [TopologicalSpace V] [DiscreteTopology V] (z : Z1 (.trivial ℤ Γ V)) (hc : ∀ c, IsComplexConj c → z.1 c = 0) (h : ∀ w ∈ S, ∀ g ∈ decompGroup Γ (placeOver w), z.1 g = 0) (h' : ∀ w ∉ S, ∀ g ∈ inertiaGroup Γ (placeOver w), z.1 g = 0) g : z.1 g = 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaEqZeroOfUnramifiedOffHolds()
+pred theLemmaEqZeroOfUnramifiedOffHolds(K: NumberField)
 
 hole theLemmaEqZeroOfUnramifiedOffInternals:
-  theLemmaArtinMapSurjectiveHolds() ->
+  (forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)) ->
   mathlib_g6.theLemmaEqZeroOfForallHomEqZeroHolds() ->
-  theLemmaSupLeKerAbelianLiftArtinMapHolds() ->
-  theLemmaEqZeroOfUnramifiedOffHolds()
+  (forall K: NumberField; forall n: Nat;
+     n != peano.ZERO -> theLemmaSupLeKerAbelianLiftArtinMapHolds(K, n)) ->
+  forall K: NumberField; theLemmaEqZeroOfUnramifiedOffHolds(K)
 
 intheory theLemmaEqZeroOfUnramifiedOff
 
-theorem theLemmaEqZeroOfUnramifiedOff: theLemmaEqZeroOfUnramifiedOffHolds()
+theorem theLemmaEqZeroOfUnramifiedOff: forall K: NumberField; theLemmaEqZeroOfUnramifiedOffHolds(K)
 proof
   @s1 |
-    theLemmaArtinMapSurjectiveHolds()
+    forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
     [by cite theLemmaArtinMapSurjective]
   @s2 |
     mathlib_g6.theLemmaEqZeroOfForallHomEqZeroHolds()
     [using theory(mathlib_g6) theLemmaEqZeroOfForallHomEqZero]
   @s3 |
-    theLemmaSupLeKerAbelianLiftArtinMapHolds()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO -> theLemmaSupLeKerAbelianLiftArtinMapHolds(K, n)
     [by cite theLemmaSupLeKerAbelianLiftArtinMap]
   @conclusion |
-    theLemmaEqZeroOfUnramifiedOffHolds()
+    forall K: NumberField; theLemmaEqZeroOfUnramifiedOffHolds(K)
     [using specialize theLemmaEqZeroOfUnramifiedOffInternals s1 s2 s3]
 qed
 
 // `exists_avatar`: [Lean: lemma exists_avatar : ∃ av : AlgHeckeChar K' →* Gal(Ω/K') →* _ˣ, ∀ θ, Continuous (av θ) ∧ ∀ x g, artinMap _ x = ⟦g⟧ → (av θ g).1 = ιℓ (θ.1.1 x) * ∏ σ, adeleExtension (ιℓ.toRingHom.comp σ) x ^ θ.1.2.toAdd σ]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsAvatarHolds()
+pred theLemmaExistsAvatarHolds(K: NumberField)
 
 hole theLemmaExistsAvatarInternals:
-  theLemmaArtinMapSurjectiveHolds() ->
-  places.theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds() ->
-  theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds() ->
+  (forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)) ->
+  (forall E: places.NumberField; forall p: places.Nat;
+     mathlib.isPrime(p) -> places.theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds(E, p)) ->
+  (forall K: NumberField;
+     theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+       K)) ->
   groups.aContinuousHomomorphismWithOpenKernelIsContinuousStatedStatement() ->
-  theLemmaExistsAvatarHolds()
+  forall K: NumberField; theLemmaExistsAvatarHolds(K)
 
 intheory theLemmaExistsAvatar
 
-theorem theLemmaExistsAvatar: theLemmaExistsAvatarHolds()
+theorem theLemmaExistsAvatar: forall K: NumberField; theLemmaExistsAvatarHolds(K)
 proof
   @s1 |
-    theLemmaArtinMapSurjectiveHolds()
+    forall K: NumberField; theLemmaArtinMapSurjectiveHolds(K)
     [by cite theLemmaArtinMapSurjective]
   @s2 |
-    places.theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) -> places.theAdeleExtensionOfAPlaceEmbeddingIsContinuousHolds(E, p)
     [using theory(places) theAdeleExtensionOfAPlaceEmbeddingIsContinuous]
   @s3 |
-    theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds()
+    forall K: NumberField;
+      theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMapHolds(
+        K)
     [by cite
       theExistenceOfACharacterOfTheGaloisGroupAgreeingWithAContinuousCharacterOfTheIdelesThroughTheArtinMap]
   @s4 |
     groups.aContinuousHomomorphismWithOpenKernelIsContinuousStatedStatement()
     [using theory(groups) aContinuousHomomorphismWithOpenKernelIsContinuousStated]
   @conclusion |
-    theLemmaExistsAvatarHolds()
+    forall K: NumberField; theLemmaExistsAvatarHolds(K)
     [using specialize theLemmaExistsAvatarInternals s1 s2 s3 s4]
 qed
 
 // `exists_hasPrimeDensity_ray_char`: [Lean: lemma exists_hasPrimeDensity_ray_char (h : W.IsOpen) (h' : ∀ x, IsTotallyPositive x.1 → principalIdele (x : Kˣ) ∈ W) (f : AddChar (Additive (_ ⧸ W)) ℂ) : ∃ m : ℕ, HasPrimeDensity (fun v ↦ f (.ofMul ⟦locIdele v (uniformizer v)⟧)) (ite (f = 0) 1 0 - m)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsHasPrimeDensityRayCharHolds()
+pred theLemmaExistsHasPrimeDensityRayCharHolds(K: NumberField)
 
 hole theLemmaExistsHasPrimeDensityRayCharInternals:
-  hecke_l.theLemmaExistsHasPrimeDensityHolds() ->
-  theLemmaExistsMulProdEqOneHolds() ->
-  hecke_l2.theLemmaHasPrimeDensityConstHolds() ->
-  theLemmaExistsHasPrimeDensityRayCharHolds()
+  (forall K: hecke_l.NumberField; hecke_l.theLemmaExistsHasPrimeDensityHolds(K)) ->
+  (forall i: Nat; theLemmaExistsMulProdEqOneHolds(i)) ->
+  (forall K: hecke_l.NumberField; hecke_l2.theLemmaHasPrimeDensityConstHolds(K)) ->
+  forall K: NumberField; theLemmaExistsHasPrimeDensityRayCharHolds(K)
 
 intheory theLemmaExistsHasPrimeDensityRayChar
 
-theorem theLemmaExistsHasPrimeDensityRayChar: theLemmaExistsHasPrimeDensityRayCharHolds()
+theorem theLemmaExistsHasPrimeDensityRayChar:
+  forall K: NumberField; theLemmaExistsHasPrimeDensityRayCharHolds(K)
 proof
   @s1 |
-    hecke_l.theLemmaExistsHasPrimeDensityHolds()
+    forall K: hecke_l.NumberField; hecke_l.theLemmaExistsHasPrimeDensityHolds(K)
     [using theory(hecke_l) theLemmaExistsHasPrimeDensity]
   @s2 |
-    theLemmaExistsMulProdEqOneHolds()
+    forall i: Nat; theLemmaExistsMulProdEqOneHolds(i)
     [by cite theLemmaExistsMulProdEqOne]
   @s3 |
-    hecke_l2.theLemmaHasPrimeDensityConstHolds()
+    forall K: hecke_l.NumberField; hecke_l2.theLemmaHasPrimeDensityConstHolds(K)
     [using theory(hecke_l2) theLemmaHasPrimeDensityConst]
   @conclusion |
-    theLemmaExistsHasPrimeDensityRayCharHolds()
+    forall K: NumberField; theLemmaExistsHasPrimeDensityRayCharHolds(K)
     [using specialize theLemmaExistsHasPrimeDensityRayCharInternals s1 s2 s3]
 qed
 
 // `abelianLift_artinMap_eq_finprod`: [Lean: @[local simp] lemma abelianLift_artinMap_eq_finprod : ∀ χ a, abelianLift χ (artinMap Γ a) = ∏ᶠ v, abelianLift χ (artinAt Γ v (ideleAt v a))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinMapEqFinprodHolds()
+pred theLemmaAbelianLiftArtinMapEqFinprodHolds(K: NumberField)
 
 hole theLemmaAbelianLiftArtinMapEqFinprodInternals:
-  theLemmaArtinAtUnitsTrivialIffUnramifiedHolds() ->
+  (forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)) ->
   mathlib_g6.theLemmaExistsHomAbelianLiftEqHolds() ->
-  hecke_l2.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds() ->
-  places2.theLemmaFiniteRamifiedHolds() ->
+  (forall K: hecke_l.NumberField;
+     hecke_l2.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)) ->
+  (forall K: places.NumberField; places2.theLemmaFiniteRamifiedHolds(K)) ->
   mathlib_g63.theLemmaIsOpenKerHolds() ->
-  places4.theLemmaIsPlaceOverPlaceOverHolds() ->
-  theLemmaAbelianLiftArtinMapEqFinprodHolds()
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places4.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
 
 intheory theLemmaAbelianLiftArtinMapEqFinprod
 
-theorem theLemmaAbelianLiftArtinMapEqFinprod: theLemmaAbelianLiftArtinMapEqFinprodHolds()
+theorem theLemmaAbelianLiftArtinMapEqFinprod:
+  forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
 proof
   @s1 |
-    theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+    forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
     [by cite theLemmaArtinAtUnitsTrivialIffUnramified]
   @s2 |
     mathlib_g6.theLemmaExistsHomAbelianLiftEqHolds()
     [using theory(mathlib_g6) theLemmaExistsHomAbelianLiftEq]
   @s3 |
-    hecke_l2.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+    forall K: hecke_l.NumberField; hecke_l2.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)
     [using theory(hecke_l2) aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlaces]
   @s4 |
-    places2.theLemmaFiniteRamifiedHolds()
+    forall K: places.NumberField; places2.theLemmaFiniteRamifiedHolds(K)
     [using theory(places2) theLemmaFiniteRamified]
   @s5 |
     mathlib_g63.theLemmaIsOpenKerHolds()
     [using theory(mathlib_g63) theLemmaIsOpenKer]
   @s6 |
-    places4.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places4.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places4) theLemmaIsPlaceOverPlaceOver]
   @conclusion |
-    theLemmaAbelianLiftArtinMapEqFinprodHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
     [using specialize theLemmaAbelianLiftArtinMapEqFinprodInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `adeleNorm_mem_closure`: [Lean: lemma adeleNorm_mem_closure {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L] {y v} : adeleNorm K L y v ∈ _root_.closure (.range (algebraMap K _ <| Algebra.norm K (S]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAdeleNormMemClosureHolds()
+pred theLemmaAdeleNormMemClosureHolds(K: NumberField, L: NumberField)
 
 hole theLemmaAdeleNormMemClosureInternals:
-  adele_topology.leanContinuousEvalAtHolds() ->
+  (forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)) ->
   mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds() ->
-  theLemmaAdeleNormMemClosureHolds()
+  forall K: NumberField; forall L: NumberField; theLemmaAdeleNormMemClosureHolds(K, L)
 
 intheory theLemmaAdeleNormMemClosure
 
-theorem theLemmaAdeleNormMemClosure: theLemmaAdeleNormMemClosureHolds()
+theorem theLemmaAdeleNormMemClosure:
+  forall K: NumberField; forall L: NumberField; theLemmaAdeleNormMemClosureHolds(K, L)
 proof
   @s1 |
-    adele_topology.leanContinuousEvalAtHolds()
+    forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)
     [using theory(adele_topology) leanContinuousEvalAt]
   @s2 |
     mathlib_e2.theRationalFieldIsDenseInTheFiniteAdelesHolds()
     [using theory(mathlib_e2) theRationalFieldIsDenseInTheFiniteAdeles]
   @conclusion |
-    theLemmaAdeleNormMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAdeleNormMemClosureHolds(K, L)
     [using specialize theLemmaAdeleNormMemClosureInternals s1 s2]
 qed
 
 // `artinAt_units_trivial_iff_unramified`: [Lean: lemma IsPlaceOver.artinAt_units_trivial_iff_unramified : (∀ x, Valued.v x.1 = 1 → abelianLift χ (artinAt Γ v x) = 1) ↔ inertiaGroup Γ A ≤ ker χ]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+pred theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K: NumberField)
 
 hole theLemmaArtinAtUnitsTrivialIffUnramifiedInternals:
-  local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  local2.theLemmaExistsInertiaEqLocalArtinHolds() ->
-  local3.theLemmaExistsLocalArtinEqHolds() ->
-  theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local2.theLemmaExistsInertiaEqLocalArtinHolds(K, w)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K -> local3.theLemmaExistsLocalArtinEqHolds(K, w, n)) ->
+  forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
 
 intheory theLemmaArtinAtUnitsTrivialIffUnramified
 
-theorem theLemmaArtinAtUnitsTrivialIffUnramified: theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+theorem theLemmaArtinAtUnitsTrivialIffUnramified:
+  forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
 proof
   @s1 |
-    local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s2 |
-    local2.theLemmaExistsInertiaEqLocalArtinHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local2.theLemmaExistsInertiaEqLocalArtinHolds(K, w)
     [using theory(local2) theLemmaExistsInertiaEqLocalArtin]
   @s3 |
-    local3.theLemmaExistsLocalArtinEqHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K -> local3.theLemmaExistsLocalArtinEqHolds(K, w, n)
     [using theory(local3) theLemmaExistsLocalArtinEq]
   @conclusion |
-    theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+    forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
     [using specialize theLemmaArtinAtUnitsTrivialIffUnramifiedInternals s1 s2 s3]
 qed
 
 // `range_abelianLift_artinAt`: [Lean: lemma IsPlaceOver.range_abelianLift_artinAt : ((abelianLift χ).comp (artinAt Γ v)).range = (decompGroup Γ A).map (toHom χ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaRangeAbelianLiftArtinAtHolds()
+pred theLemmaRangeAbelianLiftArtinAtHolds(K: NumberField)
 
 hole theLemmaRangeAbelianLiftArtinAtInternals:
-  local.theLemmaAbelianLiftArtinAtHolds() ->
-  local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtHolds(K, w)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K,
+       w)) ->
   mathlib_g63.theLemmaContinuousAbelianLiftHolds() ->
-  local3.theLemmaDenseRangeLocalArtinHolds() ->
-  theLemmaRangeAbelianLiftArtinAtHolds()
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K -> local3.theLemmaDenseRangeLocalArtinHolds(K, w)) ->
+  forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)
 
 intheory theLemmaRangeAbelianLiftArtinAt
 
-theorem theLemmaRangeAbelianLiftArtinAt: theLemmaRangeAbelianLiftArtinAtHolds()
+theorem theLemmaRangeAbelianLiftArtinAt:
+  forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)
 proof
   @s1 |
-    local.theLemmaAbelianLiftArtinAtHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local.theLemmaAbelianLiftArtinAtHolds(K, w)
     [using theory(local) theLemmaAbelianLiftArtinAt]
   @s2 |
-    local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local2)
       theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s3 |
     mathlib_g63.theLemmaContinuousAbelianLiftHolds()
     [using theory(mathlib_g63) theLemmaContinuousAbelianLift]
   @s4 |
-    local3.theLemmaDenseRangeLocalArtinHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K -> local3.theLemmaDenseRangeLocalArtinHolds(K, w)
     [using theory(local3) theLemmaDenseRangeLocalArtin]
   @conclusion |
-    theLemmaRangeAbelianLiftArtinAtHolds()
+    forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)
     [using specialize theLemmaRangeAbelianLiftArtinAtInternals s1 s2 s3 s4]
 qed
 
 // `artin_reciprocity_cyclotomic`: [Lean: lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) : ∃ χ, ker χ = (cycCharMod Ω q).ker ∧ ∀ x, abelianLift χ (artinMap Γ (principalIdele x)) = 1 ↔ 0 < Algebra.norm ℚ x.1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinReciprocityCyclotomicHolds()
+pred theLemmaArtinReciprocityCyclotomicHolds(K: NumberField, q: Nat)
 
 hole theLemmaArtinReciprocityCyclotomicInternals:
-  theLemmaAbelianLiftArtinAtOfMemClosureHolds() ->
-  theLemmaAbelianLiftArtinAtOfUnramifiedHolds() ->
-  theLemmaAbelianLiftArtinMapEqFinprodHolds() ->
-  places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement() ->
-  local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  theLemmaArtinMapAdeleNormHolds() ->
-  theLemmaArtinReciprocityCyclotomicHolds()
+  (forall K: NumberField; forall L: NumberField;
+     theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)) ->
+  (forall K: NumberField; theLemmaAbelianLiftArtinAtOfUnramifiedHolds(K)) ->
+  (forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)) ->
+  (forall K: places.NumberField;
+     places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement(K)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  (forall K: NumberField; forall L: NumberField; theLemmaArtinMapAdeleNormHolds(K, L)) ->
+  forall K: NumberField; forall q: Nat;
+    mathlib_lib.isPrime(q) -> theLemmaArtinReciprocityCyclotomicHolds(K, q)
 
 intheory theLemmaArtinReciprocityCyclotomic
 
-theorem theLemmaArtinReciprocityCyclotomic: theLemmaArtinReciprocityCyclotomicHolds()
+theorem theLemmaArtinReciprocityCyclotomic:
+  forall K: NumberField; forall q: Nat;
+    mathlib_lib.isPrime(q) -> theLemmaArtinReciprocityCyclotomicHolds(K, q)
 proof
   @s1 |
-    theLemmaAbelianLiftArtinAtOfMemClosureHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaAbelianLiftArtinAtOfMemClosureHolds(K, L)
     [by cite theLemmaAbelianLiftArtinAtOfMemClosure]
   @s2 |
-    theLemmaAbelianLiftArtinAtOfUnramifiedHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinAtOfUnramifiedHolds(K)
     [by cite theLemmaAbelianLiftArtinAtOfUnramified]
   @s3 |
-    theLemmaAbelianLiftArtinMapEqFinprodHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
     [by cite theLemmaAbelianLiftArtinMapEqFinprod]
   @s4 |
-    places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement()
+    forall K: places.NumberField;
+      places.theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtensionStatement(K)
     [using theory(places) theImageOfAnIntegerOfTheBaseFieldLiesInAnyValuationSubringOfTheExtension]
   @s5 |
-    local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s6 |
-    theLemmaArtinMapAdeleNormHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaArtinMapAdeleNormHolds(K, L)
     [by cite theLemmaArtinMapAdeleNorm]
   @conclusion |
-    theLemmaArtinReciprocityCyclotomicHolds()
+    forall K: NumberField; forall q: Nat;
+      mathlib_lib.isPrime(q) -> theLemmaArtinReciprocityCyclotomicHolds(K, q)
     [using specialize theLemmaArtinReciprocityCyclotomicInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `sup_le_ker_abelianLift_artinMap`: [Lean: lemma QZChar.sup_le_ker_abelianLift_artinMap n χ (hc : ∀ {c}, IsComplexConj c → χ.1 c = 0) (h : ∀ w ∈ S, ∀ g ∈ decompGroup Γ (placeOver w), n • χ.1 g = 0) (h' : ∀ w ∉ S, ∀ g ∈ inertiaGroup Γ (placeOver w), χ.1 g = 0) : principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S ≤ (abelianLift χ).ker.comap (artinMap Γ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSupLeKerAbelianLiftArtinMapHolds()
+pred theLemmaSupLeKerAbelianLiftArtinMapHolds(K: NumberField, n: Nat)
 
 hole theLemmaSupLeKerAbelianLiftArtinMapInternals:
-  theLemmaAbelianLiftArtinMapEqFinprodHolds() ->
-  theLemmaArtinAtUnitsTrivialIffUnramifiedHolds() ->
-  theLemmaCharArtinMapPrincipalIdeleEqOneHolds() ->
-  places.theLemmaIsPlaceOverPlaceOverHolds() ->
-  hecke_l.theMemIdelesUnitOffResultHolds() ->
-  theLemmaRangeAbelianLiftArtinAtHolds() ->
-  theLemmaSupLeKerAbelianLiftArtinMapHolds()
+  (forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)) ->
+  (forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)) ->
+  (forall K: NumberField; theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  (forall K: hecke_l.NumberField; hecke_l.theMemIdelesUnitOffResultHolds(K)) ->
+  (forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)) ->
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO -> theLemmaSupLeKerAbelianLiftArtinMapHolds(K, n)
 
 intheory theLemmaSupLeKerAbelianLiftArtinMap
 
-theorem theLemmaSupLeKerAbelianLiftArtinMap: theLemmaSupLeKerAbelianLiftArtinMapHolds()
+theorem theLemmaSupLeKerAbelianLiftArtinMap:
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO -> theLemmaSupLeKerAbelianLiftArtinMapHolds(K, n)
 proof
   @s1 |
-    theLemmaAbelianLiftArtinMapEqFinprodHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinMapEqFinprodHolds(K)
     [by cite theLemmaAbelianLiftArtinMapEqFinprod]
   @s2 |
-    theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+    forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
     [by cite theLemmaArtinAtUnitsTrivialIffUnramified]
   @s3 |
-    theLemmaCharArtinMapPrincipalIdeleEqOneHolds()
+    forall K: NumberField; theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)
     [by cite theLemmaCharArtinMapPrincipalIdeleEqOne]
   @s4 |
-    places.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places) theLemmaIsPlaceOverPlaceOver]
   @s5 |
-    hecke_l.theMemIdelesUnitOffResultHolds()
+    forall K: hecke_l.NumberField; hecke_l.theMemIdelesUnitOffResultHolds(K)
     [using theory(hecke_l) theMemIdelesUnitOffResult]
   @s6 |
-    theLemmaRangeAbelianLiftArtinAtHolds()
+    forall K: NumberField; theLemmaRangeAbelianLiftArtinAtHolds(K)
     [by cite theLemmaRangeAbelianLiftArtinAt]
   @conclusion |
-    theLemmaSupLeKerAbelianLiftArtinMapHolds()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO -> theLemmaSupLeKerAbelianLiftArtinMapHolds(K, n)
     [using specialize theLemmaSupLeKerAbelianLiftArtinMapInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `abelianLift_artinAt_of_unramified`: [Lean: lemma IsPlaceOver.abelianLift_artinAt_of_unramified (c : inertiaGroup Γ A ≤ ker χ) {φ} (hφ : IsFrob A v.q φ) x : abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = .ofAdd (-(-(v.valuation K x).log • χ.1 φ))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAbelianLiftArtinAtOfUnramifiedHolds()
+pred theLemmaAbelianLiftArtinAtOfUnramifiedHolds(K: NumberField)
 
 hole theLemmaAbelianLiftArtinAtOfUnramifiedInternals:
-  local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
-  theLemmaArtinAtUnitsTrivialIffUnramifiedHolds() ->
-  local2.theLemmaExistsLocalArtinEqHolds() ->
-  theLemmaAbelianLiftArtinAtOfUnramifiedHolds()
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)) ->
+  (forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+     local.fieldOfPlace(w) = K -> local2.theLemmaExistsLocalArtinEqHolds(K, w, n)) ->
+  forall K: NumberField; theLemmaAbelianLiftArtinAtOfUnramifiedHolds(K)
 
 intheory theLemmaAbelianLiftArtinAtOfUnramified
 
-theorem theLemmaAbelianLiftArtinAtOfUnramified: theLemmaAbelianLiftArtinAtOfUnramifiedHolds()
+theorem theLemmaAbelianLiftArtinAtOfUnramified:
+  forall K: NumberField; theLemmaAbelianLiftArtinAtOfUnramifiedHolds(K)
 proof
   @s1 |
-    local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s2 |
-    theLemmaArtinAtUnitsTrivialIffUnramifiedHolds()
+    forall K: NumberField; theLemmaArtinAtUnitsTrivialIffUnramifiedHolds(K)
     [by cite theLemmaArtinAtUnitsTrivialIffUnramified]
   @s3 |
-    local2.theLemmaExistsLocalArtinEqHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace; forall n: local.Nat;
+      local.fieldOfPlace(w) = K -> local2.theLemmaExistsLocalArtinEqHolds(K, w, n)
     [using theory(local2) theLemmaExistsLocalArtinEq]
   @conclusion |
-    theLemmaAbelianLiftArtinAtOfUnramifiedHolds()
+    forall K: NumberField; theLemmaAbelianLiftArtinAtOfUnramifiedHolds(K)
     [using specialize theLemmaAbelianLiftArtinAtOfUnramifiedInternals s1 s2 s3]
 qed
 
 // `artinMap_adeleNorm`: [Lean: lemma artinMap_adeleNorm {L} [Field L] [EmbeddedNumberField L] [Algebra K L] [MulSemiringAction Γ Ω] [G : IsProGalois Γ K Ω] {Γ'} [Group Γ'] [TopologicalSpace Γ'] [MulSemiringAction Γ' Ω] [IsProGalois Γ' L Ω] {y} {g : Γ} {g' : Γ'} (hy : artinMap Γ' y = g') (j : Ω →+* Ω]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArtinMapAdeleNormHolds()
+pred theLemmaArtinMapAdeleNormHolds(K: NumberField, L: NumberField)
 
 hole theLemmaArtinMapAdeleNormInternals:
   mathlib_g6.theLemmaAbelianizationExtHolds() ->
-  places2.theLemmaAdeleNormLocIdeleHolds() ->
-  local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds() ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+     places.fieldOfPlace(w) = L -> places2.theLemmaAdeleNormLocIdeleHolds(K, L, w)) ->
+  (forall K: local.NumberField; forall w: local.FinitePlace;
+     local.fieldOfPlace(w) = K ->
+     local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K,
+       w)) ->
   places3.theLemmaExistsGaloisRestrictHolds() ->
-  places4.theLemmaIsPlaceOverPlaceOverHolds() ->
-  theLemmaArtinMapAdeleNormHolds()
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places4.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  forall K: NumberField; forall L: NumberField; theLemmaArtinMapAdeleNormHolds(K, L)
 
 intheory theLemmaArtinMapAdeleNorm
 
-theorem theLemmaArtinMapAdeleNorm: theLemmaArtinMapAdeleNormHolds()
+theorem theLemmaArtinMapAdeleNorm:
+  forall K: NumberField; forall L: NumberField; theLemmaArtinMapAdeleNormHolds(K, L)
 proof
   @s1 |
     mathlib_g6.theLemmaAbelianizationExtHolds()
     [using theory(mathlib_g6) theLemmaAbelianizationExt]
   @s2 |
-    places2.theLemmaAdeleNormLocIdeleHolds()
+    forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+      places.fieldOfPlace(w) = L -> places2.theLemmaAdeleNormLocIdeleHolds(K, L, w)
     [using theory(places2) theLemmaAdeleNormLocIdele]
   @s3 |
-    local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      local2.theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local2)
       theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
   @s4 |
     places3.theLemmaExistsGaloisRestrictHolds()
     [using theory(places3) theLemmaExistsGaloisRestrict]
   @s5 |
-    places4.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places4.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places4) theLemmaIsPlaceOverPlaceOver]
   @conclusion |
-    theLemmaArtinMapAdeleNormHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaArtinMapAdeleNormHolds(K, L)
     [using specialize theLemmaArtinMapAdeleNormInternals s1 s2 s3 s4 s5]
 qed
 
 // `exists_mul_prod_eq_one`: [Lean: lemma exists_mul_prod_eq_one {G ι} [Monoid G] [Fintype ι] (ψ : G →* ℂ) c (h : ∀ x, (∀ i, c i x ≠ -1) → ψ x = 1) : ∃ T : Finset ι, ψ * T.prod c = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsMulProdEqOneHolds()
+pred theLemmaExistsMulProdEqOneHolds(i: Nat)
 
-hole theLemmaExistsMulProdEqOneInternals: theLemmaExistsMulProdEqOneHolds()
+hole theLemmaExistsMulProdEqOneInternals: forall i: Nat; theLemmaExistsMulProdEqOneHolds(i)
 
 intheory theLemmaExistsMulProdEqOne
 
-theorem theLemmaExistsMulProdEqOne: theLemmaExistsMulProdEqOneHolds()
+theorem theLemmaExistsMulProdEqOne: forall i: Nat; theLemmaExistsMulProdEqOneHolds(i)
 proof
   @conclusion |
-    theLemmaExistsMulProdEqOneHolds()
+    forall i: Nat; theLemmaExistsMulProdEqOneHolds(i)
     [by cite theLemmaExistsMulProdEqOneInternals]
 qed
 
 // `char_artinMap_principalIdele_eq_one`: [Lean: lemma char_artinMap_principalIdele_eq_one χ x (h : ∀ c, IsComplexConj c → χ.1 c = 0) : abelianLift χ (artinMap Γ (principalIdele x)) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCharArtinMapPrincipalIdeleEqOneHolds()
+pred theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K: NumberField)
 
 hole theLemmaCharArtinMapPrincipalIdeleEqOneInternals:
-  theLemmaArtinReciprocityHolds() ->
+  (forall K: NumberField; theLemmaArtinReciprocityHolds(K)) ->
   galois_cohomology.theLemmaCyclicClassSpecHolds() ->
-  theLemmaCharArtinMapPrincipalIdeleEqOneHolds()
+  forall K: NumberField; theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)
 
 intheory theLemmaCharArtinMapPrincipalIdeleEqOne
 
-theorem theLemmaCharArtinMapPrincipalIdeleEqOne: theLemmaCharArtinMapPrincipalIdeleEqOneHolds()
+theorem theLemmaCharArtinMapPrincipalIdeleEqOne:
+  forall K: NumberField; theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)
 proof
   @s1 |
-    theLemmaArtinReciprocityHolds()
+    forall K: NumberField; theLemmaArtinReciprocityHolds(K)
     [by cite theLemmaArtinReciprocity]
   @s2 |
     galois_cohomology.theLemmaCyclicClassSpecHolds()
     [using theory(galois_cohomology) theLemmaCyclicClassSpec]
   @conclusion |
-    theLemmaCharArtinMapPrincipalIdeleEqOneHolds()
+    forall K: NumberField; theLemmaCharArtinMapPrincipalIdeleEqOneHolds(K)
     [using specialize theLemmaCharArtinMapPrincipalIdeleEqOneInternals s1 s2]
 qed
 
 // `FinPlace.ncard_above_mul_ef_eq_finrank` (`Lib/ClassField/Global/AlbertBrauerHasseNoether`): Lean signature: lemma FinPlace.ncard_above_mul_ef_eq_finrank [Algebra K L] (w : FinPlace L) [IsGalois K L] : {u : FinPlace L | u.below K = w.below K}.ncard * (w.1.ramificationIdx (𝓞 K) * w.1.inertiaDeg (𝓞 K)) = finrank K L
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFinPlaceNcardAboveMulEfEqFinrankHolds()
+pred leanFinPlaceNcardAboveMulEfEqFinrankHolds(K: NumberField, L: NumberField)
 
 hole leanFinPlaceNcardAboveMulEfEqFinrankInternals:
   mathlib_k2.theNumberOfPrimesAboveAPrimeTimesTheRamificationIndexTimesTheInertiaDegreeIsTheDegreeOfAGaloisExtensionStatement() ->
-  leanFinPlaceNcardAboveMulEfEqFinrankHolds()
+  forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)
 
 intheory leanFinPlaceNcardAboveMulEfEqFinrank
 
-theorem leanFinPlaceNcardAboveMulEfEqFinrank: leanFinPlaceNcardAboveMulEfEqFinrankHolds()
+theorem leanFinPlaceNcardAboveMulEfEqFinrank:
+  forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)
 proof
   @the-number-of-primes-above-a-prime |
     mathlib_k2.theNumberOfPrimesAboveAPrimeTimesTheRamificationIndexTimesTheInertiaDegreeIsTheDegreeOfAGaloisExtensionStatement()
     [using theory(mathlib_k2)
       theNumberOfPrimesAboveAPrimeTimesTheRamificationIndexTimesTheInertiaDegreeIsTheDegreeOfAGaloisExtension]
   @conclusion |
-    leanFinPlaceNcardAboveMulEfEqFinrankHolds()
+    forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)
     [using specialize leanFinPlaceNcardAboveMulEfEqFinrankInternals
       the-number-of-primes-above-a-prime]
 qed
@@ -1629,37 +1908,56 @@ qed
 // `IsPlaceOver.split_completely` (`Lib/ClassField/Global/AlbertBrauerHasseNoether`): Lean signature: lemma IsPlaceOver.split_completely (H : decompGroup Γ A ≤ U) (u : FinPlace L) (k : FinPlace.below K u = v) : u.q = v.q ∧ ∀ σ ≠ (1 : Gal(L/K)), u.comap σ ≠ u
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsPlaceOverSplitCompletelyHolds()
+pred leanIsPlaceOverSplitCompletelyHolds(K: NumberField, L: NumberField)
 
 hole leanIsPlaceOverSplitCompletelyInternals:
-  leanFinPlaceNcardAboveMulEfEqFinrankHolds() ->
-  places.leanRamificationInTowerHolds() ->
-  places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement() ->
-  mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds() ->
-  idele_hilbert90.theLemmaExistsGalComapEqHolds() ->
+  (forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)) ->
+  (forall K: places.NumberField; forall L: places.NumberField;
+     places.leanRamificationInTowerHolds(K, L)) ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)) ->
+  (forall K: mathlib_g6.NumberField; forall L: mathlib_g6.NumberField;
+     mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds(
+       K, L)) ->
+  (forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+   forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+     idele_hilbert90.fieldOfPlace(u) = M ->
+     idele_hilbert90.fieldOfPlace(v) = M ->
+     idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)) ->
   mathlib_k2.aSurjectionOntoAFiniteSetOfAtMostTheCardinalityOfTheSourceIsBijectiveAndTheRelativeIndexIsOneExactlyForContainmentStatement() ->
   mathlib_k2.theNumberOfPrimesAboveAPrimeTimesTheRamificationIndexTimesTheInertiaDegreeIsTheDegreeOfAGaloisExtensionStatement() ->
-  leanIsPlaceOverSplitCompletelyHolds()
+  forall K: NumberField; forall L: NumberField; leanIsPlaceOverSplitCompletelyHolds(K, L)
 
 intheory leanIsPlaceOverSplitCompletely
 
-theorem leanIsPlaceOverSplitCompletely: leanIsPlaceOverSplitCompletelyHolds()
+theorem leanIsPlaceOverSplitCompletely:
+  forall K: NumberField; forall L: NumberField; leanIsPlaceOverSplitCompletelyHolds(K, L)
 proof
   @lean-fin-place-ncard-above-mul-ef-eq-finrank |
-    leanFinPlaceNcardAboveMulEfEqFinrankHolds()
+    forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)
     [by cite leanFinPlaceNcardAboveMulEfEqFinrank]
   @lean-ramification-in-tower |
-    places.leanRamificationInTowerHolds()
+    forall K: places.NumberField; forall L: places.NumberField;
+      places.leanRamificationInTowerHolds(K, L)
     [using theory(places) leanRamificationInTower]
   @a-place-of-the-base-field-has-a-place-above-it |
-    places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)
     [using theory(places) aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtension]
   @the-absolute-norm-of-a-prime-below |
-    mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds()
+    forall K: mathlib_g6.NumberField; forall L: mathlib_g6.NumberField;
+      mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds(
+        K, L)
     [using theory(mathlib_g6)
       theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAbove]
   @the-lemma-exists-gal-comap-eq |
-    idele_hilbert90.theLemmaExistsGalComapEqHolds()
+    forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+    forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+      idele_hilbert90.fieldOfPlace(u) = M ->
+      idele_hilbert90.fieldOfPlace(v) = M ->
+      idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)
     [using theory(idele_hilbert90)
       twoFinitePlacesOverTheSamePlaceOfTheBaseAreConjugateUnderTheGaloisGroup]
   @a-surjection-onto-a-finite-set |
@@ -1671,7 +1969,7 @@ proof
     [using theory(mathlib_k2)
       theNumberOfPrimesAboveAPrimeTimesTheRamificationIndexTimesTheInertiaDegreeIsTheDegreeOfAGaloisExtension]
   @conclusion |
-    leanIsPlaceOverSplitCompletelyHolds()
+    forall K: NumberField; forall L: NumberField; leanIsPlaceOverSplitCompletelyHolds(K, L)
     [using specialize leanIsPlaceOverSplitCompletelyInternals
       lean-fin-place-ncard-above-mul-ef-eq-finrank lean-ramification-in-tower
       a-place-of-the-base-field-has-a-place-above-it the-absolute-norm-of-a-prime-below
@@ -1682,37 +1980,43 @@ qed
 // `artinMap_star`: For a CM field E: if the Artin symbol of the finite idele x is the class of g, then that of the conjugate idele x̄ is the class of g^c. [Lean: lemma artinMap_star {x} (h : artinMap Gal(Ω/E) x = g) : artinMap Gal(Ω/E) (star x) = conjGal g]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanArtinMapStarStatement()
+pred leanArtinMapStarStatement(E: NumberField)
 
 intheory leanArtinMapStar
 
 hole leanArtinMapStarInternals:
-  theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds() ->
-  places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement() ->
+  (forall K: NumberField;
+     theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)) ->
+  (forall E: places.NumberField;
+     places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement(E)) ->
   places.theCMConjugationCommutesWithTheConjugateOfAGaloisElementStatement() ->
-  places.theLemmaAdeleNormFinAdeleInclHolds() ->
+  (forall K1: places.NumberField; forall L: places.NumberField;
+     places.theLemmaAdeleNormFinAdeleInclHolds(K1, L)) ->
   mathlib_p2.anAlgebraWhoseStructureMapIsBijectiveHasDimensionOneHolds() ->
-  leanArtinMapStarStatement()
+  forall E: NumberField; isCMField(E) -> leanArtinMapStarStatement(E)
 
-theorem leanArtinMapStar: leanArtinMapStarStatement()
+theorem leanArtinMapStar: forall E: NumberField; isCMField(E) -> leanArtinMapStarStatement(E)
 proof
   @the-artin-map-agrees-with-the-norm-of-the-idele-and-kills-totally-positive-principal-ideles |
-    theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds()
+    forall K: NumberField;
+      theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdelesHolds(K)
     [by cite theArtinMapAgreesWithTheNormOfTheIdeleAndKillsTotallyPositivePrincipalIdeles]
   @the-cm-conjugation-of-an-element-of-the-base-field-is-its-star |
-    places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement()
+    forall E: places.NumberField;
+      places.theCMConjugationOfAnElementOfTheBaseFieldIsItsStarStatement(E)
     [using theory(places) theCMConjugationOfAnElementOfTheBaseFieldIsItsStar]
   @the-cm-conjugation-commutes-with-the-conjugate-of-a-galois-element |
     places.theCMConjugationCommutesWithTheConjugateOfAGaloisElementStatement()
     [using theory(places) theCMConjugationCommutesWithTheConjugateOfAGaloisElement]
   @the-lemma-adele-norm-fin-adele-incl |
-    places.theLemmaAdeleNormFinAdeleInclHolds()
+    forall K1: places.NumberField; forall L: places.NumberField;
+      places.theLemmaAdeleNormFinAdeleInclHolds(K1, L)
     [using theory(places) theLemmaAdeleNormFinAdeleIncl]
   @an-algebra-whose-structure-map-is-bijective-has-dimension-one |
     mathlib_p2.anAlgebraWhoseStructureMapIsBijectiveHasDimensionOneHolds()
     [using theory(mathlib_p2) anAlgebraWhoseStructureMapIsBijectiveHasDimensionOne]
   @conclusion |
-    leanArtinMapStarStatement()
+    forall E: NumberField; isCMField(E) -> leanArtinMapStarStatement(E)
     [using specialize leanArtinMapStarInternals
       the-artin-map-agrees-with-the-norm-of-the-idele-and-kills-totally-positive-principal-ideles
       the-cm-conjugation-of-an-element-of-the-base-field-is-its-star
@@ -1724,29 +2028,37 @@ qed
 // `IsPlaceOver.ncard_above_mul_relIndex`: for A over v in a Galois tower, the number of places of L above v times the relative index of the decomposition group of A in U is the degree of L over K. [Lean: lemma IsPlaceOver.ncard_above_mul_relIndex : {u : FinPlace L | u.below K = v}.ncard * U.relIndex (decompGroup Γ A) = finrank K L]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsPlaceOverNcardAboveMulRelIndexStatement()
+pred leanIsPlaceOverNcardAboveMulRelIndexStatement(K: NumberField, L: NumberField)
 
 intheory leanIsPlaceOverNcardAboveMulRelIndex
 
 hole leanIsPlaceOverNcardAboveMulRelIndexInternals:
-  places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement() ->
-  places.leanRamificationInTowerHolds() ->
-  leanFinPlaceNcardAboveMulEfEqFinrankHolds() ->
-  leanIsPlaceOverNcardAboveMulRelIndexStatement()
+  (forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K ->
+     places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)) ->
+  (forall K: places.NumberField; forall L: places.NumberField;
+     places.leanRamificationInTowerHolds(K, L)) ->
+  (forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)) ->
+  forall K: NumberField; forall L: NumberField; leanIsPlaceOverNcardAboveMulRelIndexStatement(K, L)
 
-theorem leanIsPlaceOverNcardAboveMulRelIndex: leanIsPlaceOverNcardAboveMulRelIndexStatement()
+theorem leanIsPlaceOverNcardAboveMulRelIndex:
+  forall K: NumberField; forall L: NumberField; leanIsPlaceOverNcardAboveMulRelIndexStatement(K, L)
 proof
   @a-place-of-the-base-field-has-a-place-above-it-in-an-algebraic-extension |
-    places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement()
+    forall K: places.NumberField; forall L: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K ->
+      places.aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtensionStatement(K, L, v)
     [using theory(places) aPlaceOfTheBaseFieldHasAPlaceAboveItInAnAlgebraicExtension]
   @lean-ramification-in-tower |
-    places.leanRamificationInTowerHolds()
+    forall K: places.NumberField; forall L: places.NumberField;
+      places.leanRamificationInTowerHolds(K, L)
     [using theory(places) leanRamificationInTower]
   @lean-fin-place-ncard-above-mul-ef-eq-finrank |
-    leanFinPlaceNcardAboveMulEfEqFinrankHolds()
+    forall K: NumberField; forall L: NumberField; leanFinPlaceNcardAboveMulEfEqFinrankHolds(K, L)
     [by cite leanFinPlaceNcardAboveMulEfEqFinrank]
   @conclusion |
-    leanIsPlaceOverNcardAboveMulRelIndexStatement()
+    forall K: NumberField; forall L: NumberField;
+      leanIsPlaceOverNcardAboveMulRelIndexStatement(K, L)
     [using specialize leanIsPlaceOverNcardAboveMulRelIndexInternals
       a-place-of-the-base-field-has-a-place-above-it-in-an-algebraic-extension
       lean-ramification-in-tower lean-fin-place-ncard-above-mul-ef-eq-finrank]
@@ -1755,30 +2067,43 @@ qed
 // `IsPlaceOver.smul_root_eq_of_local_pow`: Let A lie over v, x ∈ K^× be an n-th power in K_v, and r^n = x. Every g in the decomposition group of A that fixes the n-th roots of unity fixes r. [Lean: lemma IsPlaceOver.smul_root_eq_of_local_pow {n : ℕ} [NeZero n] {A : ClosurePlace} {v : FinPlace K} (h : IsPlaceOver A v) {x} (z : ideleAt v (principalIdele x) ∈ (powMonoidHom n).range) {r} (R : r ^ n = algebraMap K Ω x) g (hg : g ∈ decompGroup Γ A) (e : cycCharMod Ω n g = 1) : g • r = r]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsPlaceOverSmulRootEqOfLocalPowStatement()
+pred leanIsPlaceOverSmulRootEqOfLocalPowStatement(K: NumberField, n: Nat)
 
 intheory leanIsPlaceOverSmulRootEqOfLocalPow
 
 hole leanIsPlaceOverSmulRootEqOfLocalPowInternals:
-  places.theLemmaExistsIsCompletionEmbHolds() ->
-  places.theLemmaCycCharModEqOfEquivariantHolds() ->
-  places.theModularCyclotomicCharacterTakesAValueExactlyWhenTheActionOnRootsOfUnityIsThePowerStatement() ->
-  leanIsPlaceOverSmulRootEqOfLocalPowStatement()
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
+  (forall N: places.Nat;
+     N != mathlib.ZERO_NAT -> places.theLemmaCycCharModEqOfEquivariantHolds(N)) ->
+  (forall N: places.Nat; forall a: places.Nat;
+     N != mathlib.ZERO_NAT ->
+     places.theModularCyclotomicCharacterTakesAValueExactlyWhenTheActionOnRootsOfUnityIsThePowerStatement(
+       N, a)) ->
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO -> leanIsPlaceOverSmulRootEqOfLocalPowStatement(K, n)
 
-theorem leanIsPlaceOverSmulRootEqOfLocalPow: leanIsPlaceOverSmulRootEqOfLocalPowStatement()
+theorem leanIsPlaceOverSmulRootEqOfLocalPow:
+  forall K: NumberField; forall n: Nat;
+    n != peano.ZERO -> leanIsPlaceOverSmulRootEqOfLocalPowStatement(K, n)
 proof
   @the-lemma-exists-is-completion-emb |
-    places.theLemmaExistsIsCompletionEmbHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places) theLemmaExistsIsCompletionEmb]
   @the-lemma-cyc-char-mod-eq-of-equivariant |
-    places.theLemmaCycCharModEqOfEquivariantHolds()
+    forall N: places.Nat; N != mathlib.ZERO_NAT -> places.theLemmaCycCharModEqOfEquivariantHolds(N)
     [using theory(places) theLemmaCycCharModEqOfEquivariant]
   @the-modular-cyclotomic-character-takes-a-value-exactly-when-the-action-on-roots-of-unity-is-the-power |
-    places.theModularCyclotomicCharacterTakesAValueExactlyWhenTheActionOnRootsOfUnityIsThePowerStatement()
+    forall N: places.Nat; forall a: places.Nat;
+      N != mathlib.ZERO_NAT ->
+      places.theModularCyclotomicCharacterTakesAValueExactlyWhenTheActionOnRootsOfUnityIsThePowerStatement(
+        N, a)
     [using theory(places)
       theModularCyclotomicCharacterTakesAValueExactlyWhenTheActionOnRootsOfUnityIsThePower]
   @conclusion |
-    leanIsPlaceOverSmulRootEqOfLocalPowStatement()
+    forall K: NumberField; forall n: Nat;
+      n != peano.ZERO -> leanIsPlaceOverSmulRootEqOfLocalPowStatement(K, n)
     [using specialize leanIsPlaceOverSmulRootEqOfLocalPowInternals
       the-lemma-exists-is-completion-emb the-lemma-cyc-char-mod-eq-of-equivariant
       the-modular-cyclotomic-character-takes-a-value-exactly-when-the-action-on-roots-of-unity-is-the-power]
@@ -1787,69 +2112,91 @@ qed
 // `index_range_pow_eq`: for a commutative group Y and n, t with the cokernel-kernel index of multiplication by n on the additive group of Y nonzero and equal to t, the range of the n-th power map has nonzero index equal to t times the cardinality of its kernel. [Lean: lemma index_range_pow_eq {Y} [CommGroup Y] {n t : ℕ} (h : let q := cokerKerIndex (n : Module.End ℤ (Additive Y)); q ≠ 0 ∧ q = t) : let f := @powMonoidHom Y _ n; f.range.index ≠ 0 ∧ f.range.index = t * .card f.ker]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIndexRangePowEqStatement()
+pred leanIndexRangePowEqStatement(n: Nat, t: Nat)
 
 intheory leanIndexRangePowEq
 
-hole leanIndexRangePowEqInternals: leanIndexRangePowEqStatement()
+hole leanIndexRangePowEqInternals:
+  forall n: Nat; forall t: Nat; n != peano.ZERO -> leanIndexRangePowEqStatement(n, t)
 
-theorem leanIndexRangePowEq: leanIndexRangePowEqStatement()
+theorem leanIndexRangePowEq:
+  forall n: Nat; forall t: Nat; n != peano.ZERO -> leanIndexRangePowEqStatement(n, t)
 proof
   @conclusion |
-    leanIndexRangePowEqStatement()
+    forall n: Nat; forall t: Nat; n != peano.ZERO -> leanIndexRangePowEqStatement(n, t)
     [by cite leanIndexRangePowEqInternals]
 qed
 
 // `index_pow_local_le` (`Lib/ClassField/Global/Avatars.lean`): [Lean: lemma index_pow_local_le (v : FinPlace K) : let i := (@powMonoidHom (LocField v)ˣ _ n).range.index; i ≠ 0 ∧ i ≤ n ^ 2 * (v.1 ^ multiplicity v.1 (.span {↑n})).absNorm]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIndexPowLocalLeStatement()
+pred leanIndexPowLocalLeStatement(K: NumberField)
 
 intheory leanIndexPowLocalLe
 
 hole leanIndexPowLocalLeInternals:
-  places.theLemmaIsPlaceOverPlaceOverHolds() ->
-  places.theLemmaExistsIsCompletionEmbHolds() ->
-  places.theLemmaResidueCardEqHolds() ->
-  places.theLemmaIsUniformiserIffHolds() ->
-  coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement() ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace;
+     places.fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall p: places.Nat;
+     places.fieldOfPlace(v) = K ->
+     mathlib.isPrime(p) ->
+     places.theLemmaResidueCardEqHolds(K, v, p)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall p: places.Nat;
+     places.fieldOfPlace(v) = K ->
+     mathlib.isPrime(p) ->
+     places.theLemmaIsUniformiserIffHolds(K, v, p)) ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)) ->
   places_local_frobenius.leanIsUniformiserCardQuotHolds() ->
-  galois_cohomology.theLemmaCokerKerIndexLocalUnitsHolds() ->
-  coprime_valuation.leanVAlgebraMapEqIntValuationHolds() ->
+  (forall l: Nat; l != peano.ZERO -> galois_cohomology.theLemmaCokerKerIndexLocalUnitsHolds(l)) ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     coprime_valuation.leanVAlgebraMapEqIntValuationHolds(w, x)) ->
   mathlib_q3.theIndexOfThePowerMapOfTheUnitsOfALocalFieldIsAtMostTheSquareOfTheExponentOverItsAbsoluteValueMathlibLemmasHolds() ->
-  leanIndexPowLocalLeStatement()
+  forall K: NumberField; leanIndexPowLocalLeStatement(K)
 
-theorem leanIndexPowLocalLe: leanIndexPowLocalLeStatement()
+theorem leanIndexPowLocalLe: forall K: NumberField; leanIndexPowLocalLeStatement(K)
 proof
   @s1 |
-    places.theLemmaIsPlaceOverPlaceOverHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaIsPlaceOverPlaceOverHolds(K, v)
     [using theory(places) theLemmaIsPlaceOverPlaceOver]
   @s2 |
-    places.theLemmaExistsIsCompletionEmbHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace;
+      places.fieldOfPlace(v) = K -> places.theLemmaExistsIsCompletionEmbHolds(K, v)
     [using theory(places) theLemmaExistsIsCompletionEmb]
   @s3 |
-    places.theLemmaResidueCardEqHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall p: places.Nat;
+      places.fieldOfPlace(v) = K -> mathlib.isPrime(p) -> places.theLemmaResidueCardEqHolds(K, v, p)
     [using theory(places) theLemmaResidueCardEq]
   @s4 |
-    places.theLemmaIsUniformiserIffHolds()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall p: places.Nat;
+      places.fieldOfPlace(v) = K ->
+      mathlib.isPrime(p) ->
+      places.theLemmaIsUniformiserIffHolds(K, v, p)
     [using theory(places) theLemmaIsUniformiserIff]
   @s5 |
-    coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
     [using theory(coprime_valuation) aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne]
   @s6 |
     places_local_frobenius.leanIsUniformiserCardQuotHolds()
     [using theory(places_local_frobenius) leanIsUniformiserCardQuot]
   @s7 |
-    galois_cohomology.theLemmaCokerKerIndexLocalUnitsHolds()
+    forall l: Nat; l != peano.ZERO -> galois_cohomology.theLemmaCokerKerIndexLocalUnitsHolds(l)
     [using theory(galois_cohomology) theLemmaCokerKerIndexLocalUnits]
   @s8 |
-    coprime_valuation.leanVAlgebraMapEqIntValuationHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      coprime_valuation.leanVAlgebraMapEqIntValuationHolds(w, x)
     [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
   @s9 |
     mathlib_q3.theIndexOfThePowerMapOfTheUnitsOfALocalFieldIsAtMostTheSquareOfTheExponentOverItsAbsoluteValueMathlibLemmasHolds()
     [using theory(mathlib_q3)
       theIndexOfThePowerMapOfTheUnitsOfALocalFieldIsAtMostTheSquareOfTheExponentOverItsAbsoluteValueMathlibLemmas]
   @conclusion |
-    leanIndexPowLocalLeStatement()
+    forall K: NumberField; leanIndexPowLocalLeStatement(K)
     [using specialize leanIndexPowLocalLeInternals s1 s2 s3 s4 s5 s6 s7 s8 s9]
 qed

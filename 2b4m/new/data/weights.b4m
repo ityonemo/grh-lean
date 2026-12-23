@@ -174,7 +174,7 @@ qed
 // `nominalWeight_mem_Icc`: [Lean: lemma nominalWeight_mem_Icc : D.nominalWeight σ ∈ Icc (D.a / D.x₁) (D.a / D.x)]
 // opaque: D.a, D.x, D.nominalWeight
 
-pred theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds()
+pred theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds(D: Data, sigma: Place)
 
 intheory theNominalWeightLiesBetweenTheScaledBoundsOfTheData
 
@@ -182,18 +182,31 @@ pred theLogBoundsCompareTheRealsTheyBoundHolds = magnitudes.theLogBoundsCompareT
 
 // `nominalWeight_mem_Icc`.
 hole theNominalWeightLiesBetweenTheScaledBoundsOfTheDataInternals:
-  theLogBoundsCompareTheRealsTheyBoundHolds() ->
-  theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds()
+  (forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+     magnitudes.lessThanReal(l, l2) ->
+     theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)) ->
+  forall D: Data; forall sigma: Place;
+    theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds(D, sigma)
 
 // The statement of `nominalWeight_mem_Icc`, as quoted above.
 theorem theNominalWeightLiesBetweenTheScaledBoundsOfTheData:
-  theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds()
+  forall D: Data; forall sigma: Place;
+    theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds(D, sigma)
 proof
   @the-log-bounds-compare-the-reals-they-bound |
-    theLogBoundsCompareTheRealsTheyBoundHolds()
+    forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+      magnitudes.lessThanReal(l, l2) ->
+      theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)
     [using theory(magnitudes) theLogBoundsCompareTheRealsTheyBound]
   @conclusion |
-    theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds()
+    forall D: Data; forall sigma: Place;
+      theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds(D, sigma)
     [using specialize theNominalWeightLiesBetweenTheScaledBoundsOfTheDataInternals
       the-log-bounds-compare-the-reals-they-bound]
 qed
@@ -201,25 +214,37 @@ qed
 // `w_le_two_mul_b`: For j ≤ 2m and every infinite place σ of E, the weight w_j(σ) is at most 2b. [Lean: lemma w_le_two_mul_b : D.w j σ ≤ 2 * D.b]
 // opaque: D.b, D.w
 
-pred aWeightOfTheDataIsAtMostTwiceTheBoundBHolds()
+pred aWeightOfTheDataIsAtMostTwiceTheBoundBHolds(D: Data, j: Nat, sigma: Place)
 
 intheory aWeightOfTheDataIsAtMostTwiceTheBoundB
 
 // `w_le_two_mul_b`.
 hole aWeightOfTheDataIsAtMostTwiceTheBoundBInternals:
-  theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds() ->
+  (forall D: Data; forall sigma: Place;
+     theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds(D, sigma)) ->
   (forall D: Data; forall f: Real;
      (exists l: Real; lessOrEqualReal(analytic.exp(l), f)) ->
      (lessOrEqualReal(f, toReal(roundUp(D, f))) and
       lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))) ->
-  theLogBoundsCompareTheRealsTheyBoundHolds() ->
-  aWeightOfTheDataIsAtMostTwiceTheBoundBHolds()
+  (forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+     magnitudes.lessThanReal(l, l2) ->
+     theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)) ->
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+    aWeightOfTheDataIsAtMostTwiceTheBoundBHolds(D, j, sigma)
 
 // The statement of `w_le_two_mul_b`, as quoted above.
-theorem aWeightOfTheDataIsAtMostTwiceTheBoundB: aWeightOfTheDataIsAtMostTwiceTheBoundBHolds()
+theorem aWeightOfTheDataIsAtMostTwiceTheBoundB:
+  forall D: Data; forall j: Nat; forall sigma: Place;
+    lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+    aWeightOfTheDataIsAtMostTwiceTheBoundBHolds(D, j, sigma)
 proof
   @the-nominal-weight-lies-between-the-scaled-bounds-of-the-data |
-    theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds()
+    forall D: Data; forall sigma: Place;
+      theNominalWeightLiesBetweenTheScaledBoundsOfTheDataHolds(D, sigma)
     [by cite theNominalWeightLiesBetweenTheScaledBoundsOfTheData]
   @a-real-number-at-least-an-exponential-rounds-up-to-the-next-multiple-of-the-step |
     forall D: Data; forall f: Real;
@@ -228,10 +253,17 @@ proof
        lessOrEqualReal(toReal(roundUp(D, f)), real.add(f, toReal(levelStep(D)))))
     [using theory(magnitudes) aRealNumberAtLeastAnExponentialRoundsUpToTheNextMultipleOfTheStep]
   @the-log-bounds-compare-the-reals-they-bound |
-    theLogBoundsCompareTheRealsTheyBoundHolds()
+    forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+      magnitudes.lessThanReal(l, l2) ->
+      theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)
     [using theory(magnitudes) theLogBoundsCompareTheRealsTheyBound]
   @conclusion |
-    aWeightOfTheDataIsAtMostTwiceTheBoundBHolds()
+    forall D: Data; forall j: Nat; forall sigma: Place;
+      lessOrEqualNat(j, mulNat(TWO_NAT, liftCount(D))) ->
+      aWeightOfTheDataIsAtMostTwiceTheBoundBHolds(D, j, sigma)
     [using specialize aWeightOfTheDataIsAtMostTwiceTheBoundBInternals
       the-nominal-weight-lies-between-the-scaled-bounds-of-the-data
       a-real-number-at-least-an-exponential-rounds-up-to-the-next-multiple-of-the-step

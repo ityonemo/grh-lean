@@ -32,10 +32,10 @@ pred leanNormQuotMeanLeHolds = quotient_measure.leanNormQuotMeanLeHolds
 pred theDataInnerEqQuotMeanFactHolds = construction.theDataInnerEqQuotMeanFactHolds
 
 // `isAdmissibleComb_name`: Let gq ∈ 𝔪, dq ≡ 0 mod 𝔪, let Ψ mod 𝔪 have values integral away from q and, if the proposition p holds, all ∑|σΨ| ≤ B, and let v = P^𝔪 u (`Space.projOn`). Then Ψ ⊗ u is an admissible combination of the ϱ_f(x)v, d̄x integral away from q, of denominator N(g)^n and size B. [Lean: lemma isAdmissibleComb_name {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] {s} (V : Space E n s) (𝔪 : Modulus E) {Ψ p B u v} {g : 𝓞 E} {q : ℕ} (hg : g * q ∈ 𝔪.ideal) (hΨ : ∀ x, Ψ x ∈ integralAway q) (hB : p → ∀ σ : ℂ ≃+* ℂ, ∑ x, ‖σ (Ψ x)‖ ≤ B) (hv : V.projOn 𝔪.places u = v) (d : {d // 𝔪.reduction (d * q) = 0}]
-// opaque: Fintype, finite sums over a Finset, isomorphisms, Space.projOn, V.projOn, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n]
-// opaque: Finset, Fintype, finite sums over a Finset, isomorphisms, Space.projOn, V.projOn, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n]
+// opaque: Fintype, finite sums over a Finset, isomorphisms, Space.projOn, V.projOn
+// opaque: Finset, Fintype, finite sums over a Finset, isomorphisms, Space.projOn, V.projOn
 
-pred theLemmaIsAdmissibleCombNameHolds()
+pred theLemmaIsAdmissibleCombNameHolds(E: CMField, n: Nat, q: Nat)
 
 sort Family = admissible_comb.Family
 sort IndexFinset = admissible_comb.IndexFinset
@@ -80,6 +80,7 @@ pred theLemmaNameCharEqTranslateProjOnHolds = mixed_model.theLemmaNameCharEqTran
 pred leanVAlgebraMapEqOneHolds = coprime_valuation.leanVAlgebraMapEqOneHolds
 
 sort CMField = adele_topology.CMField
+sort Parameters = conjugate_generator.Parameters
 
 pred theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds = adele_topology.theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds
 pred theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds = mixed_model.theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds
@@ -111,25 +112,28 @@ hole theLemmaIsAdmissibleCombNameInternals:
   (forall c, d, q, k: Nat;
      peano.divides(c, mulNat(d, powerNat(q, k))) ->
      admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)) ->
-  leanIsOfFinOrderFHolds() ->
-  theLemmaReductionSurjectiveHolds() ->
-  leanPrimAddCharReductionHolds() ->
-  theLemmaNameCharEqTranslateProjOnHolds() ->
-  leanVAlgebraMapEqOneHolds() ->
+  (forall E: additive_char_basic.NumberField; leanIsOfFinOrderFHolds(E)) ->
+  (forall E: mixed_model.CMField; theLemmaReductionSurjectiveHolds(E)) ->
+  (forall W: name_modulus.WeilData; leanPrimAddCharReductionHolds(W)) ->
+  (forall E: mixed_model.CMField; theLemmaNameCharEqTranslateProjOnHolds(E)) ->
+  (forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+     coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+     leanVAlgebraMapEqOneHolds(w, x)) ->
   (forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)) ->
-  theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds() ->
-  theIdemApplyLemmaStatement() ->
+  (forall E: mixed_model.CMField; theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds(E)) ->
+  (forall w: adele_idempotent.FinitePlace; theIdemApplyLemmaStatement(w)) ->
   theSumAddCharDotProductFactHolds() ->
-  theLemmaIsPrimitivePrimAddCharHolds() ->
+  (forall E: mixed_model.CMField; theLemmaIsPrimitivePrimAddCharHolds(E)) ->
   theCardinalityOfAProductOfFiniteSetsIsTheProductOfTheCardinalitiesHolds() ->
   theNormOfANaturalNumberIsThePowerOfTheDegreeHolds() ->
   theAbsoluteNormOfAPrincipalIdealIsTheCardinalityOfTheQuotientHolds() ->
   anAdditiveCharacterSumOverAFiniteGroupIsTheIndicatorOfTheIdentityTimesTheOrderStatement() ->
-  theLemmaIsAdmissibleCombNameHolds()
+  forall E: CMField; forall n: Nat; forall q: Nat; theLemmaIsAdmissibleCombNameHolds(E, n, q)
 
 intheory theLemmaIsAdmissibleCombName
 
-theorem theLemmaIsAdmissibleCombName: theLemmaIsAdmissibleCombNameHolds()
+theorem theLemmaIsAdmissibleCombName:
+  forall E: CMField; forall n: Nat; forall q: Nat; theLemmaIsAdmissibleCombNameHolds(E, n, q)
 proof
   @a-finite-sum-of-members-is-combination-when-its-coefficients-are-integral |
     forall v: Family; forall s: IndexFinset; forall c: CoefficientFamily; forall n, d: Nat;
@@ -158,34 +162,36 @@ proof
       admissible_comb.isIntegralAwayFrom(quotientOfNaturals(d, c), q)
     [using theory(integral_away) aQuotientDividingAPowerOfTheLevelIsIntegralAwayFromIt]
   @lean-is-of-fin-order |
-    leanIsOfFinOrderFHolds()
+    forall E: additive_char_basic.NumberField; leanIsOfFinOrderFHolds(E)
     [using theory(additive_char_basic) leanIsOfFinOrderF]
   @the-lemma-reduction-surjective-fact |
-    theLemmaReductionSurjectiveHolds()
+    forall E: mixed_model.CMField; theLemmaReductionSurjectiveHolds(E)
     [using theory(mixed_model) theLemmaReductionSurjectiveFact]
   @lean-prim-add-char-reduction |
-    leanPrimAddCharReductionHolds()
+    forall W: name_modulus.WeilData; leanPrimAddCharReductionHolds(W)
     [using theory(name_modulus) leanPrimAddCharReduction]
   @the-lemma-name-char-eq-translate-proj-on-fact |
-    theLemmaNameCharEqTranslateProjOnHolds()
+    forall E: mixed_model.CMField; theLemmaNameCharEqTranslateProjOnHolds(E)
     [using theory(mixed_model) theLemmaNameCharEqTranslateProjOnFact]
   @lean-algebra-map-eq-one |
-    leanVAlgebraMapEqOneHolds()
+    forall w: coprime_valuation.FinitePlace; forall x: coprime_valuation.RingInteger;
+      coprime_valuation.fieldOfInteger(x) = coprime_valuation.fieldOfPlace(w) ->
+      leanVAlgebraMapEqOneHolds(w, x)
     [using theory(coprime_valuation) theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOne]
   @the-conjugate-of-an-integral-finite-adele-is-integral |
     forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)
     [using theory(adele_topology) theConjugateOfAnIntegralFiniteAdeleIsIntegral]
   @the-generator-of-modulus-is-integral-and-one-off-its-places |
-    theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds()
+    forall E: mixed_model.CMField; theGeneratorOfAModulusIsIntegralAndOneOffItsPlacesHolds(E)
     [using theory(mixed_model) theGeneratorOfAModulusIsIntegralAndOneOffItsPlaces]
   @the-idem-apply-lemma |
-    theIdemApplyLemmaStatement()
+    forall w: adele_idempotent.FinitePlace; theIdemApplyLemmaStatement(w)
     [using theory(adele_idempotent) theIdemApplyLemma]
   @the-sum-add-char-dot-product-fact |
     theSumAddCharDotProductFactHolds()
     [using theory(gauss_sum) theSumAddCharDotProductFact]
   @the-lemma-is-primitive-prim-add-char-fact |
-    theLemmaIsPrimitivePrimAddCharHolds()
+    forall E: mixed_model.CMField; theLemmaIsPrimitivePrimAddCharHolds(E)
     [using theory(mixed_model) theLemmaIsPrimitivePrimAddCharFact]
   @the-cardinality-of-product-of-finite-sets-is-the-product-of-the-cardinalities |
     theCardinalityOfAProductOfFiniteSetsIsTheProductOfTheCardinalitiesHolds()
@@ -201,7 +207,7 @@ proof
     [using theory(mathlib_d4)
       anAdditiveCharacterSumOverAFiniteGroupIsTheIndicatorOfTheIdentityTimesTheOrder]
   @conclusion |
-    theLemmaIsAdmissibleCombNameHolds()
+    forall E: CMField; forall n: Nat; forall q: Nat; theLemmaIsAdmissibleCombNameHolds(E, n, q)
     [using specialize theLemmaIsAdmissibleCombNameInternals
       a-finite-sum-of-members-is-combination-when-its-coefficients-are-integral
       a-combination-whose-members-are-roots-of-unity-multiples-of-another-family-is-combination-of-it
@@ -220,20 +226,22 @@ qed
 // `Parameters.intVacuum_finVec_eq_prod`: [Lean: lemma Parameters.intVacuum_finVec_eq_prod {x} : intVacuum V (finVec x) = ∏ i, P.vacuumScale s * (stdSpace _ Unit).vacElem (finVec fun _ ↦ x i)]
 // opaque: intVacuum, vacuumScale, finite products over a Fintype
 
-pred leanIntVacuumFinVecEqProdHolds()
+pred leanIntVacuumFinVecEqProdHolds(P: Parameters, s: Nat, n: Nat)
 
 hole leanIntVacuumFinVecEqProdInternals:
-  dual_pair.theVacElemApplyEqProdLineThetaResultHolds() -> leanIntVacuumFinVecEqProdHolds()
+  (forall E: dual_pair.CMField; dual_pair.theVacElemApplyEqProdLineThetaResultHolds(E)) ->
+  forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)
 
 intheory leanIntVacuumFinVecEqProd
 
-theorem leanIntVacuumFinVecEqProd: leanIntVacuumFinVecEqProdHolds()
+theorem leanIntVacuumFinVecEqProd:
+  forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)
 proof
   @the-vac-elem-apply-eq-prod-line-theta-result |
-    dual_pair.theVacElemApplyEqProdLineThetaResultHolds()
+    forall E: dual_pair.CMField; dual_pair.theVacElemApplyEqProdLineThetaResultHolds(E)
     [using theory(dual_pair) theVacElemApplyEqProdLineThetaResult]
   @conclusion |
-    leanIntVacuumFinVecEqProdHolds()
+    forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)
     [using specialize leanIntVacuumFinVecEqProdInternals
       the-vac-elem-apply-eq-prod-line-theta-result]
 qed
@@ -243,22 +251,26 @@ qed
 pred leanNormIntVacuumLeOneHolds = mathlib_g7.leanNormIntVacuumLeOneHolds
 
 hole leanNormIntVacuumLeOneInternals:
-  leanIntVacuumFinVecEqProdHolds() ->
+  (forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)) ->
   mathlib_k6.aFiniteProductOfFactorsOfNormAtMostOneHasNormAtMostOneHolds() ->
-  leanNormIntVacuumLeOneHolds()
+  forall P: mathlib_g7.Parameters; forall s: mathlib_g7.Nat; forall iota: mathlib_g7.PadicPlace;
+    leanNormIntVacuumLeOneHolds(P, s, iota)
 
 intheory leanNormIntVacuumLeOne
 
-theorem leanNormIntVacuumLeOne: leanNormIntVacuumLeOneHolds()
+theorem leanNormIntVacuumLeOne:
+  forall P: mathlib_g7.Parameters; forall s: mathlib_g7.Nat; forall iota: mathlib_g7.PadicPlace;
+    leanNormIntVacuumLeOneHolds(P, s, iota)
 proof
   @lean-int-vacuum-fin-vec-eq-prod |
-    leanIntVacuumFinVecEqProdHolds()
+    forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)
     [by cite leanIntVacuumFinVecEqProd]
   @a-finite-product-of-factors-of-norm-at-most-one |
     mathlib_k6.aFiniteProductOfFactorsOfNormAtMostOneHasNormAtMostOneHolds()
     [using theory(mathlib_k6) aFiniteProductOfFactorsOfNormAtMostOneHasNormAtMostOne]
   @conclusion |
-    leanNormIntVacuumLeOneHolds()
+    forall P: mathlib_g7.Parameters; forall s: mathlib_g7.Nat; forall iota: mathlib_g7.PadicPlace;
+      leanNormIntVacuumLeOneHolds(P, s, iota)
     [using specialize leanNormIntVacuumLeOneInternals lean-int-vacuum-fin-vec-eq-prod
       a-finite-product-of-factors-of-norm-at-most-one]
 qed
@@ -266,22 +278,23 @@ qed
 // `New/Curve/IntegralVacuum`: Lean signature: lemma Parameters.norm_dataInner_le {f M} (h : ∀ x, ‖f (finVec x)‖ ≤ M) : ‖V.dataInner f f‖ ≤ M ^ 2
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormDataInnerLeHolds()
+pred leanNormDataInnerLeHolds(P: Parameters, s: Nat, n: Nat)
 
 hole leanNormDataInnerLeInternals:
-  theDataInnerEqQuotMeanFactHolds() ->
+  (forall E: construction.CMField; theDataInnerEqQuotMeanFactHolds(E)) ->
   leanNormQuotMeanLeHolds() ->
   leanDenseRangePhiHolds() ->
-  leanApplyVecAtPointAddHolds() ->
+  (forall E: construction.CMField; leanApplyVecAtPointAddHolds(E)) ->
   aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds() ->
-  leanNormDataInnerLeHolds()
+  forall P: Parameters; forall s: Nat; forall n: Nat; leanNormDataInnerLeHolds(P, s, n)
 
 intheory leanNormDataInnerLe
 
-theorem leanNormDataInnerLe: leanNormDataInnerLeHolds()
+theorem leanNormDataInnerLe:
+  forall P: Parameters; forall s: Nat; forall n: Nat; leanNormDataInnerLeHolds(P, s, n)
 proof
   @the-data-inner-eq-quot-mean-fact |
-    theDataInnerEqQuotMeanFactHolds()
+    forall E: construction.CMField; theDataInnerEqQuotMeanFactHolds(E)
     [using theory(construction) theDataInnerEqQuotMeanFact]
   @lean-norm-quot-mean-le |
     leanNormQuotMeanLeHolds()
@@ -290,14 +303,14 @@ proof
     leanDenseRangePhiHolds()
     [using theory(matrix_approx) leanDenseRangePhi]
   @lean-apply-vec-at-point-add |
-    leanApplyVecAtPointAddHolds()
+    forall E: construction.CMField; leanApplyVecAtPointAddHolds(E)
     [using theory(construction) leanApplyVecAtPointAdd]
   @a-closed-condition-holding-on-adense-range-holds-everywhere |
     aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds()
     [using theory(mathlib_j5)
       aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiply]
   @conclusion |
-    leanNormDataInnerLeHolds()
+    forall P: Parameters; forall s: Nat; forall n: Nat; leanNormDataInnerLeHolds(P, s, n)
     [using specialize leanNormDataInnerLeInternals the-data-inner-eq-quot-mean-fact
       lean-norm-quot-mean-le lean-dense-range-phi lean-apply-vec-at-point-add
       a-closed-condition-holding-on-adense-range-holds-everywhere]
@@ -310,40 +323,42 @@ pred leanExistsIsJetConjugateGeneratorNeedHolds = conjugate_generator.theJetConj
 
 intheory leanExistsIsJetConjugateGeneratorNeed
 
-theorem leanExistsIsJetConjugateGeneratorNeed: leanExistsIsJetConjugateGeneratorNeedHolds()
+theorem leanExistsIsJetConjugateGeneratorNeed:
+  forall P: conjugate_generator.Parameters; leanExistsIsJetConjugateGeneratorNeedHolds(P)
 proof
   @conclusion |
-    leanExistsIsJetConjugateGeneratorNeedHolds()
+    forall P: conjugate_generator.Parameters; leanExistsIsJetConjugateGeneratorNeedHolds(P)
     [using theory(conjugate_generator) theJetConjugateGeneratorDataExistsForTheParameters]
 qed
 
 // `New/Curve/IntegralVacuum`: Lean signature: lemma Parameters.norm_intVacuum_le {x} (σ : Gal(ℂ/K P)) : ‖σ (intVacuum V (finVec x))‖ ≤ .exp (P.exists_isJetConjugate_generator.choose * P.N₁ s ^ 2) ^ card n
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormIntVacuumLeHolds()
+pred leanNormIntVacuumLeHolds(P: Parameters, s: Nat, n: Nat)
 
 hole leanNormIntVacuumLeInternals:
-  leanIntVacuumFinVecEqProdHolds() ->
-  leanExistsIsJetConjugateGeneratorNeedHolds() ->
+  (forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)) ->
+  (forall P: conjugate_generator.Parameters; leanExistsIsJetConjugateGeneratorNeedHolds(P)) ->
   aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds() ->
-  leanNormIntVacuumLeHolds()
+  forall P: Parameters; forall s: Nat; forall n: Nat; leanNormIntVacuumLeHolds(P, s, n)
 
 intheory leanNormIntVacuumLe
 
-theorem leanNormIntVacuumLe: leanNormIntVacuumLeHolds()
+theorem leanNormIntVacuumLe:
+  forall P: Parameters; forall s: Nat; forall n: Nat; leanNormIntVacuumLeHolds(P, s, n)
 proof
   @lean-int-vacuum-fin-vec-eq-prod |
-    leanIntVacuumFinVecEqProdHolds()
+    forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)
     [by cite leanIntVacuumFinVecEqProd]
   @lean-exists-is-jet-conjugate-generator-need |
-    leanExistsIsJetConjugateGeneratorNeedHolds()
+    forall P: conjugate_generator.Parameters; leanExistsIsJetConjugateGeneratorNeedHolds(P)
     [by cite leanExistsIsJetConjugateGeneratorNeed]
   @a-finite-product-of-factors-bounded-by-aconstant-is-bounded |
     aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds()
     [using theory(mathlib_j5)
       aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinality]
   @conclusion |
-    leanNormIntVacuumLeHolds()
+    forall P: Parameters; forall s: Nat; forall n: Nat; leanNormIntVacuumLeHolds(P, s, n)
     [using specialize leanNormIntVacuumLeInternals lean-int-vacuum-fin-vec-eq-prod
       lean-exists-is-jet-conjugate-generator-need
       a-finite-product-of-factors-bounded-by-aconstant-is-bounded]

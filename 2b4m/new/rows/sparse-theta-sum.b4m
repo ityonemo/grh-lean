@@ -11,40 +11,65 @@ theory rigidity <<< "../../lib/discrete-series/rigidity.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
 theory cusp_kernel <<< "../../lib/discrete-series/cusp-kernel.b4m"
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory number_theory <<< "../../lib/general/number-theory.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mass_basic <<< "../../lib/adelic/mass-basic.b4m"
+theory reduction <<< "../../lib/adelic/reduction.b4m"
+theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
+theory fock_coeff_decay <<< "../weil/fock-coeff-decay.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+
+const ZERO_NAT = peano.ZERO
+
+sort NumberField = dual_pair.NumberField
+sort CMField = dual_pair.CMField
+sort WeilData = number_theory.WeilData
+
+pred isCMField = mathlib_lib.isCMField
 
 // `isolation`: Isolation, for k, w as in `integral_mul_holMinorsPi_le`. Let F be continuous, holomorphic of weight k, |F| ≤ 2|F(z)| ≠ 0, K₀ bounded. If each x with |F(x)| ≥ |F(z)| has ∫conj F(xh)·K·mh_w = 0 for some K holomorphic of weight k − w, |K − K₀| ≤ ε‖h‖^{6m}, then |K₀(1)| ≤ (4B^{7m} + 1)ε. [Lean: lemma isolation [IsCMField E] {F z C ε} {K₀ : _ → ℂ} (hF : Continuous F) (c : IsAdelicHol o k F) (ha : F z ≠ 0) (h2 : ∀ x, ‖F x‖ ≤ 2 * ‖F z‖) (g : ∀ h, ‖K₀ h‖ ≤ C) (H : Integrable (holMinorsPi s w) → ∀ x, ‖F z‖ ≤ ‖F x‖ → ∃ K, IsHolOfWeight s o (k - w) K ∧ (∀ h, ‖K h - K₀ h‖ ≤ maxOpNorm h ^ (6 * m) * ε) ∧ ∫ h, star (F (x * (h, 1))) * K h * holMinorsPi s w h = 0) : ‖K₀ 1‖ ≤ 4 * ε * B ^ (7 * m) + ε]
 // opaque: continuity, integrability, the Bochner integral, instance [IsCMField E]
 
-pred theLemmaIsolationHolds()
+pred theLemmaIsolationHolds(E: NumberField, n: Nat, m: Nat, B: Real)
 
 intheory theLemmaIsolation
 
 // `integral_mul_holMinorsPi_le`: Let w, k be dominant with gap 300m, |k| ≤ B, 2f|n|³ ≤ m ≤ B, B ≥ 10¹³ (f infinite places). Then ∫|mh_k|² > 0 (`holMinorsPi`); if A is continuous, |A(h)| ≤ C‖h‖^N, N ≤ 6m, then A·mh_w is integrable and |∫A·mh_w| ≤ C·B^{7m}∫|mh_k|². [Lean: lemma integral_mul_holMinorsPi_le : 0 < ∫ h, ‖holMinorsPi s k h‖ ^ 2 ∧ ∀ A, Continuous A → ∀ᵉ (C) (N ≤ 6 * m), (∀ h, ‖A h‖ ≤ C * maxOpNorm h ^ N) → Integrable (A * holMinorsPi s w) ∧ ‖∫ h, A h * holMinorsPi s w h‖ ≤ C * B ^ (7 * m) * ∫ h, ‖holMinorsPi s k h‖ ^ 2]
 // opaque: continuity, integrability, the Bochner integral
 
-pred theLemmaIntegralMulHolMinorsPiLeHolds()
+pred theLemmaIntegralMulHolMinorsPiLeHolds(E: NumberField, n: Nat, m: Nat, B: Real)
 
 intheory theLemmaIntegralMulHolMinorsPiLe
 
 // `integral_mul_holMinorsPi_le`.
 hole theLemmaIntegralMulHolMinorsPiLeInternals:
   rigidity.theAbsoluteValueOfTwiceTheHalfSumOfPositiveRootsIsBoundedByTheSizeStatement() ->
-  mathlib_d7.theLemmaDsCoeffEqHolMinorsHolds() ->
+  (forall n: holomorphic.Nat; forall A: holomorphic.Nat; forall gamma: holomorphic.Nat;
+     n != holomorphic.ZERO_NAT -> mathlib_d7.theLemmaDsCoeffEqHolMinorsHolds(n, A, gamma)) ->
   cusp_kernel.theFormalDegreeOfADiscreteSeriesParameterIsPositiveStatement() ->
   flensted_jensen.theIntegralOfThePowerTailOfTheFormalDegreeIsBoundedStatement() ->
-  holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement() ->
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement(n, Phi)) ->
   flensted_jensen.theNormOfTheDiscreteSeriesCoefficientIsAtMostThePowerOfTwoOverTheNormOfTheGroupElementStatement() ->
   mathlib_d7.theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds() ->
-  theLemmaIntegralMulHolMinorsPiLeHolds()
+  forall E: NumberField; forall n, m: Nat; forall B: Real;
+    n != ZERO_NAT -> theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)
 
 // The statement of `integral_mul_holMinorsPi_le`.
-theorem theLemmaIntegralMulHolMinorsPiLe: theLemmaIntegralMulHolMinorsPiLeHolds()
+theorem theLemmaIntegralMulHolMinorsPiLe:
+  forall E: NumberField; forall n, m: Nat; forall B: Real;
+    n != ZERO_NAT -> theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)
 proof
   @the-lemma-abs-two-rho-le |
     rigidity.theAbsoluteValueOfTwiceTheHalfSumOfPositiveRootsIsBoundedByTheSizeStatement()
     [using theory(rigidity) theAbsoluteValueOfTwiceTheHalfSumOfPositiveRootsIsBoundedByTheSize]
   @the-lemma-ds-coeff-eq-hol-minors |
-    mathlib_d7.theLemmaDsCoeffEqHolMinorsHolds()
+    forall n: holomorphic.Nat; forall A: holomorphic.Nat; forall gamma: holomorphic.Nat;
+      n != holomorphic.ZERO_NAT -> mathlib_d7.theLemmaDsCoeffEqHolMinorsHolds(n, A, gamma)
     [using theory(mathlib_d7) theLemmaDsCoeffEqHolMinors]
   @the-lemma-formal-degree-pos |
     cusp_kernel.theFormalDegreeOfADiscreteSeriesParameterIsPositiveStatement()
@@ -53,7 +78,8 @@ proof
     flensted_jensen.theIntegralOfThePowerTailOfTheFormalDegreeIsBoundedStatement()
     [using theory(flensted_jensen) theIntegralOfThePowerTailOfTheFormalDegreeIsBounded]
   @the-lemma-is-hol-of-weight-hol-minors-pi |
-    holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement(n, Phi)
     [using theory(holomorphic) theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeight]
   @the-lemma-norm-ds-coeff-le-pow |
     flensted_jensen.theNormOfTheDiscreteSeriesCoefficientIsAtMostThePowerOfTwoOverTheNormOfTheGroupElementStatement()
@@ -63,7 +89,8 @@ proof
     mathlib_d7.theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds()
     [using theory(mathlib_d7) theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegrals]
   @conclusion |
-    theLemmaIntegralMulHolMinorsPiLeHolds()
+    forall E: NumberField; forall n, m: Nat; forall B: Real;
+      n != ZERO_NAT -> theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)
     [using specialize theLemmaIntegralMulHolMinorsPiLeInternals the-lemma-abs-two-rho-le
       the-lemma-ds-coeff-eq-hol-minors the-lemma-formal-degree-pos the-lemma-integral-tail-le
       the-lemma-is-hol-of-weight-hol-minors-pi the-lemma-norm-ds-coeff-le-pow
@@ -72,36 +99,56 @@ qed
 
 // `isolation`.
 hole theLemmaIsolationInternals:
-  holomorphic.aHolomorphicFunctionOfGivenWeightEvaluatedAtAProductWithADiagonalTorusElementIsTheCharacterTimesTheValueStatement() ->
-  holomorphic.theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheHolomorphicMinorProductIsTheMinorProductTimesTheValueAtOneStatement() ->
-  holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement() ->
-  theLemmaIntegralMulHolMinorsPiLeHolds() ->
-  holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement() ->
-  theLemmaIsolationHolds()
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.aHolomorphicFunctionOfGivenWeightEvaluatedAtAProductWithADiagonalTorusElementIsTheCharacterTimesTheValueStatement(
+       n, Phi)) ->
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheHolomorphicMinorProductIsTheMinorProductTimesTheValueAtOneStatement(
+       n, Phi)) ->
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement(
+       n, Phi)) ->
+  (forall E: NumberField; forall n, m: Nat; forall B: Real;
+     n != ZERO_NAT -> theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)) ->
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement(n, Phi)) ->
+  forall E: NumberField; forall n, m: Nat; forall B: Real;
+    isCMField(E) -> n != ZERO_NAT -> theLemmaIsolationHolds(E, n, m, B)
 
 // The statement of `isolation`.
-theorem theLemmaIsolation: theLemmaIsolationHolds()
+theorem theLemmaIsolation:
+  forall E: NumberField; forall n, m: Nat; forall B: Real;
+    isCMField(E) -> n != ZERO_NAT -> theLemmaIsolationHolds(E, n, m, B)
 proof
   @the-lemma-apply-mul-diag-torus |
-    holomorphic.aHolomorphicFunctionOfGivenWeightEvaluatedAtAProductWithADiagonalTorusElementIsTheCharacterTimesTheValueStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.aHolomorphicFunctionOfGivenWeightEvaluatedAtAProductWithADiagonalTorusElementIsTheCharacterTimesTheValueStatement(
+        n, Phi)
     [using theory(holomorphic)
       aHolomorphicFunctionOfGivenWeightEvaluatedAtAProductWithADiagonalTorusElementIsTheCharacterTimesTheValue]
   @the-lemma-circle-mean-hol-minors-pi |
-    holomorphic.theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheHolomorphicMinorProductIsTheMinorProductTimesTheValueAtOneStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheHolomorphicMinorProductIsTheMinorProductTimesTheValueAtOneStatement(
+        n, Phi)
     [using theory(holomorphic)
       theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheHolomorphicMinorProductIsTheMinorProductTimesTheValueAtOne]
   @the-lemma-integral-mul-conj-hol-minors-pi |
-    holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement(
+        n, Phi)
     [using theory(holomorphic)
       theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOne]
   @the-lemma-integral-mul-hol-minors-pi-le |
-    theLemmaIntegralMulHolMinorsPiLeHolds()
+    forall E: NumberField; forall n, m: Nat; forall B: Real;
+      n != ZERO_NAT -> theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)
     [by cite theLemmaIntegralMulHolMinorsPiLe]
   @the-lemma-is-hol-of-weight-hol-minors-pi |
-    holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement(n, Phi)
     [using theory(holomorphic) theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeight]
   @conclusion |
-    theLemmaIsolationHolds()
+    forall E: NumberField; forall n, m: Nat; forall B: Real;
+      isCMField(E) -> n != ZERO_NAT -> theLemmaIsolationHolds(E, n, m, B)
     [using specialize theLemmaIsolationInternals the-lemma-apply-mul-diag-torus
       the-lemma-circle-mean-hol-minors-pi the-lemma-integral-mul-conj-hol-minors-pi
       the-lemma-integral-mul-hol-minors-pi-le the-lemma-is-hol-of-weight-hol-minors-pi]
@@ -110,55 +157,82 @@ qed
 // `firstMinimum_mul_le_hom`: For a nonzero integer N in the different of E, the shortest vector length of the lattice of Hom(S,T) is at least λ_S·λ_T/(6N(fn)²n′n), with n, n′ the ranks and f the number of infinite places. [Lean: lemma firstMinimum_mul_le_hom {N} [NeZero N] (hd : ↑N ∈ differentIdeal ℤ (𝓞 E)) : S.firstMinimum * T.firstMinimum / (shortBasisConst E n N * Fintype.card n' * Fintype.card n) ≤ (S.hom T).firstMinimum]
 // opaque: Fintype, Ideal, Fintype.card, S.firstMinimum, S.hom, T.firstMinimum, instance [NeZero N]
 
-pred theLemmaFirstMinimumMulLeHomHolds()
+pred theLemmaFirstMinimumMulLeHomHolds(E: CMField, n: Nat, n2: Nat, N: Nat)
 
 intheory theLemmaFirstMinimumMulLeHom
 
 // `firstMinimum_mul_le_hom`.
 hole theLemmaFirstMinimumMulLeHomInternals:
-  mathlib_d7.theLemmaExistsShortBasisHolds() ->
-  mathlib_d7.theLemmaFirstMinimumPosHolds() ->
-  mathlib_d7.theLemmaMemAndNormLeOfVecAtPointHolds() ->
-  mathlib_d7.theLemmaFirstMinimumLeHolds() ->
-  mathlib_d7.theLemmaFirstMinimumLeOneHolds() ->
-  analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement() ->
-  mathlib_d7.theLemmaLeFirstMinimumIffHolds() ->
-  mathlib_d7.theLemmaRatMapMulVecVecAtPointHolds() ->
-  dual_pair.theVecAtPointHomFactHolds() ->
-  theLemmaFirstMinimumMulLeHomHolds()
+  (forall E: mass_basic.CMField; forall n: mass_basic.Nat; forall N: mass_basic.Nat;
+     N != mass_basic.ZERO_NAT -> mathlib_d7.theLemmaExistsShortBasisHolds(E, n, N)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaFirstMinimumPosHolds(E, n)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat; forall m: reduction.Nat;
+   forall N: reduction.Nat; mathlib_d7.theLemmaMemAndNormLeOfVecAtPointHolds(E, n, m, N)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaFirstMinimumLeHolds(E, n)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaFirstMinimumLeOneHolds(E, n)) ->
+  (forall m: analysis.Nat; forall n: analysis.Nat; forall M: analysis.Real;
+     analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaLeFirstMinimumIffHolds(E, n)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaRatMapMulVecVecAtPointHolds(E)) ->
+  (forall E: dual_pair.CMField; dual_pair.theVecAtPointHomFactHolds(E)) ->
+  forall E: CMField; forall n, n2, N: Nat;
+    n != ZERO_NAT ->
+    n2 != ZERO_NAT ->
+    N != ZERO_NAT ->
+    theLemmaFirstMinimumMulLeHomHolds(E, n, n2, N)
 
 // The statement of `firstMinimum_mul_le_hom`.
-theorem theLemmaFirstMinimumMulLeHom: theLemmaFirstMinimumMulLeHomHolds()
+theorem theLemmaFirstMinimumMulLeHom:
+  forall E: CMField; forall n, n2, N: Nat;
+    n != ZERO_NAT ->
+    n2 != ZERO_NAT ->
+    N != ZERO_NAT ->
+    theLemmaFirstMinimumMulLeHomHolds(E, n, n2, N)
 proof
   @the-lemma-exists-short-basis |
-    mathlib_d7.theLemmaExistsShortBasisHolds()
+    forall E: mass_basic.CMField; forall n: mass_basic.Nat; forall N: mass_basic.Nat;
+      N != mass_basic.ZERO_NAT -> mathlib_d7.theLemmaExistsShortBasisHolds(E, n, N)
     [using theory(mathlib_d7) theLemmaExistsShortBasis]
   @the-lemma-first-minimum-pos |
-    mathlib_d7.theLemmaFirstMinimumPosHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaFirstMinimumPosHolds(E, n)
     [using theory(mathlib_d7) theLemmaFirstMinimumPos]
   @the-lemma-mem-and-norm-le-of-vec-at-point |
-    mathlib_d7.theLemmaMemAndNormLeOfVecAtPointHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; forall m: reduction.Nat;
+    forall N: reduction.Nat; mathlib_d7.theLemmaMemAndNormLeOfVecAtPointHolds(E, n, m, N)
     [using theory(mathlib_d7) theLemmaMemAndNormLeOfVecAtPoint]
   @the-lemma-first-minimum-le |
-    mathlib_d7.theLemmaFirstMinimumLeHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaFirstMinimumLeHolds(E, n)
     [using theory(mathlib_d7) theLemmaFirstMinimumLe]
   @the-lemma-first-minimum-le-one |
-    mathlib_d7.theLemmaFirstMinimumLeOneHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaFirstMinimumLeOneHolds(E, n)
     [using theory(mathlib_d7) theLemmaFirstMinimumLeOne]
   @the-lemma-l2-op-norm-le-of-apply |
-    analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement()
+    forall m: analysis.Nat; forall n: analysis.Nat; forall M: analysis.Real;
+      analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement(m, n, M)
     [using theory(analysis) theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntry]
   @the-lemma-le-first-minimum-iff |
-    mathlib_d7.theLemmaLeFirstMinimumIffHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaLeFirstMinimumIffHolds(E, n)
     [using theory(mathlib_d7) theLemmaLeFirstMinimumIff]
   @the-lemma-rat-map-mul-vec-vec-at-point |
-    mathlib_d7.theLemmaRatMapMulVecVecAtPointHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaRatMapMulVecVecAtPointHolds(E)
     [using theory(mathlib_d7) theLemmaRatMapMulVecVecAtPoint]
   @the-vec-at-point-hom-fact |
-    dual_pair.theVecAtPointHomFactHolds()
+    forall E: dual_pair.CMField; dual_pair.theVecAtPointHomFactHolds(E)
     [using theory(dual_pair) theVecAtPointHomFact]
   @conclusion |
-    theLemmaFirstMinimumMulLeHomHolds()
+    forall E: CMField; forall n, n2, N: Nat;
+      n != ZERO_NAT ->
+      n2 != ZERO_NAT ->
+      N != ZERO_NAT ->
+      theLemmaFirstMinimumMulLeHomHolds(E, n, n2, N)
     [using specialize theLemmaFirstMinimumMulLeHomInternals the-lemma-exists-short-basis
       the-lemma-first-minimum-pos the-lemma-mem-and-norm-le-of-vec-at-point
       the-lemma-first-minimum-le the-lemma-first-minimum-le-one the-lemma-l2-op-norm-le-of-apply
@@ -169,51 +243,52 @@ qed
 // `norm_modKernel_sub_realInner_le`: Sparse theta sums. Let c ≠ 0, cα𝔪Ô ⊆ Ô, 0 < m, m|τc| ≤ √(2π Im τȷ)·λ_{Hom(S,T)}(g,h) for all τ, q > fnn′, Q homogeneous of degree d. Then for some Ψ mod 𝔪, θ[Ψ,Q](gu,hu′) is within (100(d+2q)/m²)^q(‖u‖‖u′‖)^{3q}‖v_Q‖² of ⟨v_Q, Ω(u,u′)v_Q⟩ for all real u, u′. [Lean: lemma norm_modKernel_sub_realInner_le [WeilData E] {a b γ γ' ψ ψ' 𝔪 g} (ha : a.HasWeight γ ψ) (hb : b.HasWeight γ' ψ') {c : E} (c0 : c ≠ 0) (hc : ∀ z, 𝔪.reduction z = 0 → ↑c * (α.1 * ↑z) ∈ Ô E) h m q (m0 : 0 < m) (hm : ∀ w, m * ‖Φ w c‖ ≤ √(2 * .pi * (Φ w j).im) * ((S.move g).hom (T.move h)).firstMinimum) (hq : Fintype.card (InfinitePlace E × n' × n) < q) Q {v} (hv : v = polyVector _ Q) (d : ℕ) (hQ : ∀ (c : ℝ) x, Q.eval (c • x) = c ^ d * Q.eval x) : ∃ Ψ, ∀ u u', ‖modKernel S T a b 𝔪 Ψ Q (g * (u, 1)) (h * (u', 1)) - realInner v (realPairWeil γ γ' (u, u') v)‖ ≤ maxOpNorm u' ^ (3 * q) * (100 * (d + 2 * q) / m ^ 2) ^ q * ‖realInner v v‖ * maxOpNorm u ^ (3 * q)]
 // opaque: Fintype, Q.eval, Fintype.card, S.move, T.move, a.HasWeight, instance [WeilData E]
 
-pred theLemmaNormModKernelSubRealInnerLeHolds()
+pred theLemmaNormModKernelSubRealInnerLeHolds(W: WeilData, n: Nat, n2: Nat, m: Nat, q: Nat, d: Nat)
 
 intheory theLemmaNormModKernelSubRealInnerLe
 
 // `dataInner_traceChar`: For Ψ_t(y) = ψ(tr(yt)) modulo 𝔪 and an adelic vector z, ⟨v ⊗ Ψ_t ⊗ vac, ϱ(z)(w ⊗ Ψ_t ⊗ vac)⟩ is Ψ_t read at α⁻¹z_f (`Modulus.liftFn`) times ⟨v, ρ(z_∞)w⟩ times the vacuum at the finite part z_f. [Lean: lemma dataInner_traceChar [WeilData E] {𝔪} t v w z : dataInner _ (modDatum S T 𝔪 (traceChar t) v) (ϱ _ z (modDatum S T 𝔪 (traceChar t) w)) = 𝔪.liftFn (traceChar t ∘ vecToMat) (finCoord z) * (realInner v (realHeisOp (realCoord z) w) * vacuumFn (0, z · |>.2))]
 // opaque: Modulus.liftFn, instance [WeilData E]
 
-pred theLemmaDataInnerTraceCharHolds()
+pred theLemmaDataInnerTraceCharHolds(W: WeilData, n: Nat, n2: Nat)
 
 intheory theLemmaDataInnerTraceChar
 
 // `dataInner_traceChar`.
 hole theLemmaDataInnerTraceCharInternals:
-  mathlib_d7.theLemmaDataInnerIntegratedHolds() ->
-  mathlib_d7.theLemmaNameCharEqTranslateProjOnHolds() ->
-  construction.theRhoIntegratedFactHolds() ->
-  mathlib_d7.theLemmaRhoIntegratedRealCoordHolds() ->
-  mathlib_d7.theLemmaReductionSurjectiveHolds() ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaDataInnerIntegratedHolds(E)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaNameCharEqTranslateProjOnHolds(E)) ->
+  (forall E: construction.CMField; construction.theRhoIntegratedFactHolds(E)) ->
+  (forall E: construction.CMField; mathlib_d7.theLemmaRhoIntegratedRealCoordHolds(E)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaReductionSurjectiveHolds(E)) ->
   mathlib_d7.theNthPowerOfACircleValuedAdditiveCharacterIsTheCharacterOfTheMultipleHolds() ->
-  theLemmaDataInnerTraceCharHolds()
+  forall W: WeilData; forall n, n2: Nat; theLemmaDataInnerTraceCharHolds(W, n, n2)
 
 // The statement of `dataInner_traceChar`.
-theorem theLemmaDataInnerTraceChar: theLemmaDataInnerTraceCharHolds()
+theorem theLemmaDataInnerTraceChar:
+  forall W: WeilData; forall n, n2: Nat; theLemmaDataInnerTraceCharHolds(W, n, n2)
 proof
   @the-lemma-data-inner-integrated |
-    mathlib_d7.theLemmaDataInnerIntegratedHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaDataInnerIntegratedHolds(E)
     [using theory(mathlib_d7) theLemmaDataInnerIntegrated]
   @the-lemma-name-char-eq-translate-proj-on |
-    mathlib_d7.theLemmaNameCharEqTranslateProjOnHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaNameCharEqTranslateProjOnHolds(E)
     [using theory(mathlib_d7) theLemmaNameCharEqTranslateProjOn]
   @the-rho-integrated-fact |
-    construction.theRhoIntegratedFactHolds()
+    forall E: construction.CMField; construction.theRhoIntegratedFactHolds(E)
     [using theory(construction) theRhoIntegratedFact]
   @the-lemma-rho-integrated-real-coord |
-    mathlib_d7.theLemmaRhoIntegratedRealCoordHolds()
+    forall E: construction.CMField; mathlib_d7.theLemmaRhoIntegratedRealCoordHolds(E)
     [using theory(mathlib_d7) theLemmaRhoIntegratedRealCoord]
   @the-lemma-reduction-surjective |
-    mathlib_d7.theLemmaReductionSurjectiveHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaReductionSurjectiveHolds(E)
     [using theory(mathlib_d7) theLemmaReductionSurjective]
   @the-nth-power-of-a-circle-valued-additive-character-is-the-character-of-the-multiple |
     mathlib_d7.theNthPowerOfACircleValuedAdditiveCharacterIsTheCharacterOfTheMultipleHolds()
     [using theory(mathlib_d7)
       theNthPowerOfACircleValuedAdditiveCharacterIsTheCharacterOfTheMultiple]
   @conclusion |
-    theLemmaDataInnerTraceCharHolds()
+    forall W: WeilData; forall n, n2: Nat; theLemmaDataInnerTraceCharHolds(W, n, n2)
     [using specialize theLemmaDataInnerTraceCharInternals the-lemma-data-inner-integrated
       the-lemma-name-char-eq-translate-proj-on the-rho-integrated-fact
       the-lemma-rho-integrated-real-coord the-lemma-reduction-surjective
@@ -222,63 +297,88 @@ qed
 
 // `norm_modKernel_sub_realInner_le`.
 hole theLemmaNormModKernelSubRealInnerLeInternals:
-  mathlib_d7.theLemmaFirstMinimumPosHolds() ->
-  mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds() ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaFirstMinimumPosHolds(E, n)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds(E)) ->
   haar.aUnitaryMatrixHasOperatorNormAtLeastOneStatement() ->
-  mathlib_d7.theLemmaDataInnerOmegaLeftHolds() ->
-  theLemmaDataInnerTraceCharHolds() ->
-  mathlib_d7.theLemmaFirstMinimumLeHolds() ->
-  mathlib_d7.theLemmaHasSumDataInnerHolds() ->
-  mathlib_d7.theLemmaModKernelBilinApplyHolds() ->
+  (forall E: construction.CMField; mathlib_d7.theLemmaDataInnerOmegaLeftHolds(E)) ->
+  (forall W: WeilData; forall n, n2: Nat; theLemmaDataInnerTraceCharHolds(W, n, n2)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaFirstMinimumLeHolds(E, n)) ->
+  (forall E: construction.CMField; mathlib_d7.theLemmaHasSumDataInnerHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)) ->
   fock.theNormPairHomLeFactHolds() ->
-  mathlib_d7.theLemmaNormRealInnerRealHeisOpLeHolds() ->
-  dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds() ->
-  mathlib_d7.theLemmaReductionIdemMulHolds() ->
+  (forall m, d, A, n: fock_coeff_decay.Nat;
+     m != fock_coeff_decay.ZERO_NAT ->
+     fock_coeff_decay.lessOrEqualNat(fock_coeff_decay.addNat(d, m), A) ->
+     A != fock_coeff_decay.ZERO_NAT ->
+     mathlib_d7.theLemmaNormRealInnerRealHeisOpLeHolds(m, d, A, n)) ->
+  (forall E: dual_pair.CMField;
+     dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds(
+       E)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaReductionIdemMulHolds(E)) ->
   analysis.theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement() ->
   gauss_sum.theSumOfTheAdditiveCharacterOfATraceProductIsTheCardinalityOrZeroStatement() ->
   mathlib_d7.theLemmaTsumInvPowLeOfSeparatedHolds() ->
   mathlib_d7.aSeriesOverASeparatedSetOfLatticePointsIsBoundedByAConvergentPowerSeriesAndAnExpectationOverAFiniteSetIsTheAverageHolds() ->
-  theLemmaNormModKernelSubRealInnerLeHolds()
+  forall W: WeilData; forall n, n2, m, q, d: Nat;
+    n != ZERO_NAT ->
+    n2 != ZERO_NAT ->
+    m != ZERO_NAT ->
+    theLemmaNormModKernelSubRealInnerLeHolds(W, n, n2, m, q, d)
 
 // The statement of `norm_modKernel_sub_realInner_le`.
-theorem theLemmaNormModKernelSubRealInnerLe: theLemmaNormModKernelSubRealInnerLeHolds()
+theorem theLemmaNormModKernelSubRealInnerLe:
+  forall W: WeilData; forall n, n2, m, q, d: Nat;
+    n != ZERO_NAT ->
+    n2 != ZERO_NAT ->
+    m != ZERO_NAT ->
+    theLemmaNormModKernelSubRealInnerLeHolds(W, n, n2, m, q, d)
 proof
   @the-lemma-first-minimum-pos |
-    mathlib_d7.theLemmaFirstMinimumPosHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaFirstMinimumPosHolds(E, n)
     [using theory(mathlib_d7) theLemmaFirstMinimumPos]
   @the-lemma-is-primitive-prim-add-char |
-    mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds(E)
     [using theory(mathlib_d7) theLemmaIsPrimitivePrimAddChar]
   @the-lemma-u-one-le-norm |
     haar.aUnitaryMatrixHasOperatorNormAtLeastOneStatement()
     [using theory(haar) aUnitaryMatrixHasOperatorNormAtLeastOne]
   @the-lemma-data-inner-omega-left |
-    mathlib_d7.theLemmaDataInnerOmegaLeftHolds()
+    forall E: construction.CMField; mathlib_d7.theLemmaDataInnerOmegaLeftHolds(E)
     [using theory(mathlib_d7) theLemmaDataInnerOmegaLeft]
   @the-lemma-data-inner-trace-char |
-    theLemmaDataInnerTraceCharHolds()
+    forall W: WeilData; forall n, n2: Nat; theLemmaDataInnerTraceCharHolds(W, n, n2)
     [by cite theLemmaDataInnerTraceChar]
   @the-lemma-first-minimum-le |
-    mathlib_d7.theLemmaFirstMinimumLeHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaFirstMinimumLeHolds(E, n)
     [using theory(mathlib_d7) theLemmaFirstMinimumLe]
   @the-lemma-has-sum-data-inner |
-    mathlib_d7.theLemmaHasSumDataInnerHolds()
+    forall E: construction.CMField; mathlib_d7.theLemmaHasSumDataInnerHolds(E)
     [using theory(mathlib_d7) theLemmaHasSumDataInner]
   @the-lemma-mod-kernel-bilin-apply |
-    mathlib_d7.theLemmaModKernelBilinApplyHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelBilinApply]
   @the-norm-pair-hom-le-fact |
     fock.theNormPairHomLeFactHolds()
     [using theory(fock) theNormPairHomLeFact]
   @the-lemma-norm-real-inner-real-heis-op-le |
-    mathlib_d7.theLemmaNormRealInnerRealHeisOpLeHolds()
+    forall m, d, A, n: fock_coeff_decay.Nat;
+      m != fock_coeff_decay.ZERO_NAT ->
+      fock_coeff_decay.lessOrEqualNat(fock_coeff_decay.addNat(d, m), A) ->
+      A != fock_coeff_decay.ZERO_NAT ->
+      mathlib_d7.theLemmaNormRealInnerRealHeisOpLeHolds(m, d, A, n)
     [using theory(mathlib_d7) theLemmaNormRealInnerRealHeisOpLe]
   @the-real-pair-weil-action-of-an-integrated-family-is-the-integrated-family-of-the-real-pair-weil-action |
-    dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds()
+    forall E: dual_pair.CMField;
+      dual_pair.theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilActionHolds(
+        E)
     [using theory(dual_pair)
       theRealPairWeilActionOfAnIntegratedFamilyIsTheIntegratedFamilyOfTheRealPairWeilAction]
   @the-lemma-reduction-idem-mul |
-    mathlib_d7.theLemmaReductionIdemMulHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaReductionIdemMulHolds(E)
     [using theory(mathlib_d7) theLemmaReductionIdemMul]
   @the-lemma-rep-apply-apply |
     analysis.theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement()
@@ -294,7 +394,11 @@ proof
     [using theory(mathlib_d7)
       aSeriesOverASeparatedSetOfLatticePointsIsBoundedByAConvergentPowerSeriesAndAnExpectationOverAFiniteSetIsTheAverage]
   @conclusion |
-    theLemmaNormModKernelSubRealInnerLeHolds()
+    forall W: WeilData; forall n, n2, m, q, d: Nat;
+      n != ZERO_NAT ->
+      n2 != ZERO_NAT ->
+      m != ZERO_NAT ->
+      theLemmaNormModKernelSubRealInnerLeHolds(W, n, n2, m, q, d)
     [using specialize theLemmaNormModKernelSubRealInnerLeInternals the-lemma-first-minimum-pos
       the-lemma-is-primitive-prim-add-char the-lemma-u-one-le-norm the-lemma-data-inner-omega-left
       the-lemma-data-inner-trace-char the-lemma-first-minimum-le the-lemma-has-sum-data-inner
@@ -310,21 +414,23 @@ qed
 // `one_le_maxOpNorm`: [Lean: @[bound] lemma one_le_maxOpNorm (h : GInf E s) : 1 ≤ maxOpNorm h]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaOneLeMaxOpNormHolds()
+pred theLemmaOneLeMaxOpNormHolds(E: NumberField, n: Nat)
 
 intheory theLemmaOneLeMaxOpNorm
 
 // `one_le_maxOpNorm`.
 hole theLemmaOneLeMaxOpNormInternals:
-  haar.aUnitaryMatrixHasOperatorNormAtLeastOneStatement() -> theLemmaOneLeMaxOpNormHolds()
+  haar.aUnitaryMatrixHasOperatorNormAtLeastOneStatement() ->
+  forall E: NumberField; forall n: Nat; n != ZERO_NAT -> theLemmaOneLeMaxOpNormHolds(E, n)
 
 // The statement of `one_le_maxOpNorm`.
-theorem theLemmaOneLeMaxOpNorm: theLemmaOneLeMaxOpNormHolds()
+theorem theLemmaOneLeMaxOpNorm:
+  forall E: NumberField; forall n: Nat; n != ZERO_NAT -> theLemmaOneLeMaxOpNormHolds(E, n)
 proof
   @the-lemma-u-one-le-norm |
     haar.aUnitaryMatrixHasOperatorNormAtLeastOneStatement()
     [using theory(haar) aUnitaryMatrixHasOperatorNormAtLeastOne]
   @conclusion |
-    theLemmaOneLeMaxOpNormHolds()
+    forall E: NumberField; forall n: Nat; n != ZERO_NAT -> theLemmaOneLeMaxOpNormHolds(E, n)
     [using specialize theLemmaOneLeMaxOpNormInternals the-lemma-u-one-le-norm]
 qed

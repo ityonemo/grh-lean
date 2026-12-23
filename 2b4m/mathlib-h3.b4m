@@ -14,6 +14,15 @@ theory theta <<< "lib/discrete-series/theta.b4m"
 theory crystalline <<< "lib/padic-hodge/crystalline.b4m"
 theory shintani <<< "lib/local-gl/shintani.b4m"
 theory neat_level <<< "lib/shimura/neat-level.b4m"
+theory admissible_data <<< "new/data/admissible-data.b4m"
+theory mathlib_lib <<< "mathlib-lib.b4m"
+theory number_theory <<< "lib/general/number-theory.b4m"
+theory mathlib <<< "mathlib.b4m"
+
+sort Nat = mathlib_lib.Nat
+sort PadicPlace = mathlib_lib.PadicPlace
+sort Parameters = admissible_data.Parameters
+sort WeilData = number_theory.WeilData
 
 // `WittVector.fontaineTheta_teichmuller`: the Fontaine map theta sends the Teichmuller representative of an element of the perfectoid tilt to its zeroth component
 // opaque: the vocabulary of the quoted statement
@@ -56,7 +65,7 @@ qed
 // `Parameters.norm_finMultiplier_eq_one`: [Lean: lemma Parameters.norm_finMultiplier_eq_one [WeilData E] (hg : g ∈ integralAbove n l) : ‖ι (finMultiplier g)‖ = 1]
 // opaque: the vocabulary of the quoted statement
 
-pred leanNormFinMultiplierEqOneHolds()
+pred leanNormFinMultiplierEqOneHolds(W: WeilData, iota: PadicPlace, n: Nat)
 
 // `leanNormFinMultiplierEqOne`.
 hole leanNormFinMultiplierEqOneInternals:
@@ -67,11 +76,14 @@ hole leanNormFinMultiplierEqOneInternals:
      integral_away.isIntegralAboveThePrime(g, l) ->
      integral_away.padicAbsOfComplex(iota, integral_away.finMultiplier(g)) =
        integral_away.ONE_REAL) ->
-  leanNormFinMultiplierEqOneHolds()
+  forall W: WeilData; forall iota: PadicPlace; forall n: Nat;
+    leanNormFinMultiplierEqOneHolds(W, iota, n)
 
 intheory leanNormFinMultiplierEqOne
 
-theorem leanNormFinMultiplierEqOne: leanNormFinMultiplierEqOneHolds()
+theorem leanNormFinMultiplierEqOne:
+  forall W: WeilData; forall iota: PadicPlace; forall n: Nat;
+    leanNormFinMultiplierEqOneHolds(W, iota, n)
 proof
   @the-mirror-statement |
     forall g: integral_away.FinitePoint; forall l: integral_away.Nat;
@@ -82,14 +94,15 @@ proof
       integral_away.padicAbsOfComplex(iota, integral_away.finMultiplier(g)) = integral_away.ONE_REAL
     [using theory(integral_away) theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnit]
   @conclusion |
-    leanNormFinMultiplierEqOneHolds()
+    forall W: WeilData; forall iota: PadicPlace; forall n: Nat;
+      leanNormFinMultiplierEqOneHolds(W, iota, n)
     [using specialize leanNormFinMultiplierEqOneInternals the-mirror-statement]
 qed
 
 // `Parameters.norm_map_psi₀`: [Lean: lemma Parameters.norm_map_psi₀ {F R} [NormedField R] [FunLike F ℂ R] [MonoidHomClass F ℂ R] (ι : F) z : ‖ι (stdLattice.psi₀ (P.E s) z)‖ = 1]
 // opaque: the vocabulary of the quoted statement
 
-pred leanNormMapPsiZeroHolds()
+pred leanNormMapPsiZeroHolds(P: Parameters, s: Nat)
 
 // `finsum_induction`: a property that holds for zero and is preserved by addition holds for a finitely supported sum of terms each satisfying it
 // opaque: the vocabulary of the quoted statement
@@ -110,18 +123,19 @@ hole aScalarPassesInsideAFinitelySupportedSum cites "std/ring/sum.b4m:aScalarPas
 // `IsPrimitiveRoot.pow_iff_coprime`: a power of a primitive n-th root of unity is again primitive exactly when the exponent is coprime to n, and the n-th root exp(2 pi i / n) is primitive
 // opaque: the vocabulary of the quoted statement
 
-pred aPowerOfAPrimitiveRootIsPrimitiveExactlyWhenTheExponentIsCoprimeToTheOrderHolds()
+pred aPowerOfAPrimitiveRootIsPrimitiveExactlyWhenTheExponentIsCoprimeToTheOrderHolds(n: Nat, k: Nat)
 
 hole aPowerOfAPrimitiveRootIsPrimitiveExactlyWhenTheExponentIsCoprimeToTheOrder cites "std/ring/root-of-unity.b4m:aPowerOfAPrimitiveRootIsPrimitiveExactlyWhenTheExponentIsCoprimeToTheOrder":
-  aPowerOfAPrimitiveRootIsPrimitiveExactlyWhenTheExponentIsCoprimeToTheOrderHolds()
+  forall n: Nat; forall k: Nat;
+    aPowerOfAPrimitiveRootIsPrimitiveExactlyWhenTheExponentIsCoprimeToTheOrderHolds(n, k)
 
 // `Polynomial.isRoot_cyclotomic_iff`: a root of the cyclotomic polynomial of order n in a domain of nonzero characteristic prime to n is a primitive n-th root of unity, and the image of the cyclotomic polynomial under a ring map is the cyclotomic polynomial of the target
 // opaque: the vocabulary of the quoted statement
 
-pred aRootOfTheCyclotomicPolynomialIsAPrimitiveRootOfTheSameOrderHolds()
+pred aRootOfTheCyclotomicPolynomialIsAPrimitiveRootOfTheSameOrderHolds(n: Nat)
 
 hole aRootOfTheCyclotomicPolynomialIsAPrimitiveRootOfTheSameOrder cites "std/field/polynomial/cyclotomic.b4m:aRootOfTheCyclotomicPolynomialIsAPrimitiveRootOfTheSameOrder":
-  aRootOfTheCyclotomicPolynomialIsAPrimitiveRootOfTheSameOrderHolds()
+  forall n: Nat; aRootOfTheCyclotomicPolynomialIsAPrimitiveRootOfTheSameOrderHolds(n)
 
 // `asAlgebraHom_eq_sum`: [Lean: lemma asAlgebraHom_eq_sum (σ : Representation ℂ H V) {e : ℂ[H]} [Fintype H] : σ.asAlgebraHom e = ∑ s, e.coeff s • σ s]
 // opaque: the vocabulary of the quoted statement
@@ -181,10 +195,13 @@ pred leanPowTorsionOrderEqOneHolds = hecke_character.leanPowTorsionOrderEqOneHol
 
 intheory leanPowTorsionOrderEqOne
 
-theorem leanPowTorsionOrderEqOne: leanPowTorsionOrderEqOneHolds()
+theorem leanPowTorsionOrderEqOne:
+  forall E: hecke_character.NumberField;
+    hecke_character.isCMField(E) -> leanPowTorsionOrderEqOneHolds(E)
 proof
   @conclusion |
-    leanPowTorsionOrderEqOneHolds()
+    forall E: hecke_character.NumberField;
+      hecke_character.isCMField(E) -> leanPowTorsionOrderEqOneHolds(E)
     [using theory(hecke_character) leanPowTorsionOrderEqOne]
 qed
 
@@ -195,10 +212,11 @@ pred leanSplitCompletelyHolds = global.leanIsPlaceOverSplitCompletelyHolds
 
 intheory leanSplitCompletely
 
-theorem leanSplitCompletely: leanSplitCompletelyHolds()
+theorem leanSplitCompletely:
+  forall K: global.NumberField; forall L: global.NumberField; leanSplitCompletelyHolds(K, L)
 proof
   @conclusion |
-    leanSplitCompletelyHolds()
+    forall K: global.NumberField; forall L: global.NumberField; leanSplitCompletelyHolds(K, L)
     [using theory(global) leanIsPlaceOverSplitCompletely]
 qed
 
@@ -209,10 +227,11 @@ pred leanClassAutEqBotHolds = neat_level.theClassGroupAutomorphismsOfAnInjective
 
 intheory leanClassAutEqBot
 
-theorem leanClassAutEqBot: leanClassAutEqBotHolds()
+theorem leanClassAutEqBot:
+  forall E: neat_level.CMField; forall n: neat_level.Nat; leanClassAutEqBotHolds(E, n)
 proof
   @conclusion |
-    leanClassAutEqBotHolds()
+    forall E: neat_level.CMField; forall n: neat_level.Nat; leanClassAutEqBotHolds(E, n)
     [using theory(neat_level)
       theClassGroupAutomorphismsOfAnInjectiveFamilyOfLargeNormLevelsAreTrivial]
 qed
@@ -224,10 +243,13 @@ pred leanPlaceOfEmbCompStarHolds = places.leanPlaceOfEmbCompStarHolds
 
 intheory leanPlaceOfEmbCompStar
 
-theorem leanPlaceOfEmbCompStar: leanPlaceOfEmbCompStarHolds()
+theorem leanPlaceOfEmbCompStar:
+  forall E: places.CMField; forall p: places.Nat;
+    mathlib.isPrime(p) -> leanPlaceOfEmbCompStarHolds(E, p)
 proof
   @conclusion |
-    leanPlaceOfEmbCompStarHolds()
+    forall E: places.CMField; forall p: places.Nat;
+      mathlib.isPrime(p) -> leanPlaceOfEmbCompStarHolds(E, p)
     [using theory(places) leanPlaceOfEmbCompStar]
 qed
 
@@ -252,10 +274,11 @@ pred leanIsGoodAtIffHolds = crystalline.aGaloisRepresentationIsGoodAtAPlaceExact
 
 intheory leanIsGoodAtIff
 
-theorem leanIsGoodAtIff: leanIsGoodAtIffHolds()
+theorem leanIsGoodAtIff:
+  forall l: crystalline.Nat; mathlib_lib.isPrime(l) -> leanIsGoodAtIffHolds(l)
 proof
   @conclusion |
-    leanIsGoodAtIffHolds()
+    forall l: crystalline.Nat; mathlib_lib.isPrime(l) -> leanIsGoodAtIffHolds(l)
     [using theory(crystalline)
       aGaloisRepresentationIsGoodAtAPlaceExactlyWhenItIsOfFiniteTypeAndInertiaIsKilledByXMinusOne]
 qed
@@ -384,10 +407,13 @@ pred leanNcardAboveMulEfEqFinrankHolds = global.leanFinPlaceNcardAboveMulEfEqFin
 
 intheory leanNcardAboveMulEfEqFinrank
 
-theorem leanNcardAboveMulEfEqFinrank: leanNcardAboveMulEfEqFinrankHolds()
+theorem leanNcardAboveMulEfEqFinrank:
+  forall K: global.NumberField; forall L: global.NumberField;
+    leanNcardAboveMulEfEqFinrankHolds(K, L)
 proof
   @conclusion |
-    leanNcardAboveMulEfEqFinrankHolds()
+    forall K: global.NumberField; forall L: global.NumberField;
+      leanNcardAboveMulEfEqFinrankHolds(K, L)
     [using theory(global) leanFinPlaceNcardAboveMulEfEqFinrank]
 qed
 
@@ -413,10 +439,11 @@ pred leanRamificationInTowerHolds = places.leanRamificationInTowerHolds
 
 intheory leanRamificationInTower
 
-theorem leanRamificationInTower: leanRamificationInTowerHolds()
+theorem leanRamificationInTower:
+  forall K: places.NumberField; forall L: places.NumberField; leanRamificationInTowerHolds(K, L)
 proof
   @conclusion |
-    leanRamificationInTowerHolds()
+    forall K: places.NumberField; forall L: places.NumberField; leanRamificationInTowerHolds(K, L)
     [using theory(places) leanRamificationInTower]
 qed
 

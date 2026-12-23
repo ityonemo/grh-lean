@@ -33,11 +33,32 @@ theory mathlib_d3 <<< "../../mathlib-d3.b4m"
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory iwahori <<< "../local-gl/iwahori.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+oper placeNorm = mathlib_dataexist.placeNorm
+
+sort NumberField = mathlib_dataexist.NumberField
+sort CMField = mathlib_lib.CMField
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort Nat = peano.Nat
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+
+pred isCMField = mathlib_lib.isCMField
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
 
 // `classSum_card_orbit`: let G act on X, ι : H → G be injective with image the stabiliser of e, and
 // let Δ, L be the preimages under ι of Γ, K (both of finite type). If f g counts the y in the orbit
 // Γe with g⁻¹ y in the orbit Ke, then `classSum Γ K f = classSum Δ L 1`, the class count of the
 // restricted groups
+// opaque: group actions on a type X, orbits, injective homomorphisms into G, finite-type subgroups, classSum, the stabiliser of a point
 
 pred aClassSumOfAnOrbitCountIsTheClassCountAtTheStabiliser()
 pred theTransportersBetweenTwoDoubleCosetsFormAFiniteSetOfTheCardinalityOfTheAutomorphismGroup = class_mean.theTransportersBetweenTwoDoubleCosetsFormAFiniteSetOfTheCardinalityOfTheAutomorphismGroup
@@ -64,9 +85,9 @@ proof
 qed
 
 // `exists_baseChange_hasLabel` (`Lib/GaloisRep/BaseChange/BaseChangeLabel.lean`): [Lean: lemma exists_baseChange_hasLabel [StablyUnram E'] {κ f} (hf : f ∈ (stdSpace E n).forms κ) (hΞ : IsChar (Ξ.evalGL (n := n))) {Ξ'} (hsh : Lift ℕ Ξ Ξ') (hl : HasLabel f hw Ξ.evalGL) : ∃ f' ∈ (stdSpace E' n).forms κ.baseChange, ∃ P, IsEigenform f' P ∧ IsWeakBaseChange μ {w} f f' ∧ HasLabel f' hu Ξ'.evalGL]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: Algebra E E\x27, the standard spaces stdSpace E n and stdSpace E\x27 n, forms of weight κ and its base change, IsChar of the evaluated GL character, Lift ℕ Ξ Ξ\x27, HasLabel, IsEigenform, IsWeakBaseChange, FinPlace; instances [Fintype n], [CMOver E E\x27]
 
-pred leanExistsBaseChangeHasLabelStatement()
+pred leanExistsBaseChangeHasLabelStatement(E: CMField, Ep: CMField, n: Nat)
 
 intheory leanExistsBaseChangeHasLabel
 
@@ -82,7 +103,9 @@ hole leanExistsBaseChangeHasLabelInternals:
   unitary.theReduceGLSurjectiveFactHolds() ->
   shintani.leanFixedEqRangeIffNeOneHolds() ->
   unitary.theStandardCompactSubgroupOfTheFiniteGroupIsOpenStatement() ->
-  adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds() ->
+  (forall w: adele_topology.FinitePlace; forall x: adele_topology.RingInteger;
+     adele_topology.fieldOfInteger(x) = adele_topology.fieldOfPlace(w) ->
+     adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds(w, x)) ->
   adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds() ->
   (forall w: adele_topology.FinitePlace;
      adele_topology.residueFieldSize(w) = adele_topology.placeNorm(w)) ->
@@ -90,20 +113,49 @@ hole leanExistsBaseChangeHasLabelInternals:
   unramified.leanIsOpenLocalCongruenceStatement() ->
   unramified.leanMemLocalCongruenceZeroStatement() ->
   valuation_pair.leanTwistedNormSuccStatement() ->
-  coprime_valuation.leanIsEquivComapLocMapStatement() ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+   forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.fieldOfPlace(w) = L ->
+     coprime_valuation.leanIsEquivComapLocMapStatement(K, L, w)) ->
   mathlib_p1.theFrobeniusOfAFiniteExtensionOfFiniteFieldsHasOrderTheDegreeHolds() ->
   mathlib_p1.everyPrimeOfAGaloisExtensionHasAnArithmeticFrobeniusElementHolds() ->
-  leanExistsIsWeakBaseChangeOfMatchingStatement() ->
-  leanExistsBaseChangeLevelStatement() ->
-  base_change_places.leanIsLocalRetractionAtSplitStatement() ->
-  base_change_places.leanBelowComapStatement() ->
-  base_change_places.leanLocMapMemKwStatement() ->
-  base_change_places.leanAtPlaceBaseChangeGfStatement() ->
-  base_change_places.leanAtPlaceGaloisGfStatement() ->
-  base_change_places.leanBaseChangeGfMemKfStatement() ->
-  leanExistsBaseChangeHasLabelStatement()
+  (forall E: CMField; forall Ep: CMField; forall n: Nat;
+     isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)) ->
+  (forall E: CMField; forall Ep: CMField; forall n: Nat;
+     isStablyUnramified(E) ->
+     isCMField(numberFieldOf(Ep)) ->
+     leanExistsBaseChangeLevelStatement(E, Ep, n)) ->
+  (forall n: base_change_places.Nat; forall w: base_change_places.FinitePlace;
+   forall u: base_change_places.FinitePlace;
+     base_change_places.leanIsLocalRetractionAtSplitStatement(n, w, u)) ->
+  (forall E: base_change_places.NumberField; forall Ep: base_change_places.NumberField;
+   forall u: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = Ep ->
+     base_change_places.leanBelowComapStatement(E, Ep, u)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+   forall w: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.fieldOfPlace(w) = base_change_places.numberFieldOf(E) ->
+     base_change_places.leanLocMapMemKwStatement(E, Ep, n, u, w)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.leanAtPlaceBaseChangeGfStatement(E, Ep, n, u)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+   forall v: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.fieldOfPlace(v) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.leanAtPlaceGaloisGfStatement(E, Ep, n, u, v)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; base_change_places.leanBaseChangeGfMemKfStatement(E, Ep, n)) ->
+  forall E: CMField; forall Ep: CMField; forall n: Nat;
+    isStablyUnramified(Ep) -> leanExistsBaseChangeHasLabelStatement(E, Ep, n)
 
-theorem leanExistsBaseChangeHasLabel: leanExistsBaseChangeHasLabelStatement()
+theorem leanExistsBaseChangeHasLabel:
+  forall E: CMField; forall Ep: CMField; forall n: Nat;
+    isStablyUnramified(Ep) -> leanExistsBaseChangeHasLabelStatement(E, Ep, n)
 proof
   @exists-descends-to |
     shintani.leanLiftExistsDescendsToHolds()
@@ -139,7 +191,9 @@ proof
     unitary.theStandardCompactSubgroupOfTheFiniteGroupIsOpenStatement()
     [using theory(unitary) theStandardCompactSubgroupOfTheFiniteGroupIsOpen]
   @residue-eq-zero |
-    adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds()
+    forall w: adele_topology.FinitePlace; forall x: adele_topology.RingInteger;
+      adele_topology.fieldOfInteger(x) = adele_topology.fieldOfPlace(w) ->
+      adele_topology.anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds(w, x)
     [using theory(adele_topology) anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlace]
   @residue-eq-iff |
     adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds()
@@ -162,7 +216,10 @@ proof
     valuation_pair.leanTwistedNormSuccStatement()
     [using theory(valuation_pair) leanTwistedNormSucc]
   @is-equiv-comap-loc-map |
-    coprime_valuation.leanIsEquivComapLocMapStatement()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.fieldOfPlace(w) = L ->
+      coprime_valuation.leanIsEquivComapLocMapStatement(K, L, w)
     [using theory(coprime_valuation) leanIsEquivComapLocMap]
   @order-of-frobenius |
     mathlib_p1.theFrobeniusOfAFiniteExtensionOfFiniteFieldsHasOrderTheDegreeHolds()
@@ -171,31 +228,55 @@ proof
     mathlib_p1.everyPrimeOfAGaloisExtensionHasAnArithmeticFrobeniusElementHolds()
     [using theory(mathlib_p1) everyPrimeOfAGaloisExtensionHasAnArithmeticFrobeniusElement]
   @weak-base-change-of-matching |
-    leanExistsIsWeakBaseChangeOfMatchingStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)
     [by cite leanExistsIsWeakBaseChangeOfMatching]
   @base-change-level |
-    leanExistsBaseChangeLevelStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(E) ->
+      isCMField(numberFieldOf(Ep)) ->
+      leanExistsBaseChangeLevelStatement(E, Ep, n)
     [by cite leanExistsBaseChangeLevel]
   @local-retraction-at-split |
-    base_change_places.leanIsLocalRetractionAtSplitStatement()
+    forall n: base_change_places.Nat; forall w: base_change_places.FinitePlace;
+    forall u: base_change_places.FinitePlace;
+      base_change_places.leanIsLocalRetractionAtSplitStatement(n, w, u)
     [using theory(base_change_places) leanIsLocalRetractionAtSplit]
   @below-comap |
-    base_change_places.leanBelowComapStatement()
+    forall E: base_change_places.NumberField; forall Ep: base_change_places.NumberField;
+    forall u: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = Ep ->
+      base_change_places.leanBelowComapStatement(E, Ep, u)
     [using theory(base_change_places) leanBelowComap]
   @loc-map-mem-kw |
-    base_change_places.leanLocMapMemKwStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+    forall w: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.fieldOfPlace(w) = base_change_places.numberFieldOf(E) ->
+      base_change_places.leanLocMapMemKwStatement(E, Ep, n, u, w)
     [using theory(base_change_places) leanLocMapMemKw]
   @at-place-base-change-gf |
-    base_change_places.leanAtPlaceBaseChangeGfStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.leanAtPlaceBaseChangeGfStatement(E, Ep, n, u)
     [using theory(base_change_places) leanAtPlaceBaseChangeGf]
   @at-place-galois-gf |
-    base_change_places.leanAtPlaceGaloisGfStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+    forall v: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.fieldOfPlace(v) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.leanAtPlaceGaloisGfStatement(E, Ep, n, u, v)
     [using theory(base_change_places) leanAtPlaceGaloisGf]
   @base-change-gf-mem-kf |
-    base_change_places.leanBaseChangeGfMemKfStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; base_change_places.leanBaseChangeGfMemKfStatement(E, Ep, n)
     [using theory(base_change_places) leanBaseChangeGfMemKf]
   @conclusion |
-    leanExistsBaseChangeHasLabelStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(Ep) -> leanExistsBaseChangeHasLabelStatement(E, Ep, n)
     [using specialize leanExistsBaseChangeHasLabelInternals exists-descends-to is-char-of-virtual
       iff-comp-inl irreducible-criteria group-alg-elem-zero-iff group-alg-elem-zero
       as-algebra-hom-sum hecke-fun-eq-sum reduce-gl-surjective fixed-eq-range is-open-kf
@@ -206,54 +287,75 @@ proof
 qed
 
 // `exists_baseChange_isIwahoriEigen` (`Lib/GaloisRep/BaseChange/BaseChangeEigenchar.lean`): [Lean: lemma exists_baseChange_isIwahoriEigen (h : ∀ u', .below E u' = u.below E ↔ u' = u) (hD : ∀ x, μ (locIdele (u.below E) x) = 1) {m} [Fintype m] [StablyUnram E'] {κ f θ} (H : IsIwahoriEigen (localFormRep (stdSpace E m) κ hw) (torusChar θ) f) : ∃ f' : (stdSpace ..).forms κ.baseChange, ∃ P, IsEigenform f'.1 P ∧ IsWeakBaseChange μ {u.below E} f.1 f'.1 ∧ IsIwahoriEigen (localFormRep _ _ hu) (torusChar fun i ↦ (θ i).comp (localNorm E u)) f']
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: Algebra E E\x27, CMOver E E\x27, IsStep E\x27 μ, finite ideles and locIdele, FinPlace.below, IsIwahoriEigen, localFormRep, torusChar, the base change of forms and the local norm, IsEigenform, IsWeakBaseChange; instance [Fintype m]
 
-pred leanExistsBaseChangeIsIwahoriEigenStatement()
+pred leanExistsBaseChangeIsIwahoriEigenStatement(E: CMField, Ep: CMField, m: Nat, u: FinitePlace)
 
 intheory leanExistsBaseChangeIsIwahoriEigen
 
 hole leanExistsBaseChangeIsIwahoriEigenInternals:
-  base_change_support.leanCoeNormAbsCharLocFieldStatement() ->
+  (forall w: base_change_support.FinitePlace;
+     base_change_support.leanCoeNormAbsCharLocFieldStatement(w)) ->
   base_change_support.leanCompactMeanMemLevelSpaceStatement() ->
-  leanExistsIsWeakBaseChangeOfMatchingStatement() ->
+  (forall E: CMField; forall Ep: CMField; forall n: Nat;
+     isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)) ->
   iwahori.leanExistsIwahoriHeckeHomInjectiveHolds() ->
-  base_change_support.leanHeckeDominantEqIwahoriDegreeSmulStatement() ->
-  base_change_support.leanIsLocalMatchingProIwahoriStatement() ->
-  base_change_support.leanIwahoriOperatorMulStatement() ->
-  linear_algebra.leanTraceRestrictNeZeroStatement() ->
-  base_change_support.leanVUniformizerStatement() ->
+  (forall n: base_change_support.Nat;
+     base_change_support.leanHeckeDominantEqIwahoriDegreeSmulStatement(n)) ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.NumberField;
+   forall n: base_change_support.Nat; forall u: base_change_support.FinitePlace;
+     base_change_support.fieldOfPlace(u) = Ep ->
+     base_change_support.leanIsLocalMatchingProIwahoriStatement(E, Ep, n, u)) ->
+  (forall n: base_change_support.Nat; base_change_support.leanIwahoriOperatorMulStatement(n)) ->
+  (forall c: linear_algebra.Complex;
+     c != linear_algebra.ZERO -> linear_algebra.leanTraceRestrictNeZeroStatement(c)) ->
+  (forall w: base_change_support.FinitePlace; base_change_support.leanVUniformizerStatement(w)) ->
   mathlib_l1.aFiniteProductIsNonzeroExactlyWhenEachFactorIsNonzeroHolds() ->
   mathlib_q1.leanExistsBaseChangeIsIwahoriEigenMathlibUsesHolds() ->
-  leanExistsBaseChangeIsIwahoriEigenStatement()
+  forall E: CMField; forall Ep: CMField; forall m: Nat; forall u: FinitePlace;
+    isStablyUnramified(Ep) ->
+    fieldOfPlace(u) = numberFieldOf(Ep) ->
+    leanExistsBaseChangeIsIwahoriEigenStatement(E, Ep, m, u)
 
-theorem leanExistsBaseChangeIsIwahoriEigen: leanExistsBaseChangeIsIwahoriEigenStatement()
+theorem leanExistsBaseChangeIsIwahoriEigen:
+  forall E: CMField; forall Ep: CMField; forall m: Nat; forall u: FinitePlace;
+    isStablyUnramified(Ep) ->
+    fieldOfPlace(u) = numberFieldOf(Ep) ->
+    leanExistsBaseChangeIsIwahoriEigenStatement(E, Ep, m, u)
 proof
   @lean-coe-norm-abs-char-loc-field |
-    base_change_support.leanCoeNormAbsCharLocFieldStatement()
+    forall w: base_change_support.FinitePlace;
+      base_change_support.leanCoeNormAbsCharLocFieldStatement(w)
     [using theory(base_change_support) leanCoeNormAbsCharLocField]
   @lean-compact-mean-mem-level-space |
     base_change_support.leanCompactMeanMemLevelSpaceStatement()
     [using theory(base_change_support) leanCompactMeanMemLevelSpace]
   @lean-exists-is-weak-base-change-of-matching |
-    leanExistsIsWeakBaseChangeOfMatchingStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)
     [by cite leanExistsIsWeakBaseChangeOfMatching]
   @lean-exists-iwahori-hecke-hom-injective |
     iwahori.leanExistsIwahoriHeckeHomInjectiveHolds()
     [using theory(iwahori) leanExistsIwahoriHeckeHomInjective]
   @lean-hecke-dominant-eq-iwahori-degree-smul |
-    base_change_support.leanHeckeDominantEqIwahoriDegreeSmulStatement()
+    forall n: base_change_support.Nat;
+      base_change_support.leanHeckeDominantEqIwahoriDegreeSmulStatement(n)
     [using theory(base_change_support) leanHeckeDominantEqIwahoriDegreeSmul]
   @lean-is-local-matching-pro-iwahori |
-    base_change_support.leanIsLocalMatchingProIwahoriStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.NumberField;
+    forall n: base_change_support.Nat; forall u: base_change_support.FinitePlace;
+      base_change_support.fieldOfPlace(u) = Ep ->
+      base_change_support.leanIsLocalMatchingProIwahoriStatement(E, Ep, n, u)
     [using theory(base_change_support) leanIsLocalMatchingProIwahori]
   @lean-iwahori-operator-mul |
-    base_change_support.leanIwahoriOperatorMulStatement()
+    forall n: base_change_support.Nat; base_change_support.leanIwahoriOperatorMulStatement(n)
     [using theory(base_change_support) leanIwahoriOperatorMul]
   @lean-trace-restrict-ne-zero |
-    linear_algebra.leanTraceRestrictNeZeroStatement()
+    forall c: linear_algebra.Complex;
+      c != linear_algebra.ZERO -> linear_algebra.leanTraceRestrictNeZeroStatement(c)
     [using theory(linear_algebra) leanTraceRestrictNeZero]
   @lean-v-uniformizer |
-    base_change_support.leanVUniformizerStatement()
+    forall w: base_change_support.FinitePlace; base_change_support.leanVUniformizerStatement(w)
     [using theory(base_change_support) leanVUniformizer]
   @a-finite-product-is-nonzero-exactly-when-each-factor-is-nonzero |
     mathlib_l1.aFiniteProductIsNonzeroExactlyWhenEachFactorIsNonzeroHolds()
@@ -262,7 +364,10 @@ proof
     mathlib_q1.leanExistsBaseChangeIsIwahoriEigenMathlibUsesHolds()
     [using theory(mathlib_q1) leanExistsBaseChangeIsIwahoriEigenMathlibUses]
   @conclusion |
-    leanExistsBaseChangeIsIwahoriEigenStatement()
+    forall E: CMField; forall Ep: CMField; forall m: Nat; forall u: FinitePlace;
+      isStablyUnramified(Ep) ->
+      fieldOfPlace(u) = numberFieldOf(Ep) ->
+      leanExistsBaseChangeIsIwahoriEigenStatement(E, Ep, m, u)
     [using specialize leanExistsBaseChangeIsIwahoriEigenInternals lean-coe-norm-abs-char-loc-field
       lean-compact-mean-mem-level-space lean-exists-is-weak-base-change-of-matching
       lean-exists-iwahori-hecke-hom-injective lean-hecke-dominant-eq-iwahori-degree-smul
@@ -272,124 +377,233 @@ proof
 qed
 
 // `exists_isWeakBaseChange_of_matching` (`Lib/GaloisRep/BaseChange/BaseChangeEigenchar.lean`): [Lean: lemma exists_isWeakBaseChange_of_matching [Fintype n] {μ} [hμ : IsStep (E := E) E' μ] [StablyUnram E'] {κ} f {Z G G'} [Group G] [Group G'] {a : G →* _} {a' : G' →* _} {L L'} {ι J : Type} {P F F'} (hM : IsLocalMatching μ Z a a' L L' P F F') (o : ι → J) (θ : ι → ℂ) j₀ (h₀ : j₀ ∈ P) : let ρ := ((stdSpace ..).formTranslation κ).comp a; let ρ' := ((stdSpace E' n).formTranslation κ.baseChange).comp a' let A j := heckeFun ρ L (F j); let A' j := heckeFun ρ' L' (F' j); let V := levelSpace ρ L let V' := levelSpace ρ' L'; (∀ i j, (∀ x ∈ V, A i (A j x) = A j (A i x)) ∧ ∀ x ∈ V', A' i (A' j x) = A' j (A' i x)) → (∀ i, ∀ j ∈ P, ∃ k ∈ P, (∀ x ∈ V, A (o i) (A j x) = A k x) ∧ ∀ x ∈ V', A' (o i) (A' j x) = A' k x) → (∀ W : Subrepresentation ρ, f ∈ W → let U := (V ⊓ ⨅ i, (A (o i)).maxGenEigenspace (θ i)) ⊓ W.1; Module.Finite ℂ U → ∀ h, ((A j₀).restrict h).trace ℂ U ≠ 0) → ∃ g H, IsEigenform g.1 H ∧ IsWeakBaseChange μ Z f.1 g.1 ∧ g ∈ V' ∧ g ∈ V'.map (A' j₀) ∧ ∀ i, A' (o i) g = θ i • g]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: IsStep E\x27 μ, IsLocalMatching, groups G G\x27 with homomorphisms into GL, heckeFun, levelSpace, the standard spaces stdSpace E n and stdSpace E\x27 n, formTranslation, the local-matching data (Z, L, L\x27, P, F, F\x27), IsWeakBaseChange; instance [Fintype n]
 
-pred leanExistsIsWeakBaseChangeOfMatchingStatement()
+pred leanExistsIsWeakBaseChangeOfMatchingStatement(E: CMField, Ep: CMField, n: Nat)
 
 intheory leanExistsIsWeakBaseChangeOfMatching
 
 hole leanExistsIsWeakBaseChangeOfMatchingInternals:
-  base_change_support.leanAdeleMapAdeleMapStatement() ->
-  coprime_valuation.leanAdeleMapApplyHolds() ->
-  base_change_places.leanAtPlaceBaseChangeGfStatement() ->
-  base_change_places.leanAtPlaceGaloisGfStatement() ->
-  base_change_support.leanBaseChangeGfMemSupportedOnStatement() ->
-  base_change_places.leanBelowComapStatement() ->
-  idele_hilbert90.leanBelowStarStatement() ->
-  base_change_support.leanBijectivePowGalStatement() ->
-  base_change_support.leanEqOfSupportedOnStatement() ->
-  leanExistsBaseChangeLevelStatement() ->
-  base_change_support.leanExistsCommutingHeckeFamilyStatement() ->
+  (forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+   forall M: base_change_support.NumberField;
+     base_change_support.leanAdeleMapAdeleMapStatement(K, L, M)) ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+   forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.fieldOfPlace(w) = L -> coprime_valuation.leanAdeleMapApplyHolds(K, L, w)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.leanAtPlaceBaseChangeGfStatement(E, Ep, n, u)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+   forall v: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.fieldOfPlace(v) = base_change_places.numberFieldOf(Ep) ->
+     base_change_places.leanAtPlaceGaloisGfStatement(E, Ep, n, u, v)) ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+   forall n: base_change_support.Nat;
+     base_change_support.leanBaseChangeGfMemSupportedOnStatement(E, Ep, n)) ->
+  (forall E: base_change_places.NumberField; forall Ep: base_change_places.NumberField;
+   forall u: base_change_places.FinitePlace;
+     base_change_places.fieldOfPlace(u) = Ep ->
+     base_change_places.leanBelowComapStatement(E, Ep, u)) ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
+  (forall E: base_change_support.NumberField; forall Ep: base_change_support.NumberField;
+     base_change_support.leanBijectivePowGalStatement(E, Ep)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanEqOfSupportedOnStatement(E, n)) ->
+  (forall E: CMField; forall Ep: CMField; forall n: Nat;
+     isStablyUnramified(E) ->
+     isCMField(numberFieldOf(Ep)) ->
+     leanExistsBaseChangeLevelStatement(E, Ep, n)) ->
+  (forall E: base_change_support.CMField; forall n: base_change_support.Nat;
+     base_change_support.leanExistsCommutingHeckeFamilyStatement(E, n)) ->
   base_change_support.leanExistsEigenvectorOfTraceIdentityStatement() ->
-  idele_hilbert90.theLemmaExistsGalComapEqHolds() ->
-  base_change_support.leanExistsHeckeStableMatchingStatement() ->
+  (forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+   forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+     idele_hilbert90.fieldOfPlace(u) = M ->
+     idele_hilbert90.fieldOfPlace(v) = M ->
+     idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)) ->
+  (forall E: base_change_support.NumberField; forall Ep: base_change_support.NumberField;
+   forall n: base_change_support.Nat;
+     base_change_support.isCMField(Ep) ->
+     base_change_support.leanExistsHeckeStableMatchingStatement(E, Ep, n)) ->
   local_translates.leanExistsInfTrivialOnLeStatement() ->
-  base_change_support.leanExistsRemainingPlacesStatement() ->
-  cusp_forms.leanFiniteFormTranslationLevelSpaceStatement() ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+   forall n: base_change_support.Nat;
+     base_change_support.leanExistsRemainingPlacesStatement(E, Ep, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     cusp_forms.leanFiniteFormTranslationLevelSpaceStatement(E, n)) ->
   local_translates.leanHasHeckePolyAtIffStatement() ->
-  base_change_support.leanHeckeSplitCompBaseChangeGfStatement() ->
-  adele_idempotent.theIdemComplFactHolds() ->
-  adele_idempotent.theIdemMulSelfFactHolds() ->
-  base_change_support.leanIdemSmulEqIffMemTrivialOnStatement() ->
-  algebra.theIsSplitOfQPrimeFactHolds() ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+   forall n: base_change_support.Nat; forall u: base_change_support.FinitePlace;
+   forall w: base_change_support.FinitePlace;
+     base_change_support.fieldOfPlace(u) = base_change_support.numberFieldOf(Ep) ->
+     base_change_support.fieldOfPlace(w) = base_change_support.numberFieldOf(Ep) ->
+     base_change_support.leanHeckeSplitCompBaseChangeGfStatement(E, Ep, n, u, w)) ->
+  (forall E: adele_idempotent.NumberField; adele_idempotent.theIdemComplFactHolds(E)) ->
+  (forall E: adele_idempotent.NumberField; adele_idempotent.theIdemMulSelfFactHolds(E)) ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+   forall n: base_change_support.Nat;
+     base_change_support.leanIdemSmulEqIffMemTrivialOnStatement(E, Ep, n)) ->
+  (forall E: CMField; forall w: FinitePlace;
+     isStablyUnramified(E) ->
+     fieldOfPlace(w) = numberFieldOf(E) ->
+     isPrime(placeNorm(w)) ->
+     algebra.theIsSplitOfQPrimeFactHolds(E, w)) ->
   hecke_basic.theLevelSpaceOfAHeckeRepresentationIsAntitoneInTheLevelStatement() ->
   mathlib_d3.theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds() ->
-  base_change_support.leanMemKfIffStatement() ->
-  base_change_support.leanMemSupportedOnStatement() ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanMemKfIffStatement(E, n)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanMemSupportedOnStatement(E, n)) ->
   base_change_level.leanNotMemInertiaOfComapNeStatement() ->
-  adele_idempotent.theStarIdemFactHolds() ->
-  base_change_support.leanSupportedOnLeTrivialOnStatement() ->
-  base_change_support.leanSupportedOnMonoStatement() ->
-  coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds() ->
-  base_change_support.leanTrivialOnLeLocalLevelStatement() ->
-  base_change_support.leanTwistedTraceIdentityStatement() ->
+  (forall E: adele_idempotent.NumberField;
+     adele_idempotent.isCMField(E) -> adele_idempotent.theStarIdemFactHolds(E)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) ->
+     base_change_support.leanSupportedOnLeTrivialOnStatement(E, n)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanSupportedOnMonoStatement(E, n)) ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+     coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds(K, L)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) ->
+     base_change_support.leanTrivialOnLeLocalLevelStatement(E, n)) ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.NumberField;
+   forall n: base_change_support.Nat;
+     base_change_support.isCMField(Ep) ->
+     base_change_support.leanTwistedTraceIdentityStatement(E, Ep, n)) ->
   mathlib_p2.everyEigenspaceLiesInTheMaximalGeneralisedEigenspaceHolds() ->
   mathlib_e2.thePreimageUnderASurjectionOfIdealsIsInjectiveHolds() ->
   mathlib_d3.aFiniteSetAndItsImageUnderAnInvolutionAreFiniteAndAComplementOfAFiniteSetIsCofiniteHolds() ->
   mathlib_q1.leanExistsIsWeakBaseChangeOfMatchingMathlibUsesHolds() ->
-  leanExistsIsWeakBaseChangeOfMatchingStatement()
+  forall E: CMField; forall Ep: CMField; forall n: Nat;
+    isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)
 
-theorem leanExistsIsWeakBaseChangeOfMatching: leanExistsIsWeakBaseChangeOfMatchingStatement()
+theorem leanExistsIsWeakBaseChangeOfMatching:
+  forall E: CMField; forall Ep: CMField; forall n: Nat;
+    isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)
 proof
   @lean-adele-map-adele-map |
-    base_change_support.leanAdeleMapAdeleMapStatement()
+    forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+    forall M: base_change_support.NumberField;
+      base_change_support.leanAdeleMapAdeleMapStatement(K, L, M)
     [using theory(base_change_support) leanAdeleMapAdeleMap]
   @lean-adele-map-apply |
-    coprime_valuation.leanAdeleMapApplyHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.fieldOfPlace(w) = L -> coprime_valuation.leanAdeleMapApplyHolds(K, L, w)
     [using theory(coprime_valuation) leanAdeleMapApply]
   @lean-at-place-base-change-gf |
-    base_change_places.leanAtPlaceBaseChangeGfStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.leanAtPlaceBaseChangeGfStatement(E, Ep, n, u)
     [using theory(base_change_places) leanAtPlaceBaseChangeGf]
   @lean-at-place-galois-gf |
-    base_change_places.leanAtPlaceGaloisGfStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; forall u: base_change_places.FinitePlace;
+    forall v: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.fieldOfPlace(v) = base_change_places.numberFieldOf(Ep) ->
+      base_change_places.leanAtPlaceGaloisGfStatement(E, Ep, n, u, v)
     [using theory(base_change_places) leanAtPlaceGaloisGf]
   @lean-base-change-gf-mem-supported-on |
-    base_change_support.leanBaseChangeGfMemSupportedOnStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+    forall n: base_change_support.Nat;
+      base_change_support.leanBaseChangeGfMemSupportedOnStatement(E, Ep, n)
     [using theory(base_change_support) leanBaseChangeGfMemSupportedOn]
   @lean-below-comap |
-    base_change_places.leanBelowComapStatement()
+    forall E: base_change_places.NumberField; forall Ep: base_change_places.NumberField;
+    forall u: base_change_places.FinitePlace;
+      base_change_places.fieldOfPlace(u) = Ep ->
+      base_change_places.leanBelowComapStatement(E, Ep, u)
     [using theory(base_change_places) leanBelowComap]
   @lean-below-star |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @lean-bijective-pow-gal |
-    base_change_support.leanBijectivePowGalStatement()
+    forall E: base_change_support.NumberField; forall Ep: base_change_support.NumberField;
+      base_change_support.leanBijectivePowGalStatement(E, Ep)
     [using theory(base_change_support) leanBijectivePowGal]
   @lean-eq-of-supported-on |
-    base_change_support.leanEqOfSupportedOnStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanEqOfSupportedOnStatement(E, n)
     [using theory(base_change_support) leanEqOfSupportedOn]
   @lean-exists-base-change-level |
-    leanExistsBaseChangeLevelStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(E) ->
+      isCMField(numberFieldOf(Ep)) ->
+      leanExistsBaseChangeLevelStatement(E, Ep, n)
     [by cite leanExistsBaseChangeLevel]
   @lean-exists-commuting-hecke-family |
-    base_change_support.leanExistsCommutingHeckeFamilyStatement()
+    forall E: base_change_support.CMField; forall n: base_change_support.Nat;
+      base_change_support.leanExistsCommutingHeckeFamilyStatement(E, n)
     [using theory(base_change_support) leanExistsCommutingHeckeFamily]
   @lean-exists-eigenvector-of-trace-identity |
     base_change_support.leanExistsEigenvectorOfTraceIdentityStatement()
     [using theory(base_change_support) leanExistsEigenvectorOfTraceIdentity]
   @two-finite-places-over-the-same-place-of-the-base-are-conjugate-under-the-galois-group |
-    idele_hilbert90.theLemmaExistsGalComapEqHolds()
+    forall K: idele_hilbert90.NumberField; forall M: idele_hilbert90.NumberField;
+    forall u: idele_hilbert90.FinitePlace; forall v: idele_hilbert90.FinitePlace;
+      idele_hilbert90.fieldOfPlace(u) = M ->
+      idele_hilbert90.fieldOfPlace(v) = M ->
+      idele_hilbert90.theLemmaExistsGalComapEqHolds(K, M, u, v)
     [using theory(idele_hilbert90)
       twoFinitePlacesOverTheSamePlaceOfTheBaseAreConjugateUnderTheGaloisGroup]
   @lean-exists-hecke-stable-matching |
-    base_change_support.leanExistsHeckeStableMatchingStatement()
+    forall E: base_change_support.NumberField; forall Ep: base_change_support.NumberField;
+    forall n: base_change_support.Nat;
+      base_change_support.isCMField(Ep) ->
+      base_change_support.leanExistsHeckeStableMatchingStatement(E, Ep, n)
     [using theory(base_change_support) leanExistsHeckeStableMatching]
   @lean-exists-inf-trivial-on-le |
     local_translates.leanExistsInfTrivialOnLeStatement()
     [using theory(local_translates) leanExistsInfTrivialOnLe]
   @lean-exists-remaining-places |
-    base_change_support.leanExistsRemainingPlacesStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+    forall n: base_change_support.Nat;
+      base_change_support.leanExistsRemainingPlacesStatement(E, Ep, n)
     [using theory(base_change_support) leanExistsRemainingPlaces]
   @lean-finite-form-translation-level-space |
-    cusp_forms.leanFiniteFormTranslationLevelSpaceStatement()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      cusp_forms.leanFiniteFormTranslationLevelSpaceStatement(E, n)
     [using theory(cusp_forms) leanFiniteFormTranslationLevelSpace]
   @lean-has-hecke-poly-at-iff |
     local_translates.leanHasHeckePolyAtIffStatement()
     [using theory(local_translates) leanHasHeckePolyAtIff]
   @lean-hecke-split-comp-base-change-gf |
-    base_change_support.leanHeckeSplitCompBaseChangeGfStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+    forall n: base_change_support.Nat; forall u: base_change_support.FinitePlace;
+    forall w: base_change_support.FinitePlace;
+      base_change_support.fieldOfPlace(u) = base_change_support.numberFieldOf(Ep) ->
+      base_change_support.fieldOfPlace(w) = base_change_support.numberFieldOf(Ep) ->
+      base_change_support.leanHeckeSplitCompBaseChangeGfStatement(E, Ep, n, u, w)
     [using theory(base_change_support) leanHeckeSplitCompBaseChangeGf]
   @the-idem-compl-fact |
-    adele_idempotent.theIdemComplFactHolds()
+    forall E: adele_idempotent.NumberField; adele_idempotent.theIdemComplFactHolds(E)
     [using theory(adele_idempotent) theIdemComplFact]
   @the-idem-mul-self-fact |
-    adele_idempotent.theIdemMulSelfFactHolds()
+    forall E: adele_idempotent.NumberField; adele_idempotent.theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @lean-idem-smul-eq-iff-mem-trivial-on |
-    base_change_support.leanIdemSmulEqIffMemTrivialOnStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+    forall n: base_change_support.Nat;
+      base_change_support.leanIdemSmulEqIffMemTrivialOnStatement(E, Ep, n)
     [using theory(base_change_support) leanIdemSmulEqIffMemTrivialOn]
   @the-is-split-of-q-prime-fact |
-    algebra.theIsSplitOfQPrimeFactHolds()
+    forall E: CMField; forall w: FinitePlace;
+      isStablyUnramified(E) ->
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      isPrime(placeNorm(w)) ->
+      algebra.theIsSplitOfQPrimeFactHolds(E, w)
     [using theory(algebra) theIsSplitOfQPrimeFact]
   @the-level-space-of-a-hecke-representation-is-antitone-in-the-level |
     hecke_basic.theLevelSpaceOfAHeckeRepresentationIsAntitoneInTheLevelStatement()
@@ -398,32 +612,44 @@ proof
     mathlib_d3.theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds()
     [using theory(mathlib_d3) theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceAction]
   @lean-mem-kf-iff |
-    base_change_support.leanMemKfIffStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanMemKfIffStatement(E, n)
     [using theory(base_change_support) leanMemKfIff]
   @lean-mem-supported-on |
-    base_change_support.leanMemSupportedOnStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanMemSupportedOnStatement(E, n)
     [using theory(base_change_support) leanMemSupportedOn]
   @lean-not-mem-inertia-of-comap-ne |
     base_change_level.leanNotMemInertiaOfComapNeStatement()
     [using theory(base_change_level) leanNotMemInertiaOfComapNe]
   @the-star-idem-fact |
-    adele_idempotent.theStarIdemFactHolds()
+    forall E: adele_idempotent.NumberField;
+      adele_idempotent.isCMField(E) -> adele_idempotent.theStarIdemFactHolds(E)
     [using theory(adele_idempotent) theStarIdemFact]
   @lean-supported-on-le-trivial-on |
-    base_change_support.leanSupportedOnLeTrivialOnStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) ->
+      base_change_support.leanSupportedOnLeTrivialOnStatement(E, n)
     [using theory(base_change_support) leanSupportedOnLeTrivialOn]
   @lean-supported-on-mono |
-    base_change_support.leanSupportedOnMonoStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanSupportedOnMonoStatement(E, n)
     [using theory(base_change_support) leanSupportedOnMono]
   @a-map-of-finite-places-induced-by-a-field-extension-tends-to-cofinite-along-cofinite |
-    coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds(K, L)
     [using theory(coprime_valuation)
       aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofinite]
   @lean-trivial-on-le-local-level |
-    base_change_support.leanTrivialOnLeLocalLevelStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) ->
+      base_change_support.leanTrivialOnLeLocalLevelStatement(E, n)
     [using theory(base_change_support) leanTrivialOnLeLocalLevel]
   @lean-twisted-trace-identity |
-    base_change_support.leanTwistedTraceIdentityStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.NumberField;
+    forall n: base_change_support.Nat;
+      base_change_support.isCMField(Ep) ->
+      base_change_support.leanTwistedTraceIdentityStatement(E, Ep, n)
     [using theory(base_change_support) leanTwistedTraceIdentity]
   @every-eigenspace-lies-in-the-maximal-generalised-eigenspace |
     mathlib_p2.everyEigenspaceLiesInTheMaximalGeneralisedEigenspaceHolds()
@@ -439,7 +665,8 @@ proof
     mathlib_q1.leanExistsIsWeakBaseChangeOfMatchingMathlibUsesHolds()
     [using theory(mathlib_q1) leanExistsIsWeakBaseChangeOfMatchingMathlibUses]
   @conclusion |
-    leanExistsIsWeakBaseChangeOfMatchingStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(Ep) -> leanExistsIsWeakBaseChangeOfMatchingStatement(E, Ep, n)
     [using specialize leanExistsIsWeakBaseChangeOfMatchingInternals lean-adele-map-adele-map
       lean-adele-map-apply lean-at-place-base-change-gf lean-at-place-galois-gf
       lean-base-change-gf-mem-supported-on lean-below-comap lean-below-star lean-bijective-pow-gal
@@ -463,73 +690,127 @@ proof
 qed
 
 // `exists_baseChange_level` (`Lib/GaloisRep/BaseChange/BaseChangeLevel.lean`): [Lean: lemma exists_baseChange_level {H} (hH : H.IsOpen) : ∃ K, (∀ u, K u ≤ Kw n u) ∧ (∀ S L, L = localLevel n (placesAbove _ S) K → L.IsOpen ∧ (∀ k, galoisGf σ k ∈ L ↔ k ∈ L) ∧ CocyclesSplit (finrank E E') (idem (placesAbove _ S)) L (galoisGf σ) ∧ IsMatchingPairAbove σ μ S L (indicator L 1 ∘ baseChangeGf (E' := E')) (indicator L 1)) ∧ (localLevel n univ K).comap baseChangeGf ≤ H ∧ ∀ w, IsStepUnramifiedAt E' μ w → maxCompactAt n w ≤ H → ∀ u ∈ placesAbove _ {w}, K u = Kw n u]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: IsStep E\x27 μ (with finrank E E\x27 prime), Gal(E\x27/E), the open level K, localLevel n, Kw n u, placesAbove, CocyclesSplit, IsMatchingPairAbove, galoisGf, baseChangeGf, IsStepUnramifiedAt, maxCompactAt; instances [Algebra E E\x27], [Fintype n]
 
-pred leanExistsBaseChangeLevelStatement()
+pred leanExistsBaseChangeLevelStatement(E: CMField, Ep: CMField, n: Nat)
 
 intheory leanExistsBaseChangeLevel
 
 hole leanExistsBaseChangeLevelInternals:
-  base_change_support.leanAdeleMapMemOhatStatement() ->
-  base_change_support.leanAdeleMapStarStatement() ->
-  places.theLemmaAdeleNormLocIdeleHolds() ->
+  (forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+     base_change_support.leanAdeleMapMemOhatStatement(K, L)) ->
+  (forall M: base_change_support.NumberField; forall L: base_change_support.NumberField;
+     base_change_support.isCMField(M) ->
+     base_change_support.isCMField(L) ->
+     base_change_support.leanAdeleMapStarStatement(M, L)) ->
+  (forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+     places.fieldOfPlace(w) = L -> places.theLemmaAdeleNormLocIdeleHolds(K, L, w)) ->
   lift_characters.leanAtPlaceStarHolds() ->
-  base_change_support.leanAtPlaceSubOneApplyStatement() ->
-  base_change_places.leanBaseChangeGfMemKfStatement() ->
-  idele_hilbert90.leanBelowStarStatement() ->
-  hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds() ->
-  base_change_support.leanComapSurjectiveStatement() ->
+  (forall E: base_change_support.CMField; forall n: base_change_support.Nat;
+   forall w: base_change_support.FinitePlace;
+     base_change_support.fieldOfPlace(w) = base_change_support.numberFieldOf(E) ->
+     base_change_support.leanAtPlaceSubOneApplyStatement(E, n, w)) ->
+  (forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+   forall n: base_change_places.Nat; base_change_places.leanBaseChangeGfMemKfStatement(E, Ep, n)) ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)) ->
+  (forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+     base_change_support.leanComapSurjectiveStatement(K, L)) ->
   base_change_support.leanEventuallyForallMemStatement() ->
   local_translates.leanExistsInfTrivialOnLeStatement() ->
-  base_change_support.leanExistsIsTameAtLevelIntAdeleMapStatement() ->
-  base_change_support.leanFinAdeleMulApplyStatement() ->
-  adele_idempotent.theIdemMulSelfFactHolds() ->
-  base_change_support.leanIsMatchingPairCongruenceLevelStatement() ->
-  hilbert90.theIntegralAdelesAreAProfiniteRingStatement() ->
-  coprime_valuation.leanMapStarCMHolds() ->
-  base_change_support.leanMemKfIffStatement() ->
+  (forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+     base_change_support.leanExistsIsTameAtLevelIntAdeleMapStatement(E, Ep)) ->
+  (forall w: base_change_support.FinitePlace;
+     base_change_support.leanFinAdeleMulApplyStatement(w)) ->
+  (forall E: adele_idempotent.NumberField; adele_idempotent.theIdemMulSelfFactHolds(E)) ->
+  (forall n: base_change_support.Nat; forall p: base_change_support.Nat;
+     base_change_support.leanIsMatchingPairCongruenceLevelStatement(n, p)) ->
+  (forall E: NumberField; hilbert90.theIntegralAdelesAreAProfiniteRingStatement(E)) ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+     coprime_valuation.isCMField(K) ->
+     coprime_valuation.isCMField(L) ->
+     coprime_valuation.leanMapStarCMHolds(K, L)) ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanMemKfIffStatement(E, n)) ->
   valuation_pair.leanMemIntGLHolds() ->
-  base_change_support.leanMemLocalLevelStatement() ->
-  hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents() ->
-  adele_idempotent.theStarIdemFactHolds() ->
-  groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement() ->
-  base_change_support.leanUnitsMapAdeleNormStarStatement() ->
-  coprime_valuation.leanVLocMapLeOneStatement() ->
+  (forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+     base_change_support.isCMField(E) -> base_change_support.leanMemLocalLevelStatement(E, n)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(
+       K)) ->
+  (forall E: adele_idempotent.NumberField;
+     adele_idempotent.isCMField(E) -> adele_idempotent.theStarIdemFactHolds(E)) ->
+  (forall v: groups.FinitePlace;
+     groups.isCMField(groups.fieldOfPlace(v)) ->
+     groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement(v)) ->
+  (forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+     base_change_support.isCMField(K) ->
+     base_change_support.isCMField(L) ->
+     base_change_support.leanUnitsMapAdeleNormStarStatement(K, L)) ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+   forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.fieldOfPlace(w) = L ->
+     coprime_valuation.leanVLocMapLeOneStatement(K, L, w)) ->
   mathlib_e6.theValuationSubringContainsTheIntegralElementsOverItsRingHolds() ->
   mathlib_l1.twoElementsOfAQuotientRingAreEqualExactlyWhenTheirDifferenceLiesInTheIdealHolds() ->
   mathlib_j5.theGeometricSumOfAPrimitiveRootVanishesAndItsPowersGenerateHolds() ->
   mathlib_p5.theOrthogonalProjectionOntoASubmoduleIsCharacterisedByItsKernelAndImageAndTheSquaredNormOfADifferenceIsExpandedHolds() ->
   mathlib_q1.leanExistsBaseChangeLevelMathlibUsesHolds() ->
-  leanExistsBaseChangeLevelStatement()
+  forall E: CMField; forall Ep: CMField; forall n: Nat;
+    isStablyUnramified(E) ->
+    isCMField(numberFieldOf(Ep)) ->
+    leanExistsBaseChangeLevelStatement(E, Ep, n)
 
-theorem leanExistsBaseChangeLevel: leanExistsBaseChangeLevelStatement()
+theorem leanExistsBaseChangeLevel:
+  forall E: CMField; forall Ep: CMField; forall n: Nat;
+    isStablyUnramified(E) ->
+    isCMField(numberFieldOf(Ep)) ->
+    leanExistsBaseChangeLevelStatement(E, Ep, n)
 proof
   @lean-adele-map-mem-ohat |
-    base_change_support.leanAdeleMapMemOhatStatement()
+    forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+      base_change_support.leanAdeleMapMemOhatStatement(K, L)
     [using theory(base_change_support) leanAdeleMapMemOhat]
   @lean-adele-map-star |
-    base_change_support.leanAdeleMapStarStatement()
+    forall M: base_change_support.NumberField; forall L: base_change_support.NumberField;
+      base_change_support.isCMField(M) ->
+      base_change_support.isCMField(L) ->
+      base_change_support.leanAdeleMapStarStatement(M, L)
     [using theory(base_change_support) leanAdeleMapStar]
   @the-lemma-adele-norm-loc-idele |
-    places.theLemmaAdeleNormLocIdeleHolds()
+    forall K: places.NumberField; forall L: places.NumberField; forall w: places.FinitePlace;
+      places.fieldOfPlace(w) = L -> places.theLemmaAdeleNormLocIdeleHolds(K, L, w)
     [using theory(places) theLemmaAdeleNormLocIdele]
   @lean-at-place-star |
     lift_characters.leanAtPlaceStarHolds()
     [using theory(lift_characters) leanAtPlaceStar]
   @lean-at-place-sub-one-apply |
-    base_change_support.leanAtPlaceSubOneApplyStatement()
+    forall E: base_change_support.CMField; forall n: base_change_support.Nat;
+    forall w: base_change_support.FinitePlace;
+      base_change_support.fieldOfPlace(w) = base_change_support.numberFieldOf(E) ->
+      base_change_support.leanAtPlaceSubOneApplyStatement(E, n, w)
     [using theory(base_change_support) leanAtPlaceSubOneApply]
   @lean-base-change-gf-mem-kf |
-    base_change_places.leanBaseChangeGfMemKfStatement()
+    forall E: base_change_places.CMField; forall Ep: base_change_places.CMField;
+    forall n: base_change_places.Nat; base_change_places.leanBaseChangeGfMemKfStatement(E, Ep, n)
     [using theory(base_change_places) leanBaseChangeGfMemKf]
   @lean-below-star |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @the-ideles-that-are-units-off-the-empty-set-are-the-units-of-the-finite-integral-adeles |
-    hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+    forall K: hecke_l.NumberField;
+      hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
     [using theory(hecke_l) theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles]
   @lean-comap-surjective |
-    base_change_support.leanComapSurjectiveStatement()
+    forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+      base_change_support.leanComapSurjectiveStatement(K, L)
     [using theory(base_change_support) leanComapSurjective]
   @lean-eventually-forall-mem |
     base_change_support.leanEventuallyForallMemStatement()
@@ -538,47 +819,64 @@ proof
     local_translates.leanExistsInfTrivialOnLeStatement()
     [using theory(local_translates) leanExistsInfTrivialOnLe]
   @lean-exists-is-tame-at-level-int-adele-map |
-    base_change_support.leanExistsIsTameAtLevelIntAdeleMapStatement()
+    forall E: base_change_support.CMField; forall Ep: base_change_support.CMField;
+      base_change_support.leanExistsIsTameAtLevelIntAdeleMapStatement(E, Ep)
     [using theory(base_change_support) leanExistsIsTameAtLevelIntAdeleMap]
   @lean-fin-adele-mul-apply |
-    base_change_support.leanFinAdeleMulApplyStatement()
+    forall w: base_change_support.FinitePlace; base_change_support.leanFinAdeleMulApplyStatement(w)
     [using theory(base_change_support) leanFinAdeleMulApply]
   @the-idem-mul-self-fact |
-    adele_idempotent.theIdemMulSelfFactHolds()
+    forall E: adele_idempotent.NumberField; adele_idempotent.theIdemMulSelfFactHolds(E)
     [using theory(adele_idempotent) theIdemMulSelfFact]
   @lean-is-matching-pair-congruence-level |
-    base_change_support.leanIsMatchingPairCongruenceLevelStatement()
+    forall n: base_change_support.Nat; forall p: base_change_support.Nat;
+      base_change_support.leanIsMatchingPairCongruenceLevelStatement(n, p)
     [using theory(base_change_support) leanIsMatchingPairCongruenceLevel]
   @the-integral-adeles-are-a-profinite-ring |
-    hilbert90.theIntegralAdelesAreAProfiniteRingStatement()
+    forall E: NumberField; hilbert90.theIntegralAdelesAreAProfiniteRingStatement(E)
     [using theory(hilbert90) theIntegralAdelesAreAProfiniteRing]
   @lean-map-star-cm |
-    coprime_valuation.leanMapStarCMHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(K) ->
+      coprime_valuation.isCMField(L) ->
+      coprime_valuation.leanMapStarCMHolds(K, L)
     [using theory(coprime_valuation) leanMapStarCM]
   @lean-mem-kf-iff |
-    base_change_support.leanMemKfIffStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanMemKfIffStatement(E, n)
     [using theory(base_change_support) leanMemKfIff]
   @lean-mem-int-gl |
     valuation_pair.leanMemIntGLHolds()
     [using theory(valuation_pair) leanMemIntGL]
   @lean-mem-local-level |
-    base_change_support.leanMemLocalLevelStatement()
+    forall E: base_change_support.NumberField; forall n: base_change_support.Nat;
+      base_change_support.isCMField(E) -> base_change_support.leanMemLocalLevelStatement(E, n)
     [using theory(base_change_support) leanMemLocalLevel]
   @every-closed-subgroup-of-the-finite-ideles-containing-the-local-components-of-an-idele-contains-it |
-    hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents()
+    forall K: hecke_l.NumberField;
+      hecke_l.aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(
+        K)
     [using theory(hecke_l)
       everyClosedSubgroupOfTheFiniteIdelesContainingTheLocalComponentsOfAnIdeleContainsIt]
   @the-star-idem-fact |
-    adele_idempotent.theStarIdemFactHolds()
+    forall E: adele_idempotent.NumberField;
+      adele_idempotent.isCMField(E) -> adele_idempotent.theStarIdemFactHolds(E)
     [using theory(adele_idempotent) theStarIdemFact]
   @the-star-of-a-local-idele-is-the-local-idele-at-the-star-place |
-    groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement()
+    forall v: groups.FinitePlace;
+      groups.isCMField(groups.fieldOfPlace(v)) ->
+      groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement(v)
     [using theory(groups) theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlace]
   @lean-units-map-adele-norm-star |
-    base_change_support.leanUnitsMapAdeleNormStarStatement()
+    forall K: base_change_support.NumberField; forall L: base_change_support.NumberField;
+      base_change_support.isCMField(K) ->
+      base_change_support.isCMField(L) ->
+      base_change_support.leanUnitsMapAdeleNormStarStatement(K, L)
     [using theory(base_change_support) leanUnitsMapAdeleNormStar]
   @lean-v-loc-map-le-one |
-    coprime_valuation.leanVLocMapLeOneStatement()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.fieldOfPlace(w) = L -> coprime_valuation.leanVLocMapLeOneStatement(K, L, w)
     [using theory(coprime_valuation) leanVLocMapLeOne]
   @the-valuation-subring-contains-the-integral-elements-over-its-ring |
     mathlib_e6.theValuationSubringContainsTheIntegralElementsOverItsRingHolds()
@@ -598,7 +896,10 @@ proof
     mathlib_q1.leanExistsBaseChangeLevelMathlibUsesHolds()
     [using theory(mathlib_q1) leanExistsBaseChangeLevelMathlibUses]
   @conclusion |
-    leanExistsBaseChangeLevelStatement()
+    forall E: CMField; forall Ep: CMField; forall n: Nat;
+      isStablyUnramified(E) ->
+      isCMField(numberFieldOf(Ep)) ->
+      leanExistsBaseChangeLevelStatement(E, Ep, n)
     [using specialize leanExistsBaseChangeLevelInternals lean-adele-map-mem-ohat lean-adele-map-star
       the-lemma-adele-norm-loc-idele lean-at-place-star lean-at-place-sub-one-apply
       lean-base-change-gf-mem-kf lean-below-star

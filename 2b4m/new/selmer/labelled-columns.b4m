@@ -13,6 +13,11 @@ theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory places <<< "../../lib/class-field/places.b4m"
 theory magnitudes <<< "../../new/data/magnitudes.b4m"
 theory local_global <<< "../../lib/galois-rep/local-global.b4m"
+theory index_types <<< "../seesaw/index-types.b4m"
+theory crystalline <<< "../../lib/padic-hodge/crystalline.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
 
 sort Data = admissible_data.Data
 
@@ -183,18 +188,40 @@ hole theNormalisedRepresentationOfAnEigenformIsQuadraticOnInertiaForAnAptLabelIn
   (forall D: Data;
      good_idempotent.theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime(
        D)) ->
-  mathlib_d7.theLemmaOmegaEqOneOfNotIsChosenHolds() ->
-  mathlib_d7.theLemmaAevalEqZeroOfRootsHolds() ->
-  mathlib_d7.theLemmaHasProductLabelHolds() ->
+  (forall D: index_types.Data; forall w: index_types.FinitePlace;
+     mathlib_d7.theLemmaOmegaEqOneOfNotIsChosenHolds(D, w)) ->
+  (forall l: crystalline.Nat;
+     mathlib_lib.isPrime(l) -> mathlib_d7.theLemmaAevalEqZeroOfRootsHolds(l)) ->
+  (forall E: local_global.NumberField; forall n: local_global.Nat; forall rho: local_global.Nat;
+   forall s: local_global.Nat; forall w: local_global.FinitePlace;
+     local_global.isCMField(E) ->
+     local_global.fieldOfPlace(w) = E ->
+     mathlib_d7.theLemmaHasProductLabelHolds(E, n, rho, s, w)) ->
   (forall rho: groups.UnitaryRepresentation; groups.algebraHomomorphismIsTheSumOfTranslates(rho)) ->
   (forall D: Data;
      level_places_chosen.theAvatarAtAConjugatePlaceOfAProductIsTheProductOfTheAvatarsAtTheConjugatePlaces(
        D)) ->
-  apt_tuple_defs.theLemmaChiOneInvSpecHolds() ->
-  mathlib_d7.theLemmaExistsIsTameExponentHolds() ->
-  mathlib_d7.theLemmaAttachedIsLabelledAtHolds() ->
-  places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement() ->
-  places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement() ->
+  (forall D: apt_tuple_defs.Data; forall iota: apt_tuple_defs.PadicEmbedding;
+   forall r: apt_tuple_defs.Nat; forall n: apt_tuple_defs.Nat; forall w: apt_tuple_defs.FinitePlace;
+   forall k: apt_tuple_defs.Nat;
+     (not apt_tuple_defs.placeContainsNat(w, apt_tuple_defs.primeOfEmbedding(iota))) ->
+     apt_tuple_defs.theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)) ->
+  (forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+   forall f: local_global.Nat;
+     local_global.fieldOfPlace(w) = E -> mathlib_d7.theLemmaExistsIsTameExponentHolds(E, w, f)) ->
+  (forall iota: local_global.PadicEmbedding; forall W: local_global.WeilData;
+   forall n: local_global.Nat; forall w: local_global.FinitePlace; forall s: local_global.Nat;
+   forall d: local_global.Nat;
+     n != local_global.ZERO_NAT ->
+     local_global.fieldOfPlace(w) = local_global.numberFieldOf(local_global.cmFieldOf(W)) ->
+     mathlib_d7.theLemmaAttachedIsLabelledAtHolds(iota, W, n, w, s, d)) ->
+  (forall E: places.NumberField; forall v: places.FinitePlace;
+     places.isCMField(E) ->
+     places.fieldOfPlace(v) = E ->
+     places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)) ->
+  (forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+     places.fieldOfPlace(v) = K ->
+     places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement(K, v, n)) ->
   (forall D: Data;
      hecke_stable_subspaces.theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D)) ->
   (forall D: Data;
@@ -203,7 +230,9 @@ hole theNormalisedRepresentationOfAnEigenformIsQuadraticOnInertiaForAnAptLabelIn
   (forall D: Data;
      hecke_stable_subspaces.theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(
        D)) ->
-  places.thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement() ->
+  (forall p: places.Nat;
+     mathlib.isPrime(p) ->
+     places.thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement(p)) ->
   forall D: Data;
     theNormalisedRepresentationOfAnAttachedEigenformIsQuadraticOnTheInertiaAtAnAuxiliaryTwist(D)
 
@@ -219,13 +248,19 @@ proof
     [using theory(good_idempotent)
       aPlaceOfTheTwistSetLiesAboveTheLevelNormAndOffThePiAndTheLevelPrime]
   @the-lemma-omega-eq-one-of-not-is-chosen |
-    mathlib_d7.theLemmaOmegaEqOneOfNotIsChosenHolds()
+    forall D: index_types.Data; forall w: index_types.FinitePlace;
+      mathlib_d7.theLemmaOmegaEqOneOfNotIsChosenHolds(D, w)
     [using theory(mathlib_d7) theLemmaOmegaEqOneOfNotIsChosen]
   @the-lemma-aeval-eq-zero-of-roots |
-    mathlib_d7.theLemmaAevalEqZeroOfRootsHolds()
+    forall l: crystalline.Nat;
+      mathlib_lib.isPrime(l) -> mathlib_d7.theLemmaAevalEqZeroOfRootsHolds(l)
     [using theory(mathlib_d7) theLemmaAevalEqZeroOfRoots]
   @the-lemma-has-product-label |
-    mathlib_d7.theLemmaHasProductLabelHolds()
+    forall E: local_global.NumberField; forall n: local_global.Nat; forall rho: local_global.Nat;
+    forall s: local_global.Nat; forall w: local_global.FinitePlace;
+      local_global.isCMField(E) ->
+      local_global.fieldOfPlace(w) = E ->
+      mathlib_d7.theLemmaHasProductLabelHolds(E, n, rho, s, w)
     [using theory(mathlib_d7) theLemmaHasProductLabel]
   @the-algebra-homomorphism-is-the-sum-of-translates |
     forall rho: groups.UnitaryRepresentation; groups.algebraHomomorphismIsTheSumOfTranslates(rho)
@@ -237,19 +272,35 @@ proof
     [using theory(level_places_chosen)
       theAvatarOfAConjugateByTheGaloisActionIsTheProductOfTheAvatars]
   @the-lemma-chi-one-inv-spec |
-    apt_tuple_defs.theLemmaChiOneInvSpecHolds()
+    forall D: apt_tuple_defs.Data; forall iota: apt_tuple_defs.PadicEmbedding;
+    forall r: apt_tuple_defs.Nat; forall n: apt_tuple_defs.Nat;
+    forall w: apt_tuple_defs.FinitePlace; forall k: apt_tuple_defs.Nat;
+      (not apt_tuple_defs.placeContainsNat(w, apt_tuple_defs.primeOfEmbedding(iota))) ->
+      apt_tuple_defs.theLemmaChiOneInvSpecHolds(D, iota, r, n, w, k)
     [using theory(apt_tuple_defs) theLemmaChiOneInvSpec]
   @the-lemma-exists-is-tame-exponent |
-    mathlib_d7.theLemmaExistsIsTameExponentHolds()
+    forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+    forall f: local_global.Nat;
+      local_global.fieldOfPlace(w) = E -> mathlib_d7.theLemmaExistsIsTameExponentHolds(E, w, f)
     [using theory(mathlib_d7) theLemmaExistsIsTameExponent]
   @the-lemma-attached-is-labelled-at |
-    mathlib_d7.theLemmaAttachedIsLabelledAtHolds()
+    forall iota: local_global.PadicEmbedding; forall W: local_global.WeilData;
+    forall n: local_global.Nat; forall w: local_global.FinitePlace; forall s: local_global.Nat;
+    forall d: local_global.Nat;
+      n != local_global.ZERO_NAT ->
+      local_global.fieldOfPlace(w) = local_global.numberFieldOf(local_global.cmFieldOf(W)) ->
+      mathlib_d7.theLemmaAttachedIsLabelledAtHolds(iota, W, n, w, s, d)
     [using theory(mathlib_d7) theLemmaAttachedIsLabelledAt]
   @the-lemma-is-place-over-conj-place-star |
-    places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement()
+    forall E: places.NumberField; forall v: places.FinitePlace;
+      places.isCMField(E) ->
+      places.fieldOfPlace(v) = E ->
+      places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)
     [using theory(places) theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlace]
   @a-natural-number-has-valuation-one-exactly-when-it-is-outside-the-place |
-    places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement()
+    forall K: places.NumberField; forall v: places.FinitePlace; forall n: places.Nat;
+      places.fieldOfPlace(v) = K ->
+      places.aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlaceStatement(K, v, n)
     [using theory(places) aNaturalNumberHasValuationOneExactlyWhenItIsOutsideThePlace]
   @an-attached-eigenform-is-conjugate-self-dual |
     forall D: Data;
@@ -266,7 +317,9 @@ proof
         D)
     [using theory(hecke_stable_subspaces) theLocalClausesAtAPlaceFollowFromThoseAtItsConjugate]
   @the-prime-below-a-valuation-of-an-algebraic-closure-of-the-rationals-is-not-a-unit |
-    places.thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement()
+    forall p: places.Nat;
+      mathlib.isPrime(p) ->
+      places.thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnitStatement(p)
     [using theory(places) thePrimeBelowAValuationOfAnAlgebraicClosureOfTheRationalsIsNotAUnit]
   @conclusion |
     forall D: Data;
@@ -294,14 +347,33 @@ intheory theInertiaEigenvaluesOfALabelledColumnAreRootsOfUnityOfTheStatedOrders
 
 // `exists_inertia_eigenvalues`.
 hole theInertiaEigenvaluesOfALabelledColumnAreRootsOfUnityOfTheStatedOrdersInternals:
-  mathlib_d7.theLemmaIsChosenStarIffHolds() ->
-  magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds() ->
-  mathlib_d7.theLemmaQEqGHolds() ->
+  (forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+     chosen_place_levels.fieldOfPlace(w) =
+       chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+         chosen_place_levels.towerExponent(D)) ->
+     mathlib_d7.theLemmaIsChosenStarIffHolds(D, w)) ->
+  (forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+     magnitudes.lessThanReal(l, l2) ->
+     magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)) ->
+  (forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+     mathlib_d7.theLemmaQEqGHolds(D, i, w)) ->
   places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement() ->
   places.theConjugateOfTheConjugateOfAPlaceIsThePlaceStatement() ->
-  mathlib_d7.theLemmaExistsIsTameExponentHolds() ->
-  places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement() ->
-  local_global.aRootOfALabelPolynomialHasOrderDividingTheResidueCardinalityPowerMinusOneStatement() ->
+  (forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+   forall f: local_global.Nat;
+     local_global.fieldOfPlace(w) = E -> mathlib_d7.theLemmaExistsIsTameExponentHolds(E, w, f)) ->
+  (forall E: places.NumberField; forall v: places.FinitePlace;
+     places.isCMField(E) ->
+     places.fieldOfPlace(v) = E ->
+     places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)) ->
+  (forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+   forall r: local_global.Nat;
+     local_global.fieldOfPlace(w) = E ->
+     local_global.aRootOfALabelPolynomialHasOrderDividingTheResidueCardinalityPowerMinusOneStatement(
+       E, w, r)) ->
   (forall D: Data;
      hecke_stable_subspaces.theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(
        D)) ->
@@ -316,13 +388,23 @@ theorem theInertiaEigenvaluesOfALabelledColumnAreRootsOfUnityOfTheStatedOrders:
       D)
 proof
   @the-lemma-is-chosen-star-iff |
-    mathlib_d7.theLemmaIsChosenStarIffHolds()
+    forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+      chosen_place_levels.fieldOfPlace(w) =
+        chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+          chosen_place_levels.towerExponent(D)) ->
+      mathlib_d7.theLemmaIsChosenStarIffHolds(D, w)
     [using theory(mathlib_d7) theLemmaIsChosenStarIff]
   @the-log-bounds-compare-the-natural-numbers-they-bound |
-    magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds()
+    forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+      magnitudes.lessThanReal(l, l2) ->
+      magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds(D, A, B, l, l2)
     [using theory(magnitudes) theLogBoundsCompareTheNaturalNumbersTheyBound]
   @the-lemma-q-eq-g |
-    mathlib_d7.theLemmaQEqGHolds()
+    forall D: index_types.Data; forall i: index_types.Nat; forall w: index_types.FinitePlace;
+      mathlib_d7.theLemmaQEqGHolds(D, i, w)
     [using theory(mathlib_d7) theLemmaQEqG]
   @the-conjugate-place-of-a-place-over-a-place-lies-over-the-conjugate-place |
     places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement()
@@ -331,13 +413,22 @@ proof
     places.theConjugateOfTheConjugateOfAPlaceIsThePlaceStatement()
     [using theory(places) theConjugateOfTheConjugateOfAPlaceIsThePlace]
   @the-lemma-exists-is-tame-exponent |
-    mathlib_d7.theLemmaExistsIsTameExponentHolds()
+    forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+    forall f: local_global.Nat;
+      local_global.fieldOfPlace(w) = E -> mathlib_d7.theLemmaExistsIsTameExponentHolds(E, w, f)
     [using theory(mathlib_d7) theLemmaExistsIsTameExponent]
   @the-conjugate-place-of-a-place-over-a-place-is-over-the-star-of-that-place |
-    places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement()
+    forall E: places.NumberField; forall v: places.FinitePlace;
+      places.isCMField(E) ->
+      places.fieldOfPlace(v) = E ->
+      places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)
     [using theory(places) theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlace]
   @the-lemma-root-pow-eq-one |
-    local_global.aRootOfALabelPolynomialHasOrderDividingTheResidueCardinalityPowerMinusOneStatement()
+    forall E: local_global.NumberField; forall w: local_global.FinitePlace;
+    forall r: local_global.Nat;
+      local_global.fieldOfPlace(w) = E ->
+      local_global.aRootOfALabelPolynomialHasOrderDividingTheResidueCardinalityPowerMinusOneStatement(
+        E, w, r)
     [using theory(local_global)
       aRootOfALabelPolynomialHasOrderDividingTheResidueCardinalityPowerMinusOne]
   @the-local-clauses-at-a-place-follow-from-those-at-its-conjugate |

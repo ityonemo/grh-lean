@@ -1,5 +1,19 @@
 // examples/grh-lean/2b4m/lib/siegel-weil/singular-forms.b4m — the reference's `Lib/SiegelWeil/SingularForms`: mirrored lemmas.
 
+oper addNat = peano.add
+
+theory numerals <<< "../../numerals.b4m"
+
+const ONE_NAT = numerals.ONE_NAT
+
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort CMField = mathlib_lib.CMField
+
 theory mathlib_f3 <<< "../../mathlib-f3.b4m"
 
 pred theIntegralOfADifferenceOfIntegrableFunctionsIsTheDifferenceOfTheIntegralsHolds = mathlib_f3.theIntegralOfADifferenceOfIntegrableFunctionsIsTheDifferenceOfTheIntegralsHolds
@@ -36,7 +50,7 @@ pred theTraceOfAProductOfMatricesIsSymmetricInTheFactorsHolds = mathlib_d1.theTr
 // lemma centreCoeff_rat_mul (T : Matrix p p E) {γ : G E s} (hγ : γ ∈ W.Γ) (c : Matrix p p E) (h_frame : H.ActsOnFrame γ (c.map toAdele)) (g : G E s) : H.centreCoeff T D (γ * g) = H.centreCoeff (cᴴ * T * c) D g
 // opaque: Matrix, H.centreCoeff, H.ActsOnFrame, c.map
 
-pred theCentreCoeffRatMulFactHolds()
+pred theCentreCoeffRatMulFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
 
 intheory theCentreCoeffRatMulFact
 
@@ -60,7 +74,11 @@ qed
 // lemma mul_radicalCentre {g : G E s} {c : Matrix p p (𝔸 E)} (h : H.ActsOnFrame g c) (M : Matrix p p (𝔸 E)) : g * H.radicalCentre M = H.radicalCentre (c * M * cᴴ) * g
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds()
+pred aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(
+  E: CMField,
+  n: Nat,
+  n0: Nat,
+  p: Nat)
 
 intheory aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentre
 
@@ -73,10 +91,11 @@ pred theExtMatFactHolds = reduction.twoElementsOfTheGroupWithTheSameMatrixAreEqu
 
 intheory theExtMatFactNeed
 
-theorem theExtMatFactNeed: theExtMatFactHolds()
+theorem theExtMatFactNeed:
+  forall E: reduction.CMField; forall n: reduction.Nat; theExtMatFactHolds(E, n)
 proof
   @conclusion |
-    theExtMatFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theExtMatFactHolds(E, n)
     [using theory(reduction) twoElementsOfTheGroupWithTheSameMatrixAreEqual]
 qed
 
@@ -89,31 +108,34 @@ pred theCoordMulFrameMulFactHolds = mixed_model.theCoordMulFrameMulFactHolds
 
 intheory theCoordMulFrameMulFactNeed
 
-theorem theCoordMulFrameMulFactNeed: theCoordMulFrameMulFactHolds()
+theorem theCoordMulFrameMulFactNeed: forall W: mixed_model.WeilData; theCoordMulFrameMulFactHolds(W)
 proof
   @conclusion |
-    theCoordMulFrameMulFactHolds()
+    forall W: mixed_model.WeilData; theCoordMulFrameMulFactHolds(W)
     [using theory(mixed_model) theCoordMulFrameMulFact]
 qed
 
 // `mul_radicalCentre`.
 hole aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreInternals:
-  theExtMatFactHolds() ->
-  theCoordMulFrameMulFactHolds() ->
-  aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds()
+  (forall E: reduction.CMField; forall n: reduction.Nat; theExtMatFactHolds(E, n)) ->
+  (forall W: mixed_model.WeilData; theCoordMulFrameMulFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(E, n, n0, p)
 
 // The statement of `mul_radicalCentre`, as quoted above.
 theorem aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentre:
-  aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(E, n, n0, p)
 proof
   @the-ext-mat-fact-need |
-    theExtMatFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theExtMatFactHolds(E, n)
     [by cite theExtMatFactNeed]
   @the-coord-mul-frame-mul-fact-need |
-    theCoordMulFrameMulFactHolds()
+    forall W: mixed_model.WeilData; theCoordMulFrameMulFactHolds(W)
     [by cite theCoordMulFrameMulFactNeed]
   @conclusion |
-    aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(E, n, n0, p)
     [using specialize aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreInternals
       the-ext-mat-fact-need the-coord-mul-frame-mul-fact-need]
 qed
@@ -122,12 +144,16 @@ qed
 hole theCentreCoeffRatMulFactInternals:
   theMeanOfAFunctionComposedWithASurjectiveAdditiveMapIsTheMeanOfTheFunctionHolds() ->
   theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds() ->
-  aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(E, n, n0, p)) ->
   theTraceOfAProductOfMatricesIsSymmetricInTheFactorsHolds() ->
-  theCentreCoeffRatMulFactHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffRatMulFactHolds(E, n, n0, p)
 
 // The statement of `centreCoeff_rat_mul`, as quoted above.
-theorem theCentreCoeffRatMulFact: theCentreCoeffRatMulFactHolds()
+theorem theCentreCoeffRatMulFact:
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffRatMulFactHolds(E, n, n0, p)
 proof
   @the-mean-of-afunction-composed-with-asurjective-additive-map-is-the-mean-of-the-function |
     theMeanOfAFunctionComposedWithASurjectiveAdditiveMapIsTheMeanOfTheFunctionHolds()
@@ -137,13 +163,15 @@ proof
     theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds()
     [by cite theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicNeed]
   @a-radical-centre-element-commutes-with-aframe-preserving-element-up-to-the-centre |
-    aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(E, n, n0, p)
     [by cite aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentre]
   @the-trace-of-aproduct-of-matrices-is-symmetric-in-the-factors |
     theTraceOfAProductOfMatricesIsSymmetricInTheFactorsHolds()
     [using theory(mathlib_d1) theTraceOfAProductOfMatricesIsSymmetricInTheFactors]
   @conclusion |
-    theCentreCoeffRatMulFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffRatMulFactHolds(E, n, n0, p)
     [using specialize theCentreCoeffRatMulFactInternals
       the-mean-of-afunction-composed-with-asurjective-additive-map-is-the-mean-of-the-function
       the-product-of-aperiodic-function-and-afixed-function-is-periodic
@@ -154,31 +182,39 @@ qed
 // lemma centreCoeff_mul_right_sub_smul {D' : G E s → ℂ} (hD : IsAutFunction W D) (hD' : IsAutFunction W D') (c : ℂ) (Y : G E s) (T : Matrix p p E) (g : G E s) : H.centreCoeff T ((fun x : G E s ↦ D (x * Y)) - c • D') g = H.centreCoeff T D (g * Y) - c * H.centreCoeff T D' g
 // opaque: Matrix, H.centreCoeff
 
-pred theCentreCoeffMulRightSubSmulFactHolds()
+pred theCentreCoeffMulRightSubSmulFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
 
 intheory theCentreCoeffMulRightSubSmulFact
 
 // `centreCoeff_mul_right_sub_smul`.
 hole theCentreCoeffMulRightSubSmulFactInternals:
   theMeanOfAConstantMultipleIsTheMultipleOfTheMeanHolds() ->
-  theRationalMatricesFormADualFamilyInTheAdelicMatricesHolds() ->
+  (forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+   forall n: adele_self_dual.Nat;
+     theRationalMatricesFormADualFamilyInTheAdelicMatricesHolds(E, m, n)) ->
   theIntegralOfADifferenceIsTheDifferenceOfTheIntegralsHolds() ->
-  theCentreCoeffMulRightSubSmulFactHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffMulRightSubSmulFactHolds(E, n, n0, p)
 
 // The statement of `centreCoeff_mul_right_sub_smul`, as quoted above.
-theorem theCentreCoeffMulRightSubSmulFact: theCentreCoeffMulRightSubSmulFactHolds()
+theorem theCentreCoeffMulRightSubSmulFact:
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffMulRightSubSmulFactHolds(E, n, n0, p)
 proof
   @the-mean-of-aconstant-multiple-is-the-multiple-of-the-mean |
     theMeanOfAConstantMultipleIsTheMultipleOfTheMeanHolds()
     [using theory(quotient_measure) theMeanOfAConstantMultipleIsTheMultipleOfTheMean]
   @the-rational-matrices-form-adual-family-in-the-adelic-matrices |
-    theRationalMatricesFormADualFamilyInTheAdelicMatricesHolds()
+    forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+    forall n: adele_self_dual.Nat;
+      theRationalMatricesFormADualFamilyInTheAdelicMatricesHolds(E, m, n)
     [using theory(adele_self_dual) theRationalMatricesFormADualFamilyInTheAdelicMatrices]
   @the-integral-of-adifference-is-the-difference-of-the-integrals |
     theIntegralOfADifferenceIsTheDifferenceOfTheIntegralsHolds()
     [using theory(mathlib_e2) theIntegralOfADifferenceIsTheDifferenceOfTheIntegrals]
   @conclusion |
-    theCentreCoeffMulRightSubSmulFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffMulRightSubSmulFactHolds(E, n, n0, p)
     [using specialize theCentreCoeffMulRightSubSmulFactInternals
       the-mean-of-aconstant-multiple-is-the-multiple-of-the-mean
       the-rational-matrices-form-adual-family-in-the-adelic-matrices
@@ -188,14 +224,19 @@ qed
 // lemma isAdapted_homSource [h : IsBaseAdapted A] : (A.homSource T).IsAdapted 1 (adaptedHomBasis p T)
 // opaque: A.homSource
 
-pred theIsAdaptedHomSourceFactHolds()
+pred theIsAdaptedHomSourceFactHolds(E: CMField, n: Nat, n1: Nat, r: Nat, p: Nat)
 
 intheory theIsAdaptedHomSourceFact
 
 // lemma frameAt_homSource : (A.homSource T).frameAt 1 (adaptedHomBasis p T) = ((1 ⊗ₖ A.kCoordᵀ).fromCols (stdForm E t ⊗ₖ A.lCoordᵀ)).fromCols (1 ⊗ₖ A.iCoordᵀ)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds()
+pred theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(
+  E: CMField,
+  n: Nat,
+  n1: Nat,
+  r: Nat,
+  p: Nat)
 
 intheory theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFrames
 
@@ -208,10 +249,10 @@ pred theHomSourceIAdelicFactHolds = dual_pair.theHomSourceIAdelicFactHolds
 
 intheory theHomSourceIAdelicFactNeed
 
-theorem theHomSourceIAdelicFactNeed: theHomSourceIAdelicFactHolds()
+theorem theHomSourceIAdelicFactNeed: forall E: dual_pair.CMField; theHomSourceIAdelicFactHolds(E)
 proof
   @conclusion |
-    theHomSourceIAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceIAdelicFactHolds(E)
     [using theory(dual_pair) theHomSourceIAdelicFact]
 qed
 
@@ -224,10 +265,10 @@ pred theHomSourceKAdelicFactHolds = dual_pair.theHomSourceKAdelicFactHolds
 
 intheory theHomSourceKAdelicFactNeed
 
-theorem theHomSourceKAdelicFactNeed: theHomSourceKAdelicFactHolds()
+theorem theHomSourceKAdelicFactNeed: forall E: dual_pair.CMField; theHomSourceKAdelicFactHolds(E)
 proof
   @conclusion |
-    theHomSourceKAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceKAdelicFactHolds(E)
     [using theory(dual_pair) theHomSourceKAdelicFact]
 qed
 
@@ -240,35 +281,38 @@ pred theHomSourceLAdelicFactHolds = dual_pair.theHomSourceLAdelicFactHolds
 
 intheory theHomSourceLAdelicFactNeed
 
-theorem theHomSourceLAdelicFactNeed: theHomSourceLAdelicFactHolds()
+theorem theHomSourceLAdelicFactNeed: forall E: dual_pair.CMField; theHomSourceLAdelicFactHolds(E)
 proof
   @conclusion |
-    theHomSourceLAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceLAdelicFactHolds(E)
     [using theory(dual_pair) theHomSourceLAdelicFact]
 qed
 
 // `frameAt_homSource`.
 hole theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesInternals:
-  theHomSourceIAdelicFactHolds() ->
-  theHomSourceKAdelicFactHolds() ->
-  theHomSourceLAdelicFactHolds() ->
-  theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds()
+  (forall E: dual_pair.CMField; theHomSourceIAdelicFactHolds(E)) ->
+  (forall E: dual_pair.CMField; theHomSourceKAdelicFactHolds(E)) ->
+  (forall E: dual_pair.CMField; theHomSourceLAdelicFactHolds(E)) ->
+  forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+    theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(E, n, n1, r, p)
 
 // The statement of `frameAt_homSource`, as quoted above.
 theorem theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFrames:
-  theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds()
+  forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+    theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(E, n, n1, r, p)
 proof
   @the-hom-source-i-adelic-fact-need |
-    theHomSourceIAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceIAdelicFactHolds(E)
     [by cite theHomSourceIAdelicFactNeed]
   @the-hom-source-k-adelic-fact-need |
-    theHomSourceKAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceKAdelicFactHolds(E)
     [by cite theHomSourceKAdelicFactNeed]
   @the-hom-source-l-adelic-fact-need |
-    theHomSourceLAdelicFactHolds()
+    forall E: dual_pair.CMField; theHomSourceLAdelicFactHolds(E)
     [by cite theHomSourceLAdelicFactNeed]
   @conclusion |
-    theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds()
+    forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+      theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(E, n, n1, r, p)
     [using specialize theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesInternals
       the-hom-source-i-adelic-fact-need the-hom-source-k-adelic-fact-need
       the-hom-source-l-adelic-fact-need]
@@ -284,30 +328,37 @@ pred anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds = mixed_model.a
 intheory anAdaptedFrameIsPreservedByReindexingAndMultiplicationNeed
 
 theorem anAdaptedFrameIsPreservedByReindexingAndMultiplicationNeed:
-  anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds()
+  forall W: mixed_model.WeilData; anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds(W)
 proof
   @conclusion |
-    anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds()
+    forall W: mixed_model.WeilData; anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds(W)
     [using theory(mixed_model) anAdaptedFrameIsPreservedByReindexingAndMultiplication]
 qed
 
 // `isAdapted_homSource`.
 hole theIsAdaptedHomSourceFactInternals:
-  theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds() ->
-  anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds() ->
-  theIsAdaptedHomSourceFactHolds()
+  (forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+     theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(E, n, n1, r, p)) ->
+  (forall W: mixed_model.WeilData;
+     anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+    theIsAdaptedHomSourceFactHolds(E, n, n1, r, p)
 
 // The statement of `isAdapted_homSource`, as quoted above.
-theorem theIsAdaptedHomSourceFact: theIsAdaptedHomSourceFactHolds()
+theorem theIsAdaptedHomSourceFact:
+  forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+    theIsAdaptedHomSourceFactHolds(E, n, n1, r, p)
 proof
   @the-frame-of-the-hom-source-is-the-kronecker-of-the-standard-frames |
-    theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds()
+    forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+      theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(E, n, n1, r, p)
     [by cite theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFrames]
   @an-adapted-frame-is-preserved-by-reindexing-and-multiplication |
-    anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds()
+    forall W: mixed_model.WeilData; anAdaptedFrameIsPreservedByReindexingAndMultiplicationHolds(W)
     [by cite anAdaptedFrameIsPreservedByReindexingAndMultiplicationNeed]
   @conclusion |
-    theIsAdaptedHomSourceFactHolds()
+    forall E: CMField; forall n: Nat; forall n1: Nat; forall r: Nat; forall p: Nat;
+      theIsAdaptedHomSourceFactHolds(E, n, n1, r, p)
     [using specialize theIsAdaptedHomSourceFactInternals
       the-frame-of-the-hom-source-is-the-kronecker-of-the-standard-frames
       an-adapted-frame-is-preserved-by-reindexing-and-multiplication]
@@ -316,41 +367,52 @@ qed
 // lemma isContPeriodic_radicalCentre (hD : IsAutFunction W D) (g : G E s) : IsContPeriodic (ratMatrices E p p) fun M : Matrix p p (𝔸 E) ↦ D (H.radicalCentre M * g)
 // opaque: Matrix, adeles, H.radicalCentre
 
-pred theIsContPeriodicRadicalCentreFactHolds()
+pred theIsContPeriodicRadicalCentreFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
 
 intheory theIsContPeriodicRadicalCentreFact
 
 // @[fun_prop] lemma continuous_radicalCentre : Continuous H.radicalCentre
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRadicalCentreIsContinuousInTheMatrixHolds()
+pred theRadicalCentreIsContinuousInTheMatrixHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
 
 intheory theRadicalCentreIsContinuousInTheMatrix
 
 // `continuous_radicalCentre`.
 hole theRadicalCentreIsContinuousInTheMatrixInternals:
-  theRadicalCentreIsContinuousInTheMatrixHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theRadicalCentreIsContinuousInTheMatrixHolds(E, n, n0, p)
 
 // The statement of `continuous_radicalCentre`, as quoted above.
-theorem theRadicalCentreIsContinuousInTheMatrix: theRadicalCentreIsContinuousInTheMatrixHolds()
+theorem theRadicalCentreIsContinuousInTheMatrix:
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theRadicalCentreIsContinuousInTheMatrixHolds(E, n, n0, p)
 proof
   @conclusion |
-    theRadicalCentreIsContinuousInTheMatrixHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theRadicalCentreIsContinuousInTheMatrixHolds(E, n, n0, p)
     [by cite theRadicalCentreIsContinuousInTheMatrixInternals]
 qed
 
 // `isContPeriodic_radicalCentre`.
 hole theIsContPeriodicRadicalCentreFactInternals:
-  theRadicalCentreIsContinuousInTheMatrixHolds() -> theIsContPeriodicRadicalCentreFactHolds()
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theRadicalCentreIsContinuousInTheMatrixHolds(E, n, n0, p)) ->
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)
 
 // The statement of `isContPeriodic_radicalCentre`, as quoted above.
-theorem theIsContPeriodicRadicalCentreFact: theIsContPeriodicRadicalCentreFactHolds()
+theorem theIsContPeriodicRadicalCentreFact:
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)
 proof
   @the-radical-centre-is-continuous-in-the-matrix |
-    theRadicalCentreIsContinuousInTheMatrixHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theRadicalCentreIsContinuousInTheMatrixHolds(E, n, n0, p)
     [by cite theRadicalCentreIsContinuousInTheMatrix]
   @conclusion |
-    theIsContPeriodicRadicalCentreFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)
     [using specialize theIsContPeriodicRadicalCentreFactInternals
       the-radical-centre-is-continuous-in-the-matrix]
 qed
@@ -358,14 +420,18 @@ qed
 // theorem centreCoeff_eq_zero_of_unimodular (hK : HasLevel f (stdLevel E n ⊓ supportedOn n S)) (hf : IsAutFunction W f) {T : Matrix p p E} {s₂ : n₂ → ℤˣ} {W₀ : Space E ((p ⊕ p) ⊕ n₂) (hyperbolicSigns p ⊕ᵥ s₂)} {W₂ : Space E n₂ s₂} {U : Set (FinPlace E)} (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p) [IsBaseAdapted A] [IsBaseAdapted B] (hD : D.kAdelic = A.iAdelic * B.kAdelic) (hT : T.det ≠ 0) (hU_ne : U.Nonempty) (h_shear : ∀ g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure), A.ShearInvariant B D T f (idemAdele U) g) (h_shear_symm : ∀ g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure), A.symm.ShearInvariant B D T f (idemAdele U) g) (h_unimodular : ∀ (X : G E s) (γ : Matrix p p (𝔸 E)), D.ActsOnFrame X (idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1) → IsPrimitiveMatrix (closureIntegers S) (siegelBracket T γ) → D.centreCoeff T f X = 0) {g : G E s} (hg : g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure)) : D.centreCoeff T f g = 0
 // opaque: Matrix, adeles, S.conjClosure, D.frameStabilizer, D.centreCoeff, A.ShearInvariant, A.iAdelic, instance [IsBaseAdapted A], instance [IsBaseAdapted B]
 
-pred theCentreCoeffEqZeroOfUnimodularFactHolds()
+pred theCentreCoeffEqZeroOfUnimodularFactHolds(E: CMField, n: Nat, n2: Nat, p: Nat)
 
 intheory theCentreCoeffEqZeroOfUnimodularFact
 
 // lemma centreCoeff_radicalCentre_mul (M : Matrix p p (𝔸 E)) (g : G E s) : stdAddChar E (T.map toAdele * M).trace * H.centreCoeff T D (H.radicalCentre M * g) = H.centreCoeff T D g
 // opaque: stdAddChar, H.radicalCentre, H.centreCoeff, adeles
 
-pred theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds()
+pred theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(
+  E: CMField,
+  n: Nat,
+  n0: Nat,
+  p: Nat)
 
 intheory theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeff
 
@@ -388,17 +454,20 @@ qed
 // `centreCoeff_radicalCentre_mul`.
 hole theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffInternals:
   theMulQuotMeanTranslateFactHolds() ->
-  theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)
 
 // The statement of `centreCoeff_radicalCentre_mul`, as quoted above.
 theorem theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeff:
-  theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)
 proof
   @the-mul-quot-mean-translate-fact-need |
     theMulQuotMeanTranslateFactHolds()
     [by cite theMulQuotMeanTranslateFactNeed]
   @conclusion |
-    theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)
     [using specialize theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffInternals
       the-mul-quot-mean-translate-fact-need]
 qed
@@ -406,7 +475,11 @@ qed
 // lemma centreCoeff_eq_zero_of_shearElt (hT : det T ≠ 0) {X} (H : ∀ x σ, A.borderedCentreCoeff B T f σ (A.shearElt B x * X) = 0) : D.centreCoeff T f X = 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds()
+pred theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(
+  E: CMField,
+  n: Nat,
+  n2: Nat,
+  p: Nat)
 
 intheory theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShears
 
@@ -435,10 +508,13 @@ pred theIsDualFamilyRatMatricesFactHolds = adele_self_dual.theRationalMatricesFo
 
 intheory theIsDualFamilyRatMatricesFactNeed
 
-theorem theIsDualFamilyRatMatricesFactNeed: theIsDualFamilyRatMatricesFactHolds()
+theorem theIsDualFamilyRatMatricesFactNeed:
+  forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+  forall n: adele_self_dual.Nat; theIsDualFamilyRatMatricesFactHolds(E, m, n)
 proof
   @conclusion |
-    theIsDualFamilyRatMatricesFactHolds()
+    forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+    forall n: adele_self_dual.Nat; theIsDualFamilyRatMatricesFactHolds(E, m, n)
     [using theory(adele_self_dual) theRationalMatricesFormADualFamilyInTheAdelicMatrices]
 qed
 
@@ -460,34 +536,43 @@ qed
 
 // `centreCoeff_eq_zero_of_shearElt`.
 hole theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsInternals:
-  theCentreCoeffRatMulFactHolds() ->
-  theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theCentreCoeffRatMulFactHolds(E, n, n0, p)) ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)) ->
   theEqZeroOfCoeffFactHolds() ->
-  theIsDualFamilyRatMatricesFactHolds() ->
+  (forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+   forall n: adele_self_dual.Nat; theIsDualFamilyRatMatricesFactHolds(E, m, n)) ->
   theQuotMeanQuotMeanFactHolds() ->
-  theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds()
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)
 
 // The statement of `centreCoeff_eq_zero_of_shearElt`, as quoted above.
 theorem theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShears:
-  theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds()
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)
 proof
   @the-centre-coeff-rat-mul-fact |
-    theCentreCoeffRatMulFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffRatMulFactHolds(E, n, n0, p)
     [by cite theCentreCoeffRatMulFact]
   @the-centre-coeff-at-a-radical-centre-translate-is-the-character-times-the-coeff |
-    theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)
     [by cite theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeff]
   @the-eq-zero-of-coeff-fact-need |
     theEqZeroOfCoeffFactHolds()
     [by cite theEqZeroOfCoeffFactNeed]
   @the-is-dual-family-rat-matrices-fact-need |
-    theIsDualFamilyRatMatricesFactHolds()
+    forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+    forall n: adele_self_dual.Nat; theIsDualFamilyRatMatricesFactHolds(E, m, n)
     [by cite theIsDualFamilyRatMatricesFactNeed]
   @the-quot-mean-quot-mean-fact-need |
     theQuotMeanQuotMeanFactHolds()
     [by cite theQuotMeanQuotMeanFactNeed]
   @conclusion |
-    theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)
     [using specialize theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsInternals
       the-centre-coeff-rat-mul-fact
       the-centre-coeff-at-a-radical-centre-translate-is-the-character-times-the-coeff
@@ -522,17 +607,21 @@ pred everyElementIsAProductOfARadicalElementAndALeviElementHolds = mixed_model.t
 intheory everyElementIsAProductOfARadicalElementAndALeviElementNeed
 
 theorem everyElementIsAProductOfARadicalElementAndALeviElementNeed:
-  everyElementIsAProductOfARadicalElementAndALeviElementHolds()
+  forall W: mixed_model.WeilData; everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)
 proof
   @conclusion |
-    everyElementIsAProductOfARadicalElementAndALeviElementHolds()
+    forall W: mixed_model.WeilData; everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)
     [using theory(mixed_model) theExistsEqRadicalEltMulLeviFact]
 qed
 
 // lemma RadicalInvariant.borderedCentreCoeff_radicalElt_mul (hf : IsAutFunction W f) {S g σ} (h : A.RadicalInvariant B T f (idemAdele S) g) (he : S.Nonempty) (k : A.borderedCentreCoeff B T f σ g ≠ 0) z : ∀ c, A.borderedCentreCoeff B T f 0 (A.radicalElt c z * g) = A.borderedCentreCoeff B T f σ g
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds()
+pred theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(
+  E: CMField,
+  n: Nat,
+  n2: Nat,
+  p: Nat)
 
 intheory theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLine
 
@@ -545,43 +634,53 @@ pred theRadicalEltMulFactHolds = mixed_model.theRadicalEltMulFactHolds
 
 intheory theRadicalEltMulFactNeed
 
-theorem theRadicalEltMulFactNeed: theRadicalEltMulFactHolds()
+theorem theRadicalEltMulFactNeed: forall W: mixed_model.WeilData; theRadicalEltMulFactHolds(W)
 proof
   @conclusion |
-    theRadicalEltMulFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltMulFactHolds(W)
     [using theory(mixed_model) theRadicalEltMulFact]
 qed
 
 // `borderedCentreCoeff_radicalElt_mul`.
 hole theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineInternals:
-  theCentreCoeffRatMulFactHolds() ->
-  theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theCentreCoeffRatMulFactHolds(E, n, n0, p)) ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)) ->
   aRationalMatrixIsApproximatedByAnAdelicOneHolds() ->
-  theIsDualFamilyRatMatricesFactHolds() ->
-  theRadicalEltMulFactHolds() ->
-  theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds()
+  (forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+   forall n: adele_self_dual.Nat; theIsDualFamilyRatMatricesFactHolds(E, m, n)) ->
+  (forall W: mixed_model.WeilData; theRadicalEltMulFactHolds(W)) ->
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2, p)
 
 // The statement of `borderedCentreCoeff_radicalElt_mul`, as quoted above.
 theorem theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLine:
-  theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds()
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2, p)
 proof
   @the-centre-coeff-rat-mul-fact |
-    theCentreCoeffRatMulFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffRatMulFactHolds(E, n, n0, p)
     [by cite theCentreCoeffRatMulFact]
   @the-centre-coeff-at-a-radical-centre-translate-is-the-character-times-the-coeff |
-    theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p)
     [by cite theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeff]
   @a-rational-matrix-is-approximated-by-an-adelic-one |
     aRationalMatrixIsApproximatedByAnAdelicOneHolds()
     [by cite aRationalMatrixIsApproximatedByAnAdelicOneNeed]
   @the-is-dual-family-rat-matrices-fact-need |
-    theIsDualFamilyRatMatricesFactHolds()
+    forall E: adele_self_dual.NumberField; forall m: adele_self_dual.Nat;
+    forall n: adele_self_dual.Nat; theIsDualFamilyRatMatricesFactHolds(E, m, n)
     [by cite theIsDualFamilyRatMatricesFactNeed]
   @the-radical-elt-mul-fact-need |
-    theRadicalEltMulFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltMulFactHolds(W)
     [by cite theRadicalEltMulFactNeed]
   @conclusion |
-    theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2,
+        p)
     [using specialize theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineInternals
       the-centre-coeff-rat-mul-fact
       the-centre-coeff-at-a-radical-centre-translate-is-the-character-times-the-coeff
@@ -592,7 +691,7 @@ qed
 // lemma iwasawa (g : G E s) (wt : p → ℕ) : ∃ κ ∈ maxCompact E s, ∃ b : GL p (𝔸 E), b.val.BlockTriangular wt ∧ H.ActsOnFrame (g * κ) b.val ∧ ∃ (c : Matrix n₀ p (𝔸 E)) (z : Matrix p p (𝔸 E)) (u : G E s₀), g * κ = H.radicalElement c z * H.levi (b, u)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred everyGroupElementHasAnIwasawaDecompositionHolds()
+pred everyGroupElementHasAnIwasawaDecompositionHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
 
 intheory everyGroupElementHasAnIwasawaDecomposition
 
@@ -621,10 +720,15 @@ pred theWittHatFactHolds = space_operations.theWittHatFactHolds
 
 intheory theWittHatFactNeed
 
-theorem theWittHatFactNeed: theWittHatFactHolds()
+theorem theWittHatFactNeed:
+  forall E: space_operations.CMField; forall n: space_operations.Nat;
+  forall k: space_operations.Nat;
+    space_operations.isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)
 proof
   @conclusion |
-    theWittHatFactHolds()
+    forall E: space_operations.CMField; forall n: space_operations.Nat;
+    forall k: space_operations.Nat;
+      space_operations.isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)
     [using theory(space_operations) theWittHatFact]
 qed
 
@@ -637,10 +741,13 @@ pred theExistsOrthonormalMulFactHolds = space_operations.theExistsOrthonormalMul
 
 intheory theExistsOrthonormalMulFactNeed
 
-theorem theExistsOrthonormalMulFactNeed: theExistsOrthonormalMulFactHolds()
+theorem theExistsOrthonormalMulFactNeed:
+  forall n: space_operations.Nat; forall k: space_operations.Nat;
+    theExistsOrthonormalMulFactHolds(n, k)
 proof
   @conclusion |
-    theExistsOrthonormalMulFactHolds()
+    forall n: space_operations.Nat; forall k: space_operations.Nat;
+      theExistsOrthonormalMulFactHolds(n, k)
     [using theory(space_operations) theExistsOrthonormalMulFact]
 qed
 
@@ -711,31 +818,40 @@ qed
 
 // `iwasawa`.
 hole everyGroupElementHasAnIwasawaDecompositionInternals:
-  everyElementIsAProductOfARadicalElementAndALeviElementHolds() ->
+  (forall W: mixed_model.WeilData;
+     everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)) ->
   theWittFactHolds() ->
-  theWittHatFactHolds() ->
-  theExistsOrthonormalMulFactHolds() ->
+  (forall E: space_operations.CMField; forall n: space_operations.Nat;
+   forall k: space_operations.Nat;
+     space_operations.isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)) ->
+  (forall n: space_operations.Nat; forall k: space_operations.Nat;
+     theExistsOrthonormalMulFactHolds(n, k)) ->
   theExistsPolarFactHolds() ->
   theExistsIsPrimitiveMatrixMulFactHolds() ->
   theMatrixExtAdeleFactHolds() ->
   theGramMulFactHolds() ->
-  everyGroupElementHasAnIwasawaDecompositionHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)
 
 // The statement of `iwasawa`, as quoted above.
 theorem everyGroupElementHasAnIwasawaDecomposition:
-  everyGroupElementHasAnIwasawaDecompositionHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)
 proof
   @every-element-is-a-product-of-a-radical-element-and-a-levi-element |
-    everyElementIsAProductOfARadicalElementAndALeviElementHolds()
+    forall W: mixed_model.WeilData; everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)
     [by cite everyElementIsAProductOfARadicalElementAndALeviElementNeed]
   @the-witt-fact-need |
     theWittFactHolds()
     [by cite theWittFactNeed]
   @the-witt-hat-fact-need |
-    theWittHatFactHolds()
+    forall E: space_operations.CMField; forall n: space_operations.Nat;
+    forall k: space_operations.Nat;
+      space_operations.isStablyUnramified(E) -> theWittHatFactHolds(E, n, k)
     [by cite theWittHatFactNeed]
   @the-exists-orthonormal-mul-fact-need |
-    theExistsOrthonormalMulFactHolds()
+    forall n: space_operations.Nat; forall k: space_operations.Nat;
+      theExistsOrthonormalMulFactHolds(n, k)
     [by cite theExistsOrthonormalMulFactNeed]
   @the-exists-polar-fact-need |
     theExistsPolarFactHolds()
@@ -750,7 +866,8 @@ proof
     theGramMulFactHolds()
     [by cite theGramMulFactNeed]
   @conclusion |
-    everyGroupElementHasAnIwasawaDecompositionHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)
     [using specialize everyGroupElementHasAnIwasawaDecompositionInternals
       every-element-is-a-product-of-a-radical-element-and-a-levi-element the-witt-fact-need
       the-witt-hat-fact-need the-exists-orthonormal-mul-fact-need the-exists-polar-fact-need
@@ -760,33 +877,46 @@ qed
 
 // `centreCoeff_eq_zero_of_unimodular`.
 hole theCentreCoeffEqZeroOfUnimodularFactInternals:
-  theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds() ->
+  (forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+     theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)) ->
   aRationalMatrixIsApproximatedByAnAdelicOneHolds() ->
-  everyElementIsAProductOfARadicalElementAndALeviElementHolds() ->
-  theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds() ->
-  everyGroupElementHasAnIwasawaDecompositionHolds() ->
-  theCentreCoeffEqZeroOfUnimodularFactHolds()
+  (forall W: mixed_model.WeilData;
+     everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)) ->
+  (forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+     theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2,
+       p)) ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)) ->
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theCentreCoeffEqZeroOfUnimodularFactHolds(E, n, n2, p)
 
 // The statement of `centreCoeff_eq_zero_of_unimodular`, as quoted above.
-theorem theCentreCoeffEqZeroOfUnimodularFact: theCentreCoeffEqZeroOfUnimodularFactHolds()
+theorem theCentreCoeffEqZeroOfUnimodularFact:
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theCentreCoeffEqZeroOfUnimodularFactHolds(E, n, n2, p)
 proof
   @the-centre-coefficient-vanishes-when-the-bordered-coefficients-vanish-at-all-shears |
-    theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)
     [by cite theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShears]
   @a-rational-matrix-is-approximated-by-an-adelic-one |
     aRationalMatrixIsApproximatedByAnAdelicOneHolds()
     [by cite aRationalMatrixIsApproximatedByAnAdelicOneNeed]
   @every-element-is-aproduct-of-aradical-element-and-alevi-element |
-    everyElementIsAProductOfARadicalElementAndALeviElementHolds()
+    forall W: mixed_model.WeilData; everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)
     [by cite everyElementIsAProductOfARadicalElementAndALeviElementNeed]
   @the-bordered-coefficient-is-invariant-under-radical-elements-on-the-radical-invariant-line |
-    theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2,
+        p)
     [by cite theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLine]
   @every-group-element-has-an-iwasawa-decomposition |
-    everyGroupElementHasAnIwasawaDecompositionHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)
     [by cite everyGroupElementHasAnIwasawaDecomposition]
   @conclusion |
-    theCentreCoeffEqZeroOfUnimodularFactHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theCentreCoeffEqZeroOfUnimodularFactHolds(E, n, n2, p)
     [using specialize theCentreCoeffEqZeroOfUnimodularFactInternals
       the-centre-coefficient-vanishes-when-the-bordered-coefficients-vanish-at-all-shears
       a-rational-matrix-is-approximated-by-an-adelic-one
@@ -798,7 +928,7 @@ qed
 // lemma exists_isBaseAdapted_reindex [hD : IsBaseAdapted D] (e : Unit ≃ p) : ∃ A' : V'.Splitting V Unit, IsBaseAdapted A' ∧ A'.k = D.k.submatrix id e ∧ A'.i = D.i
 // opaque: isomorphisms, A'.i, A'.k, D.i, D.k.submatrix, V'.Splitting
 
-pred theExistsIsBaseAdaptedReindexFactHolds()
+pred theExistsIsBaseAdaptedReindexFactHolds(E: CMField, m: Nat, n: Nat, p: Nat)
 
 intheory theExistsIsBaseAdaptedReindexFact
 
@@ -812,10 +942,10 @@ pred aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds = mixed_model.aSplit
 intheory aSplittingExistsForAGramMatrixOfHyperbolicSumFormNeed
 
 theorem aSplittingExistsForAGramMatrixOfHyperbolicSumFormNeed:
-  aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds()
+  forall W: mixed_model.WeilData; aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds(W)
 proof
   @conclusion |
-    aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds()
+    forall W: mixed_model.WeilData; aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds(W)
     [using theory(mixed_model) aSplittingExistsForAGramMatrixOfHyperbolicSumForm]
 qed
 
@@ -829,30 +959,34 @@ pred anOrthoIntegralFrameIsPreservedByReindexingHolds = mixed_model.theOfEqSubma
 intheory anOrthoIntegralFrameIsPreservedByReindexingNeed
 
 theorem anOrthoIntegralFrameIsPreservedByReindexingNeed:
-  anOrthoIntegralFrameIsPreservedByReindexingHolds()
+  forall W: mixed_model.WeilData; anOrthoIntegralFrameIsPreservedByReindexingHolds(W)
 proof
   @conclusion |
-    anOrthoIntegralFrameIsPreservedByReindexingHolds()
+    forall W: mixed_model.WeilData; anOrthoIntegralFrameIsPreservedByReindexingHolds(W)
     [using theory(mixed_model) theOfEqSubmatrixMulFact]
 qed
 
 // `exists_isBaseAdapted_reindex`.
 hole theExistsIsBaseAdaptedReindexFactInternals:
-  aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds() ->
-  anOrthoIntegralFrameIsPreservedByReindexingHolds() ->
-  theExistsIsBaseAdaptedReindexFactHolds()
+  (forall W: mixed_model.WeilData; aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds(W)) ->
+  (forall W: mixed_model.WeilData; anOrthoIntegralFrameIsPreservedByReindexingHolds(W)) ->
+  forall E: CMField; forall m: Nat; forall n: Nat; forall p: Nat;
+    p = ONE_NAT -> theExistsIsBaseAdaptedReindexFactHolds(E, m, n, p)
 
 // The statement of `exists_isBaseAdapted_reindex`, as quoted above.
-theorem theExistsIsBaseAdaptedReindexFact: theExistsIsBaseAdaptedReindexFactHolds()
+theorem theExistsIsBaseAdaptedReindexFact:
+  forall E: CMField; forall m: Nat; forall n: Nat; forall p: Nat;
+    p = ONE_NAT -> theExistsIsBaseAdaptedReindexFactHolds(E, m, n, p)
 proof
   @a-splitting-exists-for-agram-matrix-of-hyperbolic-sum-form |
-    aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds()
+    forall W: mixed_model.WeilData; aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds(W)
     [by cite aSplittingExistsForAGramMatrixOfHyperbolicSumFormNeed]
   @an-ortho-integral-frame-is-preserved-by-reindexing |
-    anOrthoIntegralFrameIsPreservedByReindexingHolds()
+    forall W: mixed_model.WeilData; anOrthoIntegralFrameIsPreservedByReindexingHolds(W)
     [by cite anOrthoIntegralFrameIsPreservedByReindexingNeed]
   @conclusion |
-    theExistsIsBaseAdaptedReindexFactHolds()
+    forall E: CMField; forall m: Nat; forall n: Nat; forall p: Nat;
+      p = ONE_NAT -> theExistsIsBaseAdaptedReindexFactHolds(E, m, n, p)
     [using specialize theExistsIsBaseAdaptedReindexFactInternals
       a-splitting-exists-for-agram-matrix-of-hyperbolic-sum-form
       an-ortho-integral-frame-is-preserved-by-reindexing]
@@ -861,7 +995,13 @@ qed
 // lemma exists_isBaseAdapted_stage [hD : IsBaseAdapted D] (e : n₁ ⊕ q ≃ p) : ∃ A₁ : V'.Splitting (hyperbolicSum q V) n₁, IsBaseAdapted A₁ ∧ (A₁.comp (removePlanes q V)).k = D.k.submatrix id e ∧ (A₁.comp (removePlanes q V)).i = D.i
 // opaque: isomorphisms, D.i, D.k.submatrix, V'.Splitting
 
-pred theExistsIsBaseAdaptedCompRemovePlanesFactHolds()
+pred theExistsIsBaseAdaptedCompRemovePlanesFactHolds(
+  E: CMField,
+  m: Nat,
+  n: Nat,
+  n1: Nat,
+  q: Nat,
+  p: Nat)
 
 intheory theExistsIsBaseAdaptedCompRemovePlanesFact
 
@@ -875,31 +1015,34 @@ pred theHyperbolicSpaceHasAnOrthoIntegralFrameHolds = mixed_model.theHyperbolicS
 intheory theHyperbolicSpaceHasAnOrthoIntegralFrameNeed
 
 theorem theHyperbolicSpaceHasAnOrthoIntegralFrameNeed:
-  theHyperbolicSpaceHasAnOrthoIntegralFrameHolds()
+  forall W: mixed_model.WeilData; theHyperbolicSpaceHasAnOrthoIntegralFrameHolds(W)
 proof
   @conclusion |
-    theHyperbolicSpaceHasAnOrthoIntegralFrameHolds()
+    forall W: mixed_model.WeilData; theHyperbolicSpaceHasAnOrthoIntegralFrameHolds(W)
     [using theory(mixed_model) theHyperbolicSpaceHasAnOrthoIntegralFrame]
 qed
 
 // `exists_isBaseAdapted_stage`.
 hole theExistsIsBaseAdaptedCompRemovePlanesFactInternals:
-  aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds() ->
-  theHyperbolicSpaceHasAnOrthoIntegralFrameHolds() ->
-  theExistsIsBaseAdaptedCompRemovePlanesFactHolds()
+  (forall W: mixed_model.WeilData; aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds(W)) ->
+  (forall W: mixed_model.WeilData; theHyperbolicSpaceHasAnOrthoIntegralFrameHolds(W)) ->
+  forall E: CMField; forall m: Nat; forall n: Nat; forall n1: Nat; forall q: Nat; forall p: Nat;
+    p = addNat(n1, q) -> theExistsIsBaseAdaptedCompRemovePlanesFactHolds(E, m, n, n1, q, p)
 
 // The statement of `exists_isBaseAdapted_stage`, as quoted above.
 theorem theExistsIsBaseAdaptedCompRemovePlanesFact:
-  theExistsIsBaseAdaptedCompRemovePlanesFactHolds()
+  forall E: CMField; forall m: Nat; forall n: Nat; forall n1: Nat; forall q: Nat; forall p: Nat;
+    p = addNat(n1, q) -> theExistsIsBaseAdaptedCompRemovePlanesFactHolds(E, m, n, n1, q, p)
 proof
   @a-splitting-exists-for-agram-matrix-of-hyperbolic-sum-form |
-    aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds()
+    forall W: mixed_model.WeilData; aSplittingExistsForAGramMatrixOfHyperbolicSumFormHolds(W)
     [by cite aSplittingExistsForAGramMatrixOfHyperbolicSumFormNeed]
   @the-hyperbolic-space-has-an-ortho-integral-frame |
-    theHyperbolicSpaceHasAnOrthoIntegralFrameHolds()
+    forall W: mixed_model.WeilData; theHyperbolicSpaceHasAnOrthoIntegralFrameHolds(W)
     [by cite theHyperbolicSpaceHasAnOrthoIntegralFrameNeed]
   @conclusion |
-    theExistsIsBaseAdaptedCompRemovePlanesFactHolds()
+    forall E: CMField; forall m: Nat; forall n: Nat; forall n1: Nat; forall q: Nat; forall p: Nat;
+      p = addNat(n1, q) -> theExistsIsBaseAdaptedCompRemovePlanesFactHolds(E, m, n, n1, q, p)
     [using specialize theExistsIsBaseAdaptedCompRemovePlanesFactInternals
       a-splitting-exists-for-agram-matrix-of-hyperbolic-sum-form
       the-hyperbolic-space-has-an-ortho-integral-frame]
@@ -908,7 +1051,11 @@ qed
 // lemma exists_isCompact_rat_mul_radicalElt_mem : ∃ K, IsCompact K ∧ ∀ c b, ∃ y z, D.radicalElt y z ∈ V'.Γ ∧ D.radicalElt y z * D.radicalElt c b ∈ K
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds()
+pred theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds(
+  E: CMField,
+  m: Nat,
+  n: Nat,
+  p: Nat)
 
 intheory theRationalMultiplesOfTheRadicalElementsLieInACompactSet
 
@@ -937,35 +1084,39 @@ pred theRadicalEltMemGammaFactHolds = mixed_model.theRadicalEltMemGammaFactHolds
 
 intheory theRadicalEltMemGammaFactNeed
 
-theorem theRadicalEltMemGammaFactNeed: theRadicalEltMemGammaFactHolds()
+theorem theRadicalEltMemGammaFactNeed:
+  forall W: mixed_model.WeilData; theRadicalEltMemGammaFactHolds(W)
 proof
   @conclusion |
-    theRadicalEltMemGammaFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltMemGammaFactHolds(W)
     [using theory(mixed_model) theRadicalEltMemGammaFact]
 qed
 
 // `exists_isCompact_rat_mul_radicalElt_mem`.
 hole theRationalMultiplesOfTheRadicalElementsLieInACompactSetInternals:
   theExistsCompactCoverFactHolds() ->
-  theRadicalEltMulFactHolds() ->
-  theRadicalEltMemGammaFactHolds() ->
-  theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds()
+  (forall W: mixed_model.WeilData; theRadicalEltMulFactHolds(W)) ->
+  (forall W: mixed_model.WeilData; theRadicalEltMemGammaFactHolds(W)) ->
+  forall E: CMField; forall m: Nat; forall n: Nat; forall p: Nat;
+    theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds(E, m, n, p)
 
 // The statement of `exists_isCompact_rat_mul_radicalElt_mem`, as quoted above.
 theorem theRationalMultiplesOfTheRadicalElementsLieInACompactSet:
-  theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds()
+  forall E: CMField; forall m: Nat; forall n: Nat; forall p: Nat;
+    theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds(E, m, n, p)
 proof
   @the-exists-compact-cover-fact-need |
     theExistsCompactCoverFactHolds()
     [by cite theExistsCompactCoverFactNeed]
   @the-radical-elt-mul-fact-need |
-    theRadicalEltMulFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltMulFactHolds(W)
     [by cite theRadicalEltMulFactNeed]
   @the-radical-elt-mem-gamma-fact-need |
-    theRadicalEltMemGammaFactHolds()
+    forall W: mixed_model.WeilData; theRadicalEltMemGammaFactHolds(W)
     [by cite theRadicalEltMemGammaFactNeed]
   @conclusion |
-    theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds()
+    forall E: CMField; forall m: Nat; forall n: Nat; forall p: Nat;
+      theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds(E, m, n, p)
     [using specialize theRationalMultiplesOfTheRadicalElementsLieInACompactSetInternals
       the-exists-compact-cover-fact-need the-radical-elt-mul-fact-need
       the-radical-elt-mem-gamma-fact-need]
@@ -974,7 +1125,11 @@ qed
 // lemma centreCoeff_sub {D'} (h' : IsAutFunction W D') c Y : let F
 // opaque: IsAutFunction, H.centreCoeff, G E s, the translate D(· * Y)
 
-pred theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds()
+pred theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
+  E: CMField,
+  n: Nat,
+  n0: Nat,
+  p: Nat)
 
 intheory theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficients
 
@@ -1013,18 +1168,24 @@ qed
 // `centreCoeff_sub`.
 hole theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsInternals:
   theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds() ->
-  theIsContPeriodicRadicalCentreFactHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)) ->
   theIntegralOfADifferenceOfIntegrableFunctionsIsTheDifferenceOfTheIntegralsHolds() ->
   theQuotMeanConstMulFactHolds() ->
   theIntegrableOutFactHolds() ->
-  theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
+      E, n, n0, p)
 
 // The statement of `centreCoeff_sub`, as quoted above.
 theorem theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficients:
-  theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds()
+  forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+    theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
+      E, n, n0, p)
 proof
   @the-is-cont-periodic-radical-centre-fact |
-    theIsContPeriodicRadicalCentreFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)
     [by cite theIsContPeriodicRadicalCentreFact]
   @the-integral-of-a-difference-of-integrable-functions-is-the-difference-of-the-integrals |
     theIntegralOfADifferenceOfIntegrableFunctionsIsTheDifferenceOfTheIntegralsHolds()
@@ -1040,7 +1201,9 @@ proof
     theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds()
     [by cite theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicNeed]
   @conclusion |
-    theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
+        E, n, n0, p)
     [using specialize theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsInternals
       the-product-of-a-periodic-function-and-a-fixed-function-is-periodic
       the-is-cont-periodic-radical-centre-fact
@@ -1051,7 +1214,11 @@ qed
 // lemma freitag {T U s₂ W₀} {W₂ : Space E n₂ s₂} (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p) [IsBaseAdapted A] [IsBaseAdapted B] (hD : D.kAdelic = A.iAdelic * B.kAdelic) (hT : T.det ≠ 0) (he : U.Nonempty) (hl : ∀ A : W.Splitting .., D.kAdelic = A.iAdelic * B.kAdelic → ∀ g, mat g * (1 - idemAdele S.conjClosure) • D.kAdelic = (1 - idemAdele S.conjClosure) • D.kAdelic → A.RadicalInvariant B T f (idemAdele U) g) (base : ∀ X γ, D.ActsOnFrame X (idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1) → IsPrimitiveMatrix (closureIntegers S) (siegelBracket T γ) → D.centreCoeff T f X = 0) (hU : idemAdele S.conjClosure * idemAdele U = 0) {g} (hg
 // opaque: Matrix, S.conjClosure, D.kAdelic, A.iAdelic, B.kAdelic, W.Splitting, instance [IsBaseAdapted A], instance [IsBaseAdapted B]
 
-pred aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds()
+pred aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds(
+  E: CMField,
+  n: Nat,
+  n2: Nat,
+  p: Nat)
 
 intheory aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitag
 
@@ -1073,51 +1240,72 @@ qed
 
 // `freitag`.
 hole aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagInternals:
-  everyGroupElementHasAnIwasawaDecompositionHolds() ->
-  everyElementIsAProductOfARadicalElementAndALeviElementHolds() ->
-  theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds() ->
-  theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)) ->
+  (forall W: mixed_model.WeilData;
+     everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)) ->
+  (forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+     theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)) ->
+  (forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+     theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2,
+       p)) ->
   aRationalMatrixIsApproximatedByAnAdelicOneHolds() ->
-  theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds() ->
-  theExtMatFactHolds() ->
-  theCentreCoeffCentreCoeffFactHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
+       E, n, n0, p)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat; theExtMatFactHolds(E, n)) ->
+  (forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+     theCentreCoeffCentreCoeffFactHolds(E, n, n2, p)) ->
   theForallPsiMulEqOneIffFactHolds() ->
-  aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds()
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds(E, n,
+      n2, p)
 
 // The statement of `freitag`, as quoted above.
 theorem aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitag:
-  aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds()
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds(E, n,
+      n2, p)
 proof
   @every-group-element-has-an-iwasawa-decomposition |
-    everyGroupElementHasAnIwasawaDecompositionHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p)
     [by cite everyGroupElementHasAnIwasawaDecomposition]
   @every-element-is-a-product-of-a-radical-element-and-a-levi-element |
-    everyElementIsAProductOfARadicalElementAndALeviElementHolds()
+    forall W: mixed_model.WeilData; everyElementIsAProductOfARadicalElementAndALeviElementHolds(W)
     [by cite everyElementIsAProductOfARadicalElementAndALeviElementNeed]
   @the-centre-coefficient-vanishes-when-the-bordered-coefficients-vanish-at-all-shears |
-    theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p)
     [by cite theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShears]
   @the-bordered-coefficient-is-invariant-under-radical-elements-on-the-radical-invariant-line |
-    theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2,
+        p)
     [by cite theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLine]
   @a-rational-matrix-is-approximated-by-an-adelic-one |
     aRationalMatrixIsApproximatedByAnAdelicOneHolds()
     [by cite aRationalMatrixIsApproximatedByAnAdelicOneNeed]
   @the-centre-coeff-of-a-difference-of-translated-automorphic-functions-is-the-difference-of-the-coefficients |
-    theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
+        E, n, n0, p)
     [by cite
       theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficients]
   @the-ext-mat-fact-need |
-    theExtMatFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat; theExtMatFactHolds(E, n)
     [by cite theExtMatFactNeed]
   @the-centre-coeff-centre-coeff-fact-need |
-    theCentreCoeffCentreCoeffFactHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theCentreCoeffCentreCoeffFactHolds(E, n, n2, p)
     [by cite theCentreCoeffCentreCoeffFact]
   @the-forall-psi-mul-eq-one-iff-fact-need |
     theForallPsiMulEqOneIffFactHolds()
     [by cite theForallPsiMulEqOneIffFactNeed]
   @conclusion |
-    aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds(E,
+        n, n2, p)
     [using specialize aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagInternals
       every-group-element-has-an-iwasawa-decomposition
       every-element-is-a-product-of-a-radical-element-and-a-levi-element
@@ -1132,23 +1320,28 @@ qed
 // lemma centreCoeff_centreCoeff {R X} : let F := (A.comp B).centreCoeff R; F (D.centreCoeff R.toBlocks₂₂ f) X = F f X
 // opaque: Matrix.fromBlocks, A.comp B, D.centreCoeff, instance [IsAutFunction W f]
 
-pred theCentreCoeffCentreCoeffFactHolds()
+pred theCentreCoeffCentreCoeffFactHolds(E: CMField, n: Nat, n2: Nat, p: Nat)
 
 intheory theCentreCoeffCentreCoeffFact
 
 // `centreCoeff_centreCoeff`.
 hole theCentreCoeffCentreCoeffFactInternals:
-  theIsContPeriodicRadicalCentreFactHolds() ->
+  (forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+     theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)) ->
   theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds() ->
   theQuotMeanConstMulFactHolds() ->
   theQuotMeanQuotMeanFactHolds() ->
-  theCentreCoeffCentreCoeffFactHolds()
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theCentreCoeffCentreCoeffFactHolds(E, n, n2, p)
 
 // The statement of `centreCoeff_centreCoeff`, as quoted above.
-theorem theCentreCoeffCentreCoeffFact: theCentreCoeffCentreCoeffFactHolds()
+theorem theCentreCoeffCentreCoeffFact:
+  forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+    theCentreCoeffCentreCoeffFactHolds(E, n, n2, p)
 proof
   @the-is-cont-periodic-radical-centre-fact |
-    theIsContPeriodicRadicalCentreFactHolds()
+    forall E: CMField; forall n: Nat; forall n0: Nat; forall p: Nat;
+      theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p)
     [by cite theIsContPeriodicRadicalCentreFact]
   @the-product-of-a-periodic-function-and-a-fixed-function-is-periodic |
     theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds()
@@ -1160,7 +1353,8 @@ proof
     theQuotMeanQuotMeanFactHolds()
     [by cite theQuotMeanQuotMeanFactNeed]
   @conclusion |
-    theCentreCoeffCentreCoeffFactHolds()
+    forall E: CMField; forall n: Nat; forall n2: Nat; forall p: Nat;
+      theCentreCoeffCentreCoeffFactHolds(E, n, n2, p)
     [using specialize theCentreCoeffCentreCoeffFactInternals
       the-is-cont-periodic-radical-centre-fact
       the-product-of-a-periodic-function-and-a-fixed-function-is-periodic
@@ -1174,9 +1368,12 @@ pred theLemmaExistsOrthonormalMulHolds = space_operations.theExistsOrthonormalMu
 
 intheory theLemmaExistsOrthonormalMul
 
-theorem theLemmaExistsOrthonormalMul: theLemmaExistsOrthonormalMulHolds()
+theorem theLemmaExistsOrthonormalMul:
+  forall n: space_operations.Nat; forall k: space_operations.Nat;
+    theLemmaExistsOrthonormalMulHolds(n, k)
 proof
   @conclusion |
-    theLemmaExistsOrthonormalMulHolds()
+    forall n: space_operations.Nat; forall k: space_operations.Nat;
+      theLemmaExistsOrthonormalMulHolds(n, k)
     [using theory(space_operations) theExistsOrthonormalMulFact]
 qed

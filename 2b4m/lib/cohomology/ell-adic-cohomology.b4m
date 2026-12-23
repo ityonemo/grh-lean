@@ -5,113 +5,132 @@ theory reduction_mod_p <<< "../padic-comparison/reduction-mod-p.b4m"
 theory root_systems <<< "../padic-comparison/root-systems.b4m"
 theory mathlib_r1b <<< "../../mathlib-r1b.b4m"
 theory ell_adic_cohomology <<< "ell-adic-cohomology.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort Nat = peano.Nat
+
+macro isPrime(n) = mathlib_lib.isPrime(n)
 
 // `ellAdicCohom.map_galoisAction`: [Lean: lemma ellAdicCohom.map_galoisAction {X Y} (f : X ⟶ Y) (g : Γ) x : (ellAdicCohom R Ω n).map f.op ((galoisAction ..) g x) = (galoisAction ..) g ((ellAdicCohom ..).map f.op x)] instance context: {ℓ} [ThePrime ℓ] {n : ℕ} (R : CommRingCat) (Ω) [CommRing Ω] [Algebra R Ω] (Γ) [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEllAdicCohomMapGaloisActionStatement()
+pred leanEllAdicCohomMapGaloisActionStatement(l: Nat, n: Nat)
 
 intheory leanEllAdicCohomMapGaloisAction
 
 // `ellAdicCohom.map_galoisAction`.
 hole leanEllAdicCohomMapGaloisActionInternals:
-  functoriality.leanMapCompStatement() -> leanEllAdicCohomMapGaloisActionStatement()
+  functoriality.leanMapCompStatement() ->
+  forall l: Nat; forall n: Nat; isPrime(l) -> leanEllAdicCohomMapGaloisActionStatement(l, n)
 
 // The statement of `ellAdicCohom.map_galoisAction`, as quoted above.
-theorem leanEllAdicCohomMapGaloisAction: leanEllAdicCohomMapGaloisActionStatement()
+theorem leanEllAdicCohomMapGaloisAction:
+  forall l: Nat; forall n: Nat; isPrime(l) -> leanEllAdicCohomMapGaloisActionStatement(l, n)
 proof
   @u1 |
     functoriality.leanMapCompStatement()
     [using theory(functoriality) leanMapComp]
   @conclusion |
-    leanEllAdicCohomMapGaloisActionStatement()
+    forall l: Nat; forall n: Nat; isPrime(l) -> leanEllAdicCohomMapGaloisActionStatement(l, n)
     [using specialize leanEllAdicCohomMapGaloisActionInternals u1]
 qed
 
 // `exists_ellAdicCoeff_modShortExact_pow`: [Lean: lemma exists_ellAdicCoeff_modShortExact_pow k : ∃ q : ellAdicCoeff ⟶ locConstCoeff ⟨TruncatedWittVector ℓ k (ZMod ℓ)⟩, ModShortExact ↑(ℓ ^ k) q] instance context: {ℓ} [ThePrime ℓ] {n : ℕ} (R : CommRingCat) (Ω) [CommRing Ω] [Algebra R Ω] (Γ) [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsEllAdicCoeffModShortExactPowStatement()
+pred leanExistsEllAdicCoeffModShortExactPowStatement(l: Nat, k: Nat)
 
 intheory leanExistsEllAdicCoeffModShortExactPow
 
 // `exists_ellAdicCoeff_modShortExact_pow`.
 hole leanExistsEllAdicCoeffModShortExactPowInternals:
-  root_systems.leanModShortExactOfIsReductionModStatement() ->
-  reduction_mod_p.leanWittReductionSpecStatement() ->
+  (forall p: Nat; forall m: Nat;
+     isPrime(p) -> root_systems.leanModShortExactOfIsReductionModStatement(p, m)) ->
+  (forall p: Nat; isPrime(p) -> reduction_mod_p.leanWittReductionSpecStatement(p)) ->
   mathlib_r1b.theTruncationOfWittVectorsIsSurjectiveWithKernelTheVanishingLowCoordinatesHolds() ->
-  leanExistsEllAdicCoeffModShortExactPowStatement()
+  forall l: Nat; forall k: Nat; isPrime(l) -> leanExistsEllAdicCoeffModShortExactPowStatement(l, k)
 
 // The statement of `exists_ellAdicCoeff_modShortExact_pow`, as quoted above.
-theorem leanExistsEllAdicCoeffModShortExactPow: leanExistsEllAdicCoeffModShortExactPowStatement()
+theorem leanExistsEllAdicCoeffModShortExactPow:
+  forall l: Nat; forall k: Nat; isPrime(l) -> leanExistsEllAdicCoeffModShortExactPowStatement(l, k)
 proof
   @u1 |
-    root_systems.leanModShortExactOfIsReductionModStatement()
+    forall p: Nat; forall m: Nat;
+      isPrime(p) -> root_systems.leanModShortExactOfIsReductionModStatement(p, m)
     [using theory(root_systems) leanModShortExactOfIsReductionMod]
   @u2 |
-    reduction_mod_p.leanWittReductionSpecStatement()
+    forall p: Nat; isPrime(p) -> reduction_mod_p.leanWittReductionSpecStatement(p)
     [using theory(reduction_mod_p) leanWittReductionSpec]
   @u3 |
     mathlib_r1b.theTruncationOfWittVectorsIsSurjectiveWithKernelTheVanishingLowCoordinatesHolds()
     [using theory(mathlib_r1b)
       theTruncationOfWittVectorsIsSurjectiveWithKernelTheVanishingLowCoordinates]
   @conclusion |
-    leanExistsEllAdicCoeffModShortExactPowStatement()
+    forall l: Nat; forall k: Nat;
+      isPrime(l) -> leanExistsEllAdicCoeffModShortExactPowStatement(l, k)
     [using specialize leanExistsEllAdicCoeffModShortExactPowInternals u1 u2 u3]
 qed
 
 // `finite_H_ellAdicCoeff`: [Lean: lemma finite_H_ellAdicCoeff {N} (_ : Finite (H N (locConstCoeff ⟨ZMod ℓ⟩) n)) : Module.Finite ℤ_[ℓ] (H N ellAdicCoeff n)] instance context: {ℓ} [ThePrime ℓ] {n : ℕ} (R : CommRingCat) (Ω) [CommRing Ω] [Algebra R Ω] (Γ) [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFiniteHEllAdicCoeffStatement()
+pred leanFiniteHEllAdicCoeffStatement(l: Nat, n: Nat)
 
 intheory leanFiniteHEllAdicCoeff
 
 // `finite_H_ellAdicCoeff`.
 hole leanFiniteHEllAdicCoeffInternals:
-  root_systems.leanIsCompleteTorsionFreeIsDerivedCompleteStatement() ->
-  root_systems.leanIsDerivedCompleteCohomologyStatement() ->
-  root_systems.leanIsDerivedCompleteExistsEqOfApproxStatement() ->
-  root_systems.leanIsDerivedCompleteOfIsAdicCompleteStatement() ->
-  root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement() ->
-  root_systems.leanModShortExactOfIsReductionModStatement() ->
-  reduction_mod_p.leanWittReductionSpecStatement() ->
-  ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement() ->
+  (forall p: Nat;
+     isPrime(p) -> root_systems.leanIsCompleteTorsionFreeIsDerivedCompleteStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteCohomologyStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteExistsEqOfApproxStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteOfIsAdicCompleteStatement(p)) ->
+  (forall p: Nat;
+     isPrime(p) -> root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement(p)) ->
+  (forall p: Nat; forall m: Nat;
+     isPrime(p) -> root_systems.leanModShortExactOfIsReductionModStatement(p, m)) ->
+  (forall p: Nat; isPrime(p) -> reduction_mod_p.leanWittReductionSpecStatement(p)) ->
+  (forall l: Nat; forall k: Nat;
+     isPrime(l) -> ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement(l, k)) ->
   mathlib_r1b.aSurjectiveLinearImageOfAFiniteModuleIsFiniteAndAMapOutOfAFreeModuleIsDefinedOnTheBasisHolds() ->
-  leanFiniteHEllAdicCoeffStatement()
+  forall l: Nat; forall n: Nat; isPrime(l) -> leanFiniteHEllAdicCoeffStatement(l, n)
 
 // The statement of `finite_H_ellAdicCoeff`, as quoted above.
-theorem leanFiniteHEllAdicCoeff: leanFiniteHEllAdicCoeffStatement()
+theorem leanFiniteHEllAdicCoeff:
+  forall l: Nat; forall n: Nat; isPrime(l) -> leanFiniteHEllAdicCoeffStatement(l, n)
 proof
   @u1 |
-    root_systems.leanIsCompleteTorsionFreeIsDerivedCompleteStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsCompleteTorsionFreeIsDerivedCompleteStatement(p)
     [using theory(root_systems) leanIsCompleteTorsionFreeIsDerivedComplete]
   @u2 |
-    root_systems.leanIsDerivedCompleteCohomologyStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteCohomologyStatement(p)
     [using theory(root_systems) leanIsDerivedCompleteCohomology]
   @u3 |
-    root_systems.leanIsDerivedCompleteExistsEqOfApproxStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteExistsEqOfApproxStatement(p)
     [using theory(root_systems) leanIsDerivedCompleteExistsEqOfApprox]
   @u4 |
-    root_systems.leanIsDerivedCompleteOfIsAdicCompleteStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanIsDerivedCompleteOfIsAdicCompleteStatement(p)
     [using theory(root_systems) leanIsDerivedCompleteOfIsAdicComplete]
   @u5 |
-    root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement()
+    forall p: Nat; isPrime(p) -> root_systems.leanModShortExactExistsSmulEqOfPushEqZeroStatement(p)
     [using theory(root_systems) leanModShortExactExistsSmulEqOfPushEqZero]
   @u6 |
-    root_systems.leanModShortExactOfIsReductionModStatement()
+    forall p: Nat; forall m: Nat;
+      isPrime(p) -> root_systems.leanModShortExactOfIsReductionModStatement(p, m)
     [using theory(root_systems) leanModShortExactOfIsReductionMod]
   @u7 |
-    reduction_mod_p.leanWittReductionSpecStatement()
+    forall p: Nat; isPrime(p) -> reduction_mod_p.leanWittReductionSpecStatement(p)
     [using theory(reduction_mod_p) leanWittReductionSpec]
   @u8 |
-    ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement()
+    forall l: Nat; forall k: Nat;
+      isPrime(l) -> ell_adic_cohomology.leanExistsEllAdicCoeffModShortExactPowStatement(l, k)
     [using theory(ell_adic_cohomology) leanExistsEllAdicCoeffModShortExactPow]
   @u9 |
     mathlib_r1b.aSurjectiveLinearImageOfAFiniteModuleIsFiniteAndAMapOutOfAFreeModuleIsDefinedOnTheBasisHolds()
     [using theory(mathlib_r1b)
       aSurjectiveLinearImageOfAFiniteModuleIsFiniteAndAMapOutOfAFreeModuleIsDefinedOnTheBasis]
   @conclusion |
-    leanFiniteHEllAdicCoeffStatement()
+    forall l: Nat; forall n: Nat; isPrime(l) -> leanFiniteHEllAdicCoeffStatement(l, n)
     [using specialize leanFiniteHEllAdicCoeffInternals u1 u2 u3 u4 u5 u6 u7 u8 u9]
 qed

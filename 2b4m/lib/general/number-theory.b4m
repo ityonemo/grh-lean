@@ -24,18 +24,31 @@ theory unitary <<< "../adelic/unitary.b4m"
 theory rational_points <<< "../adelic/rational-points.b4m"
 theory adele_topology <<< "../adelic/adele-topology.b4m"
 theory mathlib_m3 <<< "../../mathlib-m3.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 
 sort Nat = peano.Nat
 sort Complex = complex.Complex
 sort DirichletCharacter = mathlib.DirichletCharacter
 sort CMField = mathlib_lib.CMField
+sort NumberField = mathlib_lib.NumberField
+sort Real = real.Real
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort IntegerIdeal = mathlib_lib.IntegerIdeal
 
 pred isStablyUnramified = coprime_valuation.isStablyUnramified
+pred lessThanReal = real.lessThan
+pred congruentMod = mathlib_dataexist.congruentMod
 
 const ZERO_REAL = real.ZERO
 const ZERO = complex.ZERO
 const ONE = complex.ONE
 const ZERO_NAT = peano.ZERO
+const TWO_NAT = numerals.TWO_NAT
+const THREE_NAT = numerals.THREE_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const SEVEN_NAT = numerals.SEVEN_NAT
+const EIGHT_NAT = numerals.EIGHT_NAT
 
 oper sub = complex.sub
 oper re = complex.re
@@ -46,6 +59,9 @@ oper inverseCharacter = mathlib.inverseCharacter
 oper changeLevel = mathlib.changeLevel
 oper modulus = mathlib.modulus
 oper mulNat = peano.mul
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper fieldOfIdeal = mathlib_lib.fieldOfIdeal
 
 pred isPrincipal = mathlib.isPrincipal
 pred isPrimitive = mathlib.isPrimitive
@@ -183,25 +199,31 @@ qed
 // ℝ)ⁿ a unit and m an invertible finite adelic matrix, has a measurable strict fundamental
 // domain of volume |(∏_j t_j, det m)|_𝔸 divided by the n-th power of `volÔ`
 
-pred theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+pred theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(
+  E: CMField,
+  n: Nat)
 pred theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix = period_lattice.theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix
 pred theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue = adelic_modulus.theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue
 pred theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant = minkowski_second.theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant
 
 // `exists_fundamental_domain_classLattice`.
 hole theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals:
-  theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix() ->
+  (forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+     theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)) ->
   theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue() ->
   theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant() ->
-  theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+  forall E: CMField; forall n: Nat;
+    theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)
 
 // The group of vectors (t_{j,v}Φ_v(x_j)), x in Eⁿ with mx integral, has a measurable strict
 // fundamental domain of volume |(∏_j t_j, det m)|_𝔸 divided by the n-th power of volÔ.
 theorem theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume:
-  theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+  forall E: CMField; forall n: Nat;
+    theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)
 proof
   @described |
-    theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix()
+    forall E: period_lattice.NumberField; forall n: period_lattice.Nat;
+      theClassLatticeIsDescribedByTheFrameTorsionClassOfAnAdelicMatrix(E, n)
     [using theory(period_lattice)
       aClassLatticeConsistsOfTheVectorsWhoseFrameTorsionClassLiesInTheSet]
   @index |
@@ -211,7 +233,8 @@ proof
     theRationalPointsOfAnAdelicLatticeAreCountedByTheIdeleAbsoluteValueOfItsDeterminant()
     [using theory(minkowski_second) theRationalPointsOfAnAdelicLatticeAreCountedByItsDeterminant]
   @conclusion |
-    theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+    forall E: CMField; forall n: Nat;
+      theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)
     [using specialize theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolumeInternals
       described index counted]
 qed
@@ -220,6 +243,7 @@ qed
 // ∈ Γ vanishing below deg i shifting c_i by c(γ)_i ∈ L_i, and all of L_i arising with the
 // other coordinates of degree at most deg i zero, for fundamental domains F_i of L_i each x has a
 // unique γ ∈ Γ with c(xγ) in the product of the F_i
+// opaque: groups G and Γ, graded coordinates c into additive groups V_i, fundamental domains F_i, Set.univ.pi
 
 pred aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
 
@@ -291,7 +315,7 @@ qed
 // (`classNumber_le`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+pred theClassNumberBoundByTheDegreeAndTheDiscriminantStatement(F: NumberField)
 
 // `classNumber_le`.
 hole theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInternals:
@@ -300,11 +324,11 @@ hole theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInterna
   mathlib_d4.theAbsoluteNormOfThePrincipalIdealOfANaturalNumberIsThePowerOfItWithExponentTheDegreeStatement() ->
   mathlib_d4.aSurjectionOntoAFiniteTypeBoundsItsCardinalityAndASigmaTypeCountsBySummingTheFibresStatement() ->
   mathlib_d4.aFactorialIsAtMostItsNthPowerAndPiIsAtLeastTwoAndASquareRootOfANumberAtLeastOneIsAtMostItStatement() ->
-  theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+  forall F: NumberField; theClassNumberBoundByTheDegreeAndTheDiscriminantStatement(F)
 
 // The class number of a number field is at most (2ⁿ |disc F|)^(n+1) for the degree n.
 theorem theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegree:
-  theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+  forall F: NumberField; theClassNumberBoundByTheDegreeAndTheDiscriminantStatement(F)
 proof
   @every-ideal-class-contains-an-integral-ideal-of-norm-at-most-the-minkowski-bound |
     mathlib_d4.everyIdealClassContainsAnIntegralIdealOfNormAtMostTheMinkowskiBoundStatement()
@@ -326,7 +350,7 @@ proof
     [using theory(mathlib_d4)
       aFactorialIsAtMostItsNthPowerAndPiIsAtLeastTwoAndASquareRootOfANumberAtLeastOneIsAtMostIt]
   @conclusion |
-    theClassNumberBoundByTheDegreeAndTheDiscriminantStatement()
+    forall F: NumberField; theClassNumberBoundByTheDegreeAndTheDiscriminantStatement(F)
     [using specialize theClassNumberOfANumberFieldIsAtMostAPowerOfItsDiscriminantAndDegreeInternals
       every-ideal-class-contains-an-integral-ideal-of-norm-at-most-the-minkowski-bound
       an-ideal-of-a-dedekind-domain-is-the-sum-of-the-principal-ideal-of-any-chosen-nonzero-element-and-a-principal-ideal
@@ -339,24 +363,33 @@ qed
 // algebraic closure of ℚ_ℓ, x divides y exactly when ellVal x ≤ ellVal y.
 // opaque: Valuation
 
-pred theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds()
+pred theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds(
+  l: Nat)
 
 // `ellVal_le_add_iff` (`Lib/General/NumberTheory/Valuation`): for ‖y‖ ≤ 1 and a nonnegative
 // real c, ellVal x ≤ c + ellVal y exactly when ℓ^(−c) ‖y‖ ≤ ‖x‖.
 // opaque: Valuation
 
-pred theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds()
+pred theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds(
+  l: Nat,
+  c: Real)
 
 intheory theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHolds
 
 hole theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsInternals:
   mathlib_d4.aLogarithmInABaseAboveOneComparesWithThePowerAndRespectsProductsQuotientsAndPowersStatement() ->
   mathlib_d4.theCoercionOfANonnegativeRealIntoTheExtendedNonnegativeRealsIsMonotoneAndSubadditiveAndComparesThroughTheRealPartStatement() ->
-  theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds()
+  forall l: Nat; forall c: Real;
+    isPrime(l) ->
+    (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+    theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds(l, c)
 
 // The statement of `ellVal_le_add_iff`, as quoted above.
 theorem theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHolds:
-  theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds()
+  forall l: Nat; forall c: Real;
+    isPrime(l) ->
+    (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+    theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds(l, c)
 proof
   @a-logarithm-in-a-base-above-one-compares-with-the-power-and-respects-products-quotients-and-powers |
     mathlib_d4.aLogarithmInABaseAboveOneComparesWithThePowerAndRespectsProductsQuotientsAndPowersStatement()
@@ -367,7 +400,11 @@ proof
     [using theory(mathlib_d4)
       theCoercionOfANonnegativeRealIntoTheExtendedNonnegativeRealsIsMonotoneAndSubadditiveAndComparesThroughTheRealPart]
   @conclusion |
-    theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds()
+    forall l: Nat; forall c: Real;
+      isPrime(l) ->
+      (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+      theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds(l,
+        c)
     [using specialize theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsInternals
       a-logarithm-in-a-base-above-one-compares-with-the-power-and-respects-products-quotients-and-powers
       the-coercion-of-a-nonnegative-real-into-the-extended-nonnegative-reals-is-monotone-and-subadditive-and-compares-through-the-real-part]
@@ -375,21 +412,35 @@ qed
 
 hole theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsInternals:
   mathlib_l2.divisibilityInAValuationRingIsComparisonOfValuationsStatement() ->
-  theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds() ->
-  theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds()
+  (forall l: Nat; forall c: Real;
+     isPrime(l) ->
+     (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+     theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds(l,
+       c)) ->
+  forall l: Nat;
+    isPrime(l) ->
+    theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds(l)
 
 // Divisibility of integers of the algebraic closure is the comparison of their ℓ-adic valuations.
 theorem theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuations:
-  theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds()
+  forall l: Nat;
+    isPrime(l) ->
+    theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds(l)
 proof
   @divisibility-in-a-valuation-ring-is-comparison-of-valuations |
     mathlib_l2.divisibilityInAValuationRingIsComparisonOfValuationsStatement()
     [using theory(mathlib_l2) divisibilityInAValuationRingIsComparisonOfValuations]
   @the-ell-adic-valuation-is-at-most-a-constant-plus-the-valuation-exactly-when-the-norm-inequality-holds |
-    theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds()
+    forall l: Nat; forall c: Real;
+      isPrime(l) ->
+      (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+      theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHoldsHolds(l,
+        c)
     [by cite theEllAdicValuationIsAtMostAConstantPlusTheValuationExactlyWhenTheNormInequalityHolds]
   @conclusion |
-    theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds()
+    forall l: Nat;
+      isPrime(l) ->
+      theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsHolds(l)
     [using specialize theDivisibilityOfIntegersOfTheAlgebraicClosureIsTheComparisonOfTheirEllAdicValuationsInternals
       divisibility-in-a-valuation-ring-is-comparison-of-valuations
       the-ell-adic-valuation-is-at-most-a-constant-plus-the-valuation-exactly-when-the-norm-inequality-holds]
@@ -398,25 +449,28 @@ qed
 // `mem_O_locProd`. x ∈ SemilocalField.O if and only if v (x i) ≤ 1 for all i.
 // opaque: SemilocalField.O
 
-pred anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+pred anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E: NumberField)
 
 intheory anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIs
 
 // `mem_O_locProd`.
 hole anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsInternals:
   mathlib_d4.anElementOfAProductLiesInAProductOfSetsExactlyWhenEachComponentLiesInItsSetStatement() ->
-  anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+  forall E: NumberField;
+    anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)
 
 // The statement of `mem_O_locProd`, as quoted above.
 theorem anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIs:
-  anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+  forall E: NumberField;
+    anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)
 proof
   @an-element-of-a-product-lies-in-a-product-of-sets-exactly-when-each-component-lies-in-its-set |
     mathlib_d4.anElementOfAProductLiesInAProductOfSetsExactlyWhenEachComponentLiesInItsSetStatement()
     [using theory(mathlib_d4)
       anElementOfAProductLiesInAProductOfSetsExactlyWhenEachComponentLiesInItsSet]
   @conclusion |
-    anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+    forall E: NumberField;
+      anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement(E)
     [using specialize anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsInternals
       an-element-of-a-product-lies-in-a-product-of-sets-exactly-when-each-component-lies-in-its-set]
 qed
@@ -424,24 +478,36 @@ qed
 // `FinPlace.charP_quotient`: [Lean: lemma FinPlace.charP_quotient (h : ↑p ∈ w.1) : CharP (_ ⧸ w.1) p]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement()
+pred theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement(
+  F: NumberField,
+  p: Nat,
+  w: FinitePlace)
 
 intheory theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristic
 
 // `FinPlace.charP_quotient`.
 hole theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicInternals:
   mathlib_e6.aRingWithAPrimeCastIsZeroHasThatCharacteristicHolds() ->
-  theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement()
+  forall F: NumberField; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = F ->
+    theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement(F, p, w)
 
 // The statement of `FinPlace.charP_quotient`, as quoted above.
 theorem theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristic:
-  theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement()
+  forall F: NumberField; forall p: Nat; forall w: FinitePlace;
+    isPrime(p) ->
+    fieldOfPlace(w) = F ->
+    theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement(F, p, w)
 proof
   @a-ring-with-a-prime-cast-is-zero-has-that-characteristic |
     mathlib_e6.aRingWithAPrimeCastIsZeroHasThatCharacteristicHolds()
     [using theory(mathlib_e6) aRingWithAPrimeCastIsZeroHasThatCharacteristic]
   @conclusion |
-    theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement()
+    forall F: NumberField; forall p: Nat; forall w: FinitePlace;
+      isPrime(p) ->
+      fieldOfPlace(w) = F ->
+      theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement(F, p, w)
     [using specialize theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicInternals
       a-ring-with-a-prime-cast-is-zero-has-that-characteristic]
 qed
@@ -449,24 +515,34 @@ qed
 // `dvd_iff_norm_le`: [Lean: lemma CoeffRing.dvd_iff_norm_le (y : ↑O) : x ∣ y ↔ ‖y.1‖ ≤ ‖x.1‖]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement()
+pred anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+  l: Nat)
 
 intheory anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOther
 
 // `CoeffRing.dvd_iff_norm_le`.
 hole anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherInternals:
   mathlib_e6.aProductWithAFactorOfNormAtMostOneHasAtMostTheNormOfTheOtherFactorHolds() ->
-  anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement()
+  forall l: Nat;
+    isPrime(l) ->
+    anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+      l)
 
 // The statement of `CoeffRing.dvd_iff_norm_le`, as quoted above.
 theorem anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOther:
-  anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement()
+  forall l: Nat;
+    isPrime(l) ->
+    anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+      l)
 proof
   @a-product-with-a-factor-of-norm-at-most-one-has-at-most-the-norm-of-the-other-factor |
     mathlib_e6.aProductWithAFactorOfNormAtMostOneHasAtMostTheNormOfTheOtherFactorHolds()
     [using theory(mathlib_e6) aProductWithAFactorOfNormAtMostOneHasAtMostTheNormOfTheOtherFactor]
   @conclusion |
-    anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement()
+    forall l: Nat;
+      isPrime(l) ->
+      anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherStatement(
+        l)
     [using specialize anElementOfTheCoefficientRingDividesAnotherExactlyWhenItsNormIsAtLeastTheNormOfTheOtherInternals
       a-product-with-a-factor-of-norm-at-most-one-has-at-most-the-norm-of-the-other-factor]
 qed
@@ -474,7 +550,9 @@ qed
 // `ellVal_le_add_iff`: [Lean: lemma ellVal_le_add_iff (hy : ‖y‖ ≤ 1) : ellVal x ≤ c + ellVal y ↔ ℓ ^ (-c.toReal) * ‖y‖ ≤ ‖x‖]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement()
+pred theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement(
+  l: Nat,
+  c: Real)
 
 intheory theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNorms
 
@@ -483,11 +561,19 @@ hole theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOf
   mathlib_f6.aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowItHolds() ->
   mathlib_f6.theLogarithmOfAQuotientIsTheDifferenceOfTheLogarithmsHolds() ->
   mathlib_f6.anExtendedNonnegativeRealIsAtLeastTheRealExactlyWhenItsRealPartIsHolds() ->
-  theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement()
+  forall l: Nat; forall c: Real;
+    isPrime(l) ->
+    (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+    theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement(l,
+      c)
 
 // The statement of `ellVal_le_add_iff`, as quoted above.
 theorem theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNorms:
-  theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement()
+  forall l: Nat; forall c: Real;
+    isPrime(l) ->
+    (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+    theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement(l,
+      c)
 proof
   @a-real-number-is-below-a-logarithm-exactly-when-the-power-of-the-base-is-below-it |
     mathlib_f6.aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowItHolds()
@@ -499,7 +585,11 @@ proof
     mathlib_f6.anExtendedNonnegativeRealIsAtLeastTheRealExactlyWhenItsRealPartIsHolds()
     [using theory(mathlib_f6) anExtendedNonnegativeRealIsAtLeastTheRealExactlyWhenItsRealPartIs]
   @conclusion |
-    theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement()
+    forall l: Nat; forall c: Real;
+      isPrime(l) ->
+      (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+      theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement(
+        l, c)
     [using specialize theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsInternals
       a-real-number-is-below-a-logarithm-exactly-when-the-power-of-the-base-is-below-it
       the-logarithm-of-a-quotient-is-the-difference-of-the-logarithms
@@ -509,24 +599,43 @@ qed
 // `ellVal_le_iff`: [Lean: lemma ellVal_le_iff : ellVal x ≤ c ↔ ℓ ^ (-c.toReal) ≤ ‖x‖]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement()
+pred theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement(
+  l: Nat,
+  c: Real)
 
 intheory theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNorm
 
 // `ellVal_le_iff`.
 hole theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormInternals:
-  theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement() ->
-  theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement()
+  (forall l: Nat; forall c: Real;
+     isPrime(l) ->
+     (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+     theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement(l,
+       c)) ->
+  forall l: Nat; forall c: Real;
+    isPrime(l) ->
+    (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+    theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement(l, c)
 
 // The statement of `ellVal_le_iff`, as quoted above.
 theorem theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNorm:
-  theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement()
+  forall l: Nat; forall c: Real;
+    isPrime(l) ->
+    (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+    theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement(l, c)
 proof
   @the-ell-adic-valuation-is-at-most-a-sum-exactly-when-the-power-of-ell-is-at-most-the-product-of-the-norms |
-    theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement()
+    forall l: Nat; forall c: Real;
+      isPrime(l) ->
+      (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+      theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNormsStatement(
+        l, c)
     [by cite theEllAdicValuationIsAtMostASumExactlyWhenThePowerOfEllIsAtMostTheProductOfTheNorms]
   @conclusion |
-    theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement()
+    forall l: Nat; forall c: Real;
+      isPrime(l) ->
+      (ZERO_REAL = c or lessThanReal(ZERO_REAL, c)) ->
+      theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormStatement(l, c)
     [using specialize theEllAdicValuationIsAtMostAConstantExactlyWhenThePowerOfEllIsAtMostTheNormInternals
       the-ell-adic-valuation-is-at-most-a-sum-exactly-when-the-power-of-ell-is-at-most-the-product-of-the-norms]
 qed
@@ -534,24 +643,27 @@ qed
 // `CoeffRing.eventually_mem`: [Lean: lemma eventually_mem {x} (a : ‖x‖ ≤ 1) : ∀ᶠ O : CoeffRing ℓ in .atTop, x ∈ O.1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+pred aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l: Nat)
 
 intheory aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRing
 
 // `CoeffRing.eventually_mem`.
 hole aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingInternals:
   mathlib_f6.aPredicateHoldsEventuallyAtTopExactlyWhenItHoldsBeyondSomeBoundHolds() ->
-  aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+  forall l: Nat;
+    isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
 
 // The statement of `CoeffRing.eventually_mem`, as quoted above.
 theorem aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRing:
-  aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+  forall l: Nat;
+    isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
 proof
   @a-predicate-holds-eventually-at-top-exactly-when-it-holds-beyond-some-bound |
     mathlib_f6.aPredicateHoldsEventuallyAtTopExactlyWhenItHoldsBeyondSomeBoundHolds()
     [using theory(mathlib_f6) aPredicateHoldsEventuallyAtTopExactlyWhenItHoldsBeyondSomeBound]
   @conclusion |
-    aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+    forall l: Nat;
+      isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
     [using specialize aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingInternals
       a-predicate-holds-eventually-at-top-exactly-when-it-holds-beyond-some-bound]
 qed
@@ -559,7 +671,7 @@ qed
 // `eventually_primitiveRoot`: [Lean: lemma eventually_primitiveRoot [NeZero k] : ∀ᶠ O : CoeffRing ℓ in .atTop, ∃ ζ : ↑O, IsPrimitiveRoot ζ k]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement()
+pred aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement(l: Nat, k: Nat)
 
 intheory aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRing
 
@@ -567,12 +679,19 @@ intheory aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRing
 hole aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingInternals:
   mathlib_e6.aFieldWithEnoughRootsOfUnityHasAPrimitiveRootHolds() ->
   mathlib_e6.aPrimitiveRootOfASubmonoidCoercionIsAPrimitiveRootOfTheSubmonoidHolds() ->
-  aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement() ->
-  aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement()
+  (forall l: Nat;
+     isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)) ->
+  forall l: Nat; forall k: Nat;
+    isPrime(l) ->
+    k != ZERO_NAT ->
+    aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement(l, k)
 
 // The statement of `eventually_primitiveRoot`, as quoted above.
 theorem aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRing:
-  aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement()
+  forall l: Nat; forall k: Nat;
+    isPrime(l) ->
+    k != ZERO_NAT ->
+    aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement(l, k)
 proof
   @a-field-with-enough-roots-of-unity-has-a-primitive-root |
     mathlib_e6.aFieldWithEnoughRootsOfUnityHasAPrimitiveRootHolds()
@@ -581,10 +700,14 @@ proof
     mathlib_e6.aPrimitiveRootOfASubmonoidCoercionIsAPrimitiveRootOfTheSubmonoidHolds()
     [using theory(mathlib_e6) aPrimitiveRootOfASubmonoidCoercionIsAPrimitiveRootOfTheSubmonoid]
   @a-fixed-element-of-norm-at-most-one-eventually-lies-in-the-coefficient-ring |
-    aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+    forall l: Nat;
+      isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
     [by cite aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRing]
   @conclusion |
-    aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement()
+    forall l: Nat; forall k: Nat;
+      isPrime(l) ->
+      k != ZERO_NAT ->
+      aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingStatement(l, k)
     [using specialize aPrimitiveRootOfUnityEventuallyLiesInTheCoefficientRingInternals
       a-field-with-enough-roots-of-unity-has-a-primitive-root
       a-primitive-root-of-a-submonoid-coercion-is-a-primitive-root-of-the-submonoid
@@ -594,33 +717,37 @@ qed
 // `upsilon_atUnif_mul_star`: [Lean: lemma _root_.upsilon_atUnif_mul_star : υ.atUnif w * υ.atUnif (star w) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement()
+pred theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement(
+  E: CMField,
+  w: FinitePlace)
 
 intheory theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOne
 
 // `upsilon_eq_prod_mul_of_v_eq`: lemma _root_.upsilon_eq_prod_mul_of_v_eq {x : (ð¸ E)Ë£} y (h : â w, v (x.1.2 w) = v (y.1 w)) : Ï.1 x = (â w, x.1.1 w / âx.1.1 wâ) * Ï.1 (finIdeleIncl y)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theUpsilonEqProdMulOfVEqFactHolds()
+pred theUpsilonEqProdMulOfVEqFactHolds(E: CMField)
 
 hole theUpsilonEqProdMulOfVEqFactInternals:
-  hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds() ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)) ->
   mathlib_g1.theLogarithmIsMonotoneAndAMultiplicativeEquationCanBeRearrangedInAGroupWithZeroHolds() ->
-  theUpsilonEqProdMulOfVEqFactHolds()
+  forall E: CMField; theUpsilonEqProdMulOfVEqFactHolds(E)
 
 intheory theUpsilonEqProdMulOfVEqFact
 
-theorem theUpsilonEqProdMulOfVEqFact: theUpsilonEqProdMulOfVEqFactHolds()
+theorem theUpsilonEqProdMulOfVEqFact: forall E: CMField; theUpsilonEqProdMulOfVEqFactHolds(E)
 proof
   @the-ideles-that-are-units-off-the-empty-set-are |
-    hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+    forall K: hecke_l.NumberField;
+      hecke_l.theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
     [using theory(hecke_l) theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles]
   @the-logarithm-is-monotone-and-a-multiplicative-equation-can-be |
     mathlib_g1.theLogarithmIsMonotoneAndAMultiplicativeEquationCanBeRearrangedInAGroupWithZeroHolds()
     [using theory(mathlib_g1)
       theLogarithmIsMonotoneAndAMultiplicativeEquationCanBeRearrangedInAGroupWithZero]
   @conclusion |
-    theUpsilonEqProdMulOfVEqFactHolds()
+    forall E: CMField; theUpsilonEqProdMulOfVEqFactHolds(E)
     [using specialize theUpsilonEqProdMulOfVEqFactInternals
       the-ideles-that-are-units-off-the-empty-set-are
       the-logarithm-is-monotone-and-a-multiplicative-equation-can-be]
@@ -629,44 +756,68 @@ qed
 // `upsilon_eq_atUnif_zpow`: [Lean: lemma upsilon_eq_atUnif_zpow {x : (𝔸 E)ˣ} (h : ∀ u ≠ w, v (x.1.2 u) = 1) : υ.1 x = (∏ w, x.1.1 w / ‖x.1.1 w‖) * υ.atUnif w ^ (-log (v (x.1.2 w)))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+pred theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(
+  E: CMField,
+  w: FinitePlace)
 
 hole theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserInternals:
-  theUpsilonEqProdMulOfVEqFactHolds() ->
-  theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+  (forall E: CMField; theUpsilonEqProdMulOfVEqFactHolds(E)) ->
+  forall E: CMField; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) ->
+    theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
 
 intheory theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser
 
 theorem theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser:
-  theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+  forall E: CMField; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) ->
+    theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
 proof
   @the-upsilon-eq-prod-mul-of-v-eq-fact |
-    theUpsilonEqProdMulOfVEqFactHolds()
+    forall E: CMField; theUpsilonEqProdMulOfVEqFactHolds(E)
     [by cite theUpsilonEqProdMulOfVEqFact]
   @conclusion |
-    theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+    forall E: CMField; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
     [using specialize theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserInternals
       the-upsilon-eq-prod-mul-of-v-eq-fact]
 qed
 
 // `upsilon_atUnif_mul_star`.
 hole theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneInternals:
-  mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds() ->
-  mathlib_e6.theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds() ->
-  theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement()
+  (forall E: CMField; forall w: FinitePlace;
+     fieldOfPlace(w) = numberFieldOf(E) ->
+     mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)) ->
+  (forall u: adele_idempotent.FinitePlace; forall w: adele_idempotent.FinitePlace;
+     adele_idempotent.isCMField(adele_idempotent.fieldOfPlace(u)) ->
+     adele_idempotent.starPlace(u) = w ->
+     mathlib_e6.theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds(u, w)) ->
+  forall E: CMField; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) ->
+    theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement(E, w)
 
 // The statement of `upsilon_atUnif_mul_star`, as quoted above.
 theorem theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOne:
-  theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement()
+  forall E: CMField; forall w: FinitePlace;
+    fieldOfPlace(w) = numberFieldOf(E) ->
+    theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement(E, w)
 proof
   @the-splitting-character-of-an-idele-is-the-power-of-its-value-at-a-uniformiser |
-    mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+    forall E: CMField; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
     [using theory(mathlib_e6) theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser]
   @the-star-of-a-single-adele-is-the-single-adele-at-the-star-place |
-    mathlib_e6.theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds()
+    forall u: adele_idempotent.FinitePlace; forall w: adele_idempotent.FinitePlace;
+      adele_idempotent.isCMField(adele_idempotent.fieldOfPlace(u)) ->
+      adele_idempotent.starPlace(u) = w ->
+      mathlib_e6.theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds(u, w)
     [using theory(mathlib_e6) theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlace]
   @conclusion |
-    theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement()
+    forall E: CMField; forall w: FinitePlace;
+      fieldOfPlace(w) = numberFieldOf(E) ->
+      theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneStatement(E, w)
     [using specialize theHeckeCharacterAtAUniformiserTimesItsValueAtTheStarPlaceIsOneInternals
       the-splitting-character-of-an-idele-is-the-power-of-its-value-at-a-uniformiser
       the-star-of-a-single-adele-is-the-single-adele-at-the-star-place]
@@ -675,25 +826,39 @@ qed
 // `chiK_cases`: [Lean: lemma chiK_cases (d p : ℕ) [hp : Fact p.Prime] [Fact d.Prime] : p = d ∧ chiK d p = 0 ∨ p ≠ d ∧ (chiK d p = 1 ∨ chiK d p = -1)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement()
+pred theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(
+  d: Nat,
+  p: Nat)
 
 intheory theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhere
 
 // `chiK_cases`.
 hole theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereInternals:
   mathlib_e6.theTheQuadraticCharacterFunctionOfAPrimeIsZeroAtMultiplesAndPlusOrMinusOneElsewhereHolds() ->
-  theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement()
+  forall d: Nat; forall p: Nat;
+    isPrime(p) ->
+    isPrime(d) ->
+    theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(d,
+      p)
 
 // The statement of `chiK_cases`, as quoted above.
 theorem theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhere:
-  theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement()
+  forall d: Nat; forall p: Nat;
+    isPrime(p) ->
+    isPrime(d) ->
+    theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(d,
+      p)
 proof
   @the-the-quadratic-character-function-of-a-prime-is-zero-at-multiples-and-plus-or-minus-one-elsewhere |
     mathlib_e6.theTheQuadraticCharacterFunctionOfAPrimeIsZeroAtMultiplesAndPlusOrMinusOneElsewhereHolds()
     [using theory(mathlib_e6)
       theTheQuadraticCharacterFunctionOfAPrimeIsZeroAtMultiplesAndPlusOrMinusOneElsewhere]
   @conclusion |
-    theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement()
+    forall d: Nat; forall p: Nat;
+      isPrime(p) ->
+      isPrime(d) ->
+      theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereStatement(
+        d, p)
     [using specialize theQuadraticCharacterOfAPrimeDiscriminantIsZeroAtThePrimeAndAPlusOrMinusOneElsewhereInternals
       the-the-quadratic-character-function-of-a-prime-is-zero-at-multiples-and-plus-or-minus-one-elsewhere]
 qed
@@ -701,48 +866,67 @@ qed
 // `sqrtNegDInt_sq`: [Lean: lemma sqrtNegDInt_sq : sqrtNegDInt d ^ 2 = -d]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+pred theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d: Nat)
 
 intheory theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusD
 
 // `sqrtNegDInt_sq`.
 hole theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDInternals:
-  theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+  forall d: Nat;
+    congruentMod(d, THREE_NAT, FOUR_NAT) ->
+    theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)
 
 // The statement of `sqrtNegDInt_sq`, as quoted above.
 theorem theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusD:
-  theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+  forall d: Nat;
+    congruentMod(d, THREE_NAT, FOUR_NAT) ->
+    theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)
 proof
   @conclusion |
-    theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+    forall d: Nat;
+      congruentMod(d, THREE_NAT, FOUR_NAT) ->
+      theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)
     [by cite theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDInternals]
 qed
 
 // `map_sqrtNegDInt_sq`: [Lean: lemma QuadField.map_sqrtNegDInt_sq : φ (sqrtNegDInt d) ^ 2 = -d]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement()
+pred theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d: Nat)
 
 intheory theImageOfTheSquareRootOfMinusDSquaresToMinusD
 
 // `QuadField.map_sqrtNegDInt_sq`.
 hole theImageOfTheSquareRootOfMinusDSquaresToMinusDInternals:
-  theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement() ->
+  (forall d: Nat;
+     congruentMod(d, THREE_NAT, FOUR_NAT) ->
+     theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)) ->
   mathlib_k4.aRingHomomorphismPreservesPowersHolds() ->
-  theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement()
+  forall d: Nat;
+    isPrime(d) ->
+    congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+    theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)
 
 // The statement of `QuadField.map_sqrtNegDInt_sq`, as quoted above.
 theorem theImageOfTheSquareRootOfMinusDSquaresToMinusD:
-  theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement()
+  forall d: Nat;
+    isPrime(d) ->
+    congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+    theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)
 proof
   @the-square-root-of-minus-d-in-the-quadratic-field-squares-to-minus-d |
-    theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+    forall d: Nat;
+      congruentMod(d, THREE_NAT, FOUR_NAT) ->
+      theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement(d)
     [by cite theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusD]
   @a-ring-homomorphism-preserves-powers |
     mathlib_k4.aRingHomomorphismPreservesPowersHolds()
     [using theory(mathlib_k4) aRingHomomorphismPreservesPowers]
   @conclusion |
-    theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement()
+    forall d: Nat;
+      isPrime(d) ->
+      congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+      theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)
     [using specialize theImageOfTheSquareRootOfMinusDSquaresToMinusDInternals
       the-square-root-of-minus-d-in-the-quadratic-field-squares-to-minus-d
       a-ring-homomorphism-preserves-powers]
@@ -751,30 +935,41 @@ qed
 // `exists_reduction_and_idele_generator`: lemma _root_.exists_reduction_and_idele_generator {E : Type*} [Field E] [NumberField E] {I} (hI : I â  â¥) : â Ï : Ã E â+* _ â§¸ I, (â a, Ï (algebraMap (ð E) _ a) = a) â§ (â {x}, Ï x = 0 â x â I.map (algebraMap ..)) â§ â t : _Ë£, (t.1 â Ã E â§ (â w, Â¬I â¤ âw â t.1 w = 1) â§ â x, Ï x = 0 â tâ»Â¹.1 * x â Ã E) â§ (â w, v (t.1 w) = .exp (-multiplicity w.1 I)) â§ â y, (â c â I, c â¢ y â Ã E) â t.1 * y â Ã E
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theExistsReductionAndIdeleGeneratorFactHolds()
+pred theExistsReductionAndIdeleGeneratorFactHolds(E: NumberField, I: IntegerIdeal)
 
 hole theExistsReductionAndIdeleGeneratorFactInternals:
-  adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds() ->
-  adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds() ->
+  (forall E: adele_idempotent.NumberField;
+     adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+       E)) ->
+  (forall E: adele_topology.NumberField;
+     adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds(
+       E)) ->
   unitary.anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContractionNeedHolds() ->
-  coprime_valuation.theMemFactHolds() ->
+  (forall E: coprime_valuation.NumberField; coprime_valuation.theMemFactHolds(E)) ->
   mathlib_g1.aNonzeroIdealOfADedekindDomainIsTheIntersectionOfItsPrimePowerFactorsAndOnlyFinitelyManyPrimesDivideItHolds() ->
   mathlib_g1.aQuotientByAnIdealVanishesExactlyOnTheIdealAndAnIsomorphismOfRingsIsBuiltFromABijectiveHomomorphismHolds() ->
   mathlib_d2.anElementOfADedekindDomainHasIntegralValuationAtMostAPowerExactlyWhenItLiesInThePowerOfThePrimeHolds() ->
   mathlib_d2.theValuationOfTheImageOfAnIntegerIsItsIntegralValuationHolds() ->
   mathlib_g1.theLogarithmIsMonotoneAndAMultiplicativeEquationCanBeRearrangedInAGroupWithZeroHolds() ->
-  theExistsReductionAndIdeleGeneratorFactHolds()
+  forall E: NumberField; forall I: IntegerIdeal;
+    fieldOfIdeal(I) = E -> theExistsReductionAndIdeleGeneratorFactHolds(E, I)
 
 intheory theExistsReductionAndIdeleGeneratorFact
 
-theorem theExistsReductionAndIdeleGeneratorFact: theExistsReductionAndIdeleGeneratorFactHolds()
+theorem theExistsReductionAndIdeleGeneratorFact:
+  forall E: NumberField; forall I: IntegerIdeal;
+    fieldOfIdeal(I) = E -> theExistsReductionAndIdeleGeneratorFactHolds(E, I)
 proof
   @every-finite-idele-of-a-given-valuation-pattern-exists-as |
-    adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds()
+    forall E: adele_idempotent.NumberField;
+      adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+        E)
     [using theory(adele_idempotent)
       everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlaces]
   @an-adele-is-an-integral-multiple-of-another-exactly-when |
-    adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds()
+    forall E: adele_topology.NumberField;
+      adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds(
+        E)
     [using theory(adele_topology)
       anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherResult]
   @an-ideal-of-the-integral-adeles-containing-a-nonzero-integer |
@@ -782,7 +977,7 @@ proof
     [using theory(unitary)
       theContractionOfAnIdealOfTheIntegralAdelesGeneratesItAndGivesTheSameQuotient]
   @an-adele-is-integral-exactly-when-its-valuation-at-every |
-    coprime_valuation.theMemFactHolds()
+    forall E: coprime_valuation.NumberField; coprime_valuation.theMemFactHolds(E)
     [using theory(coprime_valuation) theMemFact]
   @a-nonzero-ideal-of-a-dedekind-domain-is-the-intersection |
     mathlib_g1.aNonzeroIdealOfADedekindDomainIsTheIntersectionOfItsPrimePowerFactorsAndOnlyFinitelyManyPrimesDivideItHolds()
@@ -804,7 +999,8 @@ proof
     [using theory(mathlib_g1)
       theLogarithmIsMonotoneAndAMultiplicativeEquationCanBeRearrangedInAGroupWithZero]
   @conclusion |
-    theExistsReductionAndIdeleGeneratorFactHolds()
+    forall E: NumberField; forall I: IntegerIdeal;
+      fieldOfIdeal(I) = E -> theExistsReductionAndIdeleGeneratorFactHolds(E, I)
     [using specialize theExistsReductionAndIdeleGeneratorFactInternals
       every-finite-idele-of-a-given-valuation-pattern-exists-as
       an-adele-is-an-integral-multiple-of-another-exactly-when
@@ -820,65 +1016,66 @@ qed
 // `j_ne_zero`: @[grind .] lemma j_ne_zero : (j : E) ≠ 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theJNeZeroFactHolds()
+pred theJNeZeroFactHolds(W: WeilData)
 
-hole theJNeZeroFactInternals: theJNeZeroFactHolds()
+hole theJNeZeroFactInternals: forall W: WeilData; theJNeZeroFactHolds(W)
 
 intheory theJNeZeroFact
 
-theorem theJNeZeroFact: theJNeZeroFactHolds()
+theorem theJNeZeroFact: forall W: WeilData; theJNeZeroFactHolds(W)
 proof
   @conclusion |
-    theJNeZeroFactHolds()
+    forall W: WeilData; theJNeZeroFactHolds(W)
     [by cite theJNeZeroFactInternals]
 qed
 
 // `isIntegral_traceOne`: a lemma of the Lean reference or Mathlib used by the Lean proofs; its statement is not quoted
 // opaque: the vocabulary of the Lean statement
 
-pred theIsIntegralTraceOneFactHolds()
+pred theIsIntegralTraceOneFactHolds(W: WeilData)
 
-hole theIsIntegralTraceOneFactInternals: theIsIntegralTraceOneFactHolds()
+hole theIsIntegralTraceOneFactInternals: forall W: WeilData; theIsIntegralTraceOneFactHolds(W)
 
 intheory theIsIntegralTraceOneFact
 
-theorem theIsIntegralTraceOneFact: theIsIntegralTraceOneFactHolds()
+theorem theIsIntegralTraceOneFact: forall W: WeilData; theIsIntegralTraceOneFactHolds(W)
 proof
   @conclusion |
-    theIsIntegralTraceOneFactHolds()
+    forall W: WeilData; theIsIntegralTraceOneFactHolds(W)
     [by cite theIsIntegralTraceOneFactInternals]
 qed
 
 // `upsilon_toAdele`: lemma _root_.upsilon_toAdele (x : Eˣ) : υ.val (x.map (toAdele (E := E)) : (𝔸 E)ˣ) = 1
 // opaque: adeles, x.map
 
-pred theUpsilonToAdeleFactHolds()
+pred theUpsilonToAdeleFactHolds(E: CMField)
 
-hole theUpsilonToAdeleFactInternals: theUpsilonToAdeleFactHolds()
+hole theUpsilonToAdeleFactInternals: forall E: CMField; theUpsilonToAdeleFactHolds(E)
 
 intheory theUpsilonToAdeleFact
 
-theorem theUpsilonToAdeleFact: theUpsilonToAdeleFactHolds()
+theorem theUpsilonToAdeleFact: forall E: CMField; theUpsilonToAdeleFactHolds(E)
 proof
   @conclusion |
-    theUpsilonToAdeleFactHolds()
+    forall E: CMField; theUpsilonToAdeleFactHolds(E)
     [by cite theUpsilonToAdeleFactInternals]
 qed
 
 // `exists_procyclic_generator`: A continuous κ from a compact group to ℤ_ℓ^×, with values ≡ 1 mod 4 if ℓ = 2, has procyclic image: for some γ, every open subgroup containing γ and ker κ is the whole group. [Lean: lemma exists_procyclic_generator {ℓ Γ} [Fact (Prime ℓ)] [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ] [ContinuousMul Γ] (κ : Γ →* ℤ_[ℓ]ˣ) (hκ : Continuous κ) (h₂ : ∀ g, 4 ∣ (κ g).1 - 1) : ∃ γ, ∀ S ≥ κ.ker, S.IsOpen → γ ∈ S → ∀ g, g ∈ S]
 // opaque: continuity, topology, S.IsOpen, instance [Fact (Prime ℓ)], instance [Group Γ], instance [TopologicalSpace Γ], instance [CompactSpace Γ], instance [ContinuousMul Γ]
 
-pred theLemmaExistsProcyclicGeneratorHolds()
+pred theLemmaExistsProcyclicGeneratorHolds(l: Nat)
 
 hole theLemmaExistsProcyclicGeneratorInternals:
   mathlib_g1.theUnitsOfZModOfAPrimePowerAreCyclicAndAnIndexTwoSubgroupContainsTheSquaresHolds() ->
   mathlib_g1.aPAdicIntegerIsCongruentToOneModAPowerOfPExactlyWhenItsDifferenceFromOneHasNormBelowThePowerHolds() ->
   mathlib_g1.aTopologicallyCyclicSubgroupIsEventuallyAClosedMapImageAndAClusterPointOfAPowerSequenceInACompactSpaceExistsHolds() ->
-  theLemmaExistsProcyclicGeneratorHolds()
+  forall l: Nat; isPrime(l) -> theLemmaExistsProcyclicGeneratorHolds(l)
 
 intheory theLemmaExistsProcyclicGenerator
 
-theorem theLemmaExistsProcyclicGenerator: theLemmaExistsProcyclicGeneratorHolds()
+theorem theLemmaExistsProcyclicGenerator:
+  forall l: Nat; isPrime(l) -> theLemmaExistsProcyclicGeneratorHolds(l)
 proof
   @the-units-of-z-mod-of-a-prime-power-are |
     mathlib_g1.theUnitsOfZModOfAPrimePowerAreCyclicAndAnIndexTwoSubgroupContainsTheSquaresHolds()
@@ -893,73 +1090,97 @@ proof
     [using theory(mathlib_g1)
       aTopologicallyCyclicSubgroupIsEventuallyAClosedMapImageAndAClusterPointOfAPowerSequenceInACompactSpaceExists]
   @conclusion |
-    theLemmaExistsProcyclicGeneratorHolds()
+    forall l: Nat; isPrime(l) -> theLemmaExistsProcyclicGeneratorHolds(l)
     [using specialize theLemmaExistsProcyclicGeneratorInternals
       the-units-of-z-mod-of-a-prime-power-are a-p-adic-integer-is-congruent-to-one-mod-a
       a-topologically-cyclic-subgroup-is-eventually-a-closed-map-image]
 qed
 
-// `CoeffRing.norm_le_one`: [Lean: lemma norm_le_one (he : H.IsVacuum μ e) : ‖e x‖ ≤ 1]
+// `CoeffRing.norm_le_one`: [Lean: @[simp] lemma CoeffRing.norm_le_one : ‖x.1‖ ≤ 1] instance context: {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ} (x : ↑O)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCoeffRingNormLeOneHolds()
+pred theLemmaCoeffRingNormLeOneHolds(l: Nat)
 
-hole theLemmaCoeffRingNormLeOneInternals: theLemmaCoeffRingNormLeOneHolds()
+hole theLemmaCoeffRingNormLeOneInternals:
+  forall l: Nat; isPrime(l) -> theLemmaCoeffRingNormLeOneHolds(l)
 
 intheory theLemmaCoeffRingNormLeOne
 
-theorem theLemmaCoeffRingNormLeOne: theLemmaCoeffRingNormLeOneHolds()
+theorem theLemmaCoeffRingNormLeOne: forall l: Nat; isPrime(l) -> theLemmaCoeffRingNormLeOneHolds(l)
 proof
   @conclusion |
-    theLemmaCoeffRingNormLeOneHolds()
+    forall l: Nat; isPrime(l) -> theLemmaCoeffRingNormLeOneHolds(l)
     [by cite theLemmaCoeffRingNormLeOneInternals]
 qed
 
 // `not_dvd_pow_sub_one`: [Lean: lemma not_dvd_pow_sub_one [NeZero f] : ¬p ∣ p ^ f - 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaNotDvdPowSubOneHolds()
+pred theLemmaNotDvdPowSubOneHolds(p: Nat, f: Nat)
 
 hole theLemmaNotDvdPowSubOneInternals:
   mathlib_g1.aNaturalNumberIsZeroInARingOfPrimeCharacteristicExactlyWhenThePrimeDividesItHolds() ->
-  theLemmaNotDvdPowSubOneHolds()
+  forall p: Nat; forall f: Nat; isPrime(p) -> f != ZERO_NAT -> theLemmaNotDvdPowSubOneHolds(p, f)
 
 intheory theLemmaNotDvdPowSubOne
 
-theorem theLemmaNotDvdPowSubOne: theLemmaNotDvdPowSubOneHolds()
+theorem theLemmaNotDvdPowSubOne:
+  forall p: Nat; forall f: Nat; isPrime(p) -> f != ZERO_NAT -> theLemmaNotDvdPowSubOneHolds(p, f)
 proof
   @a-natural-number-is-zero-in-a-ring-of-prime |
     mathlib_g1.aNaturalNumberIsZeroInARingOfPrimeCharacteristicExactlyWhenThePrimeDividesItHolds()
     [using theory(mathlib_g1)
       aNaturalNumberIsZeroInARingOfPrimeCharacteristicExactlyWhenThePrimeDividesIt]
   @conclusion |
-    theLemmaNotDvdPowSubOneHolds()
+    forall p: Nat; forall f: Nat; isPrime(p) -> f != ZERO_NAT -> theLemmaNotDvdPowSubOneHolds(p, f)
     [using specialize theLemmaNotDvdPowSubOneInternals a-natural-number-is-zero-in-a-ring-of-prime]
 qed
 
 // `eq_map_c₀_pow_iff`: Lean signature: lemma QuadField.eq_map_c₀_pow_iff n x : x = φ (c₀ d) ^ p ^ n ↔ 2 * x - 1 = chiK d p ^ n * φ (sqrtNegDInt d)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEqMapCPowIffHolds()
+pred leanEqMapCPowIffHolds(d: Nat, p: Nat, n: Nat)
 
 hole leanEqMapCPowIffInternals:
   mathlib_g1.theFrobeniusIterateIsThePowerByThePrimePowerAndALegendreSymbolOfMinusDIsTheExponentiationOfASquareRootHolds() ->
-  theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement() ->
-  leanEqMapCPowIffHolds()
+  (forall d: Nat;
+     isPrime(d) ->
+     congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+     theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)) ->
+  forall d: Nat; forall p: Nat; forall n: Nat;
+    isPrime(d) ->
+    congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+    isPrime(p) ->
+    p != TWO_NAT ->
+    leanEqMapCPowIffHolds(d, p, n)
 
 intheory leanEqMapCPowIff
 
-theorem leanEqMapCPowIff: leanEqMapCPowIffHolds()
+theorem leanEqMapCPowIff:
+  forall d: Nat; forall p: Nat; forall n: Nat;
+    isPrime(d) ->
+    congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+    isPrime(p) ->
+    p != TWO_NAT ->
+    leanEqMapCPowIffHolds(d, p, n)
 proof
   @the-frobenius-iterate-is-the-power-by-the-prime-power |
     mathlib_g1.theFrobeniusIterateIsThePowerByThePrimePowerAndALegendreSymbolOfMinusDIsTheExponentiationOfASquareRootHolds()
     [using theory(mathlib_g1)
       theFrobeniusIterateIsThePowerByThePrimePowerAndALegendreSymbolOfMinusDIsTheExponentiationOfASquareRoot]
   @the-square-of-the-square-root-of-minus-d-is |
-    theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement()
+    forall d: Nat;
+      isPrime(d) ->
+      congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+      theImageOfTheSquareRootOfMinusDSquaresToMinusDStatement(d)
     [by cite theImageOfTheSquareRootOfMinusDSquaresToMinusD]
   @conclusion |
-    leanEqMapCPowIffHolds()
+    forall d: Nat; forall p: Nat; forall n: Nat;
+      isPrime(d) ->
+      congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+      isPrime(p) ->
+      p != TWO_NAT ->
+      leanEqMapCPowIffHolds(d, p, n)
     [using specialize leanEqMapCPowIffInternals
       the-frobenius-iterate-is-the-power-by-the-prime-power
       the-square-of-the-square-root-of-minus-d-is]
@@ -969,19 +1190,22 @@ qed
 // opaque: finite products over a Finset, NumberField.discr, s.val, volume.real, instance [StablyUnram E]
 // opaque: Finset, finite products over a Finset, NumberField.discr, s.val, volume.real, instance [StablyUnram E]
 
-pred theExistsFundamentalDomainImSkewResultHolds()
+pred theExistsFundamentalDomainImSkewResultHolds(E: CMField)
 
 hole theExistsFundamentalDomainImSkewResultInternals:
   mathlib_g1.theFundamentalDomainOfALatticeBasisIsMeasurableOfVolumeTheDeterminantAndEveryPointHasAUniqueTranslateHolds() ->
   mathlib_g1.theMeasureOfTheImageOfASetUnderALinearMapIsTheAbsoluteDeterminantTimesItsMeasureAndPreimagesUnderMeasurePreservingMapsKeepTheMeasureHolds() ->
   mathlib_g1.theAbsoluteDiscriminantAndTheSkewAdjointSubmoduleOfTheIntegersOfAComplexConjugationAreDescribedByTheConjugationFixedPointsHolds() ->
   mathlib_g1.aMatrixWithNonzeroDeterminantGivesALinearEquivalenceHolds() ->
-  rational_points.thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldNeedHolds() ->
-  theExistsFundamentalDomainImSkewResultHolds()
+  (forall E: rational_points.CMField;
+     rational_points.thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldNeedHolds(
+       E)) ->
+  forall E: CMField; isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)
 
 intheory theExistsFundamentalDomainImSkewResult
 
-theorem theExistsFundamentalDomainImSkewResult: theExistsFundamentalDomainImSkewResultHolds()
+theorem theExistsFundamentalDomainImSkewResult:
+  forall E: CMField; isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)
 proof
   @the-fundamental-domain-of-a-lattice-basis-is-measurable-of |
     mathlib_g1.theFundamentalDomainOfALatticeBasisIsMeasurableOfVolumeTheDeterminantAndEveryPointHasAUniqueTranslateHolds()
@@ -999,11 +1223,13 @@ proof
     mathlib_g1.aMatrixWithNonzeroDeterminantGivesALinearEquivalenceHolds()
     [using theory(mathlib_g1) aMatrixWithNonzeroDeterminantGivesALinearEquivalence]
   @there-is-a-measure-preserving-isomorphism-of-the-minkowski-space |
-    rational_points.thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldNeedHolds()
+    forall E: rational_points.CMField;
+      rational_points.thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldNeedHolds(
+        E)
     [using theory(rational_points)
       thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldResult]
   @conclusion |
-    theExistsFundamentalDomainImSkewResultHolds()
+    forall E: CMField; isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)
     [using specialize theExistsFundamentalDomainImSkewResultInternals
       the-fundamental-domain-of-a-lattice-basis-is-measurable-of
       the-measure-of-the-image-of-a-set-under-a
@@ -1015,22 +1241,31 @@ qed
 // `ellVal_natCast`: [Lean: lemma ellVal_natCast (h : f ≠ 0) : @ellVal ℓ _ f = padicValNat ℓ f]
 // opaque: ellVal, padicValNat
 
-pred theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds()
+pred theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds(l: Nat, f: Nat)
 
 hole theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationInternals:
   mathlib_g1.theNormOfARationalNumberInThePadicAlgebraicClosureIsItsPadicNormHolds() ->
-  theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds()
+  forall l: Nat; forall f: Nat;
+    isPrime(l) ->
+    f != ZERO_NAT ->
+    theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds(l, f)
 
 intheory theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuation
 
 theorem theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuation:
-  theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds()
+  forall l: Nat; forall f: Nat;
+    isPrime(l) ->
+    f != ZERO_NAT ->
+    theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds(l, f)
 proof
   @the-norm-of-a-rational-number-in-the-padic-algebraic |
     mathlib_g1.theNormOfARationalNumberInThePadicAlgebraicClosureIsItsPadicNormHolds()
     [using theory(mathlib_g1) theNormOfARationalNumberInThePadicAlgebraicClosureIsItsPadicNorm]
   @conclusion |
-    theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds()
+    forall l: Nat; forall f: Nat;
+      isPrime(l) ->
+      f != ZERO_NAT ->
+      theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationHolds(l, f)
     [using specialize theEllAdicValuationOfANonzeroNaturalNumberIsItsPadicValuationInternals
       the-norm-of-a-rational-number-in-the-padic-algebraic]
 qed
@@ -1038,22 +1273,24 @@ qed
 // `exists_mem_of_mem_adjoin`: [Lean: lemma CoeffRing.exists_mem_of_mem_adjoin (s : Finset (PadicAlgCl ℓ)) : ∃ O : CoeffRing ℓ, ∀ x ∈ adjoin ℚ_[ℓ] s, ‖x‖ ≤ 1 → x ∈ O.1]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theExistsMemOfMemAdjoinLemmaStatement()
+pred theExistsMemOfMemAdjoinLemmaStatement(l: Nat)
 
 intheory theExistsMemOfMemAdjoinLemma
 
 // `exists_mem_of_mem_adjoin`.
 hole theExistsMemOfMemAdjoinLemmaInternals:
-  mathlib_m3.theExistsMemOfMemAdjoinMathlibLemmasHolds() -> theExistsMemOfMemAdjoinLemmaStatement()
+  mathlib_m3.theExistsMemOfMemAdjoinMathlibLemmasHolds() ->
+  forall l: Nat; isPrime(l) -> theExistsMemOfMemAdjoinLemmaStatement(l)
 
 // The statement of `exists_mem_of_mem_adjoin`, as quoted above.
-theorem theExistsMemOfMemAdjoinLemma: theExistsMemOfMemAdjoinLemmaStatement()
+theorem theExistsMemOfMemAdjoinLemma:
+  forall l: Nat; isPrime(l) -> theExistsMemOfMemAdjoinLemmaStatement(l)
 proof
   @the-exists-mem-of-mem-adjoin-mathlib-lemmas |
     mathlib_m3.theExistsMemOfMemAdjoinMathlibLemmasHolds()
     [using theory(mathlib_m3) theExistsMemOfMemAdjoinMathlibLemmas]
   @conclusion |
-    theExistsMemOfMemAdjoinLemmaStatement()
+    forall l: Nat; isPrime(l) -> theExistsMemOfMemAdjoinLemmaStatement(l)
     [using specialize theExistsMemOfMemAdjoinLemmaInternals
       the-exists-mem-of-mem-adjoin-mathlib-lemmas]
 qed
@@ -1061,31 +1298,34 @@ qed
 // `eventually_exists_isLatticeIn`: [Lean: lemma eventually_exists_isLatticeIn {r : G →* GL n (PadicAlgCl ℓ)} [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] (hr : Continuous r) : ∀ᶠ O in atTop, ∃ u, IsLatticeIn (O := O) r u]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theEventuallyExistsIsLatticeInLemmaStatement()
+pred theEventuallyExistsIsLatticeInLemmaStatement(l: Nat, n: Nat)
 
 intheory theEventuallyExistsIsLatticeInLemma
 
 // `eventually_exists_isLatticeIn`.
 hole theEventuallyExistsIsLatticeInLemmaInternals:
-  theExistsMemOfMemAdjoinLemmaStatement() ->
-  aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement() ->
+  (forall l: Nat; isPrime(l) -> theExistsMemOfMemAdjoinLemmaStatement(l)) ->
+  (forall l: Nat;
+     isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)) ->
   mathlib_m3.theEventuallyExistsIsLatticeInMathlibLemmasHolds() ->
-  theEventuallyExistsIsLatticeInLemmaStatement()
+  forall l: Nat; forall n: Nat; isPrime(l) -> theEventuallyExistsIsLatticeInLemmaStatement(l, n)
 
 // The statement of `eventually_exists_isLatticeIn`, as quoted above.
-theorem theEventuallyExistsIsLatticeInLemma: theEventuallyExistsIsLatticeInLemmaStatement()
+theorem theEventuallyExistsIsLatticeInLemma:
+  forall l: Nat; forall n: Nat; isPrime(l) -> theEventuallyExistsIsLatticeInLemmaStatement(l, n)
 proof
   @the-exists-mem-of-mem-adjoin-lemma |
-    theExistsMemOfMemAdjoinLemmaStatement()
+    forall l: Nat; isPrime(l) -> theExistsMemOfMemAdjoinLemmaStatement(l)
     [by cite theExistsMemOfMemAdjoinLemma]
   @a-fixed-element-of-norm-at-most-one-eventually-lies-in-t |
-    aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement()
+    forall l: Nat;
+      isPrime(l) -> aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRingStatement(l)
     [by cite aFixedElementOfNormAtMostOneEventuallyLiesInTheCoefficientRing]
   @the-eventually-exists-is-lattice-in-mathlib-lemmas |
     mathlib_m3.theEventuallyExistsIsLatticeInMathlibLemmasHolds()
     [using theory(mathlib_m3) theEventuallyExistsIsLatticeInMathlibLemmas]
   @conclusion |
-    theEventuallyExistsIsLatticeInLemmaStatement()
+    forall l: Nat; forall n: Nat; isPrime(l) -> theEventuallyExistsIsLatticeInLemmaStatement(l, n)
     [using specialize theEventuallyExistsIsLatticeInLemmaInternals
       the-exists-mem-of-mem-adjoin-lemma a-fixed-element-of-norm-at-most-one-eventually-lies-in-t
       the-eventually-exists-is-lattice-in-mathlib-lemmas]

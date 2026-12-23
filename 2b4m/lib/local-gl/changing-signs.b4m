@@ -3,6 +3,12 @@
 theory base_change_support <<< "../galois-rep/base-change-support.b4m"
 theory embeddings <<< "../general/embeddings.b4m"
 theory frames <<< "../shimura/frames.b4m"
+
+sort CMBase = frames.CMBase
+sort NumberField = frames.NumberField
+
+pred isCMField = frames.isCMField
+
 theory global_q2 <<< "../class-field/global-q2.b4m"
 theory groups <<< "../general/groups.b4m"
 theory linear_algebra <<< "../general/linear-algebra.b4m"
@@ -16,42 +22,47 @@ theory changing_signs <<< "changing-signs.b4m"
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory minkowski_second <<< "../adelic/minkowski-second.b4m"
 theory rational_points_q2 <<< "../adelic/rational-points-q2.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort Nat = peano.Nat
+sort CMField = mathlib_lib.CMField
 
 // `eval_interpolate_univ_node`: [Lean: lemma eval_interpolate_univ_node (r : n ↪ ℂ) f i : (interpolate univ r f).eval (r i) = f i] instance context: {E n Z : Type} [Field E] [Fintype n] {y : GL n E} [CMType E]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEvalInterpolateUnivNodeStatement()
+pred leanEvalInterpolateUnivNodeStatement(n: Nat)
 
 intheory leanEvalInterpolateUnivNode
 
 // `eval_interpolate_univ_node`.
 hole leanEvalInterpolateUnivNodeInternals:
   mathlib_r1j.theLagrangeInterpolantTakesThePrescribedValueAtEachNodeHolds() ->
-  leanEvalInterpolateUnivNodeStatement()
+  forall n: Nat; leanEvalInterpolateUnivNodeStatement(n)
 
 // The statement of `eval_interpolate_univ_node`, as quoted above.
-theorem leanEvalInterpolateUnivNode: leanEvalInterpolateUnivNodeStatement()
+theorem leanEvalInterpolateUnivNode: forall n: Nat; leanEvalInterpolateUnivNodeStatement(n)
 proof
   @u1 |
     mathlib_r1j.theLagrangeInterpolantTakesThePrescribedValueAtEachNodeHolds()
     [using theory(mathlib_r1j) theLagrangeInterpolantTakesThePrescribedValueAtEachNode]
   @conclusion |
-    leanEvalInterpolateUnivNodeStatement()
+    forall n: Nat; leanEvalInterpolateUnivNodeStatement(n)
     [using specialize leanEvalInterpolateUnivNodeInternals u1]
 qed
 
 // `exists_hasSignType_mul_iff`: [Lean: lemma exists_hasSignType_mul_iff (η : Z → InfinitePlace E → n → _) (hη : ∀ μ, ∏ w, ∏ i, η μ w i = 1) K : ∃ e : Perm (orbitRel.Quotient (GL n E) (MarkedTriple K Z)), ∀ y μ, ∃ U, (∀ ν ε F x, HasSignType (ε * η μ) ν y F x ↔ HasSignType ε ν y F (U * x)) ∧ (∀ z, Commute y z → Commute (toFinGL z) U) ∧ ∀ q, e ⟦(q, y, μ)⟧ = ⟦(U • q, y, μ)⟧] instance context: {E n Z : Type} [Field E] [Fintype n] {y : GL n E} [CMType E]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsHasSignTypeMulIffStatement()
+pred leanExistsHasSignTypeMulIffStatement(E: CMField, n: Nat)
 
 intheory leanExistsHasSignTypeMulIff
 
 // `exists_hasSignType_mul_iff`.
 hole leanExistsHasSignTypeMulIffInternals:
-  changing_signs.leanEvalInterpolateUnivNodeStatement() ->
-  changing_signs.leanIsRootNumberedRootsStatement() ->
-  changing_signs.leanRootsEqMapNumberedRootsStatement() ->
+  (forall n: Nat; changing_signs.leanEvalInterpolateUnivNodeStatement(n)) ->
+  (forall n: Nat; changing_signs.leanIsRootNumberedRootsStatement(n)) ->
+  (forall n: Nat; changing_signs.leanRootsEqMapNumberedRootsStatement(n)) ->
   valued_matrix.leanIsConjDiagonalOfIsRootCharpolyStatement() ->
   groups.theGramMulFactHolds() ->
   valuation_pair.leanGramMulOfGramEqHolds() ->
@@ -59,27 +70,30 @@ hole leanExistsHasSignTypeMulIffInternals:
   linear_algebra.theLemmaAevalSemiconjHolds() ->
   linear_algebra.theLemmaStarAevalHolds() ->
   linear_algebra.theLemmaIsUnitAevalIffIsCoprimeHolds() ->
-  base_change_support.leanAdjoinRootCmPresentationStatement() ->
-  global_q2.leanExistsEqPrincipalIdeleMulNormStatement() ->
+  (forall E: base_change_support.NumberField; forall nu: base_change_support.Rat;
+     base_change_support.isCMField(E) ->
+     base_change_support.leanAdjoinRootCmPresentationStatement(E, nu)) ->
+  (forall L: global_q2.CMField; global_q2.leanExistsEqPrincipalIdeleMulNormStatement(L)) ->
   embeddings.leanRootsMapConjugateStatement() ->
   rational_points_q2.thePlaceOfAnEmbeddingOfAPlaceEmbeddedFieldIsTheEmbeddingOrItsConjugateStatement() ->
   mathlib_e2.aSquareHermitianConjugateOfAPositiveDefiniteMatrixByAUnitIsPositiveDefiniteExactlyWhenTheMatrixIsHolds() ->
   mathlib_r1j.theDiagonalAndPositivityFactsAndQuotientAndPlaceFactsUsedToChangeSignsHolds() ->
   mathlib_r1j.theAdjoinRootLiftingAndCoprimeFactsUsedToChangeSignsHolds() ->
   mathlib_r1j.theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMapsHolds() ->
-  leanExistsHasSignTypeMulIffStatement()
+  forall E: CMField; forall n: Nat; leanExistsHasSignTypeMulIffStatement(E, n)
 
 // The statement of `exists_hasSignType_mul_iff`, as quoted above.
-theorem leanExistsHasSignTypeMulIff: leanExistsHasSignTypeMulIffStatement()
+theorem leanExistsHasSignTypeMulIff:
+  forall E: CMField; forall n: Nat; leanExistsHasSignTypeMulIffStatement(E, n)
 proof
   @u1 |
-    changing_signs.leanEvalInterpolateUnivNodeStatement()
+    forall n: Nat; changing_signs.leanEvalInterpolateUnivNodeStatement(n)
     [using theory(changing_signs) leanEvalInterpolateUnivNode]
   @u2 |
-    changing_signs.leanIsRootNumberedRootsStatement()
+    forall n: Nat; changing_signs.leanIsRootNumberedRootsStatement(n)
     [using theory(changing_signs) leanIsRootNumberedRoots]
   @u3 |
-    changing_signs.leanRootsEqMapNumberedRootsStatement()
+    forall n: Nat; changing_signs.leanRootsEqMapNumberedRootsStatement(n)
     [using theory(changing_signs) leanRootsEqMapNumberedRoots]
   @u4 |
     valued_matrix.leanIsConjDiagonalOfIsRootCharpolyStatement()
@@ -103,10 +117,12 @@ proof
     linear_algebra.theLemmaIsUnitAevalIffIsCoprimeHolds()
     [using theory(linear_algebra) theLemmaIsUnitAevalIffIsCoprime]
   @u11 |
-    base_change_support.leanAdjoinRootCmPresentationStatement()
+    forall E: base_change_support.NumberField; forall nu: base_change_support.Rat;
+      base_change_support.isCMField(E) ->
+      base_change_support.leanAdjoinRootCmPresentationStatement(E, nu)
     [using theory(base_change_support) leanAdjoinRootCmPresentation]
   @u12 |
-    global_q2.leanExistsEqPrincipalIdeleMulNormStatement()
+    forall L: global_q2.CMField; global_q2.leanExistsEqPrincipalIdeleMulNormStatement(L)
     [using theory(global_q2) leanExistsEqPrincipalIdeleMulNorm]
   @u13 |
     embeddings.leanRootsMapConjugateStatement()
@@ -131,7 +147,7 @@ proof
     [using theory(mathlib_r1j)
       theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMaps]
   @conclusion |
-    leanExistsHasSignTypeMulIffStatement()
+    forall E: CMField; forall n: Nat; leanExistsHasSignTypeMulIffStatement(E, n)
     [using specialize leanExistsHasSignTypeMulIffInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
       u13 u14 u15 u16 u17 u18]
 qed
@@ -139,30 +155,38 @@ qed
 // `finite_isSignedFrame_classes`: [Lean: lemma finite_isSignedFrame_classes {E n} [Field E] [CMBase E] [Fintype n] {V} (hV : V.IsOpen) : (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) '' {x | ∃ ℓ, IsSignedFrame x ℓ}).Finite]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFiniteIsSignedFrameClassesStatement()
+pred leanFiniteIsSignedFrameClassesStatement(B: CMBase, n: Nat)
 
 intheory leanFiniteIsSignedFrameClasses
 
 // `finite_isSignedFrame_classes`.
 hole leanFiniteIsSignedFrameClassesInternals:
-  reduction.theExistsFiniteGramFactHolds() ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     reduction.theExistsFiniteGramFactHolds(E, n)) ->
   minkowski_second.theIsCompactClosedBallProdIntegralFactHolds() ->
   groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
   linear_algebra.theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds() ->
-  frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds() ->
-  frames.aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds() ->
-  neat_level_r1.leanIsFrameForIsHermitianMapStatement() ->
+  (forall E: NumberField;
+     isCMField(E) ->
+     frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+       E)) ->
+  (forall B: CMBase;
+     frames.aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)) ->
+  (forall E: neat_level_r1.NumberField; forall n: neat_level_r1.Nat;
+     neat_level_r1.isCMField(E) -> neat_level_r1.leanIsFrameForIsHermitianMapStatement(E, n)) ->
   unitary.theIsUnitJFactHolds() ->
   unitary.twoAdelicMatricesAreEqualWhenTheirImagesAtEveryInfinitePlaceAndTheirFinitePartsAreHolds() ->
   mathlib_e2.aSquareHermitianConjugateOfAPositiveDefiniteMatrixByAUnitIsPositiveDefiniteExactlyWhenTheMatrixIsHolds() ->
   mathlib_r1j.theFunctionalCalculusAndCompactnessFactsUsedToBoundSignedFrameClassesHolds() ->
-  leanFiniteIsSignedFrameClassesStatement()
+  forall B: CMBase; forall n: Nat; leanFiniteIsSignedFrameClassesStatement(B, n)
 
 // The statement of `finite_isSignedFrame_classes`, as quoted above.
-theorem leanFiniteIsSignedFrameClasses: leanFiniteIsSignedFrameClassesStatement()
+theorem leanFiniteIsSignedFrameClasses:
+  forall B: CMBase; forall n: Nat; leanFiniteIsSignedFrameClassesStatement(B, n)
 proof
   @u1 |
-    reduction.theExistsFiniteGramFactHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      reduction.theExistsFiniteGramFactHolds(E, n)
     [using theory(reduction) theExistsFiniteGramFact]
   @u2 |
     minkowski_second.theIsCompactClosedBallProdIntegralFactHolds()
@@ -174,14 +198,18 @@ proof
     linear_algebra.theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds()
     [using theory(linear_algebra) theImageOfACompactSetInTheCosetsOfALevelIsFinite]
   @u5 |
-    frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      frames.theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
+        E)
     [using theory(frames)
       theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar]
   @u6 |
-    frames.aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds()
+    forall B: CMBase; frames.aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B)
     [using theory(frames) aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIs]
   @u7 |
-    neat_level_r1.leanIsFrameForIsHermitianMapStatement()
+    forall E: neat_level_r1.NumberField; forall n: neat_level_r1.Nat;
+      neat_level_r1.isCMField(E) -> neat_level_r1.leanIsFrameForIsHermitianMapStatement(E, n)
     [using theory(neat_level_r1) leanIsFrameForIsHermitianMap]
   @u8 |
     unitary.theIsUnitJFactHolds()
@@ -199,29 +227,29 @@ proof
     [using theory(mathlib_r1j)
       theFunctionalCalculusAndCompactnessFactsUsedToBoundSignedFrameClasses]
   @conclusion |
-    leanFiniteIsSignedFrameClassesStatement()
+    forall B: CMBase; forall n: Nat; leanFiniteIsSignedFrameClassesStatement(B, n)
     [using specialize leanFiniteIsSignedFrameClassesInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11]
 qed
 
 // `isRoot_numberedRoots`: [Lean: lemma isRoot_numberedRoots (h : y.1.charpoly.Separable) t (i : n) : (y.map t).1.charpoly.IsRoot (numberedRoots t y.1.charpoly i)] instance context: {E n Z : Type} [Field E] [Fintype n] {y : GL n E}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsRootNumberedRootsStatement()
+pred leanIsRootNumberedRootsStatement(n: Nat)
 
 intheory leanIsRootNumberedRoots
 
 // `isRoot_numberedRoots`.
 hole leanIsRootNumberedRootsInternals:
-  changing_signs.leanRootsEqMapNumberedRootsStatement() ->
+  (forall n: Nat; changing_signs.leanRootsEqMapNumberedRootsStatement(n)) ->
   linear_algebra.theLemmaMapAevalMatrixHolds() ->
   mathlib_r1j.theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMapsHolds() ->
-  leanIsRootNumberedRootsStatement()
+  forall n: Nat; leanIsRootNumberedRootsStatement(n)
 
 // The statement of `isRoot_numberedRoots`, as quoted above.
-theorem leanIsRootNumberedRoots: leanIsRootNumberedRootsStatement()
+theorem leanIsRootNumberedRoots: forall n: Nat; leanIsRootNumberedRootsStatement(n)
 proof
   @u1 |
-    changing_signs.leanRootsEqMapNumberedRootsStatement()
+    forall n: Nat; changing_signs.leanRootsEqMapNumberedRootsStatement(n)
     [using theory(changing_signs) leanRootsEqMapNumberedRoots]
   @u2 |
     linear_algebra.theLemmaMapAevalMatrixHolds()
@@ -231,30 +259,30 @@ proof
     [using theory(mathlib_r1j)
       theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMaps]
   @conclusion |
-    leanIsRootNumberedRootsStatement()
+    forall n: Nat; leanIsRootNumberedRootsStatement(n)
     [using specialize leanIsRootNumberedRootsInternals u1 u2 u3]
 qed
 
 // `roots_eq_map_numberedRoots`: [Lean: lemma roots_eq_map_numberedRoots (h : y.1.charpoly.Separable) t : (y.1.charpoly.map t).roots = (@univ n).1.map (numberedRoots t y.1.charpoly)] instance context: {E n Z : Type} [Field E] [Fintype n] {y : GL n E}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanRootsEqMapNumberedRootsStatement()
+pred leanRootsEqMapNumberedRootsStatement(n: Nat)
 
 intheory leanRootsEqMapNumberedRoots
 
 // `roots_eq_map_numberedRoots`.
 hole leanRootsEqMapNumberedRootsInternals:
   mathlib_r1j.theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMapsHolds() ->
-  leanRootsEqMapNumberedRootsStatement()
+  forall n: Nat; leanRootsEqMapNumberedRootsStatement(n)
 
 // The statement of `roots_eq_map_numberedRoots`, as quoted above.
-theorem leanRootsEqMapNumberedRoots: leanRootsEqMapNumberedRootsStatement()
+theorem leanRootsEqMapNumberedRoots: forall n: Nat; leanRootsEqMapNumberedRootsStatement(n)
 proof
   @u1 |
     mathlib_r1j.theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMapsHolds()
     [using theory(mathlib_r1j)
       theRootsOfASeparablePolynomialUnderAMapAreListedOnceEachAndCharacteristicPolynomialsAndEvaluationCommuteWithRingMaps]
   @conclusion |
-    leanRootsEqMapNumberedRootsStatement()
+    forall n: Nat; leanRootsEqMapNumberedRootsStatement(n)
     [using specialize leanRootsEqMapNumberedRootsInternals u1]
 qed

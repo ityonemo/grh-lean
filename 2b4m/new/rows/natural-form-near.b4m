@@ -16,59 +16,74 @@ theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory holomorphic <<< "../../lib/discrete-series/holomorphic.b4m"
 theory rigidity <<< "../../lib/discrete-series/rigidity.b4m"
+theory compact_lift <<< "../../lib/weil/compact-lift.b4m"
+theory lift <<< "../../lib/weil/lift.b4m"
+theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
+theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+
+sort Data = magnitudes.Data
+sort WeilData = carrier.WeilData
+sort Nat = carrier.Nat
+
+const ZERO_NAT = carrier.ZERO_NAT
 
 // `exists_fNatural_approx`: For 1 ≤ j ≤ m and ν = `Data.nStar` there are a bounded K₀ and ε with 4ε(5b)^{7ν} + ε < |K₀(1)| such that, whenever λ(g) ≥ (5b²⁴)^{−1/2} (`Space.firstMinimum`), some combination ∑_a c_a(g)F♮_a(gy) of the `Data.fNatural` is within ‖y‖^{6ν}ε of K₀(y) for all archimedean y. [Lean: lemma Data.exists_fNatural_approx {P} {D : Data P} (j : D.LiftIndex) : ∃ (K₀ : _ → ℂ) (C ε : ℝ), 4 * ε * (5 * D.b) ^ (7 * nStar D) + ε < ‖K₀ 1‖ ∧ (∀ y, ‖K₀ y‖ ≤ C) ∧ ∀ g, (√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum → ∃ c : _ → ℂ, ∀ y, ‖∑ a, c a * fNatural j a (g * (y, 1)) - K₀ y‖ ≤ maxOpNorm y ^ (6 * nStar D) * ε]
 // opaque: finite sums over a Finset, D.b, D.LiftIndex, D.spaceW, Data.exists_fNatural_approx, Data.fNatural
 // opaque: Finset, finite sums over a Finset, D.b, D.LiftIndex, D.spaceW, Data.exists_fNatural_approx, Data.fNatural
 
-pred theLemmaExistsFNaturalApproxHolds()
+pred theLemmaExistsFNaturalApproxHolds(D: Data)
 
 intheory theLemmaExistsFNaturalApprox
 
 // `carrierForm_ne_zero`: For m > 0 the carrier `carrierForm`, the theta lift of the constant 1 from U(0, m) to U(2m, m), is not identically zero. [Lean: lemma carrierForm_ne_zero : carrierForm E m ≠ 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCarrierFormNeZeroHolds()
+pred theLemmaCarrierFormNeZeroHolds(W: WeilData, m: Nat)
 
 intheory theLemmaCarrierFormNeZero
 
 // `carrierForm_ne_zero`.
 hole theLemmaCarrierFormNeZeroInternals:
-  mathlib_d7.theLemmaIntegralEqZeroOfLiftEqZeroHolds() ->
+  (forall E: compact_lift.CMField; mathlib_d7.theLemmaIntegralEqZeroOfLiftEqZeroHolds(E)) ->
   mathlib_d7.theLemmaIsSharpModDatumHolds() ->
-  mathlib_d7.theLemmaLinSubstLetterMinorHolds() ->
-  mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds() ->
-  reduction.aConstantFunctionIsAutomorphicHolds() ->
-  cusp_forms.anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds() ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaLinSubstLetterMinorHolds(E)) ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds(E)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     reduction.aConstantFunctionIsAutomorphicHolds(E, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     cusp_forms.anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)) ->
   mathlib_d7.aCompactGroupHasFiniteMeasureAndAProductOfNonzeroFactorsIsNonzeroHolds() ->
-  theLemmaCarrierFormNeZeroHolds()
+  forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormNeZeroHolds(W, m)
 
 // The statement of `carrierForm_ne_zero`.
-theorem theLemmaCarrierFormNeZero: theLemmaCarrierFormNeZeroHolds()
+theorem theLemmaCarrierFormNeZero:
+  forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormNeZeroHolds(W, m)
 proof
   @the-lemma-integral-eq-zero-of-lift-eq-zero |
-    mathlib_d7.theLemmaIntegralEqZeroOfLiftEqZeroHolds()
+    forall E: compact_lift.CMField; mathlib_d7.theLemmaIntegralEqZeroOfLiftEqZeroHolds(E)
     [using theory(mathlib_d7) theLemmaIntegralEqZeroOfLiftEqZero]
   @the-lemma-is-sharp-mod-datum |
     mathlib_d7.theLemmaIsSharpModDatumHolds()
     [using theory(mathlib_d7) theLemmaIsSharpModDatum]
   @the-lemma-lin-subst-letter-minor |
-    mathlib_d7.theLemmaLinSubstLetterMinorHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaLinSubstLetterMinorHolds(E)
     [using theory(mathlib_d7) theLemmaLinSubstLetterMinor]
   @the-lemma-real-inner-real-pair-weil-eq-hol-minors-pi |
-    mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds(E)
     [using theory(mathlib_d7) theLemmaRealInnerRealPairWeilEqHolMinorsPi]
   @a-constant-function-is-automorphic |
-    reduction.aConstantFunctionIsAutomorphicHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      reduction.aConstantFunctionIsAutomorphicHolds(E, n)
     [using theory(reduction) aConstantFunctionIsAutomorphic]
   @an-automorphic-function-of-definite-signs-is-rapidly-decreasing |
-    cusp_forms.anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      cusp_forms.anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n)
     [using theory(cusp_forms) anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasing]
   @a-compact-group-has-finite-measure-and-a-product-of-nonzero-factors-is-nonzero |
     mathlib_d7.aCompactGroupHasFiniteMeasureAndAProductOfNonzeroFactorsIsNonzeroHolds()
     [using theory(mathlib_d7) aCompactGroupHasFiniteMeasureAndAProductOfNonzeroFactorsIsNonzero]
   @conclusion |
-    theLemmaCarrierFormNeZeroHolds()
+    forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormNeZeroHolds(W, m)
     [using specialize theLemmaCarrierFormNeZeroInternals the-lemma-integral-eq-zero-of-lift-eq-zero
       the-lemma-is-sharp-mod-datum the-lemma-lin-subst-letter-minor
       the-lemma-real-inner-real-pair-weil-eq-hol-minors-pi a-constant-function-is-automorphic
@@ -79,50 +94,59 @@ qed
 // `carrierForm_spec`: Let m > 0 be even, and let E have a tame character of weight 0. Then `carrierForm` is rapidly decreasing, automorphic of every level N, and holomorphic of weight 0 and 3m on the two blocks, for some order with the positive block first. The carrier: one fixed form under all twists. [Lean: lemma carrierForm_spec (he : Even m) {𝔪 c χ} (hc : IsTameFor (E]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCarrierFormSpecHolds()
+pred theLemmaCarrierFormSpecHolds(W: WeilData, m: Nat)
 
 intheory theLemmaCarrierFormSpec
 
 // `carrierForm_spec`.
 hole theLemmaCarrierFormSpecInternals:
-  carrier.theLemmaStdClassSumCarrierXiEqCarrierFormHolds() ->
-  mathlib_d7.theLemmaIsAdelicHolPairThetaHolds() ->
+  (forall W: carrier.WeilData; forall m: carrier.Nat;
+     m != carrier.ZERO_NAT -> carrier.theLemmaStdClassSumCarrierXiEqCarrierFormHolds(W, m)) ->
+  (forall W: lift.WeilData; mathlib_d7.theLemmaIsAdelicHolPairThetaHolds(W)) ->
   mathlib_d7.theLemmaIsOpenKfHolds() ->
-  carrier.theLemmaIsRapidModKernelHolds() ->
-  mathlib_d7.theLemmaModKernelMulKfLeftHolds() ->
-  mathlib_d7.theLemmaMulSumMemRapidOfLevelHolds() ->
-  mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds() ->
-  hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement() ->
+  (forall W: carrier.WeilData; forall n, b: carrier.Nat;
+     carrier.theLemmaIsRapidModKernelHolds(W, n, b)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfLeftHolds(E)) ->
+  (forall E: lift.CMField; mathlib_d7.theLemmaMulSumMemRapidOfLevelHolds(E)) ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds(E)) ->
+  (forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+     hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+       E, n)) ->
   (forall E: dual_pair.CMField;
      dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)) ->
-  theLemmaCarrierFormSpecHolds()
+  forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormSpecHolds(W, m)
 
 // The statement of `carrierForm_spec`.
-theorem theLemmaCarrierFormSpec: theLemmaCarrierFormSpecHolds()
+theorem theLemmaCarrierFormSpec:
+  forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormSpecHolds(W, m)
 proof
   @the-lemma-std-class-sum-carrier-xi-eq-carrier-form |
-    carrier.theLemmaStdClassSumCarrierXiEqCarrierFormHolds()
+    forall W: carrier.WeilData; forall m: carrier.Nat;
+      m != carrier.ZERO_NAT -> carrier.theLemmaStdClassSumCarrierXiEqCarrierFormHolds(W, m)
     [using theory(carrier) theLemmaStdClassSumCarrierXiEqCarrierForm]
   @the-lemma-is-adelic-hol-pair-theta |
-    mathlib_d7.theLemmaIsAdelicHolPairThetaHolds()
+    forall W: lift.WeilData; mathlib_d7.theLemmaIsAdelicHolPairThetaHolds(W)
     [using theory(mathlib_d7) theLemmaIsAdelicHolPairTheta]
   @the-lemma-is-open-kf |
     mathlib_d7.theLemmaIsOpenKfHolds()
     [using theory(mathlib_d7) theLemmaIsOpenKf]
   @the-lemma-is-rapid-mod-kernel |
-    carrier.theLemmaIsRapidModKernelHolds()
+    forall W: carrier.WeilData; forall n, b: carrier.Nat;
+      carrier.theLemmaIsRapidModKernelHolds(W, n, b)
     [using theory(carrier) theLemmaIsRapidModKernel]
   @the-lemma-mod-kernel-mul-kf-left |
-    mathlib_d7.theLemmaModKernelMulKfLeftHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelMulKfLeftHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelMulKfLeft]
   @the-lemma-mul-sum-mem-rapid-of-level |
-    mathlib_d7.theLemmaMulSumMemRapidOfLevelHolds()
+    forall E: lift.CMField; mathlib_d7.theLemmaMulSumMemRapidOfLevelHolds(E)
     [using theory(mathlib_d7) theLemmaMulSumMemRapidOfLevel]
   @the-lemma-prod-letter-minor-mem-holomorphic-data |
-    mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds(E)
     [using theory(mathlib_d7) theLemmaProdLetterMinorMemHolomorphicData]
   @the-lemma-apply-det |
-    hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement()
+    forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+      hecke_character.aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacterStatement(
+        E, n)
     [using theory(hecke_character)
       aCharacterTameForAModulusEvaluatesAtADeterminantThroughTheLevelCharacter]
   @the-theta-functional-is-invariant-under-rational-left-translation-of-the-group |
@@ -130,7 +154,7 @@ proof
       dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E)
     [using theory(dual_pair) theThetaFunctionalIsInvariantUnderRationalLeftTranslationOfTheGroup]
   @conclusion |
-    theLemmaCarrierFormSpecHolds()
+    forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormSpecHolds(W, m)
     [using specialize theLemmaCarrierFormSpecInternals
       the-lemma-std-class-sum-carrier-xi-eq-carrier-form the-lemma-is-adelic-hol-pair-theta
       the-lemma-is-open-kf the-lemma-is-rapid-mod-kernel the-lemma-mod-kernel-mul-kf-left
@@ -142,18 +166,19 @@ qed
 // `negIndex_posRowIndex_spec`: [Lean: lemma Data.negIndex_posRowIndex_spec {P} {D : Data P} (j : D.LiftIndex) : ((negIndex j).Injective ∧ ∀ h, (posRowIndex j h).Injective) ∧ (∀ a, padSigns j (negIndex j a) = -1) ∧ ∀ h a, padSigns j (posRowIndex j h a) = 1]
 // opaque: D.LiftIndex, Data.negIndex_posRowIndex_spec
 
-pred theLemmaNegIndexPosRowIndexSpecHolds()
+pred theLemmaNegIndexPosRowIndexSpecHolds(D: Data)
 
 intheory theLemmaNegIndexPosRowIndexSpec
 
 // `negIndex_posRowIndex_spec`.
-hole theLemmaNegIndexPosRowIndexSpecInternals: theLemmaNegIndexPosRowIndexSpecHolds()
+hole theLemmaNegIndexPosRowIndexSpecInternals:
+  forall D: Data; theLemmaNegIndexPosRowIndexSpecHolds(D)
 
 // The statement of `negIndex_posRowIndex_spec`.
-theorem theLemmaNegIndexPosRowIndexSpec: theLemmaNegIndexPosRowIndexSpecHolds()
+theorem theLemmaNegIndexPosRowIndexSpec: forall D: Data; theLemmaNegIndexPosRowIndexSpecHolds(D)
 proof
   @conclusion |
-    theLemmaNegIndexPosRowIndexSpecHolds()
+    forall D: Data; theLemmaNegIndexPosRowIndexSpecHolds(D)
     [by cite theLemmaNegIndexPosRowIndexSpecInternals]
 qed
 
@@ -161,65 +186,119 @@ qed
 hole theLemmaExistsFNaturalApproxInternals:
   (forall D: line_coordinates.Data;
      line_coordinates.theIdealOfTheUntwistedModulusIsThePowerOfThePiGBarIdeal(D)) ->
-  magnitudes.theLogBoundsCompareTheRealsTheyBoundHolds() ->
-  mathlib_d7.theLemmaLtOfHasLogBoundHolds() ->
+  (forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+     magnitudes.lessThanReal(l, l2) ->
+     magnitudes.theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)) ->
+  (forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+     magnitudes.lessThanReal(l, l2) ->
+     mathlib_d7.theLemmaLtOfHasLogBoundHolds(D, F, G, l, l2)) ->
   (forall D: magnitudes.Data; exists half: magnitudes.Nat;
      magnitudes.liftCount(D) = magnitudes.mulNat(magnitudes.TWO_NAT, half)) ->
   (forall D: grid_moduli.Data; grid_moduli.theStarCountIsAtLeastTwiceTheRankAndTheSlackBounds(D)) ->
-  mathlib_d7.theLemmaNatLtOfHasLogBoundHolds() ->
-  index_types.thePiGeneratorOfTheChosenPlacesIsNonzeroHolds() ->
-  holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement() ->
-  mathlib_d7.theLemmaReductionEqZeroIffHolds() ->
-  mathlib_d7.theLemmaStarSqrtNegDInEHolds() ->
-  line_coordinates.theLemmaCardDetIndexAddBigCharExpHolds() ->
-  mathlib_d7.theLemmaCardNegSignsWHolds() ->
+  (forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+   forall l: magnitudes.Real; forall l2: magnitudes.Real;
+     magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+     magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+     magnitudes.lessThanReal(l, l2) ->
+     mathlib_d7.theLemmaNatLtOfHasLogBoundHolds(D, A, B, l, l2)) ->
+  (forall D: index_types.Data; index_types.thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)) ->
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement(
+       n, Phi)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaReductionEqZeroIffHolds(E)) ->
+  (forall P: different.Parameters; forall s: different.Nat;
+     mathlib_d7.theLemmaStarSqrtNegDInEHolds(P, s)) ->
+  (forall D: line_coordinates.Data; line_coordinates.theLemmaCardDetIndexAddBigCharExpHolds(D)) ->
+  (forall D: algebraic_part_defs.Data; forall j: algebraic_part_defs.Nat;
+     algebraic_part_defs.lessOrEqualNat(algebraic_part_defs.ONE_NAT, j) ->
+     algebraic_part_defs.lessOrEqualNat(j, algebraic_part_defs.liftCount(D)) ->
+     mathlib_d7.theLemmaCardNegSignsWHolds(D, j)) ->
   (forall D: index_types.Data; index_types.rowIndexCount(D) = index_types.rankOf(D)) ->
-  line_coordinates.theLemmaCarrierCharHasWeightHolds() ->
-  theLemmaCarrierFormNeZeroHolds() ->
-  theLemmaCarrierFormSpecHolds() ->
+  (forall D: line_coordinates.Data; line_coordinates.theLemmaCarrierCharHasWeightHolds(D)) ->
+  (forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormNeZeroHolds(W, m)) ->
+  (forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormSpecHolds(W, m)) ->
   rigidity.aUnitaryRepresentationOnAVectorSpaceRealisesItsInvariantFormAsAnInnerProductSpaceStatement() ->
-  mathlib_d7.theLemmaExistsNearMaxHolds() ->
+  (forall E: holomorphic.CMField; forall n: holomorphic.Nat; forall B: holomorphic.Real;
+   forall c: holomorphic.Real; forall s: holomorphic.RingInteger;
+     n != holomorphic.ZERO_NAT ->
+     holomorphic.fieldOfInteger(s) = holomorphic.numberFieldOf(E) ->
+     mathlib_d7.theLemmaExistsNearMaxHolds(E, n, B, c, s)) ->
   mathlib_d7.theLemmaExistsSumSmulAddCharTraceEqHolds() ->
-  sparse_theta_sum.theLemmaFirstMinimumMulLeHomHolds() ->
-  mathlib_d7.theLemmaFirstMinimumPosHolds() ->
-  mathlib_d7.theLemmaInfLeFirstMinimumSumHolds() ->
-  sparse_theta_sum.theLemmaIntegralMulHolMinorsPiLeHolds() ->
-  holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement() ->
-  mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds() ->
+  (forall E: sparse_theta_sum.CMField; forall n, n2, N: sparse_theta_sum.Nat;
+     n != sparse_theta_sum.ZERO_NAT ->
+     n2 != sparse_theta_sum.ZERO_NAT ->
+     N != sparse_theta_sum.ZERO_NAT ->
+     sparse_theta_sum.theLemmaFirstMinimumMulLeHomHolds(E, n, n2, N)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaFirstMinimumPosHolds(E, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall m: cusp_forms.Nat;
+     mathlib_d7.theLemmaInfLeFirstMinimumSumHolds(E, n, m)) ->
+  (forall E: sparse_theta_sum.NumberField; forall n, m: sparse_theta_sum.Nat;
+   forall B: sparse_theta_sum.Real;
+     n != sparse_theta_sum.ZERO_NAT ->
+     sparse_theta_sum.theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)) ->
+  (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+     holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement(n, Phi)) ->
+  (forall E: mixed_model.CMField; mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds(E)) ->
   (forall D: grid_moduli.Data;
      grid_moduli.theTwistedCharacterOfAGridPointIsTameForTheModulusOfTheTwist(D)) ->
   fock.theIsUnitaryRepDetTwistFactHolds() ->
-  mathlib_d7.theLemmaLinSubstLetterMinorHolds() ->
-  mathlib_d7.theLemmaModKernelBilinApplyHolds() ->
-  mathlib_d7.theLemmaModKernelSumRightHolds() ->
-  mathlib_d7.theLemmaMulModKernelMemRapidOfLevelHolds() ->
-  theLemmaNegIndexPosRowIndexSpecHolds() ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaLinSubstLetterMinorHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)) ->
+  (forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelSumRightHolds(E)) ->
+  (forall W: lift.WeilData; mathlib_d7.theLemmaMulModKernelMemRapidOfLevelHolds(W)) ->
+  (forall D: Data; theLemmaNegIndexPosRowIndexSpecHolds(D)) ->
   (forall D: good_idempotent.Data; good_idempotent.theModulusOfATwistHasAPlace(D)) ->
-  sparse_theta_sum.theLemmaNormModKernelSubRealInnerLeHolds() ->
-  mathlib_d7.theLemmaOneLeFirstMinimumHolds() ->
-  sparse_theta_sum.theLemmaOneLeMaxOpNormHolds() ->
-  mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds() ->
-  mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds() ->
-  mathlib_d7.theLemmaRealPairWeilMemSpanPairedDetProdHolds() ->
-  mathlib_d7.theLemmaReproducingFormulaModKernelHolds() ->
-  mathlib_d7.theLemmaTwoMulCardDetIndexAddLeHolds() ->
-  mathlib_d7.theLemmaPiGBarMulStarHolds() ->
+  (forall W: sparse_theta_sum.WeilData; forall n, n2, m, q, d: sparse_theta_sum.Nat;
+     n != sparse_theta_sum.ZERO_NAT ->
+     n2 != sparse_theta_sum.ZERO_NAT ->
+     m != sparse_theta_sum.ZERO_NAT ->
+     sparse_theta_sum.theLemmaNormModKernelSubRealInnerLeHolds(W, n, n2, m, q, d)) ->
+  (forall E: reduction.CMField; forall n: reduction.Nat;
+     mathlib_d7.theLemmaOneLeFirstMinimumHolds(E, n)) ->
+  (forall E: sparse_theta_sum.NumberField; forall n: sparse_theta_sum.Nat;
+     n != sparse_theta_sum.ZERO_NAT -> sparse_theta_sum.theLemmaOneLeMaxOpNormHolds(E, n)) ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds(E)) ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds(E)) ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaRealPairWeilMemSpanPairedDetProdHolds(E)) ->
+  (forall E: fock.CMField; mathlib_d7.theLemmaReproducingFormulaModKernelHolds(E)) ->
+  (forall D: grid_moduli.Data; forall j: grid_moduli.Nat; forall tau: grid_moduli.Place;
+     grid_moduli.lessOrEqualNat(grid_moduli.ONE_NAT, j) ->
+     grid_moduli.lessOrEqualNat(j, grid_moduli.liftCount(D)) ->
+     mathlib_d7.theLemmaTwoMulCardDetIndexAddLeHolds(D, j, tau)) ->
+  (forall D: index_types.Data; mathlib_d7.theLemmaPiGBarMulStarHolds(D)) ->
   (forall P: different.Parameters; forall s: different.Nat;
      different.conductorTimesThePrimeLiesInTheDifferent(P, s)) ->
-  theLemmaExistsFNaturalApproxHolds()
+  forall D: Data; theLemmaExistsFNaturalApproxHolds(D)
 
 // The statement of `exists_fNatural_approx`.
-theorem theLemmaExistsFNaturalApprox: theLemmaExistsFNaturalApproxHolds()
+theorem theLemmaExistsFNaturalApprox: forall D: Data; theLemmaExistsFNaturalApproxHolds(D)
 proof
   @the-ideal-of-the-untwisted-modulus-is-generated-by-a-power-of-the-pi-g-bar |
     forall D: line_coordinates.Data;
       line_coordinates.theIdealOfTheUntwistedModulusIsThePowerOfThePiGBarIdeal(D)
     [using theory(line_coordinates) theIdealOfTheUntwistedModulusIsGeneratedByAPowerOfThePiGBar]
   @the-log-bounds-compare-the-reals-they-bound |
-    magnitudes.theLogBoundsCompareTheRealsTheyBoundHolds()
+    forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+      magnitudes.lessThanReal(l, l2) ->
+      magnitudes.theLogBoundsCompareTheRealsTheyBoundHolds(D, F, G, l, l2)
     [using theory(magnitudes) theLogBoundsCompareTheRealsTheyBound]
   @the-lemma-lt-of-has-log-bound |
-    mathlib_d7.theLemmaLtOfHasLogBoundHolds()
+    forall D: magnitudes.Data; forall F: magnitudes.Real; forall G: magnitudes.Real;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.abs(F), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), G) ->
+      magnitudes.lessThanReal(l, l2) ->
+      mathlib_d7.theLemmaLtOfHasLogBoundHolds(D, F, G, l, l2)
     [using theory(mathlib_d7) theLemmaLtOfHasLogBound]
   @the-lift-count-is-even |
     forall D: magnitudes.Data; exists half: magnitudes.Nat;
@@ -229,66 +308,91 @@ proof
     forall D: grid_moduli.Data; grid_moduli.theStarCountIsAtLeastTwiceTheRankAndTheSlackBounds(D)
     [using theory(grid_moduli) theCountsOfTheGridAreBoundedBelowByTheRankAndTheLevelScale]
   @the-lemma-nat-lt-of-has-log-bound |
-    mathlib_d7.theLemmaNatLtOfHasLogBoundHolds()
+    forall D: magnitudes.Data; forall A: magnitudes.Nat; forall B: magnitudes.Nat;
+    forall l: magnitudes.Real; forall l2: magnitudes.Real;
+      magnitudes.lessOrEqualReal(magnitudes.toReal(A), magnitudes.exp(l)) ->
+      magnitudes.lessOrEqualReal(magnitudes.exp(l2), magnitudes.toReal(B)) ->
+      magnitudes.lessThanReal(l, l2) ->
+      mathlib_d7.theLemmaNatLtOfHasLogBoundHolds(D, A, B, l, l2)
     [using theory(mathlib_d7) theLemmaNatLtOfHasLogBound]
   @the-pi-generator-of-the-chosen-places-is-nonzero |
-    index_types.thePiGeneratorOfTheChosenPlacesIsNonzeroHolds()
+    forall D: index_types.Data; index_types.thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D)
     [using theory(index_types) thePiGeneratorOfTheChosenPlacesIsNonzero]
   @the-lemma-integral-mul-conj-hol-minors-pi |
-    holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOneStatement(
+        n, Phi)
     [using theory(holomorphic)
       theIntegralOfAHolomorphicFunctionTimesTheConjugateOfTheMinorProductIsTheSquaredNormIntegralTimesTheValueAtOne]
   @the-lemma-reduction-eq-zero-iff |
-    mathlib_d7.theLemmaReductionEqZeroIffHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaReductionEqZeroIffHolds(E)
     [using theory(mathlib_d7) theLemmaReductionEqZeroIff]
   @the-lemma-star-sqrt-neg-d-in-e |
-    mathlib_d7.theLemmaStarSqrtNegDInEHolds()
+    forall P: different.Parameters; forall s: different.Nat;
+      mathlib_d7.theLemmaStarSqrtNegDInEHolds(P, s)
     [using theory(mathlib_d7) theLemmaStarSqrtNegDInE]
   @the-lemma-card-det-index-add-big-char-exp |
-    line_coordinates.theLemmaCardDetIndexAddBigCharExpHolds()
+    forall D: line_coordinates.Data; line_coordinates.theLemmaCardDetIndexAddBigCharExpHolds(D)
     [using theory(line_coordinates) theLemmaCardDetIndexAddBigCharExp]
   @the-lemma-card-neg-signs-w |
-    mathlib_d7.theLemmaCardNegSignsWHolds()
+    forall D: algebraic_part_defs.Data; forall j: algebraic_part_defs.Nat;
+      algebraic_part_defs.lessOrEqualNat(algebraic_part_defs.ONE_NAT, j) ->
+      algebraic_part_defs.lessOrEqualNat(j, algebraic_part_defs.liftCount(D)) ->
+      mathlib_d7.theLemmaCardNegSignsWHolds(D, j)
     [using theory(mathlib_d7) theLemmaCardNegSignsW]
   @the-row-index-has-the-rank-parameter-many-elements |
     forall D: index_types.Data; index_types.rowIndexCount(D) = index_types.rankOf(D)
     [using theory(index_types) theRowIndexHasTheRankParameterManyElements]
   @the-lemma-carrier-char-has-weight |
-    line_coordinates.theLemmaCarrierCharHasWeightHolds()
+    forall D: line_coordinates.Data; line_coordinates.theLemmaCarrierCharHasWeightHolds(D)
     [using theory(line_coordinates) theLemmaCarrierCharHasWeight]
   @the-lemma-carrier-form-ne-zero |
-    theLemmaCarrierFormNeZeroHolds()
+    forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormNeZeroHolds(W, m)
     [by cite theLemmaCarrierFormNeZero]
   @the-lemma-carrier-form-spec |
-    theLemmaCarrierFormSpecHolds()
+    forall W: WeilData; forall m: Nat; m != ZERO_NAT -> theLemmaCarrierFormSpecHolds(W, m)
     [by cite theLemmaCarrierFormSpec]
   @the-lemma-exists-inner-product-space |
     rigidity.aUnitaryRepresentationOnAVectorSpaceRealisesItsInvariantFormAsAnInnerProductSpaceStatement()
     [using theory(rigidity)
       aUnitaryRepresentationOnAVectorSpaceRealisesItsInvariantFormAsAnInnerProductSpace]
   @the-lemma-exists-near-max |
-    mathlib_d7.theLemmaExistsNearMaxHolds()
+    forall E: holomorphic.CMField; forall n: holomorphic.Nat; forall B: holomorphic.Real;
+    forall c: holomorphic.Real; forall s: holomorphic.RingInteger;
+      n != holomorphic.ZERO_NAT ->
+      holomorphic.fieldOfInteger(s) = holomorphic.numberFieldOf(E) ->
+      mathlib_d7.theLemmaExistsNearMaxHolds(E, n, B, c, s)
     [using theory(mathlib_d7) theLemmaExistsNearMax]
   @the-lemma-exists-sum-smul-add-char-trace-eq |
     mathlib_d7.theLemmaExistsSumSmulAddCharTraceEqHolds()
     [using theory(mathlib_d7) theLemmaExistsSumSmulAddCharTraceEq]
   @the-lemma-first-minimum-mul-le-hom |
-    sparse_theta_sum.theLemmaFirstMinimumMulLeHomHolds()
+    forall E: sparse_theta_sum.CMField; forall n, n2, N: sparse_theta_sum.Nat;
+      n != sparse_theta_sum.ZERO_NAT ->
+      n2 != sparse_theta_sum.ZERO_NAT ->
+      N != sparse_theta_sum.ZERO_NAT ->
+      sparse_theta_sum.theLemmaFirstMinimumMulLeHomHolds(E, n, n2, N)
     [using theory(sparse_theta_sum) theLemmaFirstMinimumMulLeHom]
   @the-lemma-first-minimum-pos |
-    mathlib_d7.theLemmaFirstMinimumPosHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaFirstMinimumPosHolds(E, n)
     [using theory(mathlib_d7) theLemmaFirstMinimumPos]
   @the-lemma-inf-le-first-minimum-sum |
-    mathlib_d7.theLemmaInfLeFirstMinimumSumHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat; forall m: cusp_forms.Nat;
+      mathlib_d7.theLemmaInfLeFirstMinimumSumHolds(E, n, m)
     [using theory(mathlib_d7) theLemmaInfLeFirstMinimumSum]
   @the-lemma-integral-mul-hol-minors-pi-le |
-    sparse_theta_sum.theLemmaIntegralMulHolMinorsPiLeHolds()
+    forall E: sparse_theta_sum.NumberField; forall n, m: sparse_theta_sum.Nat;
+    forall B: sparse_theta_sum.Real;
+      n != sparse_theta_sum.ZERO_NAT ->
+      sparse_theta_sum.theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B)
     [using theory(sparse_theta_sum) theLemmaIntegralMulHolMinorsPiLe]
   @the-lemma-is-hol-of-weight-hol-minors-pi |
-    holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      holomorphic.theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeightStatement(n, Phi)
     [using theory(holomorphic) theHolomorphicMinorProductIsHolomorphicOfTheShiftedWeight]
   @the-lemma-is-primitive-prim-add-char |
-    mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds()
+    forall E: mixed_model.CMField; mathlib_d7.theLemmaIsPrimitivePrimAddCharHolds(E)
     [using theory(mathlib_d7) theLemmaIsPrimitivePrimAddChar]
   @the-twisted-characters-of-the-grid-are-tame-for-the-modulus |
     forall D: grid_moduli.Data;
@@ -298,56 +402,65 @@ proof
     fock.theIsUnitaryRepDetTwistFactHolds()
     [using theory(fock) theIsUnitaryRepDetTwistFact]
   @the-lemma-lin-subst-letter-minor |
-    mathlib_d7.theLemmaLinSubstLetterMinorHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaLinSubstLetterMinorHolds(E)
     [using theory(mathlib_d7) theLemmaLinSubstLetterMinor]
   @the-lemma-mod-kernel-bilin-apply |
-    mathlib_d7.theLemmaModKernelBilinApplyHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelBilinApplyHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelBilinApply]
   @the-lemma-mod-kernel-sum-right |
-    mathlib_d7.theLemmaModKernelSumRightHolds()
+    forall E: dual_pair.CMField; mathlib_d7.theLemmaModKernelSumRightHolds(E)
     [using theory(mathlib_d7) theLemmaModKernelSumRight]
   @the-lemma-mul-mod-kernel-mem-rapid-of-level |
-    mathlib_d7.theLemmaMulModKernelMemRapidOfLevelHolds()
+    forall W: lift.WeilData; mathlib_d7.theLemmaMulModKernelMemRapidOfLevelHolds(W)
     [using theory(mathlib_d7) theLemmaMulModKernelMemRapidOfLevel]
   @the-lemma-neg-index-pos-row-index-spec |
-    theLemmaNegIndexPosRowIndexSpecHolds()
+    forall D: Data; theLemmaNegIndexPosRowIndexSpecHolds(D)
     [by cite theLemmaNegIndexPosRowIndexSpec]
   @the-modulus-of-a-twist-has-a-nonempty-set-of-places |
     forall D: good_idempotent.Data; good_idempotent.theModulusOfATwistHasAPlace(D)
     [using theory(good_idempotent) theModulusOfATwistHasANonemptySetOfPlaces]
   @the-lemma-norm-mod-kernel-sub-real-inner-le |
-    sparse_theta_sum.theLemmaNormModKernelSubRealInnerLeHolds()
+    forall W: sparse_theta_sum.WeilData; forall n, n2, m, q, d: sparse_theta_sum.Nat;
+      n != sparse_theta_sum.ZERO_NAT ->
+      n2 != sparse_theta_sum.ZERO_NAT ->
+      m != sparse_theta_sum.ZERO_NAT ->
+      sparse_theta_sum.theLemmaNormModKernelSubRealInnerLeHolds(W, n, n2, m, q, d)
     [using theory(sparse_theta_sum) theLemmaNormModKernelSubRealInnerLe]
   @the-lemma-one-le-first-minimum |
-    mathlib_d7.theLemmaOneLeFirstMinimumHolds()
+    forall E: reduction.CMField; forall n: reduction.Nat;
+      mathlib_d7.theLemmaOneLeFirstMinimumHolds(E, n)
     [using theory(mathlib_d7) theLemmaOneLeFirstMinimum]
   @the-lemma-one-le-max-op-norm |
-    sparse_theta_sum.theLemmaOneLeMaxOpNormHolds()
+    forall E: sparse_theta_sum.NumberField; forall n: sparse_theta_sum.Nat;
+      n != sparse_theta_sum.ZERO_NAT -> sparse_theta_sum.theLemmaOneLeMaxOpNormHolds(E, n)
     [using theory(sparse_theta_sum) theLemmaOneLeMaxOpNorm]
   @the-lemma-prod-letter-minor-mem-holomorphic-data |
-    mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaProdLetterMinorMemHolomorphicDataHolds(E)
     [using theory(mathlib_d7) theLemmaProdLetterMinorMemHolomorphicData]
   @the-lemma-real-inner-real-pair-weil-eq-hol-minors-pi |
-    mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaRealInnerRealPairWeilEqHolMinorsPiHolds(E)
     [using theory(mathlib_d7) theLemmaRealInnerRealPairWeilEqHolMinorsPi]
   @the-lemma-real-pair-weil-mem-span-paired-det-prod |
-    mathlib_d7.theLemmaRealPairWeilMemSpanPairedDetProdHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaRealPairWeilMemSpanPairedDetProdHolds(E)
     [using theory(mathlib_d7) theLemmaRealPairWeilMemSpanPairedDetProd]
   @the-lemma-reproducing-formula-mod-kernel |
-    mathlib_d7.theLemmaReproducingFormulaModKernelHolds()
+    forall E: fock.CMField; mathlib_d7.theLemmaReproducingFormulaModKernelHolds(E)
     [using theory(mathlib_d7) theLemmaReproducingFormulaModKernel]
   @the-lemma-two-mul-card-det-index-add-le |
-    mathlib_d7.theLemmaTwoMulCardDetIndexAddLeHolds()
+    forall D: grid_moduli.Data; forall j: grid_moduli.Nat; forall tau: grid_moduli.Place;
+      grid_moduli.lessOrEqualNat(grid_moduli.ONE_NAT, j) ->
+      grid_moduli.lessOrEqualNat(j, grid_moduli.liftCount(D)) ->
+      mathlib_d7.theLemmaTwoMulCardDetIndexAddLeHolds(D, j, tau)
     [using theory(mathlib_d7) theLemmaTwoMulCardDetIndexAddLe]
   @the-lemma-pi-g-bar-mul-star |
-    mathlib_d7.theLemmaPiGBarMulStarHolds()
+    forall D: index_types.Data; mathlib_d7.theLemmaPiGBarMulStarHolds(D)
     [using theory(mathlib_d7) theLemmaPiGBarMulStar]
   @the-conductor-times-the-prime-lies-in-the-different-of-the-cyclotomic-field |
     forall P: different.Parameters; forall s: different.Nat;
       different.conductorTimesThePrimeLiesInTheDifferent(P, s)
     [using theory(different) theConductorTimesThePrimeLiesInTheDifferentOfTheCyclotomicField]
   @conclusion |
-    theLemmaExistsFNaturalApproxHolds()
+    forall D: Data; theLemmaExistsFNaturalApproxHolds(D)
     [using specialize theLemmaExistsFNaturalApproxInternals
       the-ideal-of-the-untwisted-modulus-is-generated-by-a-power-of-the-pi-g-bar
       the-log-bounds-compare-the-reals-they-bound the-lemma-lt-of-has-log-bound

@@ -31,6 +31,10 @@ theory mathlib_f3 <<< "../../mathlib-f3.b4m"
 theory mathlib_f6 <<< "../../mathlib-f6.b4m"
 theory mathlib_q4 <<< "../../mathlib-q4.b4m"
 
+sort NumberField = mathlib_dataexist.NumberField
+
+const ZERO_NAT = peano.ZERO
+
 pred anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds = mathlib_l1.anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds
 pred conjugationFixesNaturalNumbersHolds = mathlib_l1.conjugationFixesNaturalNumbersHolds
 
@@ -109,9 +113,12 @@ proof
 qed
 
 // for a ring map f whose induced map locMap f h of completions is defined and f surjective, v (locMap f h x) = v x for every x
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L, f surjective
 
-pred theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+pred theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(
+  K: NumberField,
+  L: NumberField,
+  w: FinitePlace)
 
 // `v_locMap_eq_of_surjective`.
 hole theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapInternals:
@@ -119,11 +126,15 @@ hole theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapIntern
   theValuationAtAFinitePlaceIsSurjectiveOntoTheValueGroupHolds() ->
   aNumberFieldIsDenseInItsCompletionAtAFinitePlaceHolds() ->
   anIntegerIsAUnitExactlyWhenItIsOneOrMinusOneHolds() ->
-  theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L ->
+    theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(K, L, w)
 
 // A surjective ring map induces a map of completions that preserves the local norm.
 theorem theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMap:
-  theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L ->
+    theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(K, L, w)
 proof
   @the-valuation-of-an-extension-of-a-number-field-place-is-a-power-of-the-valuation-below |
     theValuationOfAnExtensionOfANumberFieldPlaceIsAPowerOfTheValuationBelowHolds()
@@ -139,7 +150,9 @@ proof
     anIntegerIsAUnitExactlyWhenItIsOneOrMinusOneHolds()
     [using theory(mathlib_d2) anIntegerIsAUnitExactlyWhenItIsOneOrMinusOne]
   @conclusion |
-    theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L ->
+      theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(K, L, w)
     [using specialize theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapInternals
       the-valuation-of-an-extension-of-a-number-field-place-is-a-power-of-the-valuation-below
       the-valuation-at-a-finite-place-is-surjective-onto-the-value-group
@@ -150,22 +163,37 @@ qed
 // for finite places u, w with ū = w, v (conjLoc h x) = v x for every x in the completion at u
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+pred theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(
+  u: FinitePlace,
+  w: FinitePlace)
 
 // `v_conjLoc`.
 hole theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesInternals:
-  theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds() ->
-  theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+  (forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = L ->
+     theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(K, L, w)) ->
+  forall u: FinitePlace; forall w: FinitePlace;
+    isCMField(fieldOfPlace(u)) ->
+    starPlace(u) = w ->
+    theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)
 
 // Complex conjugation between conjugate finite places preserves the local norm.
 theorem theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlaces:
-  theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+  forall u: FinitePlace; forall w: FinitePlace;
+    isCMField(fieldOfPlace(u)) ->
+    starPlace(u) = w ->
+    theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)
 proof
   @the-local-norm-is-preserved-by-a-map-of-completions-induced-by-a-surjective-ring-map |
-    theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L ->
+      theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(K, L, w)
     [by cite theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMap]
   @conclusion |
-    theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds()
+    forall u: FinitePlace; forall w: FinitePlace;
+      isCMField(fieldOfPlace(u)) ->
+      starPlace(u) = w ->
+      theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w)
     [using specialize theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesInternals
       the-local-norm-is-preserved-by-a-map-of-completions-induced-by-a-surjective-ring-map]
 qed
@@ -173,22 +201,25 @@ qed
 // x ∈ Ô E ↔ ∀ w, v (x w) ≤ 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E: NumberField)
 
 // `mem_Ô`.
 hole theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceInternals:
   anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds() ->
-  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+  forall E: NumberField;
+    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)
 
 // A finite adele is integral exactly when its local norm is at most one at every finite place.
 theorem theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace:
-  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+  forall E: NumberField;
+    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)
 proof
   @an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each |
     anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds()
     [using theory(mathlib_l1) anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEach]
   @conclusion |
-    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+    forall E: NumberField;
+      theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E)
     [using specialize theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceInternals
       an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each]
 qed
@@ -196,24 +227,31 @@ qed
 // `mem_star_place`, `star_natCast`: x lies in star w exactly when star x lies in w, and the conjugate of a natural number is itself
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+pred theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(
+  w: FinitePlace)
 
 intheory theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbers
 
 // `mem_star_place, star_natCast`.
 hole theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersInternals:
   conjugationFixesNaturalNumbersHolds() ->
-  theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+  forall w: FinitePlace;
+    isCMField(fieldOfPlace(w)) ->
+    theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(w)
 
 // The statement of `mem_star_place, star_natCast`, as quoted above.
 theorem theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbers:
-  theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+  forall w: FinitePlace;
+    isCMField(fieldOfPlace(w)) ->
+    theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(w)
 proof
   @conjugation-fixes-natural-numbers |
     conjugationFixesNaturalNumbersHolds()
     [using theory(mathlib_l1) conjugationFixesNaturalNumbers]
   @conclusion |
-    theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds()
+    forall w: FinitePlace;
+      isCMField(fieldOfPlace(w)) ->
+      theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(w)
     [using specialize theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersInternals
       conjugation-fixes-natural-numbers]
 qed
@@ -221,9 +259,9 @@ qed
 // for a field Ω, a valuation subring B of Ω and coprime naturals p q with B.valuation p < 1,
 // B.valuation q = 1 (`Nat.Coprime.valuation_eq_one`)
 // Hypotheses of the Lean statement not quoted above: (hpq : p.Coprime q).
-// opaque: Nat, B.valuation, Nat.Coprime.valuation_eq_one
+// opaque: Nat, B.valuation, Nat.Coprime.valuation_eq_one, p.Coprime q
 
-pred aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement()
+pred aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement(p: Nat, q: Nat)
 
 intheory aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOne
 
@@ -231,11 +269,13 @@ intheory aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOne
 hole aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneInternals:
   aValuationSubringElementHasValuationOneExactlyWhenItIsAUnitInTheSubringHolds() ->
   aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds() ->
-  aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement()
+  forall p: Nat; forall q: Nat;
+    aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement(p, q)
 
 // The statement of `Nat.Coprime.valuation_eq_one`, as quoted above.
 theorem aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOne:
-  aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement()
+  forall p: Nat; forall q: Nat;
+    aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement(p, q)
 proof
   @a-valuation-subring-element-has-valuation-one-exactly-when-it-is-a-unit-in-the-subring |
     aValuationSubringElementHasValuationOneExactlyWhenItIsAUnitInTheSubringHolds()
@@ -246,7 +286,8 @@ proof
     [using theory(mathlib_d2)
       aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumber]
   @conclusion |
-    aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement()
+    forall p: Nat; forall q: Nat;
+      aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneStatement(p, q)
     [using specialize aCoprimePairHasValuationOneAtAPlaceWhereTheOtherIsBelowOneInternals
       a-valuation-subring-element-has-valuation-one-exactly-when-it-is-a-unit-in-the-subring
       a-prime-ideal-containing-a-natural-number-does-not-contain-a-coprime-natural-number]
@@ -256,24 +297,24 @@ qed
 // (−1) (`v_uniformizer`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+pred aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w: FinitePlace)
 
 intheory aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne
 
 // `v_uniformizer`.
 hole aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneInternals:
   theValuationAtAFinitePlaceIsSurjectiveOntoTheValueGroupHolds() ->
-  aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+  forall w: FinitePlace; aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
 
 // The statement of `v_uniformizer`, as quoted above.
 theorem aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne:
-  aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+  forall w: FinitePlace; aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
 proof
   @the-valuation-at-a-finite-place-is-surjective-onto-the-value-group |
     theValuationAtAFinitePlaceIsSurjectiveOntoTheValueGroupHolds()
     [using theory(mathlib_d2) theValuationAtAFinitePlaceIsSurjectiveOntoTheValueGroup]
   @conclusion |
-    aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+    forall w: FinitePlace; aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
     [using specialize aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneInternals
       the-valuation-at-a-finite-place-is-surjective-onto-the-value-group]
 qed
@@ -282,50 +323,56 @@ qed
 // w.q (`FinPlace.q_bounds`)
 // opaque: w.q, FinPlace.q_bounds
 
-pred theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement()
+pred theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement(w: FinitePlace)
 
 intheory theResidueCardinalityOfAFinitePlaceHasTheBasicBounds
 
 // `FinPlace.q_bounds`.
 hole theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsInternals:
   theAbsoluteNormOfAnIdealIsGreaterThanOneHolds() ->
-  theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement()
+  forall w: FinitePlace; theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement(w)
 
 // The statement of `FinPlace.q_bounds`, as quoted above.
 theorem theResidueCardinalityOfAFinitePlaceHasTheBasicBounds:
-  theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement()
+  forall w: FinitePlace; theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement(w)
 proof
   @the-absolute-norm-of-an-ideal-is-greater-than-one |
     theAbsoluteNormOfAnIdealIsGreaterThanOneHolds()
     [using theory(mathlib_d2) theAbsoluteNormOfAnIdealIsGreaterThanOne]
   @conclusion |
-    theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement()
+    forall w: FinitePlace; theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement(w)
     [using specialize theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsInternals
       the-absolute-norm-of-an-ideal-is-greater-than-one]
 qed
 
 // `FinPlace.notMem_of_isCoprime_of_mem`: a finite place containing n does not contain a natural number coprime to n
-// opaque: FinPlace.notMem_of_isCoprime_of_mem
+// opaque: FinPlace.notMem_of_isCoprime_of_mem, n and m coprime
 
-pred aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds()
+pred aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(
+  w: FinitePlace,
+  n: Nat,
+  m: Nat)
 
 intheory aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevel
 
 // `FinPlace.notMem_of_isCoprime_of_mem`.
 hole aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelInternals:
   aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds() ->
-  aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds()
+  forall w: FinitePlace; forall n: Nat; forall m: Nat;
+    aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)
 
 // The statement of `FinPlace.notMem_of_isCoprime_of_mem`, as quoted above.
 theorem aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevel:
-  aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds()
+  forall w: FinitePlace; forall n: Nat; forall m: Nat;
+    aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)
 proof
   @a-prime-ideal-containing-a-natural-number-does-not-contain-a-coprime-natural-number |
     aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds()
     [using theory(mathlib_d2)
       aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumber]
   @conclusion |
-    aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds()
+    forall w: FinitePlace; forall n: Nat; forall m: Nat;
+      aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m)
     [using specialize aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelInternals
       a-prime-ideal-containing-a-natural-number-does-not-contain-a-coprime-natural-number]
 qed
@@ -333,24 +380,24 @@ qed
 // `mem_Ô`: membership in the integral adeles is valuation at most one at every place
 // opaque: the vocabulary of the quoted Lean statement
 
-pred anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds()
+pred anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E: NumberField)
 
 intheory anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace
 
 // `anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace`.
 hole anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceInternals:
   anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds() ->
-  anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds()
+  forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E)
 
 // The statement of `anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace`, as quoted above.
 theorem anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace:
-  anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds()
+  forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E)
 proof
   @an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each |
     anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds()
     [using theory(mathlib_l1) anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEach]
   @conclusion |
-    anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds()
+    forall E: NumberField; anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E)
     [using specialize anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceInternals
       an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each]
 qed
@@ -358,24 +405,28 @@ qed
 // `v_algebraMap_eq_valuation`: v (algebraMap K (LocField w') x) = w'.valuation K x
 // opaque: w'.valuation
 
-pred theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+pred theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(
+  w: FinitePlace)
 
 intheory theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace
 
 // `v_algebraMap_eq_valuation`.
 hole theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceInternals:
   aValuationOfAFieldElementIsTheValuationOfItsImageInTheCompletionHolds() ->
-  theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+  forall w: FinitePlace;
+    theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)
 
 // `v_algebraMap_eq_valuation`: v (algebraMap K (LocField w') x) = w'.valuation K x
 theorem theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace:
-  theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+  forall w: FinitePlace;
+    theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)
 proof
   @a-valuation-of-afield-element-is-the-valuation-of-its-image-in-the-completion |
     aValuationOfAFieldElementIsTheValuationOfItsImageInTheCompletionHolds()
     [using theory(mathlib_e2) aValuationOfAFieldElementIsTheValuationOfItsImageInTheCompletion]
   @conclusion |
-    theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+    forall w: FinitePlace;
+      theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)
     [using specialize theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceInternals
       a-valuation-of-afield-element-is-the-valuation-of-its-image-in-the-completion]
 qed
@@ -383,7 +434,7 @@ qed
 // `finite_natCast_mem`: n [NeZero n] : {v : FinPlace K ∣ Nat.cast n ∈ v.1}.Finite
 // opaque: Nat, Nat.cast, instance [NeZero n]
 
-pred onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+pred onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K: NumberField, n: Nat)
 
 intheory onlyFinitelyManyPlacesContainANonzeroNaturalNumber
 
@@ -391,11 +442,13 @@ intheory onlyFinitelyManyPlacesContainANonzeroNaturalNumber
 hole onlyFinitelyManyPlacesContainANonzeroNaturalNumberInternals:
   aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsHolds() ->
   aPrincipalIdealIsContainedInAnotherExactlyWhenTheGeneratorLiesInItHolds() ->
-  onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+  forall K: NumberField; forall n: Nat;
+    n != ZERO_NAT -> onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
 
 // `finite_natCast_mem`: n [NeZero n] : {v : FinPlace K ∣ Nat.cast n ∈ v.1}.Finite
 theorem onlyFinitelyManyPlacesContainANonzeroNaturalNumber:
-  onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+  forall K: NumberField; forall n: Nat;
+    n != ZERO_NAT -> onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
 proof
   @a-nonzero-ideal-of-adedekind-domain-has-finitely-many-prime-factors |
     aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsHolds()
@@ -404,60 +457,75 @@ proof
     aPrincipalIdealIsContainedInAnotherExactlyWhenTheGeneratorLiesInItHolds()
     [using theory(mathlib_d3) aPrincipalIdealIsContainedInAnotherExactlyWhenTheGeneratorLiesInIt]
   @conclusion |
-    onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+    forall K: NumberField; forall n: Nat;
+      n != ZERO_NAT -> onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
     [using specialize onlyFinitelyManyPlacesContainANonzeroNaturalNumberInternals
       a-nonzero-ideal-of-adedekind-domain-has-finitely-many-prime-factors
       an-ideal-divides-the-span-of-an-element-exactly-when-the-element-lies-in-the-ideal]
 qed
 
 // @[simp] lemma adeleMap_algebraMap : adeleMap f x = f x
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds()
+pred theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds(
+  K: NumberField,
+  L: NumberField,
+  w: FinitePlace)
 
 intheory theAdeleMapOfAFieldElementIsItsImageUnderTheMap
 
 // lemma locMap_algebraMap : locMap f (algebraMap K _ x) = f x
 // Hypotheses of the Lean statement not quoted above: (hw : w.comap f = u).
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds()
+pred theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(
+  K: NumberField,
+  L: NumberField,
+  w: FinitePlace)
 
 intheory theLocalMapOfAFieldElementIsItsImageInTheCompletion
 
 // `locMap_algebraMap`.
 hole theLocalMapOfAFieldElementIsItsImageInTheCompletionInternals:
   mathlib_f2.theTheCompletionMapOfARingHomomorphismAgreesWithTheMapOnTheOriginalRingHolds() ->
-  theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)
 
 // The statement of `locMap_algebraMap`, as quoted above.
 theorem theLocalMapOfAFieldElementIsItsImageInTheCompletion:
-  theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)
 proof
   @the-the-completion-map-of-a-ring-homomorphism-agrees-with-the-map-on-the-original-ring |
     mathlib_f2.theTheCompletionMapOfARingHomomorphismAgreesWithTheMapOnTheOriginalRingHolds()
     [using theory(mathlib_f2)
       theTheCompletionMapOfARingHomomorphismAgreesWithTheMapOnTheOriginalRing]
   @conclusion |
-    theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)
     [using specialize theLocalMapOfAFieldElementIsItsImageInTheCompletionInternals
       the-the-completion-map-of-a-ring-homomorphism-agrees-with-the-map-on-the-original-ring]
 qed
 
 // `adeleMap_algebraMap`.
 hole theAdeleMapOfAFieldElementIsItsImageUnderTheMapInternals:
-  theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds() ->
-  theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds()
+  (forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)) ->
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds(K, L, w)
 
 // The statement of `adeleMap_algebraMap`, as quoted above.
 theorem theAdeleMapOfAFieldElementIsItsImageUnderTheMap:
-  theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds(K, L, w)
 proof
   @the-local-map-of-afield-element-is-its-image-in-the-completion |
-    theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w)
     [by cite theLocalMapOfAFieldElementIsItsImageInTheCompletion]
   @conclusion |
-    theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds(K, L, w)
     [using specialize theAdeleMapOfAFieldElementIsItsImageUnderTheMapInternals
       the-local-map-of-afield-element-is-its-image-in-the-completion]
 qed
@@ -465,49 +533,62 @@ qed
 // lemma StablyUnram.exists_isUnit_sub_star [StablyUnram E] : ∃ y : 𝓞 E, IsUnit (y - star y)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds()
+pred aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(
+  E: NumberField)
 
 intheory aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnit
 
 // `StablyUnram.exists_isUnit_sub_star`.
 hole aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitInternals:
-  theIsCMFieldComplexConjNeOneLemmaStatement() ->
-  aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds()
+  (forall E: NumberField; isCMField(E) -> theIsCMFieldComplexConjNeOneLemmaStatement(E)) ->
+  forall E: NumberField;
+    isCMField(E) ->
+    aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
 
 // The statement of `StablyUnram.exists_isUnit_sub_star`, as quoted above.
 theorem aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnit:
-  aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds()
+  forall E: NumberField;
+    isCMField(E) ->
+    aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
 proof
   @the-lemma-is-c-m-field-complex-conj-ne-one |
-    theIsCMFieldComplexConjNeOneLemmaStatement()
+    forall E: NumberField; isCMField(E) -> theIsCMFieldComplexConjNeOneLemmaStatement(E)
     [by cite theIsCMFieldComplexConjNeOneLemma]
   @conclusion |
-    aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds()
+    forall E: NumberField;
+      isCMField(E) ->
+      aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(E)
     [using specialize aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitInternals
       the-lemma-is-c-m-field-complex-conj-ne-one]
 qed
 
 // `map_star_complex`: [Lean: lemma map_star_complex (φ : E →+* ℂ) x : φ (star x) = star (φ x)]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, φ : E →+* ℂ
 
-pred theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+pred theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(E: NumberField)
 
 intheory theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers
 
 // `map_star_complex`.
 hole theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersInternals:
   mathlib_f2.theLemmaIsCMFieldComplexEmbeddingComplexConjHolds() ->
-  theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+  forall E: NumberField;
+    isCMField(E) ->
+    theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(E)
 
 // The statement of `map_star_complex`, as quoted above.
 theorem theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers:
-  theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+  forall E: NumberField;
+    isCMField(E) ->
+    theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(E)
 proof
   @the-lemma-is-c-m-field-complex-embedding-complex-conj |
     mathlib_f2.theLemmaIsCMFieldComplexEmbeddingComplexConjHolds()
     [using theory(mathlib_f2) theLemmaIsCMFieldComplexEmbeddingComplexConj]
   @conclusion |
-    theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: NumberField;
+      isCMField(E) ->
+      theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(E)
     [using specialize theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersInternals
       the-lemma-is-c-m-field-complex-embedding-complex-conj]
 qed
@@ -515,88 +596,97 @@ qed
 // `IsCMField.complexConj_ne_one`: [Lean: lemma IsCMField.complexConj_ne_one]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIsCMFieldComplexConjNeOneLemmaStatement()
+pred theIsCMFieldComplexConjNeOneLemmaStatement(E: NumberField)
 
 intheory theIsCMFieldComplexConjNeOneLemma
 
 // `IsCMField.complexConj_ne_one`.
-hole theIsCMFieldComplexConjNeOneLemmaInternals: theIsCMFieldComplexConjNeOneLemmaStatement()
+hole theIsCMFieldComplexConjNeOneLemmaInternals:
+  forall E: NumberField; isCMField(E) -> theIsCMFieldComplexConjNeOneLemmaStatement(E)
 
 // The statement of `IsCMField.complexConj_ne_one`, as quoted above.
-theorem theIsCMFieldComplexConjNeOneLemma: theIsCMFieldComplexConjNeOneLemmaStatement()
+theorem theIsCMFieldComplexConjNeOneLemma:
+  forall E: NumberField; isCMField(E) -> theIsCMFieldComplexConjNeOneLemmaStatement(E)
 proof
   @conclusion |
-    theIsCMFieldComplexConjNeOneLemmaStatement()
+    forall E: NumberField; isCMField(E) -> theIsCMFieldComplexConjNeOneLemmaStatement(E)
     [by cite theIsCMFieldComplexConjNeOneLemmaInternals]
 qed
 
 // `mem_Ô`: lemma mem_Ô {x} : x ∈ Ô E ↔ ∀ w, v (x w) ≤ 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theMemFactHolds()
+pred theMemFactHolds(E: NumberField)
 
-hole theMemFactInternals: theMemFactHolds()
+hole theMemFactInternals: forall E: NumberField; theMemFactHolds(E)
 
 intheory theMemFact
 
-theorem theMemFact: theMemFactHolds()
+theorem theMemFact: forall E: NumberField; theMemFactHolds(E)
 proof
   @conclusion |
-    theMemFactHolds()
+    forall E: NumberField; theMemFactHolds(E)
     [by cite theMemFactInternals]
 qed
 
 // `map_star_CM` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma map_star_CM [IsCMField K] [IsCMField L] x : f (star x) = star (f x)
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred leanMapStarCMHolds()
+pred leanMapStarCMHolds(K: NumberField, L: NumberField)
 
-hole leanMapStarCMInternals: leanMapStarCMHolds()
+hole leanMapStarCMInternals:
+  forall K: NumberField; forall L: NumberField;
+    isCMField(K) -> isCMField(L) -> leanMapStarCMHolds(K, L)
 
 intheory leanMapStarCM
 
-theorem leanMapStarCM: leanMapStarCMHolds()
+theorem leanMapStarCM:
+  forall K: NumberField; forall L: NumberField;
+    isCMField(K) -> isCMField(L) -> leanMapStarCMHolds(K, L)
 proof
   @conclusion |
-    leanMapStarCMHolds()
+    forall K: NumberField; forall L: NumberField;
+      isCMField(K) -> isCMField(L) -> leanMapStarCMHolds(K, L)
     [by cite leanMapStarCMInternals]
 qed
 
 // `coe_star_ringOfIntegers` (`lib/adelic/coprime-valuation.b4m`): `@[simp, norm_cast] lemma coe_star_ringOfIntegers (x : 𝓞 E) : star x = star x.val`
 // opaque: x.val
 
-pred theCoeStarRingOfIntegersResultHolds()
+pred theCoeStarRingOfIntegersResultHolds(x: RingInteger)
 
-hole theCoeStarRingOfIntegersResultInternals: theCoeStarRingOfIntegersResultHolds()
+hole theCoeStarRingOfIntegersResultInternals:
+  forall x: RingInteger; isCMField(fieldOfInteger(x)) -> theCoeStarRingOfIntegersResultHolds(x)
 
 intheory theCoeStarRingOfIntegersResult
 
-theorem theCoeStarRingOfIntegersResult: theCoeStarRingOfIntegersResultHolds()
+theorem theCoeStarRingOfIntegersResult:
+  forall x: RingInteger; isCMField(fieldOfInteger(x)) -> theCoeStarRingOfIntegersResultHolds(x)
 proof
   @conclusion |
-    theCoeStarRingOfIntegersResultHolds()
+    forall x: RingInteger; isCMField(fieldOfInteger(x)) -> theCoeStarRingOfIntegersResultHolds(x)
     [by cite theCoeStarRingOfIntegersResultInternals]
 qed
 
 // `exists_i_c₀` (`lib/adelic/coprime-valuation.b4m`): `lemma StablyUnram.exists_i_c₀ [h : StablyUnram E] : ∃ i ω : 𝓞 E, i * i = -1 ∧ star i = -i ∧ ω + star ω = 1 ∧ ω * star ω = 2`
 // opaque: StablyUnram.exists_i_c
 
-pred theExistsICResultHolds()
+pred theExistsICResultHolds(E: CMField)
 
 hole theExistsICResultInternals:
   mathlib_g4.aGeometricSumOfARootOfUnityIsZeroAndTheComplexConjugateOfACMUnitIsATorsionRatioHolds() ->
-  theExistsICResultHolds()
+  forall E: CMField; isStablyUnramified(E) -> theExistsICResultHolds(E)
 
 intheory theExistsICResult
 
-theorem theExistsICResult: theExistsICResultHolds()
+theorem theExistsICResult: forall E: CMField; isStablyUnramified(E) -> theExistsICResultHolds(E)
 proof
   @a-geometric-sum-of-a-root-of-unity-is-zero-and-the-complex-conjugate-of-acm-unit-is-a-torsion-ratio |
     mathlib_g4.aGeometricSumOfARootOfUnityIsZeroAndTheComplexConjugateOfACMUnitIsATorsionRatioHolds()
     [using theory(mathlib_g4)
       aGeometricSumOfARootOfUnityIsZeroAndTheComplexConjugateOfACMUnitIsATorsionRatio]
   @conclusion |
-    theExistsICResultHolds()
+    forall E: CMField; isStablyUnramified(E) -> theExistsICResultHolds(E)
     [using specialize theExistsICResultInternals
       a-geometric-sum-of-a-root-of-unity-is-zero-and-the-complex-conjugate-of-acm-unit-is-a-torsion-ratio]
 qed
@@ -604,71 +694,81 @@ qed
 // `evalAt_apply`: Lean signature: @[simp] lemma evalAt_apply x : evalAt w x = x w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEvalAtApplyHolds()
+pred leanEvalAtApplyHolds(w: FinitePlace)
 
-hole leanEvalAtApplyInternals: leanEvalAtApplyHolds()
+hole leanEvalAtApplyInternals: forall w: FinitePlace; leanEvalAtApplyHolds(w)
 
 intheory leanEvalAtApply
 
-theorem leanEvalAtApply: leanEvalAtApplyHolds()
+theorem leanEvalAtApply: forall w: FinitePlace; leanEvalAtApplyHolds(w)
 proof
   @conclusion |
-    leanEvalAtApplyHolds()
+    forall w: FinitePlace; leanEvalAtApplyHolds(w)
     [by cite leanEvalAtApplyInternals]
 qed
 
 // `v_algebraMap_eq_intValuation` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x
 // opaque: Valuation, w.intValuation
 
-pred leanVAlgebraMapEqIntValuationHolds()
+pred leanVAlgebraMapEqIntValuationHolds(w: FinitePlace, x: RingInteger)
 
-hole leanVAlgebraMapEqIntValuationInternals: leanVAlgebraMapEqIntValuationHolds()
+hole leanVAlgebraMapEqIntValuationInternals:
+  forall w: FinitePlace; forall x: RingInteger;
+    fieldOfInteger(x) = fieldOfPlace(w) -> leanVAlgebraMapEqIntValuationHolds(w, x)
 
 intheory leanVAlgebraMapEqIntValuation
 
-theorem leanVAlgebraMapEqIntValuation: leanVAlgebraMapEqIntValuationHolds()
+theorem leanVAlgebraMapEqIntValuation:
+  forall w: FinitePlace; forall x: RingInteger;
+    fieldOfInteger(x) = fieldOfPlace(w) -> leanVAlgebraMapEqIntValuationHolds(w, x)
 proof
   @conclusion |
-    leanVAlgebraMapEqIntValuationHolds()
+    forall w: FinitePlace; forall x: RingInteger;
+      fieldOfInteger(x) = fieldOfPlace(w) -> leanVAlgebraMapEqIntValuationHolds(w, x)
     [by cite leanVAlgebraMapEqIntValuationInternals]
 qed
 
 // `adeleMap_apply` (`Lib.Adelic.Adeles.CoprimeValuation`): lemma adeleMap_apply x : adeleMap f x w = locMap f h (x u)
 // Hypotheses of the Lean statement not quoted above: (hw : w.comap f = u).
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred leanAdeleMapApplyHolds()
+pred leanAdeleMapApplyHolds(K: NumberField, L: NumberField, w: FinitePlace)
 
-hole leanAdeleMapApplyInternals: leanAdeleMapApplyHolds()
+hole leanAdeleMapApplyInternals:
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanAdeleMapApplyHolds(K, L, w)
 
 intheory leanAdeleMapApply
 
-theorem leanAdeleMapApply: leanAdeleMapApplyHolds()
+theorem leanAdeleMapApply:
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanAdeleMapApplyHolds(K, L, w)
 proof
   @conclusion |
-    leanAdeleMapApplyHolds()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanAdeleMapApplyHolds(K, L, w)
     [by cite leanAdeleMapApplyInternals]
 qed
 
 // `continuous_v` (`Lib.Adelic.Adeles.CoprimeValuation`): @[local fun_prop] lemma continuous_v : Continuous (v : LocField w → _)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanContinuousVHolds()
+pred leanContinuousVHolds(w: FinitePlace)
 
 hole leanContinuousVInternals:
   mathlib_g4.aValuationOfAValuedFieldIsContinuousWhenItsValuationRingMapIsSurjectiveHolds() ->
-  leanContinuousVHolds()
+  forall w: FinitePlace; leanContinuousVHolds(w)
 
 intheory leanContinuousV
 
-theorem leanContinuousV: leanContinuousVHolds()
+theorem leanContinuousV: forall w: FinitePlace; leanContinuousVHolds(w)
 proof
   @a-valuation-of-a-valued-field-is-continuous-when-its-valuation-ring-map-is-surjective |
     mathlib_g4.aValuationOfAValuedFieldIsContinuousWhenItsValuationRingMapIsSurjectiveHolds()
     [using theory(mathlib_g4)
       aValuationOfAValuedFieldIsContinuousWhenItsValuationRingMapIsSurjective]
   @conclusion |
-    leanContinuousVHolds()
+    forall w: FinitePlace; leanContinuousVHolds(w)
     [using specialize leanContinuousVInternals
       a-valuation-of-a-valued-field-is-continuous-when-its-valuation-ring-map-is-surjective]
 qed
@@ -676,34 +776,34 @@ qed
 // `mem_LocInt` (`Lib.Adelic.Adeles.CoprimeValuation`): lemma mem_LocInt {x} : x ∈ LocInt w' ↔ v x ≤ 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemLocIntHolds()
+pred leanMemLocIntHolds(w: FinitePlace)
 
-hole leanMemLocIntInternals: leanMemLocIntHolds()
+hole leanMemLocIntInternals: forall w: FinitePlace; leanMemLocIntHolds(w)
 
 intheory leanMemLocInt
 
-theorem leanMemLocInt: leanMemLocIntHolds()
+theorem leanMemLocInt: forall w: FinitePlace; leanMemLocIntHolds(w)
 proof
   @conclusion |
-    leanMemLocIntHolds()
+    forall w: FinitePlace; leanMemLocIntHolds(w)
     [by cite leanMemLocIntInternals]
 qed
 
 // `tendsto_place_comap_cofinite`: [Lean: lemma tendsto_place_comap_cofinite : Tendsto (FinPlace.comap f) cofinite cofinite]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred theLemmaTendstoPlaceComapCofiniteHolds()
+pred theLemmaTendstoPlaceComapCofiniteHolds(K: NumberField, L: NumberField)
 
 hole aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofiniteInternals:
   mathlib_k1.aMapWithFinitelyManyPreimagesOfEachPointTendsToCofiniteAlongCofiniteHolds() ->
   mathlib_k1.aNonzeroIdealPullsBackToANonzeroIdealAndDividesIffContainedInADedekindDomainHolds() ->
   mathlib_d2.aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsHolds() ->
-  theLemmaTendstoPlaceComapCofiniteHolds()
+  forall K: NumberField; forall L: NumberField; theLemmaTendstoPlaceComapCofiniteHolds(K, L)
 
 intheory aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofinite
 
 theorem aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofinite:
-  theLemmaTendstoPlaceComapCofiniteHolds()
+  forall K: NumberField; forall L: NumberField; theLemmaTendstoPlaceComapCofiniteHolds(K, L)
 proof
   @a-map-with-finitely-many-preimages-of-each-point-tends-to-cofinite-along-cofinite |
     mathlib_k1.aMapWithFinitelyManyPreimagesOfEachPointTendsToCofiniteAlongCofiniteHolds()
@@ -716,7 +816,7 @@ proof
     mathlib_d2.aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsHolds()
     [using theory(mathlib_d2) aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactors]
   @conclusion |
-    theLemmaTendstoPlaceComapCofiniteHolds()
+    forall K: NumberField; forall L: NumberField; theLemmaTendstoPlaceComapCofiniteHolds(K, L)
     [using specialize aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofiniteInternals
       a-map-with-finitely-many-preimages-of-each-point-tends-to-cofinite-along-cofinite
       a-nonzero-ideal-pulls-back-to-a-nonzero-ideal-and-divides-iff-contained-in-a-dedekind-domain
@@ -724,22 +824,27 @@ proof
 qed
 
 // `v_algebraMap_eq_one` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma v_algebraMap_eq_one {x} (h : x ∉ w.1) : v (algebraMap K (LocField w) x) = 1
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, x ∉ w
 
-pred leanVAlgebraMapEqOneHolds()
+pred leanVAlgebraMapEqOneHolds(w: FinitePlace, x: RingInteger)
 
 hole theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOneInternals:
-  theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds() ->
+  (forall w: FinitePlace;
+     theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)) ->
   mathlib_k1.anIntegerOutsideAPrimeIdealHasIntegralValuationOneAtThePrimeHolds() ->
   mathlib_d2.theValuationOfTheImageOfAnIntegerIsItsIntegralValuationHolds() ->
-  leanVAlgebraMapEqOneHolds()
+  forall w: FinitePlace; forall x: RingInteger;
+    fieldOfInteger(x) = fieldOfPlace(w) -> leanVAlgebraMapEqOneHolds(w, x)
 
 intheory theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOne
 
-theorem theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOne: leanVAlgebraMapEqOneHolds()
+theorem theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOne:
+  forall w: FinitePlace; forall x: RingInteger;
+    fieldOfInteger(x) = fieldOfPlace(w) -> leanVAlgebraMapEqOneHolds(w, x)
 proof
   @the-valuation-of-the-image-of-a-field-element-in-the-completion-is-its-valuation-at-the-place |
-    theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds()
+    forall w: FinitePlace;
+      theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w)
     [by cite theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace]
   @an-integer-outside-a-prime-ideal-has-integral-valuation-one-at-the-prime |
     mathlib_k1.anIntegerOutsideAPrimeIdealHasIntegralValuationOneAtThePrimeHolds()
@@ -748,7 +853,8 @@ proof
     mathlib_d2.theValuationOfTheImageOfAnIntegerIsItsIntegralValuationHolds()
     [using theory(mathlib_d2) theValuationOfTheImageOfAnIntegerIsItsIntegralValuation]
   @conclusion |
-    leanVAlgebraMapEqOneHolds()
+    forall w: FinitePlace; forall x: RingInteger;
+      fieldOfInteger(x) = fieldOfPlace(w) -> leanVAlgebraMapEqOneHolds(w, x)
     [using specialize theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOneInternals
       the-valuation-of-the-image-of-a-field-element-in-the-completion-is-its-valuation-at-the-place
       an-integer-outside-a-prime-ideal-has-integral-valuation-one-at-the-prime
@@ -756,18 +862,21 @@ proof
 qed
 
 // `continuous_locMap` (`Lib/Adelic/Adeles/CoprimeValuation.lean`): [Lean: @[fun_prop] lemma continuous_locMap : Continuous (locMap f h)]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred leanContinuousLocMapStatement()
+pred leanContinuousLocMapStatement(K: NumberField, L: NumberField, w: FinitePlace)
 
 intheory leanContinuousLocMap
 
 hole leanContinuousLocMapInternals:
   mathlib_f2.theLemmaContinuousMapHolds() ->
   mathlib_q4.theAlgebraMapOfNumberFieldsIsUniformlyContinuousBetweenAdicUniformitiesOfPlacesAboveEachOtherHolds() ->
-  leanContinuousLocMapStatement()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanContinuousLocMapStatement(K, L, w)
 
-theorem leanContinuousLocMap: leanContinuousLocMapStatement()
+theorem leanContinuousLocMap:
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanContinuousLocMapStatement(K, L, w)
 proof
   @the-lemma-continuous-map |
     mathlib_f2.theLemmaContinuousMapHolds()
@@ -777,15 +886,16 @@ proof
     [using theory(mathlib_q4)
       theAlgebraMapOfNumberFieldsIsUniformlyContinuousBetweenAdicUniformitiesOfPlacesAboveEachOther]
   @conclusion |
-    leanContinuousLocMapStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanContinuousLocMapStatement(K, L, w)
     [using specialize leanContinuousLocMapInternals the-lemma-continuous-map
       the-algebra-map-of-number-fields-is-uniformly-continuous]
 qed
 
 // `exists_v_locMap_eq_pow` (`Lib/Adelic/Adeles/CoprimeValuation.lean`): [Lean: lemma exists_v_locMap_eq_pow : ∃ e ≠ 0, ∀ x, v (locMap f h x) = v x ^ e]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred leanExistsVLocMapEqPowStatement()
+pred leanExistsVLocMapEqPowStatement(K: NumberField, L: NumberField, w: FinitePlace)
 
 intheory leanExistsVLocMapEqPow
 
@@ -793,11 +903,15 @@ hole leanExistsVLocMapEqPowInternals:
   theValuationOfAnExtensionOfANumberFieldPlaceIsAPowerOfTheValuationBelowHolds() ->
   aNumberFieldIsDenseInItsCompletionAtAFinitePlaceHolds() ->
   mathlib_f3.aContinuousFunctionAgreeingWithAnotherOnADenseRangeEqualsItHolds() ->
-  leanContinuousVHolds() ->
-  leanContinuousLocMapStatement() ->
-  leanExistsVLocMapEqPowStatement()
+  (forall w: FinitePlace; leanContinuousVHolds(w)) ->
+  (forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = L -> leanContinuousLocMapStatement(K, L, w)) ->
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanExistsVLocMapEqPowStatement(K, L, w)
 
-theorem leanExistsVLocMapEqPow: leanExistsVLocMapEqPowStatement()
+theorem leanExistsVLocMapEqPow:
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanExistsVLocMapEqPowStatement(K, L, w)
 proof
   @the-valuation-of-an-extension-of-a-number-field-place-is-a-power-of-the-valuation-below |
     theValuationOfAnExtensionOfANumberFieldPlaceIsAPowerOfTheValuationBelowHolds()
@@ -810,13 +924,15 @@ proof
     mathlib_f3.aContinuousFunctionAgreeingWithAnotherOnADenseRangeEqualsItHolds()
     [using theory(mathlib_f3) aContinuousFunctionAgreeingWithAnotherOnADenseRangeEqualsIt]
   @continuous-v |
-    leanContinuousVHolds()
+    forall w: FinitePlace; leanContinuousVHolds(w)
     [by cite leanContinuousV]
   @continuous-loc-map |
-    leanContinuousLocMapStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanContinuousLocMapStatement(K, L, w)
     [by cite leanContinuousLocMap]
   @conclusion |
-    leanExistsVLocMapEqPowStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanExistsVLocMapEqPowStatement(K, L, w)
     [using specialize leanExistsVLocMapEqPowInternals
       the-valuation-of-an-extension-of-a-number-field-place-is-a-power-of-the-valuation-below
       a-number-field-is-dense-in-its-completion-at-a-finite-place
@@ -825,53 +941,65 @@ proof
 qed
 
 // `v_locMap_le_one` (`Lib/Adelic/Adeles/CoprimeValuation.lean`): [Lean: @[simp] lemma v_locMap_le_one {x} : v (locMap f h x) ≤ 1 ↔ v x ≤ 1]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred leanVLocMapLeOneStatement()
+pred leanVLocMapLeOneStatement(K: NumberField, L: NumberField, w: FinitePlace)
 
 intheory leanVLocMapLeOne
 
 hole leanVLocMapLeOneInternals:
-  leanExistsVLocMapEqPowStatement() ->
+  (forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = L -> leanExistsVLocMapEqPowStatement(K, L, w)) ->
   mathlib_f6.aPowerOfAnElementHasValuationAtMostOneExactlyWhenTheElementDoesHolds() ->
-  leanVLocMapLeOneStatement()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanVLocMapLeOneStatement(K, L, w)
 
-theorem leanVLocMapLeOne: leanVLocMapLeOneStatement()
+theorem leanVLocMapLeOne:
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanVLocMapLeOneStatement(K, L, w)
 proof
   @exists-v-loc-map-eq-pow |
-    leanExistsVLocMapEqPowStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanExistsVLocMapEqPowStatement(K, L, w)
     [by cite leanExistsVLocMapEqPow]
   @a-power-of-an-element-has-valuation-at-most-one-exactly-when-the-element-does |
     mathlib_f6.aPowerOfAnElementHasValuationAtMostOneExactlyWhenTheElementDoesHolds()
     [using theory(mathlib_f6) aPowerOfAnElementHasValuationAtMostOneExactlyWhenTheElementDoes]
   @conclusion |
-    leanVLocMapLeOneStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanVLocMapLeOneStatement(K, L, w)
     [using specialize leanVLocMapLeOneInternals exists-v-loc-map-eq-pow
       a-power-of-an-element-has-valuation-at-most-one-exactly-when-the-element-does]
 qed
 
 // `isEquiv_comap_locMap` (`Lib/Adelic/Adeles/CoprimeValuation.lean`): [Lean: lemma isEquiv_comap_locMap : (v.comap (locMap f h)).IsEquiv v]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
 
-pred leanIsEquivComapLocMapStatement()
+pred leanIsEquivComapLocMapStatement(K: NumberField, L: NumberField, w: FinitePlace)
 
 intheory leanIsEquivComapLocMap
 
 hole leanIsEquivComapLocMapInternals:
-  leanVLocMapLeOneStatement() ->
+  (forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = L -> leanVLocMapLeOneStatement(K, L, w)) ->
   mathlib_f6.twoValuationsWithTheSameClosedUnitBallAreEquivalentHolds() ->
-  leanIsEquivComapLocMapStatement()
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanIsEquivComapLocMapStatement(K, L, w)
 
-theorem leanIsEquivComapLocMap: leanIsEquivComapLocMapStatement()
+theorem leanIsEquivComapLocMap:
+  forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = L -> leanIsEquivComapLocMapStatement(K, L, w)
 proof
   @v-loc-map-le-one |
-    leanVLocMapLeOneStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanVLocMapLeOneStatement(K, L, w)
     [by cite leanVLocMapLeOne]
   @two-valuations-with-the-same-closed-unit-ball-are-equivalent |
     mathlib_f6.twoValuationsWithTheSameClosedUnitBallAreEquivalentHolds()
     [using theory(mathlib_f6) twoValuationsWithTheSameClosedUnitBallAreEquivalent]
   @conclusion |
-    leanIsEquivComapLocMapStatement()
+    forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = L -> leanIsEquivComapLocMapStatement(K, L, w)
     [using specialize leanIsEquivComapLocMapInternals v-loc-map-le-one
       two-valuations-with-the-same-closed-unit-ball-are-equivalent]
 qed

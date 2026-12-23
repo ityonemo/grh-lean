@@ -13,6 +13,7 @@ theory algebra <<< "../../lib/general/algebra.b4m"
 theory measure <<< "../../lib/general/measure.b4m"
 theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
 theory local_duality <<< "../../lib/class-field/local-duality.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 pred theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective = bessel.theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective
 pred theFreeEntryCoordinatesPreserveTheBesselHaarMeasure = bessel.theFreeEntryCoordinatesPreserveTheBesselHaarMeasure
@@ -52,7 +53,8 @@ hole theClassCutoffIntegratesToTheUnipotentCovolumeInternals:
   theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective() ->
   theFreeEntryCoordinatesPreserveTheBesselHaarMeasure() ->
   aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains() ->
-  theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume() ->
+  (forall E: number_theory.CMField; forall n: number_theory.Nat;
+     theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)) ->
   (forall S: Filling; isAdmissibleFilling(S) -> classCutoffsSumToOne(S)) ->
   (forall S: Filling; isAdmissibleFilling(S) -> eichlerTransformationsGiveClassUnipotents(S)) ->
   (forall S: Filling; principalLevelIsTheUnitaryLevel(S)) ->
@@ -74,7 +76,8 @@ proof
     aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
     [using theory(number_theory) theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBox]
   @class-lattice |
-    theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+    forall E: number_theory.CMField; forall n: number_theory.Nat;
+      theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)
     [using theory(number_theory)
       theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume]
   @cutoffs |
@@ -99,9 +102,9 @@ proof
 qed
 
 // `lintegral_classCutoff_eq_unipCovolume` (`new/filling/unipotent-covolume.b4m`): `lemma Filling.lintegral_classCutoff_eq_unipCovolume {E} [Field E] [CMType E] [StablyUnram E] {𝔰} (S : Filling E 𝔰) c [S.IsAdmissible] (y : _ → _) : ∫⁻ u, S.classCutoff c fun v ↦ u v * y v ∂(.pi fun _ ↦ 𝔰.besselHaar) = .ofReal S.unipCovolume`
-// opaque: the Bochner integral, S.IsAdmissible, S.classCutoff, S.unipCovolume, instance [Field E], instance [CMType E], instance [StablyUnram E]
+// opaque: the Bochner integral, the extended-norm integral ∫⁻, S.classCutoff, S.unipCovolume, 𝔰.besselHaar; instance [StablyUnram E] on the CM field of S
 
-pred theLintegralClassCutoffEqUnipCovolumeResultHolds()
+pred theLintegralClassCutoffEqUnipCovolumeResultHolds(S: Filling)
 
 intheory theLintegralClassCutoffEqUnipCovolumeResult
 
@@ -112,10 +115,11 @@ pred theAlgebraMapMemOResultHolds = adele_topology.theAlgebraMapMemOhatFactHolds
 
 intheory theAlgebraMapMemOResult
 
-theorem theAlgebraMapMemOResult: theAlgebraMapMemOResultHolds()
+theorem theAlgebraMapMemOResult:
+  forall E: adele_topology.NumberField; theAlgebraMapMemOResultHolds(E)
 proof
   @conclusion |
-    theAlgebraMapMemOResultHolds()
+    forall E: adele_topology.NumberField; theAlgebraMapMemOResultHolds(E)
     [using theory(adele_topology) theAlgebraMapMemOhatFact]
 qed
 
@@ -141,10 +145,13 @@ pred theExistsFundamentalDomainImSkewResultHolds = number_theory.theExistsFundam
 
 intheory theExistsFundamentalDomainImSkewResult
 
-theorem theExistsFundamentalDomainImSkewResult: theExistsFundamentalDomainImSkewResultHolds()
+theorem theExistsFundamentalDomainImSkewResult:
+  forall E: number_theory.CMField;
+    number_theory.isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)
 proof
   @conclusion |
-    theExistsFundamentalDomainImSkewResultHolds()
+    forall E: number_theory.CMField;
+      number_theory.isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)
     [using theory(number_theory) theExistsFundamentalDomainImSkewResult]
 qed
 
@@ -155,10 +162,13 @@ pred theGenIndexNatCastResultHolds = algebra.theGenIndexNatCastResultHolds
 
 intheory theGenIndexNatCastResult
 
-theorem theGenIndexNatCastResult: theGenIndexNatCastResultHolds()
+theorem theGenIndexNatCastResult:
+  forall E: algebra.NumberField; forall k: algebra.Nat;
+    algebra.isCMField(E) -> theGenIndexNatCastResultHolds(E, k)
 proof
   @conclusion |
-    theGenIndexNatCastResultHolds()
+    forall E: algebra.NumberField; forall k: algebra.Nat;
+      algebra.isCMField(E) -> theGenIndexNatCastResultHolds(E, k)
     [using theory(algebra) theGenIndexNatCastResult]
 qed
 
@@ -183,10 +193,11 @@ pred theIsUnitIffResultHolds = period_rings.theIsUnitIffResultHolds
 
 intheory theIsUnitIffResult
 
-theorem theIsUnitIffResult: theIsUnitIffResultHolds()
+theorem theIsUnitIffResult:
+  forall p: period_rings.Nat; mathlib_lib.isPrime(p) -> theIsUnitIffResultHolds(p)
 proof
   @conclusion |
-    theIsUnitIffResultHolds()
+    forall p: period_rings.Nat; mathlib_lib.isPrime(p) -> theIsUnitIffResultHolds(p)
     [using theory(period_rings) theIsUnitIffResult]
 qed
 
@@ -239,65 +250,75 @@ pred theTorsionClassEqZeroResultHolds = moduli_point.theTorsionClassOfAVectorIsZ
 
 intheory theTorsionClassEqZeroResult
 
-theorem theTorsionClassEqZeroResult: theTorsionClassEqZeroResultHolds()
+theorem theTorsionClassEqZeroResult:
+  forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+    theTorsionClassEqZeroResultHolds(E, n)
 proof
   @conclusion |
-    theTorsionClassEqZeroResultHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      theTorsionClassEqZeroResultHolds(E, n)
     [using theory(moduli_point) theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegral]
 qed
 
 // `lintegral_classCutoff_eq_unipCovolume`.
 hole theLintegralClassCutoffEqUnipCovolumeResultInternals:
-  theAlgebraMapMemOResultHolds() ->
+  (forall E: adele_topology.NumberField; theAlgebraMapMemOResultHolds(E)) ->
   theCoeInvResultHolds() ->
-  theCoeTermPositionResultHolds() ->
-  theExistsEichlerClassUnipResultHolds() ->
-  theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume() ->
-  theExistsFundamentalDomainImSkewResultHolds() ->
+  (forall S: Filling; theCoeTermPositionResultHolds(S)) ->
+  (forall S: Filling; theExistsEichlerClassUnipResultHolds(S)) ->
+  (forall E: number_theory.CMField; forall n: number_theory.Nat;
+     theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)) ->
+  (forall E: number_theory.CMField;
+     number_theory.isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)) ->
   aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains() ->
-  theGenIndexNatCastResultHolds() ->
+  (forall E: algebra.NumberField; forall k: algebra.Nat;
+     algebra.isCMField(E) -> theGenIndexNatCastResultHolds(E, k)) ->
   theGenIndexPosResultHolds() ->
   theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective() ->
-  theIsUnitIffResultHolds() ->
+  (forall p: period_rings.Nat; mathlib_lib.isPrime(p) -> theIsUnitIffResultHolds(p)) ->
   theMeasurePreservingFlipResultHolds() ->
   theFreeEntryCoordinatesPreserveTheBesselHaarMeasure() ->
   theMeasurePreservingSigmaResultHolds() ->
   theBesselUnipotentGroupIsTheSetOfMatricesThatAgreeWithTheIdentityOnTheEarlierLevelsStatement() ->
   theMulSelfResultHolds() ->
-  theRatToInfMemUnitriangularOnResultHolds() ->
-  theTorsionClassEqZeroResultHolds() ->
-  theTsumClassCutoffEqOneResultHolds() ->
-  theUnipCovolumePosResultHolds() ->
-  theLintegralClassCutoffEqUnipCovolumeResultHolds()
+  (forall S: Filling; theRatToInfMemUnitriangularOnResultHolds(S)) ->
+  (forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+     theTorsionClassEqZeroResultHolds(E, n)) ->
+  (forall S: Filling; isAdmissibleFilling(S) -> theTsumClassCutoffEqOneResultHolds(S)) ->
+  (forall S: Filling; theUnipCovolumePosResultHolds(S)) ->
+  forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)
 
 // The statement of `lintegral_classCutoff_eq_unipCovolume`, as quoted above.
 theorem theLintegralClassCutoffEqUnipCovolumeResult:
-  theLintegralClassCutoffEqUnipCovolumeResultHolds()
+  forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)
 proof
   @the-algebra-map-mem-o-result |
-    theAlgebraMapMemOResultHolds()
+    forall E: adele_topology.NumberField; theAlgebraMapMemOResultHolds(E)
     [by cite theAlgebraMapMemOResult]
   @the-coe-inv-result |
     theCoeInvResultHolds()
     [by cite theCoeInvResult]
   @the-coe-term-position-result |
-    theCoeTermPositionResultHolds()
+    forall S: Filling; theCoeTermPositionResultHolds(S)
     [using theory(level_bridge) theCoeTermPositionResult]
   @the-exists-eichler-class-unip-result |
-    theExistsEichlerClassUnipResultHolds()
+    forall S: Filling; theExistsEichlerClassUnipResultHolds(S)
     [using theory(box_partition) theExistsEichlerClassUnipResult]
   @the-class-lattice-has-a-measurable-strict-fundamental-domain-of-the-expected-volume |
-    theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume()
+    forall E: number_theory.CMField; forall n: number_theory.Nat;
+      theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnownVolume(E, n)
     [using theory(number_theory)
       theClassLatticeHasAMeasurableStrictFundamentalDomainOfTheExpectedVolume]
   @the-exists-fundamental-domain-im-skew-result |
-    theExistsFundamentalDomainImSkewResultHolds()
+    forall E: number_theory.CMField;
+      number_theory.isStablyUnramified(E) -> theExistsFundamentalDomainImSkewResultHolds(E)
     [by cite theExistsFundamentalDomainImSkewResult]
   @the-graded-coordinates-of-a-group-have-a-unique-translate-in-the-box |
     aGroupWithInjectiveGradedCoordinatesHasAUniqueSubgroupTranslateInAnyBoxOfFundamentalDomains()
     [using theory(number_theory) theGradedCoordinatesOfAGroupHaveAUniqueTranslateInTheBox]
   @the-gen-index-nat-cast-result |
-    theGenIndexNatCastResultHolds()
+    forall E: algebra.NumberField; forall k: algebra.Nat;
+      algebra.isCMField(E) -> theGenIndexNatCastResultHolds(E, k)
     [by cite theGenIndexNatCastResult]
   @the-gen-index-pos-result |
     theGenIndexPosResultHolds()
@@ -306,7 +327,7 @@ proof
     theFreeEntryCoordinatesOfTheUnipotentGroupAreInjective()
     [using theory(bessel) theFreeEntryCoordinatesAreInjectiveOnTheUnipotentGroup]
   @the-is-unit-iff-result |
-    theIsUnitIffResultHolds()
+    forall p: period_rings.Nat; mathlib_lib.isPrime(p) -> theIsUnitIffResultHolds(p)
     [by cite theIsUnitIffResult]
   @the-measure-preserving-flip-result |
     theMeasurePreservingFlipResultHolds()
@@ -325,19 +346,20 @@ proof
     theMulSelfResultHolds()
     [by cite theMulSelfResult]
   @the-rat-to-inf-mem-unitriangular-on-result |
-    theRatToInfMemUnitriangularOnResultHolds()
+    forall S: Filling; theRatToInfMemUnitriangularOnResultHolds(S)
     [using theory(level_bridge) theRatToInfMemUnitriangularOnResult]
   @the-torsion-class-eq-zero-result |
-    theTorsionClassEqZeroResultHolds()
+    forall E: moduli_point.NumberField; forall n: moduli_point.Nat;
+      theTorsionClassEqZeroResultHolds(E, n)
     [by cite theTorsionClassEqZeroResult]
   @the-tsum-class-cutoff-eq-one-result |
-    theTsumClassCutoffEqOneResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theTsumClassCutoffEqOneResultHolds(S)
     [using theory(box_partition) theTsumClassCutoffEqOneResult]
   @the-unip-covolume-pos-result |
-    theUnipCovolumePosResultHolds()
+    forall S: Filling; theUnipCovolumePosResultHolds(S)
     [using theory(setup) theUnipCovolumePosResult]
   @conclusion |
-    theLintegralClassCutoffEqUnipCovolumeResultHolds()
+    forall S: Filling; isAdmissibleFilling(S) -> theLintegralClassCutoffEqUnipCovolumeResultHolds(S)
     [using specialize theLintegralClassCutoffEqUnipCovolumeResultInternals
       the-algebra-map-mem-o-result the-coe-inv-result the-coe-term-position-result
       the-exists-eichler-class-unip-result

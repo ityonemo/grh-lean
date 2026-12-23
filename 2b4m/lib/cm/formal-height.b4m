@@ -7,7 +7,14 @@ theory local_height <<< "local-height.b4m"
 theory isogeny_integrality <<< "isogeny-integrality.b4m"
 theory mathlib_g6 <<< "../../mathlib-g6.b4m"
 theory mathlib_j4 <<< "../../mathlib-j4.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
+sort Nat = peano.Nat
+
+macro isPrime(n) = mathlib_lib.isPrime(n)
+
+pred isPrimeSevenModEight = sigma.isPrimeSevenModEight
 pred theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement = genus.theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement
 pred theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOneStatement = sigma.theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOneStatement
 pred theWeberDiscriminantOfACMLatticeHasPadicNormOneStatement = local_height.theWeberDiscriminantOfACMLatticeHasPadicNormOneStatement
@@ -17,43 +24,55 @@ pred theEveryClassOfAClassGroupIsTheClassOfAnIdealHolds = mathlib_j4.theEveryCla
 pred theEveryComplexNumberHasANthRootForPositiveNHolds = mathlib_j4.theEveryComplexNumberHasANthRootForPositiveNHolds
 
 // `CMLattice.chowla_selberg`: [Lean: lemma CMLattice.chowla_selberg {d} [PrimeSevenModEight d] (C : CMLattice d) : ∃ u, (∀ p [Fact p.Prime] [PadicPlace p], ‖ιₚ u‖ = 1) ∧ ∀ σ, (C.galConjugate σ).area * ‖σ u‖ ^ 2 = π * rexp (chowlaSelbergConst d) * (2 * π / √d)]
-// opaque: CM lattices, galConjugate, area, the p-adic place embedding ιₚ, chowlaSelbergConst; instance context: d with [PrimeSevenModEight d], C : CMLattice d
+// opaque: CM lattices, galConjugate, area, the p-adic place embedding ιₚ, chowlaSelbergConst
 
-pred theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement()
+pred theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d: Nat)
 
 intheory theChowlaSelbergMeanAreaUnitOfACMLatticeExists
 
 // `CMLattice.chowla_selberg`.
 hole theChowlaSelbergMeanAreaUnitOfACMLatticeExistsInternals:
   theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement() ->
-  theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOneStatement() ->
-  theWeberDiscriminantOfACMLatticeHasPadicNormOneStatement() ->
+  (forall d: Nat;
+     isPrimeSevenModEight(d) ->
+     theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOneStatement(d)) ->
+  (forall d: Nat; forall p: Nat;
+     isPrimeSevenModEight(d) ->
+     isPrime(p) ->
+     theWeberDiscriminantOfACMLatticeHasPadicNormOneStatement(d, p)) ->
   aComplexMultiplierMappingOneCMLatticeIntoAnotherIsPadicallyIntegralStatement() ->
-  theClassNumberOfANumberFieldIsPositiveHolds() ->
+  (forall K: mathlib_g6.NumberField; theClassNumberOfANumberFieldIsPositiveHolds(K)) ->
   theEveryClassOfAClassGroupIsTheClassOfAnIdealHolds() ->
   theEveryComplexNumberHasANthRootForPositiveNHolds() ->
-  theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement()
+  forall d: Nat;
+    isPrimeSevenModEight(d) -> theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)
 
 // The statement of `CMLattice.chowla_selberg`, as quoted above.
 theorem theChowlaSelbergMeanAreaUnitOfACMLatticeExists:
-  theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement()
+  forall d: Nat;
+    isPrimeSevenModEight(d) -> theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)
 proof
   @u1 |
     theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement()
     [using theory(genus) theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijective]
   @u2 |
-    theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOneStatement()
+    forall d: Nat;
+      isPrimeSevenModEight(d) ->
+      theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOneStatement(d)
     [using theory(sigma)
       theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOne]
   @u3 |
-    theWeberDiscriminantOfACMLatticeHasPadicNormOneStatement()
+    forall d: Nat; forall p: Nat;
+      isPrimeSevenModEight(d) ->
+      isPrime(p) ->
+      theWeberDiscriminantOfACMLatticeHasPadicNormOneStatement(d, p)
     [using theory(local_height) theWeberDiscriminantOfACMLatticeHasPadicNormOne]
   @u4 |
     aComplexMultiplierMappingOneCMLatticeIntoAnotherIsPadicallyIntegralStatement()
     [using theory(isogeny_integrality)
       aComplexMultiplierMappingOneCMLatticeIntoAnotherIsPadicallyIntegral]
   @u5 |
-    theClassNumberOfANumberFieldIsPositiveHolds()
+    forall K: mathlib_g6.NumberField; theClassNumberOfANumberFieldIsPositiveHolds(K)
     [using theory(mathlib_g6) theClassNumberOfANumberFieldIsPositive]
   @u6 |
     theEveryClassOfAClassGroupIsTheClassOfAnIdealHolds()
@@ -62,6 +81,7 @@ proof
     theEveryComplexNumberHasANthRootForPositiveNHolds()
     [using theory(mathlib_j4) theEveryComplexNumberHasANthRootForPositiveN]
   @conclusion |
-    theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement()
+    forall d: Nat;
+      isPrimeSevenModEight(d) -> theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)
     [using specialize theChowlaSelbergMeanAreaUnitOfACMLatticeExistsInternals u1 u2 u3 u4 u5 u6 u7]
 qed

@@ -16,6 +16,11 @@ theory places <<< "../../lib/class-field/places.b4m"
 theory chebotarev <<< "../../lib/class-field/chebotarev.b4m"
 theory weight_congruence <<< "../../lib/galois-rep/weight-congruence.b4m"
 theory pseudocharacter <<< "../../lib/galois-rep/pseudocharacter.b4m"
+theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory crystalline <<< "../../lib/padic-hodge/crystalline.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory characters <<< "../../lib/padic-hodge/characters.b4m"
 
 pred aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds = local_global.aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds
 pred aSpanIsBelowASubmoduleContainingTheGeneratorsHolds = mathlib_l3.aSpanIsBelowASubmoduleContainingTheGeneratorsHolds
@@ -76,7 +81,11 @@ qed
 
 // `isApt_rank_one`.
 hole theLabelsXMinusOneAreAptForTheLiftOfAPairOfRankOneInternals:
-  mathlib_d7.theLemmaOmegaZpowNeOneHolds() ->
+  (forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+     chosen_place_levels.fieldOfPlace(w) =
+       chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+         chosen_place_levels.towerExponent(D)) ->
+     mathlib_d7.theLemmaOmegaZpowNeOneHolds(D, w)) ->
   (forall D: Data;
      level_places_chosen.theChosenPlaceOfALevelPlacesIsChosenKilledByTheTwistCharacterAndAboveTheGroupOrder(
        D)) ->
@@ -88,7 +97,11 @@ theorem theLabelsXMinusOneAreAptForTheLiftOfAPairOfRankOne:
   forall D: Data; theLabelsXMinusOneAreAptForTheAuxiliaryPairOfARankOnePair(D)
 proof
   @the-lemma-omega-zpow-ne-one |
-    mathlib_d7.theLemmaOmegaZpowNeOneHolds()
+    forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
+      chosen_place_levels.fieldOfPlace(w) =
+        chosen_place_levels.cyclotomicField(chosen_place_levels.parametersOf(D),
+          chosen_place_levels.towerExponent(D)) ->
+      mathlib_d7.theLemmaOmegaZpowNeOneHolds(D, w)
     [using theory(mathlib_d7) theLemmaOmegaZpowNeOne]
   @the-chosen-places-of-a-level-places-are-chosen-above-the-group-order-and-killed-by-the-twist |
     forall D: Data;
@@ -123,9 +136,12 @@ pred aHeckeSplitMemberOfAHeckePolynomialStableSubmoduleIsInTheSubmoduleHolds = u
 hole aHeckeStableSubspaceOfTheFormsContainsEveryFormAllOfWhoseIsotypicPartsLieInInternals:
   aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds() ->
   aSpanIsBelowASubmoduleContainingTheGeneratorsHolds() ->
-  aSphericalOffFormLiesInAnIsotypicSpaceHolds() ->
-  aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds() ->
-  aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds() ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     aSphericalOffFormLiesInAnIsotypicSpaceHolds(E, n)) ->
+  (forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+     aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds(E, n)) ->
+  (forall E: local_global.CMField; forall n: local_global.Nat;
+     aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds(E, n)) ->
   theTrivialOnPartOfTheCongruenceSubgroupIsBelowTheLevelHolds() ->
   aHeckeSplitMemberOfAHeckePolynomialStableSubmoduleIsInTheSubmoduleHolds() ->
   forall D: Data; aHeckeStableSubspaceIsSpannedByItsIsotypicVectors(D)
@@ -142,14 +158,17 @@ proof
     aSpanIsBelowASubmoduleContainingTheGeneratorsHolds()
     [using theory(mathlib_l3) aSpanIsBelowASubmoduleContainingTheGenerators]
   @a-spherical-off-form-lies-in-an-isotypic-space |
-    aSphericalOffFormLiesInAnIsotypicSpaceHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      aSphericalOffFormLiesInAnIsotypicSpaceHolds(E, n)
     [using theory(cusp_forms)
       aNonzeroFormOfMaximalLevelThatIsASphericalEigenformOffAFiniteSetOfPlacesLiesInAnIsotypicSpace]
   @a-form-of-the-level-of-a-place-set-is-fixed-by-the-algebraic-form-representation |
-    aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      aFormOfTheLevelOfAPlaceSetIsFixedByTheAlgebraicFormRepresentationHolds(E, n)
     [using theory(cusp_forms) anElementOfTheLevelActsTriviallyOnAFormOfThatLevel]
   @a-finite-dimensional-hecke-stable-space-of-forms-is-spanned-by-its-spherical-off-eigenvectors |
-    aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds()
+    forall E: local_global.CMField; forall n: local_global.Nat;
+      aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectorsHolds(E, n)
     [using theory(local_global)
       aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectors]
   @the-trivial-on-part-of-the-congruence-subgroup-is-below-the-level |
@@ -202,19 +221,36 @@ intheory anAttachedEigenformIsConjugateSelfDual
 
 // `isConjSelfDual_of_attached`.
 hole anAttachedEigenformIsConjugateSelfDualInternals:
-  weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement() ->
+  (forall iota: weight_congruence.PadicEmbedding; forall E: weight_congruence.NumberField;
+   forall n: weight_congruence.Nat; forall i: weight_congruence.Nat;
+     weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement(
+       iota, E, n, i)) ->
   places.theConjugateOfTheConjugateOfAGaloisElementIsTheElementStatement() ->
-  level_places_chosen.theLemmaCycInvEqOfIsFrobHolds() ->
-  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
-  main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds() ->
+  (forall D: level_places_chosen.Data; forall ell: level_places_chosen.Nat;
+     level_places_chosen.isPrime(ell) ->
+     level_places_chosen.theLemmaCycInvEqOfIsFrobHolds(D, ell)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)) ->
+  (forall E: main.NumberField; forall l: main.Nat;
+     main.isCMField(E) ->
+     l != main.ZERO_NAT ->
+     main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)) ->
   mathlib_d7.theLemmaHeckeGLZeroHolds() ->
   mathlib_d7.theLemmaHeckeSplitDualHolds() ->
   mathlib_d3.aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds() ->
-  chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement() ->
-  chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement() ->
-  coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement() ->
+  (forall E: chebotarev.NumberField; forall F: chebotarev.NumberField;
+     chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement(
+       E, F)) ->
+  (forall E: chebotarev.NumberField;
+     chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement(
+       E)) ->
+  (forall w: coprime_valuation.FinitePlace;
+     coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)) ->
   places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement() ->
-  places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement() ->
+  (forall E: places.NumberField; forall v: places.FinitePlace;
+     places.isCMField(E) ->
+     places.fieldOfPlace(v) = E ->
+     places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)) ->
   mathlib_d7.theTraceOfAMatrixIsMinusTheSubleadingCoefficientOfItsCharacteristicPolynomialHolds() ->
   mathlib_d7.aLimitOfAFilterOnAHausdorffSpaceIsUniqueHolds() ->
   forall D: Data; theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D)
@@ -224,20 +260,28 @@ theorem anAttachedEigenformIsConjugateSelfDual:
   forall D: Data; theGaloisRepresentationAttachedToAnEigenformIsConjugateSelfDual(D)
 proof
   @the-lemma-tendsto-charpoly-coeff |
-    weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement()
+    forall iota: weight_congruence.PadicEmbedding; forall E: weight_congruence.NumberField;
+    forall n: weight_congruence.Nat; forall i: weight_congruence.Nat;
+      weight_congruence.theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElementStatement(
+        iota, E, n, i)
     [using theory(weight_congruence)
       theCoefficientsOfTheCharacteristicPolynomialAtFrobeniusElementsTendToTheCoefficientsAtTheElement]
   @the-lemma-conj-gal-conj-gal |
     places.theConjugateOfTheConjugateOfAGaloisElementIsTheElementStatement()
     [using theory(places) theConjugateOfTheConjugateOfAGaloisElementIsTheElement]
   @the-lemma-cyc-inv-eq-of-is-frob |
-    level_places_chosen.theLemmaCycInvEqOfIsFrobHolds()
+    forall D: level_places_chosen.Data; forall ell: level_places_chosen.Nat;
+      level_places_chosen.isPrime(ell) -> level_places_chosen.theLemmaCycInvEqOfIsFrobHolds(D, ell)
     [using theory(level_places_chosen) theLemmaCycInvEqOfIsFrob]
   @the-lemma-eventually-most-frobenii |
-    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement(E)
     [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
   @eventually-a-finite-place-and-its-conjugate-avoid-a-finite-set |
-    main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds()
+    forall E: main.NumberField; forall l: main.Nat;
+      main.isCMField(E) ->
+      l != main.ZERO_NAT ->
+      main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l)
     [using theory(main) eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet]
   @the-lemma-hecke-gl-zero |
     mathlib_d7.theLemmaHeckeGLZeroHolds()
@@ -250,21 +294,29 @@ proof
     [using theory(mathlib_d3)
       aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentation]
   @the-lemma-most-frobenii-push |
-    chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement()
+    forall E: chebotarev.NumberField; forall F: chebotarev.NumberField;
+      chebotarev.theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroupsStatement(
+        E, F)
     [using theory(chebotarev)
       theFrobeniusFilterOfAFieldIsPushedForwardAlongAnOpenEmbeddingOfTheGaloisGroups]
   @the-lemma-tendsto-most-frobenii-at |
-    chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement()
+    forall E: chebotarev.NumberField;
+      chebotarev.aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElementStatement(
+        E)
     [using theory(chebotarev)
       aContinuousFunctionOfTheFrobeniusElementTendsToItsValueAlongTheFilterAtAnElement]
   @a-uniformiser-of-a-finite-place-has-valuation-exp-of-minus-one |
-    coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement()
+    forall w: coprime_valuation.FinitePlace;
+      coprime_valuation.aUniformiserOfAFinitePlaceHasValuationExpOfMinusOneStatement(w)
     [using theory(coprime_valuation) aUniformiserOfAFinitePlaceHasValuationExpOfMinusOne]
   @the-conjugate-place-of-a-place-over-a-place-lies-over-the-conjugate-place |
     places.theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElementStatement()
     [using theory(places) theConjugateOfAFrobeniusPlaceIsAFrobeniusPlaceOfTheConjugateElement]
   @the-conjugate-place-of-a-place-over-a-place-is-over-the-star-of-that-place |
-    places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement()
+    forall E: places.NumberField; forall v: places.FinitePlace;
+      places.isCMField(E) ->
+      places.fieldOfPlace(v) = E ->
+      places.theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlaceStatement(E, v)
     [using theory(places) theConjugateOfAPlaceOverAPlaceLiesOverTheStarOfThatPlace]
   @the-trace-of-a-matrix-is-minus-the-subleading-coefficient-of-its-characteristic-polynomial |
     mathlib_d7.theTraceOfAMatrixIsMinusTheSubleadingCoefficientOfItsCharacteristicPolynomialHolds()
@@ -297,14 +349,23 @@ intheory theLocalClausesAtAPlaceFollowFromThoseAtItsConjugate
 
 // `local_clauses_of_conjPlace`.
 hole theLocalClausesAtAPlaceFollowFromThoseAtItsConjugateInternals:
-  main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement() ->
+  (forall E: main.NumberField; forall l: main.Nat;
+     main.isPrime(l) ->
+     main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement(
+       E, l)) ->
   places.theConjugateOfTheConjugateOfAGaloisElementIsTheElementStatement() ->
-  places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement() ->
+  (forall l: places.Nat;
+     mathlib.isPrime(l) ->
+     places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement(
+       l)) ->
   pseudocharacter.aRepresentationWithNondegenerateTraceFormAndAnEqualTraceRepresentationAreConjugateStatement() ->
   pseudocharacter.aRepresentationWithNondegenerateTraceFormHasSemiprimeSpanStatement() ->
-  mathlib_d7.theLemmaOfPairingHolds() ->
-  mathlib_d7.theLemmaJumpEqOfPairingHolds() ->
-  mathlib_d7.theLemmaLocalClausesOfRetractHolds() ->
+  (forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaOfPairingHolds(p)) ->
+  (forall p: crystalline.Nat;
+     mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaJumpEqOfPairingHolds(p)) ->
+  (forall iota: characters.PadicEmbedding; forall Eprime: characters.NumberField;
+   forall m: characters.Nat; forall mprime: characters.Nat;
+     mathlib_d7.theLemmaLocalClausesOfRetractHolds(iota, Eprime, m, mprime)) ->
   mathlib_d7.theLemmaEqPowOfIsFrobHolds() ->
   mathlib_d7.theTransposeOfAMatrixProductAndTheTraceOfATransposeProductAreComputedByTheStandardRulesHolds() ->
   forall D: Data;
@@ -316,14 +377,20 @@ theorem theLocalClausesAtAPlaceFollowFromThoseAtItsConjugate:
     theLocalClausesAtAPlaceOfAConjugateSelfDualRepresentationFollowFromThoseAtTheConjugatePlace(D)
 proof
   @the-lemma-cyclotomic-gp-eq-cyc-char |
-    main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement()
+    forall E: main.NumberField; forall l: main.Nat;
+      main.isPrime(l) ->
+      main.theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElementStatement(
+        E, l)
     [using theory(main)
       theCyclotomicCharacterOfAPlaceEmbeddingIsTheCyclotomicCharacterOfTheGaloisElement]
   @the-lemma-conj-gal-conj-gal |
     places.theConjugateOfTheConjugateOfAGaloisElementIsTheElementStatement()
     [using theory(places) theConjugateOfTheConjugateOfAGaloisElementIsTheElement]
   @the-lemma-cyc-char-of-mem-inertia-group |
-    places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement()
+    forall l: places.Nat;
+      mathlib.isPrime(l) ->
+      places.theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristicStatement(
+        l)
     [using theory(places)
       theCyclotomicCharacterIsOneOnTheInertiaGroupOfAPlaceAboveAPrimeOtherThanTheCharacteristic]
   @the-lemma-exists-conj-of-trace-eq |
@@ -334,13 +401,15 @@ proof
     pseudocharacter.aRepresentationWithNondegenerateTraceFormHasSemiprimeSpanStatement()
     [using theory(pseudocharacter) aRepresentationWithNondegenerateTraceFormHasSemiprimeSpan]
   @the-lemma-of-pairing |
-    mathlib_d7.theLemmaOfPairingHolds()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaOfPairingHolds(p)
     [using theory(mathlib_d7) theLemmaOfPairing]
   @the-lemma-jump-eq-of-pairing |
-    mathlib_d7.theLemmaJumpEqOfPairingHolds()
+    forall p: crystalline.Nat; mathlib_lib.isPrime(p) -> mathlib_d7.theLemmaJumpEqOfPairingHolds(p)
     [using theory(mathlib_d7) theLemmaJumpEqOfPairing]
   @the-lemma-local-clauses-of-retract |
-    mathlib_d7.theLemmaLocalClausesOfRetractHolds()
+    forall iota: characters.PadicEmbedding; forall Eprime: characters.NumberField;
+    forall m: characters.Nat; forall mprime: characters.Nat;
+      mathlib_d7.theLemmaLocalClausesOfRetractHolds(iota, Eprime, m, mprime)
     [using theory(mathlib_d7) theLemmaLocalClausesOfRetract]
   @the-lemma-eq-pow-of-is-frob |
     mathlib_d7.theLemmaEqPowOfIsFrobHolds()

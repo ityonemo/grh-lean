@@ -3,11 +3,12 @@
 
 theory different <<< "../data/different.b4m"
 theory peano <<< "std/peano.b4m"
+theory admissible_data <<< "../data/admissible-data.b4m"
 
 // `ne_d_of_placeClass_eq`: [Lean: lemma Data.ne_d_of_placeClass_eq {e σ} (h : P.placeClass ⟨_, rfl⟩ (D.placeOfInt (-p ^ e) * σ) = P.placeClass ⟨_, rfl⟩ σ) : p ≠ P.d]
 // opaque: P.placeClass, D.placeOfInt, Data.ne_d_of_placeClass_eq, P.d
 
-pred theLemmaNeDOfPlaceClassEqHolds()
+pred theLemmaNeDOfPlaceClassEqHolds(D: Data, p: Nat, e: Nat)
 
 macro divides(d, n) = peano.divides(d, n)
 
@@ -16,6 +17,7 @@ pred leanPowDNeNegOneHolds = different.leanPowDNeNegOneHolds
 sort Parameters = different.Parameters
 sort Nat = different.Nat
 sort Int = different.Int
+sort Data = admissible_data.Data
 
 oper levelTower = different.levelTower
 
@@ -38,7 +40,7 @@ oper gcd = different.gcd
 const ONE_NAT = different.ONE_NAT
 
 hole theLemmaNeDOfPlaceClassEqInternals:
-  leanPowDNeNegOneHolds() ->
+  (forall P: different.Parameters; forall n: different.Nat; leanPowDNeNegOneHolds(P, n)) ->
   (forall P: Parameters; forall s: Nat; forall nu: Int; forall m: Nat;
      divides(m, levelTower(P, s)) ->
      isCoprimeToNat(nu, levelOf(P)) ->
@@ -46,14 +48,15 @@ hole theLemmaNeDOfPlaceClassEqInternals:
   (forall P: Parameters;
      (exists k: Nat; primeOf(P) = addNat(mulNat(EIGHT_NAT, k), SEVEN_NAT)) and
      gcd(levelOf(P), primeOf(P)) = ONE_NAT) ->
-  theLemmaNeDOfPlaceClassEqHolds()
+  forall D: Data; forall p: Nat; forall e: Nat; theLemmaNeDOfPlaceClassEqHolds(D, p, e)
 
 intheory theLemmaNeDOfPlaceClassEq
 
-theorem theLemmaNeDOfPlaceClassEq: theLemmaNeDOfPlaceClassEqHolds()
+theorem theLemmaNeDOfPlaceClassEq:
+  forall D: Data; forall p: Nat; forall e: Nat; theLemmaNeDOfPlaceClassEqHolds(D, p, e)
 proof
   @lean-pow-ne-neg-one |
-    leanPowDNeNegOneHolds()
+    forall P: different.Parameters; forall n: different.Nat; leanPowDNeNegOneHolds(P, n)
     [using theory(different) leanPowDNeNegOne]
   @the-place-class-of-place-named-by-coprime-integer-is-that-integer |
     forall P: Parameters; forall s: Nat; forall nu: Int; forall m: Nat;
@@ -67,7 +70,7 @@ proof
       gcd(levelOf(P), primeOf(P)) = ONE_NAT
     [using theory(different) theParameterPrimeIsSevenModEightAndCoprimeToTheLevel]
   @conclusion |
-    theLemmaNeDOfPlaceClassEqHolds()
+    forall D: Data; forall p: Nat; forall e: Nat; theLemmaNeDOfPlaceClassEqHolds(D, p, e)
     [using specialize theLemmaNeDOfPlaceClassEqInternals lean-pow-ne-neg-one
       the-place-class-of-place-named-by-coprime-integer-is-that-integer
       the-parameter-prime-is-seven-mod-eight-and-coprime-to-the-level]

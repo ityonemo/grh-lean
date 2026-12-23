@@ -12,65 +12,96 @@ theory mathlib_q2 <<< "../../mathlib-q2.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
 theory places <<< "../class-field/places.b4m"
 
-// `nonempty_weilData_of_unramified`: [Lean: lemma nonempty_weilData_of_unramified {E L : Type} [Field E] [CMType E] [Field L] [Algebra E L] [h : CMOver E L] [WeilData E] [StablyUnram L] (hu : ∀ v : FinPlace L, star v = v → ¬v.1 ∣ differentIdeal (𝓞 E) _) : Nonempty (WeilData L)]
-// opaque: WeilData, CMOver, StablyUnram, differentIdeal, FinPlace, the finite ideles, the additive character ψf, SplittingChar fields; instance context: {E L : Type} [Field E] [CMType E] [Field L] [Algebra E L] [h : CMOver E L] [WeilData E] [StablyUnram L]
+sort WeilData = number_theory.WeilData
+sort CMField = number_theory.CMField
 
-pred leanNonemptyWeilDataOfUnramifiedStatement()
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
+
+// `nonempty_weilData_of_unramified`: [Lean: lemma nonempty_weilData_of_unramified {E L : Type} [Field E] [CMType E] [Field L] [Algebra E L] [h : CMOver E L] [WeilData E] [StablyUnram L] (hu : ∀ v : FinPlace L, star v = v → ¬v.1 ∣ differentIdeal (𝓞 E) _) : Nonempty (WeilData L)]
+// opaque: Algebra E L, CMOver E L, the different ideal of 𝓞 E, FinPlace L, star on FinPlace, the hypothesis hu, the construction of the Weil datum on L (finite ideles, additive character ψf, SplittingChar fields); the conclusion `Nonempty (WeilData L)` is the existence of a WeilData on L
+
+pred leanNonemptyWeilDataOfUnramifiedStatement(WE: WeilData, L: CMField)
 
 intheory leanNonemptyWeilDataOfUnramified
 
 // `nonempty_weilData_of_unramified`.
 hole leanNonemptyWeilDataOfUnramifiedInternals:
-  adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds() ->
-  adele_idempotent.leanVInvHolds() ->
-  coprime_valuation.leanMapStarCMHolds() ->
+  (forall E: adele_idempotent.NumberField;
+     adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+       E)) ->
+  (forall w: adele_idempotent.FinitePlace; adele_idempotent.leanVInvHolds(w)) ->
+  (forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+     coprime_valuation.isCMField(K) ->
+     coprime_valuation.isCMField(L) ->
+     coprime_valuation.leanMapStarCMHolds(K, L)) ->
   coprime_valuation_conjugate.theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds() ->
-  idele_hilbert90.leanBelowStarStatement() ->
-  hecke_l.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds() ->
-  places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds() ->
-  number_theory.theExistsReductionAndIdeleGeneratorFactHolds() ->
-  number_theory.theJNeZeroFactHolds() ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
+  (forall K: hecke_l.NumberField;
+     hecke_l.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)) ->
+  (forall K: places.NumberField; forall L: places.NumberField;
+     places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds(K, L)) ->
+  (forall E: number_theory.NumberField; forall I: number_theory.IntegerIdeal;
+     number_theory.fieldOfIdeal(I) = E ->
+     number_theory.theExistsReductionAndIdeleGeneratorFactHolds(E, I)) ->
+  (forall W: number_theory.WeilData; number_theory.theJNeZeroFactHolds(W)) ->
   (forall E: additive_char_basic.CMField;
      additive_char_basic.theFiniteAdditiveCharacterIsInvariantUnderConjugation(E)) ->
   (forall F: additive_char_basic.NumberField;
      additive_char_basic.theConductorOfTheFiniteAdditiveCharacterIsTheDifferent(F)) ->
-  global_q2.leanExistsEqPrincipalIdeleMulNormStatement() ->
+  (forall L: global_q2.CMField; global_q2.leanExistsEqPrincipalIdeleMulNormStatement(L)) ->
   mathlib_e2.theStarIsAnInvolutionOnAStarRingHolds() ->
   mathlib_q2.theDifferentIdealOfATowerIsTheProductAndTheMultiplicityOfAPrimeInAMappedIdealIsTheRamificationIndexTimesTheMultiplicityHolds() ->
   mathlib_q2.theExponentialAndLogarithmOfAWithZeroValuationAreInverseAndAFiniteProductOverAFibrationIsTheIteratedProductAndAWellFoundedOrderExistsHolds() ->
-  leanNonemptyWeilDataOfUnramifiedStatement()
+  forall WE: WeilData; forall L: CMField;
+    isStablyUnramified(L) -> leanNonemptyWeilDataOfUnramifiedStatement(WE, L)
 
 // The statement of `nonempty_weilData_of_unramified`, as quoted above.
-theorem leanNonemptyWeilDataOfUnramified: leanNonemptyWeilDataOfUnramifiedStatement()
+theorem leanNonemptyWeilDataOfUnramified:
+  forall WE: WeilData; forall L: CMField;
+    isStablyUnramified(L) -> leanNonemptyWeilDataOfUnramifiedStatement(WE, L)
 proof
   @u1 |
-    adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds()
+    forall E: adele_idempotent.NumberField;
+      adele_idempotent.everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
+        E)
     [using theory(adele_idempotent)
       everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlaces]
   @u2 |
-    adele_idempotent.leanVInvHolds()
+    forall w: adele_idempotent.FinitePlace; adele_idempotent.leanVInvHolds(w)
     [using theory(adele_idempotent) leanVInv]
   @u3 |
-    coprime_valuation.leanMapStarCMHolds()
+    forall K: coprime_valuation.NumberField; forall L: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(K) ->
+      coprime_valuation.isCMField(L) ->
+      coprime_valuation.leanMapStarCMHolds(K, L)
     [using theory(coprime_valuation) leanMapStarCM]
   @u4 |
     coprime_valuation_conjugate.theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElementHolds()
     [using theory(coprime_valuation_conjugate)
       theValuationAtTheConjugatePlaceOfTheConjugateOfAnElementIsTheValuationAtThePlaceOfTheElement]
   @u5 |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @u6 |
-    hecke_l.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+    forall K: hecke_l.NumberField; hecke_l.aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)
     [using theory(hecke_l) aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlaces]
   @u7 |
-    places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds()
+    forall K: places.NumberField; forall L: places.NumberField;
+      places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds(K, L)
     [using theory(places) theAdeleNormOfAnIntegralFiniteAdeleIsIntegral]
   @u8 |
-    number_theory.theExistsReductionAndIdeleGeneratorFactHolds()
+    forall E: number_theory.NumberField; forall I: number_theory.IntegerIdeal;
+      number_theory.fieldOfIdeal(I) = E ->
+      number_theory.theExistsReductionAndIdeleGeneratorFactHolds(E, I)
     [using theory(number_theory) theExistsReductionAndIdeleGeneratorFact]
   @u9 |
-    number_theory.theJNeZeroFactHolds()
+    forall W: number_theory.WeilData; number_theory.theJNeZeroFactHolds(W)
     [using theory(number_theory) theJNeZeroFact]
   @u10 |
     forall E: additive_char_basic.CMField;
@@ -82,7 +113,7 @@ proof
     [using theory(additive_char_basic)
       anAdeleHasTrivialCharacterOnTheIntegralAdelesExactlyWhenItsMultiplesByTheDifferentAreIntegral]
   @u12 |
-    global_q2.leanExistsEqPrincipalIdeleMulNormStatement()
+    forall L: global_q2.CMField; global_q2.leanExistsEqPrincipalIdeleMulNormStatement(L)
     [using theory(global_q2) leanExistsEqPrincipalIdeleMulNorm]
   @u13 |
     mathlib_e2.theStarIsAnInvolutionOnAStarRingHolds()
@@ -96,7 +127,8 @@ proof
     [using theory(mathlib_q2)
       theExponentialAndLogarithmOfAWithZeroValuationAreInverseAndAFiniteProductOverAFibrationIsTheIteratedProductAndAWellFoundedOrderExists]
   @conclusion |
-    leanNonemptyWeilDataOfUnramifiedStatement()
+    forall WE: WeilData; forall L: CMField;
+      isStablyUnramified(L) -> leanNonemptyWeilDataOfUnramifiedStatement(WE, L)
     [using specialize leanNonemptyWeilDataOfUnramifiedInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11
       u12 u13 u14 u15]
 qed

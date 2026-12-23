@@ -5,59 +5,104 @@ theory idele_hilbert90 <<< "../adelic/idele-hilbert90.b4m"
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory mathlib_q2 <<< "../../mathlib-q2.b4m"
 theory neat_level_q2 <<< "../shimura/neat-level-q2.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+sort NumberField = mathlib_dataexist.NumberField
+sort FinitePlace = mathlib_dataexist.FinitePlace
+sort CMField = mathlib_lib.CMField
+
+const ZERO_NAT = peano.ZERO
+
+pred isCMField = mathlib_lib.isCMField
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
 
 // `eventually_notMem_star_notMem`: [Lean: lemma eventually_notMem_star_notMem (ℓ : ℕ) [NeZero ℓ] (S : Finset (FinPlace E)) : ∀ᶠ w in cofinite, w ∉ S ∧ star w ∉ S ∧ ↑ℓ ∉ w.1]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: finite sets of places S, star on FinPlace, cofinite filters, the prime-below condition ↑ℓ ∉ w.1
 
-pred leanEventuallyNotMemStarNotMemStatement()
+pred leanEventuallyNotMemStarNotMemStatement(E: NumberField, l: Nat)
 
 intheory leanEventuallyNotMemStarNotMem
 
 hole leanEventuallyNotMemStarNotMemInternals:
-  coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds() ->
-  leanEventuallyNotMemStarNotMemStatement()
+  (forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+     n != coprime_valuation.ZERO_NAT ->
+     coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)) ->
+  forall E: NumberField; forall l: Nat;
+    isCMField(E) -> l != ZERO_NAT -> leanEventuallyNotMemStarNotMemStatement(E, l)
 
-theorem leanEventuallyNotMemStarNotMem: leanEventuallyNotMemStarNotMemStatement()
+theorem leanEventuallyNotMemStarNotMem:
+  forall E: NumberField; forall l: Nat;
+    isCMField(E) -> l != ZERO_NAT -> leanEventuallyNotMemStarNotMemStatement(E, l)
 proof
   @only-finitely-many-places-contain-a-nonzero-natural-number |
-    coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds()
+    forall K: coprime_valuation.NumberField; forall n: coprime_valuation.Nat;
+      n != coprime_valuation.ZERO_NAT ->
+      coprime_valuation.onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n)
     [using theory(coprime_valuation) onlyFinitelyManyPlacesContainANonzeroNaturalNumber]
   @conclusion |
-    leanEventuallyNotMemStarNotMemStatement()
+    forall E: NumberField; forall l: Nat;
+      isCMField(E) -> l != ZERO_NAT -> leanEventuallyNotMemStarNotMemStatement(E, l)
     [using specialize leanEventuallyNotMemStarNotMemInternals
       only-finitely-many-places-contain-a-nonzero-natural-number]
 qed
 
 // `IsSplitPrimeToDisc.exists_place_above_ne`: [Lean: lemma IsSplitPrimeToDisc.exists_place_above_ne [U : StablyUnram E] {u} (h : IsSplitPrimeToDisc u) (a b : FinPlace E) : ∃ v, .below (QuadField d) v = u ∧ v ≠ a ∧ star v ≠ a ∧ v ≠ b ∧ star v ≠ b]
-// opaque: IsSplitPrimeToDisc, StablyUnram (the root of unity ζ, its primitive-root proof z and the prime p), FinPlace.below, star on FinPlace; instance context: {E} [Field E] [NumberField E] [IsCMField E] {d} [HasQuadSubfield d E] {w : FinPlace E}
+// opaque: IsSplitPrimeToDisc, FinPlace.below, QuadField d, HasQuadSubfield d E, star on FinPlace
 
-pred leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement()
+pred leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement(
+  E: CMField,
+  d: Nat,
+  a: FinitePlace,
+  b: FinitePlace)
 
 intheory leanIsSplitPrimeToDiscExistsPlaceAboveNe
 
 // `IsSplitPrimeToDisc.exists_place_above_ne`.
 hole leanIsSplitPrimeToDiscExistsPlaceAboveNeInternals:
   neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement() ->
-  idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds() ->
-  idele_hilbert90.leanBelowStarStatement() ->
+  (forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+     idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L)) ->
+  (forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+     idele_hilbert90.isCMField(K) ->
+     idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+     idele_hilbert90.leanBelowStarStatement(K, u)) ->
   mathlib_e2.theStarIsAnInvolutionOnAStarRingHolds() ->
   mathlib_q2.theRamificationAndInertiaOfAPrimeInACyclotomicFieldAreDeterminedByTheOrderOfThePrimeModuloTheConductorHolds() ->
   mathlib_q2.theNumberOfPlacesOfAFieldAboveAPlaceOfASubfieldIsBoundedByTheNumberOfExcludedPlacesAndTheirConjugatesAndAPrimeDividingTwoCoprimeNumbersDividesOneHolds() ->
-  leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement()
+  forall E: CMField; forall d: Nat; forall a: FinitePlace; forall b: FinitePlace;
+    isStablyUnramified(E) ->
+    fieldOfPlace(a) = numberFieldOf(E) ->
+    fieldOfPlace(b) = numberFieldOf(E) ->
+    leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement(E, d, a, b)
 
 // The statement of `IsSplitPrimeToDisc.exists_place_above_ne`, as quoted above.
 theorem leanIsSplitPrimeToDiscExistsPlaceAboveNe:
-  leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement()
+  forall E: CMField; forall d: Nat; forall a: FinitePlace; forall b: FinitePlace;
+    isStablyUnramified(E) ->
+    fieldOfPlace(a) = numberFieldOf(E) ->
+    fieldOfPlace(b) = numberFieldOf(E) ->
+    leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement(E, d, a, b)
 proof
   @u1 |
     neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement()
     [using theory(neat_level_q2)
       aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugate]
   @u2 |
-    idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds()
+    forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+      idele_hilbert90.theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L)
     [using theory(idele_hilbert90) theMapOfFinitePlacesInducedByAFieldMapIsSurjective]
   @u3 |
-    idele_hilbert90.leanBelowStarStatement()
+    forall K: idele_hilbert90.NumberField; forall u: idele_hilbert90.FinitePlace;
+      idele_hilbert90.isCMField(K) ->
+      idele_hilbert90.isCMField(idele_hilbert90.fieldOfPlace(u)) ->
+      idele_hilbert90.leanBelowStarStatement(K, u)
     [using theory(idele_hilbert90) leanBelowStar]
   @u4 |
     mathlib_e2.theStarIsAnInvolutionOnAStarRingHolds()
@@ -71,6 +116,10 @@ proof
     [using theory(mathlib_q2)
       theNumberOfPlacesOfAFieldAboveAPlaceOfASubfieldIsBoundedByTheNumberOfExcludedPlacesAndTheirConjugatesAndAPrimeDividingTwoCoprimeNumbersDividesOne]
   @conclusion |
-    leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement()
+    forall E: CMField; forall d: Nat; forall a: FinitePlace; forall b: FinitePlace;
+      isStablyUnramified(E) ->
+      fieldOfPlace(a) = numberFieldOf(E) ->
+      fieldOfPlace(b) = numberFieldOf(E) ->
+      leanIsSplitPrimeToDiscExistsPlaceAboveNeStatement(E, d, a, b)
     [using specialize leanIsSplitPrimeToDiscExistsPlaceAboveNeInternals u1 u2 u3 u4 u5 u6]
 qed

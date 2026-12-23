@@ -37,6 +37,9 @@ theory flensted_jensen <<< "../discrete-series/flensted-jensen.b4m"
 theory mathlib_k2 <<< "../../mathlib-k2.b4m"
 theory mathlib_m3 <<< "../../mathlib-m3.b4m"
 theory mathlib_p2 <<< "../../mathlib-p2.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
 
 pred aMatrixWithinOneOfTheIdentityInNormHasPositiveDefiniteHermitianPartHolds = mathlib_j5.aMatrixWithinOneOfTheIdentityInNormHasPositiveDefiniteHermitianPartHolds
 pred aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNormHolds = mathlib_j5.aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNormHolds
@@ -51,7 +54,16 @@ const COMPLEX_RING = mathlib_lib.COMPLEX_RING
 sort ComplexMatrix = mathlib_lib.ComplexMatrix
 sort RingHomomorphism = mathlib_lib.RingHomomorphism
 sort RingStructure = mathlib_lib.RingStructure
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
 
+const ZERO_REAL = real.ZERO
+const ZERO = complex.ZERO
+
+oper im = complex.im
+
+pred lessThanReal = real.lessThan
 pred isPositiveSemidefinite = mathlib_lib.isPositiveSemidefinite
 pred lessOrEqualReal = analytic.lessOrEqual
 pred hasTheCardinalityOfTheComplexNumbers = mathlib_lib.hasTheCardinalityOfTheComplexNumbers
@@ -165,6 +177,7 @@ qed
 // r a system of representatives of e(Δ)\G/K, and let Δ act freely at the point r(d)K of G/K,
 // meaning (r d)⁻¹ e(γ) (r d) ∈ K implies γ = 1; then e(γ) r(d)K = r(c)K only for c = d
 // and γ = 1
+// opaque: groups G and Δ, double cosets of a subgroup K, a system of representatives r, the action of Δ on G/K
 
 pred theTranslatesOfADoubleCosetRepresentativeThatStayInTheClassAreTrivial()
 
@@ -267,6 +280,7 @@ proof
 qed
 
 // `conj_mem_unitriangular` (`Lib/General/LinearAlgebra/ExtendColumns`): for d in GL_n(R), R a commutative ring, block upper triangular for the levels lev, and u block upper triangular with identity diagonal blocks, d⁻¹ u d has identity diagonal blocks and is block upper triangular
+// opaque: matrices over a commutative ring R, GL_n(R), block upper triangular matrices for a level function lev, unitriangular matrices
 
 pred conjugationByABlockTriangularMatrixPreservesTheUnitriangularMatrices()
 
@@ -290,6 +304,7 @@ proof
 qed
 
 // `single_mem_intVectors` (`Lib/General/LinearAlgebra/ColumnLattices`): for every index j, the standard basis vector `Pi.single j 1` lies in `intVectors R n`
+// opaque: intVectors R n, the standard basis vectors Pi.single, the index type n, the subring R
 
 pred theStandardBasisVectorsAreIntegerVectors()
 
@@ -452,16 +467,21 @@ qed
 // entry of a matrix M has norm at most c, with c ≥ 0, then ‖M x‖ ≤ c ‖x‖ in the sup norm for every vector x.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds()
+pred aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds(
+  c: Real)
 
 hole aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundInternals:
   mathlib_l1.anUltrametricSumIsBoundedByTheCommonBoundOfItsTermsHolds() ->
   mathlib_l2.theSupNormOfAVectorIsAtMostABoundExactlyWhenEveryEntryIsStatement() ->
-  aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds()
+  forall c: Real;
+    lessOrEqualReal(ZERO_REAL, c) ->
+    aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds(c)
 
 // Entries of norm at most c give ‖M x‖ ≤ c ‖x‖ over an ultrametric field.
 theorem aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBound:
-  aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds()
+  forall c: Real;
+    lessOrEqualReal(ZERO_REAL, c) ->
+    aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds(c)
 proof
   @an-ultrametric-sum-of-bounded-terms-is-bounded |
     mathlib_l1.anUltrametricSumIsBoundedByTheCommonBoundOfItsTermsHolds()
@@ -470,7 +490,9 @@ proof
     mathlib_l2.theSupNormOfAVectorIsAtMostABoundExactlyWhenEveryEntryIsStatement()
     [using theory(mathlib_l2) theSupNormOfAVectorIsAtMostABoundExactlyWhenEveryEntryIs]
   @conclusion |
-    aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds()
+    forall c: Real;
+      lessOrEqualReal(ZERO_REAL, c) ->
+      aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds(c)
     [using specialize aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundInternals
       an-ultrametric-sum-of-bounded-terms-is-bounded
       the-sup-norm-is-at-most-a-bound-exactly-when-every-entry-is]
@@ -561,6 +583,7 @@ qed
 
 // `isOpen_intVectors`: for an open subring R of a topological ring A, the lattice of integer vectors
 // of R^n is open
+// opaque: topological rings, subrings R, intVectors R n, the product topology on R^n
 
 pred theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen()
 
@@ -770,7 +793,8 @@ intheory theStarDotProductOfAVectorWithItselfIsTheSumOfSquaredNorms
 
 // `star_dot_self_eq_sum`.
 hole theStarDotProductOfAVectorWithItselfIsTheSumOfSquaredNormsInternals:
-  mathlib_e6.aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds() ->
+  (forall z: mathlib_e6.Complex;
+     mathlib_e6.aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds(z)) ->
   theStarDotProductOfAVectorWithItselfIsTheSumOfSquaredNormsStatement()
 
 // The statement of `star_dot_self_eq_sum`, as quoted above.
@@ -778,7 +802,8 @@ theorem theStarDotProductOfAVectorWithItselfIsTheSumOfSquaredNorms:
   theStarDotProductOfAVectorWithItselfIsTheSumOfSquaredNormsStatement()
 proof
   @a-complex-number-times-its-conjugate-is-the-square-of-its-norm |
-    mathlib_e6.aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds()
+    forall z: mathlib_e6.Complex;
+      mathlib_e6.aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds(z)
     [using theory(mathlib_e6) aComplexNumberTimesItsConjugateIsTheSquareOfItsNorm]
   @conclusion |
     theStarDotProductOfAVectorWithItselfIsTheSumOfSquaredNormsStatement()
@@ -789,7 +814,7 @@ qed
 // `norm_det_le_norm_pow`: [Lean: lemma norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ Fintype.card n]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement()
+pred theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n: Nat)
 
 intheory theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNorm
 
@@ -797,12 +822,15 @@ intheory theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNorm
 hole theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormInternals:
   mathlib_e6.theConjugateTransposeTimesAMatrixIsPositiveSemidefiniteHolds() ->
   mathlib_e6.theBlocksOfAProductAreTheSumOfTheBlockProductsHolds() ->
-  mathlib_e6.theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds() ->
-  theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement()
+  (forall P: analysis.ComplexMatrix; forall Q: analysis.ComplexMatrix;
+     analysis.isPositiveSemidefinite(P) ->
+     mathlib_e6.theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+       P, Q)) ->
+  forall n: Nat; theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)
 
 // The statement of `norm_det_le_norm_pow`, as quoted above.
 theorem theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNorm:
-  theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement()
+  forall n: Nat; theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)
 proof
   @the-conjugate-transpose-times-a-matrix-is-positive-semidefinite |
     mathlib_e6.theConjugateTransposeTimesAMatrixIsPositiveSemidefiniteHolds()
@@ -811,11 +839,14 @@ proof
     mathlib_e6.theBlocksOfAProductAreTheSumOfTheBlockProductsHolds()
     [using theory(mathlib_e6) theBlocksOfAProductAreTheSumOfTheBlockProducts]
   @the-norm-of-the-determinant-is-bounded-by-the-norm-of-the-determinant-of-a-matrix-dominating-a-positive-semidefinite-matrix |
-    mathlib_e6.theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+    forall P: analysis.ComplexMatrix; forall Q: analysis.ComplexMatrix;
+      analysis.isPositiveSemidefinite(P) ->
+      mathlib_e6.theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+        P, Q)
     [using theory(mathlib_e6)
       theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix]
   @conclusion |
-    theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement()
+    forall n: Nat; theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement(n)
     [using specialize theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormInternals
       the-conjugate-transpose-times-a-matrix-is-positive-semidefinite
       the-blocks-of-a-product-are-the-sum-of-the-block-products
@@ -825,29 +856,45 @@ qed
 // `pow_le_exp_log_factorial_add`: For a natural number l, real x ≥ 0 and real v: x^l ≤ l!·exp(lv + x·e^{−v}). [Lean: lemma pow_le_exp_log_factorial_add (l : ℕ) (x : NNReal) v : x ^ l ≤ Real.exp (.log l.factorial + l * v + x / .exp v)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement()
+pred aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement(
+  l: Nat,
+  x: Real,
+  v: Real)
 
 intheory aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTerms
 
 // `pow_le_exp_log_factorial_add`.
 hole aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsInternals:
-  mathlib_e6.theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds() ->
+  (forall x: mathlib_e6.Real; forall n: mathlib_e6.Nat;
+     mathlib_e6.lessOrEqualReal(mathlib_e6.ZERO_REAL, x) ->
+     mathlib_e6.theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds(x, n)) ->
   mathlib_d3.theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgumentHolds() ->
-  aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement()
+  forall l: Nat; forall x: Real; forall v: Real;
+    lessOrEqualReal(ZERO_REAL, x) ->
+    aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement(
+      l, x, v)
 
 // The statement of `pow_le_exp_log_factorial_add`, as quoted above.
 theorem aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTerms:
-  aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement()
+  forall l: Nat; forall x: Real; forall v: Real;
+    lessOrEqualReal(ZERO_REAL, x) ->
+    aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement(
+      l, x, v)
 proof
   @the-term-of-the-exponential-series-is-bounded-by-the-exponential |
-    mathlib_e6.theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds()
+    forall x: mathlib_e6.Real; forall n: mathlib_e6.Nat;
+      mathlib_e6.lessOrEqualReal(mathlib_e6.ZERO_REAL, x) ->
+      mathlib_e6.theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds(x, n)
     [using theory(mathlib_e6) theTermOfTheExponentialSeriesIsBoundedByTheExponential]
   @the-exponential-of-a-sum-is-the-product-and-the-exponential-dominates-one-plus-the-argument |
     mathlib_d3.theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgumentHolds()
     [using theory(mathlib_d3)
       theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgument]
   @conclusion |
-    aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement()
+    forall l: Nat; forall x: Real; forall v: Real;
+      lessOrEqualReal(ZERO_REAL, x) ->
+      aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsStatement(
+        l, x, v)
     [using specialize aPowerOfANonnegativeRealIsBoundedByTheExponentialOfTheLogarithmOfTheFactorialPlusTermsInternals
       the-term-of-the-exponential-series-is-bounded-by-the-exponential
       the-exponential-of-a-sum-is-the-product-and-the-exponential-dominates-one-plus-the-argument]
@@ -856,24 +903,29 @@ qed
 // `charpoly_smul_coeff`: For an n × n matrix M over a commutative ring and a scalar a, the coefficient of X^k in the characteristic polynomial of aM is a^(n−k) times that for M, with n − k truncated at 0. [Lean: lemma charpoly_smul_coeff a (M : Matrix n n A) k : (a • M).charpoly.coeff k = a ^ (card n - k) * M.charpoly.coeff k]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement()
+pred theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement(
+  n: Nat,
+  k: Nat)
 
 intheory theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePower
 
 // `charpoly_smul_coeff`.
 hole theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerInternals:
   mathlib_e6.theCoefficientsOfTheCharacteristicPolynomialAreSumsOfPrincipalMinorsHolds() ->
-  theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement()
+  forall n: Nat; forall k: Nat;
+    theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement(n, k)
 
 // The statement of `charpoly_smul_coeff`, as quoted above.
 theorem theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePower:
-  theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement()
+  forall n: Nat; forall k: Nat;
+    theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement(n, k)
 proof
   @the-coefficients-of-the-characteristic-polynomial-are-sums-of-principal-minors |
     mathlib_e6.theCoefficientsOfTheCharacteristicPolynomialAreSumsOfPrincipalMinorsHolds()
     [using theory(mathlib_e6) theCoefficientsOfTheCharacteristicPolynomialAreSumsOfPrincipalMinors]
   @conclusion |
-    theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement()
+    forall n: Nat; forall k: Nat;
+      theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerStatement(n, k)
     [using specialize theCoefficientOfTheCharacteristicPolynomialOfAScalarMultipleIsScaledByThePowerInternals
       the-coefficients-of-the-characteristic-polynomial-are-sums-of-principal-minors]
 qed
@@ -1004,7 +1056,7 @@ qed
 // `norm_mulVec_le`: [Lean: lemma norm_mulVec_le {K l m} [NormedField K] [IsUltrametricDist K] [Fintype l] [Fintype m] {M : Matrix l m K} {c} (h : ∀ i j, ‖M i j‖ ≤ c) x (o : 0 ≤ c]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement()
+pred theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement(c: Real)
 
 intheory theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNorm
 
@@ -1012,11 +1064,15 @@ intheory theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNorm
 hole theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormInternals:
   mathlib_l1.anUltrametricSumIsBoundedByTheCommonBoundOfItsTermsHolds() ->
   mathlib_f6.thePiNormIsBoundedExactlyWhenEveryCoordinateIsBoundedHolds() ->
-  theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement()
+  forall c: Real;
+    lessOrEqualReal(ZERO_REAL, c) ->
+    theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement(c)
 
 // The statement of `norm_mulVec_le`, as quoted above.
 theorem theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNorm:
-  theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement()
+  forall c: Real;
+    lessOrEqualReal(ZERO_REAL, c) ->
+    theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement(c)
 proof
   @an-ultrametric-sum-is-bounded-by-the-common-bound-of-its-terms |
     mathlib_l1.anUltrametricSumIsBoundedByTheCommonBoundOfItsTermsHolds()
@@ -1025,7 +1081,9 @@ proof
     mathlib_f6.thePiNormIsBoundedExactlyWhenEveryCoordinateIsBoundedHolds()
     [using theory(mathlib_f6) thePiNormIsBoundedExactlyWhenEveryCoordinateIsBounded]
   @conclusion |
-    theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement()
+    forall c: Real;
+      lessOrEqualReal(ZERO_REAL, c) ->
+      theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormStatement(c)
     [using specialize theNormOfAMatrixTimesAVectorIsAtMostTheMatrixNormTimesTheVectorNormInternals
       an-ultrametric-sum-is-bounded-by-the-common-bound-of-its-terms
       the-pi-norm-is-bounded-exactly-when-every-coordinate-is-bounded]
@@ -1185,21 +1243,21 @@ qed
 // `det_kronecker'`: lemma det_kronecker' : (A ⊗ₖ D).det = A.det ^ Fintype.card n * D.det ^ Fintype.card m
 // opaque: Fintype, Fintype.card, A.det, D.det
 
-pred theDetKroneckerFactHolds()
+pred theDetKroneckerFactHolds(m: Nat, n: Nat)
 
 hole theDetKroneckerFactInternals:
   mathlib_g1.theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminantsHolds() ->
-  theDetKroneckerFactHolds()
+  forall m: Nat; forall n: Nat; theDetKroneckerFactHolds(m, n)
 
 intheory theDetKroneckerFact
 
-theorem theDetKroneckerFact: theDetKroneckerFactHolds()
+theorem theDetKroneckerFact: forall m: Nat; forall n: Nat; theDetKroneckerFactHolds(m, n)
 proof
   @the-determinant-of-a-kronecker-product-is-a-product-of |
     mathlib_g1.theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminantsHolds()
     [using theory(mathlib_g1) theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminants]
   @conclusion |
-    theDetKroneckerFactHolds()
+    forall m: Nat; forall n: Nat; theDetKroneckerFactHolds(m, n)
     [using specialize theDetKroneckerFactInternals
       the-determinant-of-a-kronecker-product-is-a-product-of]
 qed
@@ -1422,7 +1480,7 @@ proof
       a-matrix-over-a-valuation-pair-has-a-smith-normal]
 qed
 
-// `IsIntMatrix.mulVec`: [Lean: lemma mulVec : S.HasMatSize i X → v ∈ S.vecsOfSize j → X *ᵥ v ∈ S.vecsOfSize (i + j + 1)]
+// `IsIntMatrix.mulVec`: [Lean: lemma IsIntMatrix.mulVec [Fintype n] {v} : IsIntMatrix R M → v ∈ intVectors R n → M *ᵥ v ∈ intVectors R m]
 // opaque: the vocabulary of the quoted Lean statement
 
 pred theLemmaIsIntMatrixMulVecHolds()
@@ -1760,22 +1818,22 @@ qed
 // `hasDerivAt_det`: lemma hasDerivAt_det {γ : ℝ → Matrix n n ℂ} {Y s} (e : γ s = 1) (h : HasDerivAt γ Y s) : HasDerivAt (γ · |>.det) Y.trace s
 // opaque: Matrix, Y.trace
 
-pred theHasDerivAtDetFactHolds()
+pred theHasDerivAtDetFactHolds(s: Real)
 
 hole theHasDerivAtDetFactInternals:
   mathlib_g1.theDeterminantIsDifferentiableAlongACurveWithDerivativeGivenByTheCramerFormulaHolds() ->
-  theHasDerivAtDetFactHolds()
+  forall s: Real; theHasDerivAtDetFactHolds(s)
 
 intheory theHasDerivAtDetFact
 
-theorem theHasDerivAtDetFact: theHasDerivAtDetFactHolds()
+theorem theHasDerivAtDetFact: forall s: Real; theHasDerivAtDetFactHolds(s)
 proof
   @the-determinant-is-differentiable-along-a-curve-with-derivative-given |
     mathlib_g1.theDeterminantIsDifferentiableAlongACurveWithDerivativeGivenByTheCramerFormulaHolds()
     [using theory(mathlib_g1)
       theDeterminantIsDifferentiableAlongACurveWithDerivativeGivenByTheCramerFormula]
   @conclusion |
-    theHasDerivAtDetFactHolds()
+    forall s: Real; theHasDerivAtDetFactHolds(s)
     [using specialize theHasDerivAtDetFactInternals
       the-determinant-is-differentiable-along-a-curve-with-derivative-given]
 qed
@@ -2235,7 +2293,7 @@ proof
     [by cite theLemmaMemClassAutInternals]
 qed
 
-// `IsIntMatrix.add`: [Lean: lemma add : IsAppellHumbert B' χ' → IsAppellHumbert (B + B') (χ * χ')]
+// `IsIntMatrix.add`: [Lean: lemma IsIntMatrix.add : IsIntMatrix R M → IsIntMatrix R N → IsIntMatrix R (M + N)]
 // opaque: the vocabulary of the quoted Lean statement
 
 pred theLemmaIsIntMatrixAddHolds()
@@ -2251,7 +2309,7 @@ proof
     [by cite theLemmaIsIntMatrixAddInternals]
 qed
 
-// `IsIntMatrix.smul`: [Lean: lemma smul {c} (hc : c ∈ integralAway n) (hc' : p → ∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ 1) : IsAdmissibleComb v A n d p B (c • z)]
+// `IsIntMatrix.smul`: [Lean: lemma IsIntMatrix.smul {a} : a ∈ R → IsIntMatrix R M → IsIntMatrix R (a • M)]
 // opaque: the vocabulary of the quoted Lean statement
 
 pred theLemmaIsIntMatrixSmulHolds()
@@ -2267,25 +2325,25 @@ proof
     [by cite theLemmaIsIntMatrixSmulInternals]
 qed
 
-// `IsBorelMatrix.inv`: [Lean: lemma inv [IsHermUnit T.splitGram] (h : S.HasMatSize i x.1.1) : S.HasMatSize (i + 4) x⁻¹.1.1]
+// `IsBorelMatrix.inv`: [Lean: lemma inv [IsHermUnit T.splitGram] (h : S.HasMatSize i x.1.1) : S.HasMatSize (i + 4) x⁻¹.1.1] instance context: {i : ℕ}
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsBorelMatrixInvHolds()
+pred theLemmaIsBorelMatrixInvHolds(i: Nat)
 
 hole theLemmaIsBorelMatrixInvInternals:
   mathlib_e1.theMatrixInvMulVecEqVecMatrixBlockTriangularInvOfBlockTriangularMathlibFactHolds() ->
-  theLemmaIsBorelMatrixInvHolds()
+  forall i: Nat; theLemmaIsBorelMatrixInvHolds(i)
 
 intheory theLemmaIsBorelMatrixInv
 
-theorem theLemmaIsBorelMatrixInv: theLemmaIsBorelMatrixInvHolds()
+theorem theLemmaIsBorelMatrixInv: forall i: Nat; theLemmaIsBorelMatrixInvHolds(i)
 proof
   @a-block-triangular-invertible-matrix-has-a-block-triangular-inverse |
     mathlib_e1.theMatrixInvMulVecEqVecMatrixBlockTriangularInvOfBlockTriangularMathlibFactHolds()
     [using theory(mathlib_e1)
       aBlockTriangularInvertibleMatrixHasABlockTriangularInverseAndInvertingAMatrixVectorProductSolvesTheSystem]
   @conclusion |
-    theLemmaIsBorelMatrixInvHolds()
+    forall i: Nat; theLemmaIsBorelMatrixInvHolds(i)
     [using specialize theLemmaIsBorelMatrixInvInternals
       a-block-triangular-invertible-matrix-has-a-block-triangular-inverse]
 qed
@@ -2345,7 +2403,7 @@ proof
       a-matrix-times-a-standard-basis-vector-is-the-corresponding]
 qed
 
-// `IsIntMatrix.sub`: [Lean: lemma sub : S.HasMatSize i X → S.HasMatSize i Z → S.HasMatSize (i + 1) (X - Z)]
+// `IsIntMatrix.sub`: [Lean: lemma IsIntMatrix.sub : IsIntMatrix R M → IsIntMatrix R N → IsIntMatrix R (M - N)]
 // opaque: the vocabulary of the quoted Lean statement
 
 pred theLemmaIsIntMatrixSubHolds()
@@ -2600,7 +2658,7 @@ pred theIsPrimitiveMatrixIffMemIntGLResultHolds()
 
 hole theIsPrimitiveMatrixIffMemIntGLResultInternals:
   mathlib_g1.aUnitIsDeterminedByItsUnderlyingValueHolds() ->
-  space_operations.theIsPrimitiveMatrixIffResultHolds() ->
+  (forall n: space_operations.Nat; space_operations.theIsPrimitiveMatrixIffResultHolds(n)) ->
   theIsPrimitiveMatrixIffMemIntGLResultHolds()
 
 intheory theIsPrimitiveMatrixIffMemIntGLResult
@@ -2611,7 +2669,7 @@ proof
     mathlib_g1.aUnitIsDeterminedByItsUnderlyingValueHolds()
     [using theory(mathlib_g1) aUnitIsDeterminedByItsUnderlyingValue]
   @the-is-primitive-matrix-iff-result |
-    space_operations.theIsPrimitiveMatrixIffResultHolds()
+    forall n: space_operations.Nat; space_operations.theIsPrimitiveMatrixIffResultHolds(n)
     [using theory(space_operations) theIsPrimitiveMatrixIffResult]
   @conclusion |
     theIsPrimitiveMatrixIffMemIntGLResultHolds()
@@ -2986,23 +3044,41 @@ qed
 // `lintegral_inv_add_rpow`: [Lean: lemma lintegral_inv_add_rpow {s c} (hc : 0 < c) (ha : a < s) (h0 : ∀ x, 0 ≤ q x) (hs : 0 < s) (hq : Measurable q) : ∫⁻ x, .ofReal ((c + q x)⁻¹ ^ s) = .ofReal (π ^ a / Real.Gamma s * ((1 / c) ^ (s - a) * Real.Gamma (s - a)))]
 // opaque: lintegral, Real.Gamma, instance [HasGaussianIntegral q a]
 
-pred theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds()
+pred theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(
+  a: Real,
+  s: Real,
+  c: Real)
 
 hole theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientInternals:
   mathlib_g1.theLowerIntegralOfAnInverseShiftedPowerOverAMeasureSpaceWithAGaussianIntegralIsAGammaQuotientHolds() ->
-  theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds()
+  forall a: Real; forall s: Real; forall c: Real;
+    lessThanReal(ZERO_REAL, c) ->
+    lessThanReal(a, s) ->
+    lessThanReal(ZERO_REAL, s) ->
+    theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+      s, c)
 
 intheory theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotient
 
 theorem theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotient:
-  theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds()
+  forall a: Real; forall s: Real; forall c: Real;
+    lessThanReal(ZERO_REAL, c) ->
+    lessThanReal(a, s) ->
+    lessThanReal(ZERO_REAL, s) ->
+    theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+      s, c)
 proof
   @the-lower-integral-of-an-inverse-shifted-power-over-a |
     mathlib_g1.theLowerIntegralOfAnInverseShiftedPowerOverAMeasureSpaceWithAGaussianIntegralIsAGammaQuotientHolds()
     [using theory(mathlib_g1)
       theLowerIntegralOfAnInverseShiftedPowerOverAMeasureSpaceWithAGaussianIntegralIsAGammaQuotient]
   @conclusion |
-    theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds()
+    forall a: Real; forall s: Real; forall c: Real;
+      lessThanReal(ZERO_REAL, c) ->
+      lessThanReal(a, s) ->
+      lessThanReal(ZERO_REAL, s) ->
+      theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+        s, c)
     [using specialize theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientInternals
       the-lower-integral-of-an-inverse-shifted-power-over-a]
 qed
@@ -3038,25 +3114,38 @@ qed
 // `hua_integral_le` (`Lib/General/LinearAlgebra/HuaIntegral`): Hua's integral bound: for M positive definite and S invertible of size k, c ≥ 0, r ≥ k, y_i = x_iS + a_i, the integral of c|det(M + Σ_{i∈s} y_iᴴy_i)|^{−(|s|+r)} over rows x_i ∈ ℂ^k, i ∈ s, is at most c(π^k/(k!|det S|²))^{|s|}|det M|^{−r}. Known result: an upper bound for Hua's determinant integral.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHuaIntegralLeHolds()
+pred leanHuaIntegralLeHolds(c: Real, r: Nat, k: Nat)
 
 hole leanHuaIntegralLeInternals:
   mathlib_g1.theLowerMarginalIntegralOfAnInsertedVariableSplitsAndTheLowerIntegralIsMonotoneTranslationInvariantAndPullsOutConstantsHolds() ->
-  theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds() ->
+  (forall a: Real; forall s: Real; forall c: Real;
+     lessThanReal(ZERO_REAL, c) ->
+     lessThanReal(a, s) ->
+     lessThanReal(ZERO_REAL, s) ->
+     theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+       s, c)) ->
   theLowerIntegralOverComplexSpaceChangesByTheSquaredAbsoluteDeterminantUnderALinearChangeOfVariableHolds() ->
   mathlib_d5.aStrictlyPositiveElementOfACStarAlgebraIsAStarMultipleOfItselfHolds() ->
-  leanHuaIntegralLeHolds()
+  forall c: Real; forall r: Nat; forall k: Nat;
+    lessOrEqualReal(ZERO_REAL, c) -> leanHuaIntegralLeHolds(c, r, k)
 
 intheory leanHuaIntegralLe
 
-theorem leanHuaIntegralLe: leanHuaIntegralLeHolds()
+theorem leanHuaIntegralLe:
+  forall c: Real; forall r: Nat; forall k: Nat;
+    lessOrEqualReal(ZERO_REAL, c) -> leanHuaIntegralLeHolds(c, r, k)
 proof
   @the-lower-marginal-integral-of-an-inserted-variable-splits-and |
     mathlib_g1.theLowerMarginalIntegralOfAnInsertedVariableSplitsAndTheLowerIntegralIsMonotoneTranslationInvariantAndPullsOutConstantsHolds()
     [using theory(mathlib_g1)
       theLowerMarginalIntegralOfAnInsertedVariableSplitsAndTheLowerIntegralIsMonotoneTranslationInvariantAndPullsOutConstants]
   @the-lower-integral-of-an-inverse-shifted-power-over-a |
-    theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds()
+    forall a: Real; forall s: Real; forall c: Real;
+      lessThanReal(ZERO_REAL, c) ->
+      lessThanReal(a, s) ->
+      lessThanReal(ZERO_REAL, s) ->
+      theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+        s, c)
     [by cite theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotient]
   @the-lower-integral-over-complex-space-changes-by-the-squared |
     theLowerIntegralOverComplexSpaceChangesByTheSquaredAbsoluteDeterminantUnderALinearChangeOfVariableHolds()
@@ -3066,7 +3155,8 @@ proof
     mathlib_d5.aStrictlyPositiveElementOfACStarAlgebraIsAStarMultipleOfItselfHolds()
     [using theory(mathlib_d5) aStrictlyPositiveElementOfACStarAlgebraIsAStarMultipleOfItself]
   @conclusion |
-    leanHuaIntegralLeHolds()
+    forall c: Real; forall r: Nat; forall k: Nat;
+      lessOrEqualReal(ZERO_REAL, c) -> leanHuaIntegralLeHolds(c, r, k)
     [using specialize leanHuaIntegralLeInternals
       the-lower-marginal-integral-of-an-inserted-variable-splits-and
       the-lower-integral-of-an-inverse-shifted-power-over-a
@@ -3081,10 +3171,13 @@ pred leanNormDetLeNormDetOfPosSemidefHolds = analysis.theNormOfTheDeterminantIsB
 
 intheory leanNormDetLeNormDetOfPosSemidef
 
-theorem leanNormDetLeNormDetOfPosSemidef: leanNormDetLeNormDetOfPosSemidefHolds()
+theorem leanNormDetLeNormDetOfPosSemidef:
+  forall P: analysis.ComplexMatrix; forall Q: analysis.ComplexMatrix;
+    analysis.isPositiveSemidefinite(P) -> leanNormDetLeNormDetOfPosSemidefHolds(P, Q)
 proof
   @conclusion |
-    leanNormDetLeNormDetOfPosSemidefHolds()
+    forall P: analysis.ComplexMatrix; forall Q: analysis.ComplexMatrix;
+      analysis.isPositiveSemidefinite(P) -> leanNormDetLeNormDetOfPosSemidefHolds(P, Q)
     [using theory(analysis)
       theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix]
 qed
@@ -3119,17 +3212,17 @@ qed
 // `exists_homogenization`: [Lean: lemma exists_homogenization {ι R N} [CommRing R] {F} (c : @MvPolynomial.IsHomogeneous ι R _ F 1) P (h : P.totalDegree ≤ N) : ∃ G, MvPolynomial.IsHomogeneous G N ∧ ∀ {A : Type} [CommRing A] [Algebra R A] (φ : _ →ₐ[R] A), φ F = 1 → φ G = φ P]
 // opaque: MvPolynomial, MvPolynomial.IsHomogeneous, MvPolynomial.totalDegree, instance [CommRing R], instance [CommRing A], instance [Algebra R A]
 
-pred aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds()
+pred aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds(N: Nat)
 
 hole aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormInternals:
   mathlib_e1.theMvPolynomialSumHomogeneousComponentMvPolynomialIsHomogeneousSumXMulPderivMathlibFactHolds() ->
   mathlib_g1.aProductAndPowerOfHomogeneousPolynomialsAreHomogeneousOfTheSumOfTheDegreesAndHomogeneousComponentsAreHomogeneousHolds() ->
-  aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds()
+  forall N: Nat; aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds(N)
 
 intheory aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearForm
 
 theorem aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearForm:
-  aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds()
+  forall N: Nat; aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds(N)
 proof
   @a-multivariate-polynomial-is-the-sum-of-its-homogeneous-components |
     mathlib_e1.theMvPolynomialSumHomogeneousComponentMvPolynomialIsHomogeneousSumXMulPderivMathlibFactHolds()
@@ -3140,7 +3233,7 @@ proof
     [using theory(mathlib_g1)
       aProductAndPowerOfHomogeneousPolynomialsAreHomogeneousOfTheSumOfTheDegreesAndHomogeneousComponentsAreHomogeneous]
   @conclusion |
-    aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds()
+    forall N: Nat; aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormHolds(N)
     [using specialize aPolynomialOfBoundedDegreeHasAHomogenisationAtALinearFormInternals
       a-multivariate-polynomial-is-the-sum-of-its-homogeneous-components
       a-product-and-power-of-homogeneous-polynomials-are-homogeneous-of]
@@ -3173,26 +3266,44 @@ qed
 // `lintegral_norm_add_rpow`: [Lean: lemma lintegral_norm_add_rpow (z : ℂ) {s} (hz : 0 < z.im) (hs : 1 / 2 < s) : ∫⁻ t : ℝ, .ofReal (‖z + t‖ ^ (-2 * s)) = .ofReal (√π * Real.Gamma (s - 1 / 2) / Real.Gamma s * z.im ^ (-(2 * s - 1)))]
 // opaque: lintegral, Real.Gamma
 
-pred theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds()
+pred theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds(
+  z: Complex,
+  s: Real)
 
 hole theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralInternals:
-  theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds() ->
+  (forall a: Real; forall s: Real; forall c: Real;
+     lessThanReal(ZERO_REAL, c) ->
+     lessThanReal(a, s) ->
+     lessThanReal(ZERO_REAL, s) ->
+     theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+       s, c)) ->
   mathlib_g1.theLowerIntegralOfAFunctionIsInvariantUnderTranslationByAConstantHolds() ->
-  theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds()
+  forall z: Complex; forall s: Real;
+    lessThanReal(ZERO_REAL, im(z)) ->
+    theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds(z, s)
 
 intheory theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegral
 
 theorem theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegral:
-  theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds()
+  forall z: Complex; forall s: Real;
+    lessThanReal(ZERO_REAL, im(z)) ->
+    theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds(z, s)
 proof
   @the-lower-integral-of-an-inverse-shifted-power-over-a |
-    theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds()
+    forall a: Real; forall s: Real; forall c: Real;
+      lessThanReal(ZERO_REAL, c) ->
+      lessThanReal(a, s) ->
+      lessThanReal(ZERO_REAL, s) ->
+      theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotientHolds(a,
+        s, c)
     [by cite theLowerIntegralOfAnInverseShiftedPowerOverASpaceWithAGaussianIntegralIsAGammaQuotient]
   @the-lower-integral-of-a-function-is-invariant-under-translation |
     mathlib_g1.theLowerIntegralOfAFunctionIsInvariantUnderTranslationByAConstantHolds()
     [using theory(mathlib_g1) theLowerIntegralOfAFunctionIsInvariantUnderTranslationByAConstant]
   @conclusion |
-    theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds()
+    forall z: Complex; forall s: Real;
+      lessThanReal(ZERO_REAL, im(z)) ->
+      theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralHolds(z, s)
     [using specialize theLowerIntegralOfAPowerOfTheNormOfAShiftedComplexNumberIsABetaIntegralInternals
       the-lower-integral-of-an-inverse-shifted-power-over-a
       the-lower-integral-of-a-function-is-invariant-under-translation]
@@ -3394,19 +3505,19 @@ qed
 // `exists_lagrange_weights: lemma exists_lagrange_weights {M} {x : Fin M → ℤ} (hx : StrictAnti x) : ∃ c : _ → ℝ, (∀ k, 1 ≤ c k ∧ c k ^ 2 = (-1) ^ k.1 * ∏ j ∈ univ.erase k, (x k - x j : ℝ)) ∧ ∀ P : ℝ[X], P.degree < M → P.coeff (M - 1) = ∑ k, (-1) ^ k.1 * (P.eval (x k : ℝ) / c k ^ 2)` (`Lib/General/LinearAlgebra/FramedCoefficient`)
 // opaque: Fin M, StrictAnti, Polynomial ℝ, Polynomial.degree, Polynomial.coeff, Polynomial.eval, Finset.prod over univ.erase k
 
-pred theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds()
+pred theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds(M: Nat)
 
 hole theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistInternals:
   mathlib_k4.aLagrangeInterpolationGivesTheTopCoefficientOfAPolynomialOfLowDegreeAsASumOverDistinctNodesHolds() ->
   mathlib_k4.aProductOverAFiniteSetSplitsAcrossADisjointUnionHolds() ->
   mathlib_k4.theSquareRootOfARealAtLeastOneIsAtLeastOneAndSquaresBackForNonnegativesHolds() ->
   mathlib_e2.aFiniteProductOfPositiveRealsIsPositiveHolds() ->
-  theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds()
+  forall M: Nat; theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds(M)
 
 intheory theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExist
 
 theorem theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExist:
-  theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds()
+  forall M: Nat; theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds(M)
 proof
   @a-lagrange-interpolation-gives-the-top-coefficient-of-a-polynomial-of |
     mathlib_k4.aLagrangeInterpolationGivesTheTopCoefficientOfAPolynomialOfLowDegreeAsASumOverDistinctNodesHolds()
@@ -3423,7 +3534,7 @@ proof
     mathlib_e2.aFiniteProductOfPositiveRealsIsPositiveHolds()
     [using theory(mathlib_e2) aFiniteProductOfPositiveRealsIsPositive]
   @conclusion |
-    theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds()
+    forall M: Nat; theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistHolds(M)
     [using specialize theLagrangeWeightsOfAStrictlyDecreasingIntegerSequenceExistInternals
       a-lagrange-interpolation-gives-the-top-coefficient-of-a-polynomial-of
       a-product-over-a-finite-set-splits-across-a-disjoint-union
@@ -3615,17 +3726,22 @@ qed
 // `exists_pow_mul_norm_fourier_le: lemma exists_pow_mul_norm_fourier_le {n T : Type} [Fintype n] [NormedAddCommGroup T] [NormedSpace ℝ T] [ProperSpace T] {K} (hK : IsCompact K) M {c q : T × EuclideanSpace ℂ n → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h : ∀ p, p.2 ∉ K → c p = 0) : ∃ C, ∀ b s a D, ‖(s, a)‖ ≤ 1 → a ≠ 0 → (∀ x ∈ K, ‖(q (s, x) / a).exp‖ ≤ D) → (‖a‖ * (1 + ‖b‖)) ^ M * ‖𝓕 (fun x ↦ c (s, x) * (q (s, x) / a).exp) b‖ ≤ C * D` (`Lib/General/LinearAlgebra/SmoothMatrices`)
 // opaque: EuclideanSpace ℂ n, ContDiff, Real.Fourier.fourierIntegral 𝓕, complex exponential, proper normed space T
 
-pred theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds()
+pred theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds(
+  M: Nat)
 
 hole theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyInternals:
   mathlib_k4.aBoundedContinuousFunctionOnACompactSetAndTheFourierTransformOfACompactlySupportedFunctionIsBoundedByItsIntegralHolds() ->
   mathlib_k4.theFourierTransformOfASmoothCompactlySupportedFunctionTimesASmoothFunctionIsASchwartzMapWhoseDerivativeTransformsToMultiplicationByTheCoordinateHolds() ->
-  theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds()
+  forall M: Nat;
+    theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds(
+      M)
 
 intheory theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformly
 
 theorem theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformly:
-  theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds()
+  forall M: Nat;
+    theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds(
+      M)
 proof
   @a-bounded-continuous-function-on-a-compact-set-and-the-fourier-transfo |
     mathlib_k4.aBoundedContinuousFunctionOnACompactSetAndTheFourierTransformOfACompactlySupportedFunctionIsBoundedByItsIntegralHolds()
@@ -3636,7 +3752,9 @@ proof
     [using theory(mathlib_k4)
       theFourierTransformOfASmoothCompactlySupportedFunctionTimesASmoothFunctionIsASchwartzMapWhoseDerivativeTransformsToMultiplicationByTheCoordinate]
   @conclusion |
-    theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds()
+    forall M: Nat;
+      theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyHolds(
+        M)
     [using specialize theFourierTransformOfASmoothCompactlySupportedFunctionTimesAQuadraticPhaseIsRapidlyDecayingUniformlyInternals
       a-bounded-continuous-function-on-a-compact-set-and-the-fourier-transfo
       the-fourier-transform-of-a-smooth-compactly-supported-function-times-a]
@@ -3735,23 +3853,26 @@ qed
 // `inv_one_add_bounds: lemma inv_one_add_bounds (h : ‖X‖ ≤ σ) (hσ : σ ≤ 2⁻¹ := by nlinarith) : ((1 + X).det ≠ 0 ∧ (1 + X) * (1 + X)⁻¹ = 1 ∧ (1 + X)⁻¹ * (1 + X) = 1) ∧ ‖(1 + X)⁻¹ - 1‖ ≤ 2 * σ` (`Lib/General/LinearAlgebra/FramedCoefficient`)
 // opaque: the operator norm on complex matrices, Matrix.det, Matrix.inv
 
-pred theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+pred theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma: Real)
 
 hole theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormInternals:
   mathlib_k4.aMatrixCloseToZeroInNormGivesAUnitOneMinusItAndTheInverseOfOnePlusItIsOneMinusAnotherSmallMatrixHolds() ->
-  theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+  forall sigma: Real;
+    theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)
 
 intheory theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNorm
 
 theorem theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNorm:
-  theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+  forall sigma: Real;
+    theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)
 proof
   @a-matrix-close-to-zero-in-norm-gives-a-unit-one-minus-it-and-the-inver |
     mathlib_k4.aMatrixCloseToZeroInNormGivesAUnitOneMinusItAndTheInverseOfOnePlusItIsOneMinusAnotherSmallMatrixHolds()
     [using theory(mathlib_k4)
       aMatrixCloseToZeroInNormGivesAUnitOneMinusItAndTheInverseOfOnePlusItIsOneMinusAnotherSmallMatrix]
   @conclusion |
-    theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+    forall sigma: Real;
+      theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)
     [using specialize theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormInternals
       a-matrix-close-to-zero-in-norm-gives-a-unit-one-minus-it-and-the-inver]
 qed
@@ -3762,7 +3883,8 @@ qed
 pred theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormHolds()
 
 hole theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormInternals:
-  theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds() ->
+  (forall sigma: Real;
+     theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)) ->
   mathlib_k4.theNormOfAnIntervalIntegralIsAtMostTheLengthTimesAPointwiseBoundHolds() ->
   theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormHolds()
 
@@ -3772,7 +3894,8 @@ theorem theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNorm:
   theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormHolds()
 proof
   @the-inverse-of-one-plus-a-small-matrix-exists-and-differs-from-one-by |
-    theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+    forall sigma: Real;
+      theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)
     [by cite theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNorm]
   @the-norm-of-an-interval-integral-is-at-most-the-length-times-a-pointwi |
     mathlib_k4.theNormOfAnIntervalIntegralIsAtMostTheLengthTimesAPointwiseBoundHolds()
@@ -3790,7 +3913,8 @@ qed
 pred theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds()
 
 hole theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandInternals:
-  theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds() ->
+  (forall sigma: Real;
+     theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)) ->
   mathlib_k4.aContinuousLinearMapCommutesWithTheIntervalIntegralAndAContinuousFunctionIsIntervalIntegrableHolds() ->
   theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds()
 
@@ -3800,7 +3924,8 @@ theorem theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTh
   theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds()
 proof
   @the-inverse-of-one-plus-a-small-matrix-exists-and-differs-from-one-by |
-    theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+    forall sigma: Real;
+      theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)
     [by cite theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNorm]
   @a-continuous-linear-map-commutes-with-the-interval-integral-and-a-cont |
     mathlib_k4.aContinuousLinearMapCommutesWithTheIntervalIntegralAndAContinuousFunctionIsIntervalIntegrableHolds()
@@ -3816,23 +3941,28 @@ qed
 // `norm_trace_mul_le: lemma norm_trace_mul_le (a : ‖X‖ ≤ ρ := by rfl) (b : ‖Y‖ ≤ σ := by rfl) : ‖(X * Y).trace‖ ≤ ρ * σ` (`Lib/General/LinearAlgebra/FramedCoefficient`)
 // opaque: the operator norm on complex matrices, Matrix.trace
 
-pred theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds()
+pred theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds(
+  rho: Real,
+  sigma: Real)
 
 hole theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsInternals:
   mathlib_k4.theTraceOfAProductOfMatricesIsBoundedByTheProductOfTheNormsUnderTheTraceInnerProductHolds() ->
-  theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds()
+  forall rho: Real; forall sigma: Real;
+    theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds(rho, sigma)
 
 intheory theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNorms
 
 theorem theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNorms:
-  theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds()
+  forall rho: Real; forall sigma: Real;
+    theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds(rho, sigma)
 proof
   @the-trace-of-a-product-of-matrices-is-bounded-by-the-product-of-the-no |
     mathlib_k4.theTraceOfAProductOfMatricesIsBoundedByTheProductOfTheNormsUnderTheTraceInnerProductHolds()
     [using theory(mathlib_k4)
       theTraceOfAProductOfMatricesIsBoundedByTheProductOfTheNormsUnderTheTraceInnerProduct]
   @conclusion |
-    theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds()
+    forall rho: Real; forall sigma: Real;
+      theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds(rho, sigma)
     [using specialize theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsInternals
       the-trace-of-a-product-of-matrices-is-bounded-by-the-product-of-the-no]
 qed
@@ -4141,16 +4271,16 @@ qed
 // `Lib/General/LinearAlgebra/FramedCoefficient`: Lean signature: lemma norm_proj_mul_le (h : IsStarProjection P) (a : ‖X‖ ≤ ρ) : ‖P * X‖ ≤ ρ
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormProjMulLeHolds()
+pred leanNormProjMulLeHolds(rho: Real)
 
 hole leanNormProjMulLeInternals:
   theFrobeniusNormOfAMatrixIsItsEntrywiseL2NormAndIsUnitarilyInvariantHolds() ->
   aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNormHolds() ->
-  leanNormProjMulLeHolds()
+  forall rho: Real; leanNormProjMulLeHolds(rho)
 
 intheory leanNormProjMulLe
 
-theorem leanNormProjMulLe: leanNormProjMulLeHolds()
+theorem leanNormProjMulLe: forall rho: Real; leanNormProjMulLeHolds(rho)
 proof
   @the-frobenius-norm-of-amatrix-is-its-entrywise-l2-norm-and-i |
     theFrobeniusNormOfAMatrixIsItsEntrywiseL2NormAndIsUnitarilyInvariantHolds()
@@ -4159,7 +4289,7 @@ proof
     aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNormHolds()
     [using theory(mathlib_j5) aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNorm]
   @conclusion |
-    leanNormProjMulLeHolds()
+    forall rho: Real; leanNormProjMulLeHolds(rho)
     [using specialize leanNormProjMulLeInternals
       the-frobenius-norm-of-amatrix-is-its-entrywise-l2-norm-and-i
       a-star-projection-times-amatrix-of-bounded-norm-has-bounded]
@@ -4172,7 +4302,8 @@ pred leanDetOneAddEqExpTraceLogOneAddHolds()
 
 hole leanDetOneAddEqExpTraceLogOneAddInternals:
   theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds() ->
-  theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds() ->
+  (forall sigma: Real;
+     theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)) ->
   theNormOfAnIntervalIntegralIsAtMostTheLengthTimesAPointwiseBoundHolds() ->
   theDerivativeOfTheDeterminantQuotientAlongALineVanishesGivingTheExponentialFormulaHolds() ->
   leanDetOneAddEqExpTraceLogOneAddHolds()
@@ -4186,7 +4317,8 @@ proof
     [by cite
       theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrand]
   @the-inverse-of-one-plus-asmall-matrix-exists-and-differs-fro |
-    theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds()
+    forall sigma: Real;
+      theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma)
     [by cite theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNorm]
   @the-norm-of-an-interval-integral-is-at-most-the-length-times |
     theNormOfAnIntervalIntegralIsAtMostTheLengthTimesAPointwiseBoundHolds()
@@ -4528,16 +4660,16 @@ qed
 // `trace_restrict_ne_zero`: [Lean: lemma trace_restrict_ne_zero {c} (hc : c ≠ 0) (h0 : p ≠ ⊥) (hW : p ≤ maxGenEigenspace b c) h : trace ℂ p (restrict b h) ≠ 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanTraceRestrictNeZeroStatement()
+pred leanTraceRestrictNeZeroStatement(c: Complex)
 
 intheory leanTraceRestrictNeZero
 
 hole leanTraceRestrictNeZeroInternals:
   mathlib_e6.aNilpotentMatrixHasNilpotentTraceHolds() ->
   mathlib_p2.aRestrictionToAnInvariantSubspaceInsideAGeneralisedEigenspaceOfANonzeroEigenvalueIsNilpotentAfterShiftingHolds() ->
-  leanTraceRestrictNeZeroStatement()
+  forall c: Complex; c != ZERO -> leanTraceRestrictNeZeroStatement(c)
 
-theorem leanTraceRestrictNeZero: leanTraceRestrictNeZeroStatement()
+theorem leanTraceRestrictNeZero: forall c: Complex; c != ZERO -> leanTraceRestrictNeZeroStatement(c)
 proof
   @a-nilpotent-matrix-has-nilpotent-trace |
     mathlib_e6.aNilpotentMatrixHasNilpotentTraceHolds()
@@ -4547,7 +4679,7 @@ proof
     [using theory(mathlib_p2)
       aRestrictionToAnInvariantSubspaceInsideAGeneralisedEigenspaceOfANonzeroEigenvalueIsNilpotentAfterShifting]
   @conclusion |
-    leanTraceRestrictNeZeroStatement()
+    forall c: Complex; c != ZERO -> leanTraceRestrictNeZeroStatement(c)
     [using specialize leanTraceRestrictNeZeroInternals a-nilpotent-matrix-has-nilpotent-trace
       a-restriction-to-an-invariant-subspace-inside-a-generalised-eigenspace-of-a-nonzero-eigenvalue-is-nilpotent-after-shifting]
 qed

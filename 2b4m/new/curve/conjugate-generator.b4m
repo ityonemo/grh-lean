@@ -17,6 +17,10 @@ theory conjugate_jet_defs <<< "../../lib/weil/conjugate-jet-defs.b4m"
 theory genus <<< "../../lib/cm/genus.b4m"
 theory sigma <<< "../../lib/cm/sigma.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
+theory mathlib_g7 <<< "../../mathlib-g7.b4m"
+
+sort Nat = different.Nat
+sort Parameters = different.Parameters
 
 // `bigOmega_pos` (`New/Curve/ConjugateGenerator`): Lean signature: lemma bigOmega_pos {P s} : 0 < bigOmega P s
 // opaque: the vocabulary of the quoted Lean statement
@@ -24,20 +28,20 @@ theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 pred theLemmaRootDiscrPosHolds = analysis.theLemmaRootDiscrPosHolds
 pred thePiIsPositiveMathlibFactHolds = mathlib_f1.thePiIsPositiveMathlibFactHolds
 pred theExponentialOfARealIsPositiveHolds = mathlib_h4.theExponentialOfARealIsPositiveHolds
-pred leanBigOmegaPosHolds()
+pred leanBigOmegaPosHolds(P: Parameters, s: Nat)
 
 hole leanBigOmegaPosInternals:
-  theLemmaRootDiscrPosHolds() ->
+  (forall K: analysis.NumberField; theLemmaRootDiscrPosHolds(K)) ->
   thePiIsPositiveMathlibFactHolds() ->
   theExponentialOfARealIsPositiveHolds() ->
-  leanBigOmegaPosHolds()
+  forall P: Parameters; forall s: Nat; leanBigOmegaPosHolds(P, s)
 
 intheory leanBigOmegaPos
 
-theorem leanBigOmegaPos: leanBigOmegaPosHolds()
+theorem leanBigOmegaPos: forall P: Parameters; forall s: Nat; leanBigOmegaPosHolds(P, s)
 proof
   @the-lemma-root-discr-pos |
-    theLemmaRootDiscrPosHolds()
+    forall K: analysis.NumberField; theLemmaRootDiscrPosHolds(K)
     [using theory(analysis) theLemmaRootDiscrPos]
   @the-pi-is-positive |
     thePiIsPositiveMathlibFactHolds()
@@ -46,7 +50,7 @@ proof
     theExponentialOfARealIsPositiveHolds()
     [using theory(mathlib_h4) theExponentialOfARealIsPositive]
   @conclusion |
-    leanBigOmegaPosHolds()
+    forall P: Parameters; forall s: Nat; leanBigOmegaPosHolds(P, s)
     [using specialize leanBigOmegaPosInternals the-lemma-root-discr-pos the-pi-is-positive
       the-exponential-of-a-real-is-positive]
 qed
@@ -57,32 +61,37 @@ pred theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement = formal_height.the
 // `jetScale_ne_zero`: [Lean: @[simp] lemma jetScale_ne_zero {P s} : jetScale P s ≠ 0]
 // opaque: the scale of the derivatives jetScale P s : ℂ; instance context: P : Parameters, s
 
-pred theJetScaleIsNonzeroStatement()
+pred theJetScaleIsNonzeroStatement(P: Parameters, s: Nat)
 
 intheory theJetScaleIsNonzero
 
 // `jetScale_ne_zero`.
 hole theJetScaleIsNonzeroInternals:
-  theLemmaRootDiscrPosHolds() ->
+  (forall K: analysis.NumberField; theLemmaRootDiscrPosHolds(K)) ->
   theSquaredNormOfAGaloisConjugateOfTheVacuumRootIsTheRootDiscriminantOverTheRootOfDStatement() ->
-  theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement() ->
-  theJetScaleIsNonzeroStatement()
+  (forall d: formal_height.Nat;
+     formal_height.isPrimeSevenModEight(d) ->
+     theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)) ->
+  forall P: Parameters; forall s: Nat; theJetScaleIsNonzeroStatement(P, s)
 
 // The statement of `jetScale_ne_zero`, as quoted above.
-theorem theJetScaleIsNonzero: theJetScaleIsNonzeroStatement()
+theorem theJetScaleIsNonzero:
+  forall P: Parameters; forall s: Nat; theJetScaleIsNonzeroStatement(P, s)
 proof
   @u1 |
-    theLemmaRootDiscrPosHolds()
+    forall K: analysis.NumberField; theLemmaRootDiscrPosHolds(K)
     [using theory(analysis) theLemmaRootDiscrPos]
   @u2 |
     theSquaredNormOfAGaloisConjugateOfTheVacuumRootIsTheRootDiscriminantOverTheRootOfDStatement()
     [using theory(period_defs)
       theSquaredNormOfAGaloisConjugateOfTheVacuumRootIsTheRootDiscriminantOverTheRootOfD]
   @u3 |
-    theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement()
+    forall d: formal_height.Nat;
+      formal_height.isPrimeSevenModEight(d) ->
+      theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)
     [using theory(formal_height) theChowlaSelbergMeanAreaUnitOfACMLatticeExists]
   @conclusion |
-    theJetScaleIsNonzeroStatement()
+    forall P: Parameters; forall s: Nat; theJetScaleIsNonzeroStatement(P, s)
     [using specialize theJetScaleIsNonzeroInternals u1 u2 u3]
 qed
 
@@ -108,40 +117,50 @@ pred theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatem
 // `exists_isJetConjugate_generator`: [Lean: lemma exists_isJetConjugate_generator P : ∃ C : ℕ, ∀ s, ∃ B : _ → 𝔸f (P.E s), ∀ {n} [Fintype n] {ε} (V : Space _ n ε) [V.IsStd], (∃ c ≠ 0, (∀ p [Fact p.Prime] [PadicPlace p] x, ‖ιₚ (c * V.vacElem (finVec x))‖ ≤ 1) ∧ ∀ (σ : Gal(ℂ/K P)) x, ‖σ (c * V.vacElem (finVec x))‖ ≤ rexp (C * P.N₁ s ^ 2) ^ card n) ∧ ∃ F ∈ V.finitePart, V.θ F = 1 ∧ V.finitePart ≤ span ℂ (.range fun x ↦ V.ϱ (finVec x) F) ∧ ∀ σ : Gal(ℂ/K P), ∃ t, ∃ F' ∈ V.finitePart, ‖t‖ ^ 2 = (P.bigOmega s)⁻¹ ∧ ∀ x, IsJetConjugate σ (placePerm s σ) (P.jetScale s) t (V.ϱ (finVec x) F) (V.ϱ (finVec (B σ • x)) F')]
 // opaque: the vocabulary of the quoted Lean statement; instance context as in the quote
 
-pred theJetConjugateGeneratorDataExistsForTheParametersStatement()
+pred theJetConjugateGeneratorDataExistsForTheParametersStatement(P: Parameters)
 
 intheory theJetConjugateGeneratorDataExistsForTheParameters
 
 // `exists_isJetConjugate_generator`.
 hole theJetConjugateGeneratorDataExistsForTheParametersInternals:
-  theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement() ->
+  (forall d: formal_height.Nat;
+     formal_height.isPrimeSevenModEight(d) ->
+     theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)) ->
   theSquaredNormOfAGaloisConjugateOfTheVacuumRootIsTheRootDiscriminantOverTheRootOfDStatement() ->
   theFiniteImageMapHasDenseRangeStatement() ->
   aGaloisConjugateOfTheCoefficientIsTheCoefficientOfAConjugateCMLatticeStatement() ->
-  aGaloisAutomorphismActsOnTheEmbeddingsThroughThePlacePermutationStatement() ->
+  (forall P: different.Parameters; forall s: different.Nat;
+     aGaloisAutomorphismActsOnTheEmbeddingsThroughThePlacePermutationStatement(P, s)) ->
   theRangeOfTheNormOfTheThetaShiftIsCompactStatement() ->
-  theDataInnerRhoOfVacElemFactHolds() ->
-  theHeisRepRightRhoFactHolds() ->
-  theRhoFinVecFactHolds() ->
-  theLemmaRhoFinVecMemFinitePartHolds() ->
-  theIsLocallyConstantRhoFinVecFactHolds() ->
-  leanExistsFiniteImageApproxHolds() ->
-  leanExistsFinitePartOfIsTightFrameHolds() ->
-  leanLatticeModuleCmCurveHolds() ->
+  (forall E: construction.CMField; theDataInnerRhoOfVacElemFactHolds(E)) ->
+  (forall E: construction.CMField; theHeisRepRightRhoFactHolds(E)) ->
+  (forall E: construction.CMField; theRhoFinVecFactHolds(E)) ->
+  (forall E: construction.CMField; theLemmaRhoFinVecMemFinitePartHolds(E)) ->
+  (forall E: construction.CMField; theIsLocallyConstantRhoFinVecFactHolds(E)) ->
+  (forall W: mathlib_g7.WeilData; leanExistsFiniteImageApproxHolds(W)) ->
+  (forall P: frame_sections.Parameters; forall s: frame_sections.Nat; forall n: frame_sections.Nat;
+   forall cardI: frame_sections.Nat; forall M: frame_sections.Nat; forall N: frame_sections.Nat;
+     N != frame_sections.ZERO_NAT ->
+     leanExistsFinitePartOfIsTightFrameHolds(P, s, n, cardI, M, N)) ->
+  (forall P: frame_sections.Parameters; leanLatticeModuleCmCurveHolds(P)) ->
   leanIsTightFrameZetaPowHolds() ->
   leanCoeTraceEqSumHolds() ->
   leanRepeatVectorsHolds() ->
   leanIsAlgebraicOfPadicHolds() ->
-  leanAreaEqOfEqScaledIdealHolds() ->
-  theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement() ->
-  theJetConjugateGeneratorDataExistsForTheParametersStatement()
+  (forall d: sigma.Nat; leanAreaEqOfEqScaledIdealHolds(d)) ->
+  (forall E: coprime_valuation.NumberField;
+     coprime_valuation.isCMField(E) ->
+     theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(E)) ->
+  forall P: Parameters; theJetConjugateGeneratorDataExistsForTheParametersStatement(P)
 
 // The statement of `exists_isJetConjugate_generator`, as quoted above.
 theorem theJetConjugateGeneratorDataExistsForTheParameters:
-  theJetConjugateGeneratorDataExistsForTheParametersStatement()
+  forall P: Parameters; theJetConjugateGeneratorDataExistsForTheParametersStatement(P)
 proof
   @u1 |
-    theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement()
+    forall d: formal_height.Nat;
+      formal_height.isPrimeSevenModEight(d) ->
+      theChowlaSelbergMeanAreaUnitOfACMLatticeExistsStatement(d)
     [using theory(formal_height) theChowlaSelbergMeanAreaUnitOfACMLatticeExists]
   @u2 |
     theSquaredNormOfAGaloisConjugateOfTheVacuumRootIsTheRootDiscriminantOverTheRootOfDStatement()
@@ -155,34 +174,37 @@ proof
     [using theory(main_theorem)
       aGaloisConjugateOfTheCoefficientIsTheCoefficientOfAConjugateCMLattice]
   @u5 |
-    aGaloisAutomorphismActsOnTheEmbeddingsThroughThePlacePermutationStatement()
+    forall P: different.Parameters; forall s: different.Nat;
+      aGaloisAutomorphismActsOnTheEmbeddingsThroughThePlacePermutationStatement(P, s)
     [using theory(different) aGaloisAutomorphismActsOnTheEmbeddingsThroughThePlacePermutation]
   @u6 |
     theRangeOfTheNormOfTheThetaShiftIsCompactStatement()
     [using theory(theta_dimension) theRangeOfTheNormOfTheThetaShiftIsCompact]
   @u7 |
-    theDataInnerRhoOfVacElemFactHolds()
+    forall E: construction.CMField; theDataInnerRhoOfVacElemFactHolds(E)
     [using theory(construction) theDataInnerRhoOfVacElemFact]
   @u8 |
-    theHeisRepRightRhoFactHolds()
+    forall E: construction.CMField; theHeisRepRightRhoFactHolds(E)
     [using theory(construction) theHeisRepRightRhoFact]
   @u9 |
-    theRhoFinVecFactHolds()
+    forall E: construction.CMField; theRhoFinVecFactHolds(E)
     [using theory(construction) theRhoFinVecFact]
   @u10 |
-    theLemmaRhoFinVecMemFinitePartHolds()
+    forall E: construction.CMField; theLemmaRhoFinVecMemFinitePartHolds(E)
     [using theory(construction) theLemmaRhoFinVecMemFinitePartFact]
   @u11 |
-    theIsLocallyConstantRhoFinVecFactHolds()
+    forall E: construction.CMField; theIsLocallyConstantRhoFinVecFactHolds(E)
     [using theory(construction) theIsLocallyConstantRhoFinVecFact]
   @u12 |
-    leanExistsFiniteImageApproxHolds()
+    forall W: mathlib_g7.WeilData; leanExistsFiniteImageApproxHolds(W)
     [using theory(fock_theta_functions) leanExistsFiniteImageApprox]
   @u13 |
-    leanExistsFinitePartOfIsTightFrameHolds()
+    forall P: frame_sections.Parameters; forall s: frame_sections.Nat; forall n: frame_sections.Nat;
+    forall cardI: frame_sections.Nat; forall M: frame_sections.Nat; forall N: frame_sections.Nat;
+      N != frame_sections.ZERO_NAT -> leanExistsFinitePartOfIsTightFrameHolds(P, s, n, cardI, M, N)
     [using theory(frame_sections) leanExistsFinitePartOfIsTightFrame]
   @u14 |
-    leanLatticeModuleCmCurveHolds()
+    forall P: frame_sections.Parameters; leanLatticeModuleCmCurveHolds(P)
     [using theory(frame_sections) leanLatticeModuleCmCurve]
   @u15 |
     leanIsTightFrameZetaPowHolds()
@@ -197,14 +219,16 @@ proof
     leanIsAlgebraicOfPadicHolds()
     [using theory(genus) leanIsAlgebraicOfPadic]
   @u19 |
-    leanAreaEqOfEqScaledIdealHolds()
+    forall d: sigma.Nat; leanAreaEqOfEqScaledIdealHolds(d)
     [using theory(sigma) leanAreaEqOfEqScaledIdeal]
   @u20 |
-    theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement()
+    forall E: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(E) ->
+      theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement(E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
   @conclusion |
-    theJetConjugateGeneratorDataExistsForTheParametersStatement()
+    forall P: Parameters; theJetConjugateGeneratorDataExistsForTheParametersStatement(P)
     [using specialize theJetConjugateGeneratorDataExistsForTheParametersInternals u1 u2 u3 u4 u5 u6
       u7 u8 u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20]
 qed

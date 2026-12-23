@@ -12,6 +12,12 @@ theory mathlib_r1a <<< "../../mathlib-r1a.b4m"
 theory partitions_a <<< "partitions-a.b4m"
 theory bijective_comparisons_c <<< "bijective-comparisons-c.b4m"
 theory connected_components <<< "connected-components.b4m"
+theory peano <<< "std/peano.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort Nat = peano.Nat
+
+macro isPrime(n) = mathlib_lib.isPrime(n)
 
 // `Comparison.coeffCompBij_id_iff_restrict`: [Lean: lemma Comparison.coeffCompBij_id_iff_restrict {C C' D S} [Category C] [Category C'] [Category D] [CommRing S] {φ N} {N' : AbFunctor C'} {α : N' ⟶ φ ⋙ N} {Ψ : C ⥤ D} {G M} (θ : Ψ ⋙ G ≅ M) : CoeffCompBij (S := S) (𝟙 (φ ⋙ Ψ)) α G ↔ (restrict φ (moduleCoeff M)).IsBijective α]
 // opaque: the vocabulary of the quoted Lean statement
@@ -45,7 +51,7 @@ intheory leanComponentsIsCohomEquivOfConnected
 
 // `Components.isCohomEquiv_of_connected`.
 hole leanComponentsIsCohomEquivOfConnectedInternals:
-  connected_components.leanHVMayerVietorisInjectiveStatement() ->
+  (forall n: Nat; connected_components.leanHVMayerVietorisInjectiveStatement(n)) ->
   connected_components.leanZornInjectiveAndSurjectiveStatement() ->
   continuity_atlas.leanIsCohomContinuousIsFilteredColimitAntitoneFamilyStatement() ->
   continuity_atlas.leanHVMapCompStatement() ->
@@ -62,7 +68,7 @@ hole leanComponentsIsCohomEquivOfConnectedInternals:
 theorem leanComponentsIsCohomEquivOfConnected: leanComponentsIsCohomEquivOfConnectedStatement()
 proof
   @u1 |
-    connected_components.leanHVMayerVietorisInjectiveStatement()
+    forall n: Nat; connected_components.leanHVMayerVietorisInjectiveStatement(n)
     [using theory(connected_components) leanHVMayerVietorisInjective]
   @u2 |
     connected_components.leanZornInjectiveAndSurjectiveStatement()
@@ -104,7 +110,7 @@ qed
 // `HV.mayer_vietoris_injective`: [Lean: lemma HV.mayer_vietoris_injective (d : IsCohomDense (locConstCoeff Λ) (((U ⊔ V).preimage W.ι).whisker testIncl)) n : ∀ {T} (e : T = U ⊓ V), let P := (map Λ (homOfLe l) n).prod (map Λ (homOfLe l') n); ((∀ m < n, ∀ z, ∃ x y, map Λ (homOfLe (e ▸ inf_le_left)) m x - map Λ (homOfLe (e ▸ inf_le_right)) m y = z) → Injective P) ∧ ((∀ B, T.toFunctor B → (0 : B) = 1) → Bijective P) | _, rfl => have r := (isCohomEquiv_iff_range (g := homOfLe (by simp; tauto : U.whisker testIncl ⊔ V.whisker _ ≤ W.whisker _)) (by aesop (add simp [homOfLe, toFunctor]))).2 d.isCohomEquiv; by constructor <;> intro h <;> [convert! ← (biprodAddEquiv.injective.comp (flip .comp (r n).1 ((contravariant mayer_vietoris_shortExact.2 _).f_injective_of_g_surjective (h · · · |> Prod.exists'.2 |>.imp' biprodAddEquiv.symm ?_)))) <;> (delta contravariant); convert! ← (biprodAddEquiv.bijective.comp ((isCohomEquiv_quotient_of_acyclic mayer_vietoris_shortExact.2 (hasPartitions_locConstCoeff.eq_zero_of_zero_ring (h ·.1))).comp_iff.2 r n))] <;> funext <;> simp [biprodAddEquiv, H.map, ← Functor.map_comp, sub_eq_add_neg] <;> tauto] instance context: {C k S} [Category C] [CommRing k] [CommRing S] [Algebra k S] {p} [ThePrime p] (c : PadicTest) {Λ R} [CommRing.{0} R] {X Y : PointFunctor} {U V W : Subfunctor Y} (l : U ≤ W) (l' : V ≤ W)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHVMayerVietorisInjectiveStatement()
+pred leanHVMayerVietorisInjectiveStatement(n: Nat)
 
 intheory leanHVMayerVietorisInjective
 
@@ -118,10 +124,10 @@ hole leanHVMayerVietorisInjectiveInternals:
   partitions.leanHasPartitionsEqZeroOfZeroRingStatement() ->
   functoriality.leanIsCohomEquivCompIffStatement() ->
   mathlib_r1a.TheSpectrumOfAProductOfRingsIsADisjointUnionAndIdempotentIdealsAreRadicalHolds() ->
-  leanHVMayerVietorisInjectiveStatement()
+  forall n: Nat; leanHVMayerVietorisInjectiveStatement(n)
 
 // The statement of `HV.mayer_vietoris_injective`, as quoted above.
-theorem leanHVMayerVietorisInjective: leanHVMayerVietorisInjectiveStatement()
+theorem leanHVMayerVietorisInjective: forall n: Nat; leanHVMayerVietorisInjectiveStatement(n)
 proof
   @u1 |
     partitions.leanIsCohomEquivIffRangeStatement()
@@ -149,85 +155,89 @@ proof
     [using theory(mathlib_r1a)
       TheSpectrumOfAProductOfRingsIsADisjointUnionAndIdempotentIdealsAreRadical]
   @conclusion |
-    leanHVMayerVietorisInjectiveStatement()
+    forall n: Nat; leanHVMayerVietorisInjectiveStatement(n)
     [using specialize leanHVMayerVietorisInjectiveInternals u1 u2 u3 u4 u5 u6 u7 u8]
 qed
 
 // `PadicTest.exists_isIdemQuotient`: [Lean: lemma PadicTest.exists_isIdemQuotient (e : c.ProdRing) (he : IsIdempotentElem e) (h : e ≠ 1) : ∃ d f, IsIdemQuotient (B := d) ringFunctor e f] instance context: {C k S} [Category C] [CommRing k] [CommRing S] [Algebra k S] {p} [ThePrime p] (c : PadicTest)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPadicTestExistsIsIdemQuotientStatement()
+pred leanPadicTestExistsIsIdemQuotientStatement(p: Nat)
 
 intheory leanPadicTestExistsIsIdemQuotient
 
 // `PadicTest.exists_isIdemQuotient`.
 hole leanPadicTestExistsIsIdemQuotientInternals:
   mathlib_r1a.TheQuotientOfAProductByAnIdempotentIsTheProductOverTheFactorsWhereItIsNonzeroHolds() ->
-  leanPadicTestExistsIsIdemQuotientStatement()
+  forall p: Nat; isPrime(p) -> leanPadicTestExistsIsIdemQuotientStatement(p)
 
 // The statement of `PadicTest.exists_isIdemQuotient`, as quoted above.
-theorem leanPadicTestExistsIsIdemQuotient: leanPadicTestExistsIsIdemQuotientStatement()
+theorem leanPadicTestExistsIsIdemQuotient:
+  forall p: Nat; isPrime(p) -> leanPadicTestExistsIsIdemQuotientStatement(p)
 proof
   @u1 |
     mathlib_r1a.TheQuotientOfAProductByAnIdempotentIsTheProductOverTheFactorsWhereItIsNonzeroHolds()
     [using theory(mathlib_r1a)
       TheQuotientOfAProductByAnIdempotentIsTheProductOverTheFactorsWhereItIsNonzero]
   @conclusion |
-    leanPadicTestExistsIsIdemQuotientStatement()
+    forall p: Nat; isPrime(p) -> leanPadicTestExistsIsIdemQuotientStatement(p)
     [using specialize leanPadicTestExistsIsIdemQuotientInternals u1]
 qed
 
 // `PadicTest.isPerfectTorsionFree_tilt`: [Lean: lemma PadicTest.isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c)] instance context: {C k S} [Category C] [CommRing k] [CommRing S] [Algebra k S] {p} [ThePrime p] (c : PadicTest)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPadicTestIsPerfectTorsionFreeTiltStatement()
+pred leanPadicTestIsPerfectTorsionFreeTiltStatement(p: Nat)
 
 intheory leanPadicTestIsPerfectTorsionFreeTilt
 
 // `PadicTest.isPerfectTorsionFree_tilt`.
 hole leanPadicTestIsPerfectTorsionFreeTiltInternals:
-  period_rings.theUntiltDvdIffLemmaStatement() ->
-  cp_integers.leanUntiltTiltMapStatement() ->
-  theta_kernel.leanUntiltConstantCoeffXiDvdPStatement() ->
+  (forall p: Nat; isPrime(p) -> period_rings.theUntiltDvdIffLemmaStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> cp_integers.leanUntiltTiltMapStatement(p)) ->
+  (forall p: Nat; isPrime(p) -> theta_kernel.leanUntiltConstantCoeffXiDvdPStatement(p)) ->
   mathlib_r1a.DivisibilityInAProductOfRingsIsComponentwiseAndRingIsomorphismsReflectItHolds() ->
-  leanPadicTestIsPerfectTorsionFreeTiltStatement()
+  forall p: Nat; isPrime(p) -> leanPadicTestIsPerfectTorsionFreeTiltStatement(p)
 
 // The statement of `PadicTest.isPerfectTorsionFree_tilt`, as quoted above.
-theorem leanPadicTestIsPerfectTorsionFreeTilt: leanPadicTestIsPerfectTorsionFreeTiltStatement()
+theorem leanPadicTestIsPerfectTorsionFreeTilt:
+  forall p: Nat; isPrime(p) -> leanPadicTestIsPerfectTorsionFreeTiltStatement(p)
 proof
   @u1 |
-    period_rings.theUntiltDvdIffLemmaStatement()
+    forall p: Nat; isPrime(p) -> period_rings.theUntiltDvdIffLemmaStatement(p)
     [using theory(period_rings) theUntiltDvdIffLemma]
   @u2 |
-    cp_integers.leanUntiltTiltMapStatement()
+    forall p: Nat; isPrime(p) -> cp_integers.leanUntiltTiltMapStatement(p)
     [using theory(cp_integers) leanUntiltTiltMap]
   @u3 |
-    theta_kernel.leanUntiltConstantCoeffXiDvdPStatement()
+    forall p: Nat; isPrime(p) -> theta_kernel.leanUntiltConstantCoeffXiDvdPStatement(p)
     [using theory(theta_kernel) leanUntiltConstantCoeffXiDvdP]
   @u4 |
     mathlib_r1a.DivisibilityInAProductOfRingsIsComponentwiseAndRingIsomorphismsReflectItHolds()
     [using theory(mathlib_r1a)
       DivisibilityInAProductOfRingsIsComponentwiseAndRingIsomorphismsReflectIt]
   @conclusion |
-    leanPadicTestIsPerfectTorsionFreeTiltStatement()
+    forall p: Nat; isPrime(p) -> leanPadicTestIsPerfectTorsionFreeTiltStatement(p)
     [using specialize leanPadicTestIsPerfectTorsionFreeTiltInternals u1 u2 u3 u4]
 qed
 
 // `PadicTest.thetaIso_hom_one_tmul`: [Lean: lemma PadicTest.thetaIso_hom_one_tmul x : thetaIso.1 c (1 ⊗ₜ x) = x.fontaineTheta _ p] instance context: {C k S} [Category C] [CommRing k] [CommRing S] [Algebra k S] {p} [ThePrime p] (c : PadicTest)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPadicTestThetaIsoHomOneTmulStatement()
+pred leanPadicTestThetaIsoHomOneTmulStatement(p: Nat)
 
 intheory leanPadicTestThetaIsoHomOneTmul
 
 // `PadicTest.thetaIso_hom_one_tmul`.
-hole leanPadicTestThetaIsoHomOneTmulInternals: leanPadicTestThetaIsoHomOneTmulStatement()
+hole leanPadicTestThetaIsoHomOneTmulInternals:
+  forall p: Nat; isPrime(p) -> leanPadicTestThetaIsoHomOneTmulStatement(p)
 
 // The statement of `PadicTest.thetaIso_hom_one_tmul`, as quoted above.
-theorem leanPadicTestThetaIsoHomOneTmul: leanPadicTestThetaIsoHomOneTmulStatement()
+theorem leanPadicTestThetaIsoHomOneTmul:
+  forall p: Nat; isPrime(p) -> leanPadicTestThetaIsoHomOneTmulStatement(p)
 proof
   @conclusion |
-    leanPadicTestThetaIsoHomOneTmulStatement()
+    forall p: Nat; isPrime(p) -> leanPadicTestThetaIsoHomOneTmulStatement(p)
     [by cite leanPadicTestThetaIsoHomOneTmulInternals]
 qed
 

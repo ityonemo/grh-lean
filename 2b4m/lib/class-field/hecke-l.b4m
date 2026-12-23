@@ -17,6 +17,8 @@ theory measure <<< "../general/measure.b4m"
 theory adelic_modulus <<< "../adelic/adelic-modulus.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory rational_points <<< "../adelic/rational-points.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory twisting_data <<< "../../new/twisted-hecke/twisting-data.b4m"
 
 pred aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds = adele_topology.aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds
 pred theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement = coprime_valuation.theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement
@@ -26,6 +28,13 @@ sort NumberField = adele_topology.NumberField
 pred theIntegralFiniteAdelesFormACompactSet = adele_topology.theIntegralFiniteAdelesFormACompactSet
 pred theIntegralFiniteAdelesFormAnOpenSet = adele_topology.theIntegralFiniteAdelesFormAnOpenSet
 
+sort CMField = coprime_valuation.CMField
+sort FinitePlace = coprime_valuation.FinitePlace
+
+oper fieldOfPlace = coprime_valuation.fieldOfPlace
+
+pred isCMField = coprime_valuation.isCMField
+
 // What this file proves:
 
 intheory theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProduct
@@ -34,9 +43,9 @@ intheory theIdelesThatAreUnitsOffASetIncreaseWithTheSet
 intheory theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles
 
 // `hasSum_eulerProd` (`HeckeL/EulerProduct`): for χ multiplicative on the ideals of 𝓞_K with ‖χ I‖ ≤ 1 for all I and real s > 1, `HasSum (fun I ↦ χ I * I.absNorm ^ (-s : ℂ)) (eulerProd (χ ·.1) s)`
-// opaque: HasSum, eulerProd, Ideal.absNorm, instance [NumberField K]
+// opaque: HasSum, eulerProd, Ideal.absNorm
 
-pred theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+pred theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct(K: NumberField)
 
 // `hasSum_eulerProd`.
 hole theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProductInternals:
@@ -48,11 +57,11 @@ hole theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProductInternals:
   mathlib_d3.aDominatedSeriesOfFunctionsConvergesToTheSumOfTheLimitsHolds() ->
   mathlib_d3.theComplexLogarithmOfOnePlusASmallNumberIsBoundedHolds() ->
   mathlib_d3.aSumOfInverseSquaresOverAnIntervalIsBoundedByOneHolds() ->
-  theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+  forall K: NumberField; theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct(K)
 
 // The statement of `hasSum_eulerProd`.
 theorem theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProduct:
-  theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+  forall K: NumberField; theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct(K)
 proof
   @the-dedekind-zeta-function-has-a-simple-pole-at-one-with-nonzero-residue |
     mathlib_d3.theDedekindZetaFunctionHasASimplePoleAtOneWithNonzeroResidueHolds()
@@ -81,7 +90,7 @@ proof
     mathlib_d3.aSumOfInverseSquaresOverAnIntervalIsBoundedByOneHolds()
     [using theory(mathlib_d3) aSumOfInverseSquaresOverAnIntervalIsBoundedByOne]
   @conclusion |
-    theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct()
+    forall K: NumberField; theSumOverIdealsOfAMultiplicativeFunctionIsItsEulerProduct(K)
     [using specialize theSumOverIdealsOfAMultiplicativeFunctionIsTheEulerProductInternals
       the-dedekind-zeta-function-has-a-simple-pole-at-one-with-nonzero-residue
       a-dirichlet-series-summable-at-a-point-is-summable-at-every-point-of-larger-real-part
@@ -94,24 +103,26 @@ proof
 qed
 
 // `abs_log_norm_eulerProd_le` (`HeckeL/EulerProduct`): if ‖a_v‖ ≤ 1 for all v and s ≥ σ ≥ 2 are real, `eulerProd a s ≠ 0 ∧ |‖eulerProd a s‖.log| ≤ 2 * finrank ℚ K * 2 ^ (2 - σ)`
-// opaque: eulerProd, Real.log, finrank ℚ K, instance [NumberField K]
+// opaque: eulerProd, Real.log, finrank ℚ K
 
-pred theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+pred theLogarithmOfTheModulusOfAnEulerProductIsBounded(K: NumberField)
 
 // `abs_log_norm_eulerProd_le`.
 hole theLogarithmOfTheModulusOfAnEulerProductIsBoundedByTheDegreeInternals:
-  theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement() ->
-  theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+  (forall w: coprime_valuation.FinitePlace;
+     theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement(w)) ->
+  forall K: NumberField; theLogarithmOfTheModulusOfAnEulerProductIsBounded(K)
 
 // The statement of `abs_log_norm_eulerProd_le`.
 theorem theLogarithmOfTheModulusOfAnEulerProductIsBoundedByTheDegree:
-  theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+  forall K: NumberField; theLogarithmOfTheModulusOfAnEulerProductIsBounded(K)
 proof
   @s1 |
-    theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement()
+    forall w: coprime_valuation.FinitePlace;
+      theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement(w)
     [using theory(coprime_valuation) theResidueCardinalityOfAFinitePlaceHasTheBasicBounds]
   @conclusion |
-    theLogarithmOfTheModulusOfAnEulerProductIsBounded()
+    forall K: NumberField; theLogarithmOfTheModulusOfAnEulerProductIsBounded(K)
     [using specialize theLogarithmOfTheModulusOfAnEulerProductIsBoundedByTheDegreeInternals s1]
 qed
 
@@ -121,18 +132,21 @@ intheory theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdele
 // (locIdele v x) = x (`ideleAt_locIdele`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement()
+pred theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K: NumberField, v: FinitePlace)
 
 // `ideleAt_locIdele`.
 hole theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleInternals:
-  theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement()
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)
 
 // Reading a local idele embedded at a place back at that place returns it.
 theorem theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdele:
-  theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement()
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)
 proof
   @conclusion |
-    theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleStatement(K, v)
     [by cite theFiniteIdeleAtAPlaceOfALocalIdeleIsTheLocalIdeleInternals]
 qed
 
@@ -142,18 +156,26 @@ intheory aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySet
 // and a set S of finite places, locIdele v x ∈ idelesUnitOff S (`locIdele_mem_idelesUnitOff`)
 // opaque: Valued.v
 
-pred aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+pred aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(
+  K: NumberField,
+  v: FinitePlace)
 
 // `locIdele_mem_idelesUnitOff`.
 hole aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetInternals:
-  aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K ->
+    aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)
 
 // A local idele of valuation one at v lies in the ideles that are units off any set of places.
 theorem aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySet:
-  aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K ->
+    aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)
 proof
   @conclusion |
-    aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K ->
+      aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement(K, v)
     [by cite aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetInternals]
 qed
 
@@ -163,17 +185,17 @@ intheory theIdelesThatAreUnitsEverywhereFormACompactSubgroup
 // (`isCompact_idelesUnitOff_empty`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+pred theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K: NumberField)
 
 // `isCompact_idelesUnitOff_empty`.
 hole theIdelesThatAreUnitsEverywhereFormACompactSubgroupInternals:
   (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F)) ->
   mathlib_d3.theUnitsOfACompactOpenSubringFormACompactOpenSubgroupHolds() ->
-  theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+  forall K: NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)
 
 // The finite ideles that are units at every place form a compact subgroup.
 theorem theIdelesThatAreUnitsEverywhereFormACompactSubgroup:
-  theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+  forall K: NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)
 proof
   @the-integral-adeles-are-compact-in-the-finite-adeles |
     (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F))
@@ -182,7 +204,7 @@ proof
     mathlib_d3.theUnitsOfACompactOpenSubringFormACompactOpenSubgroupHolds()
     [using theory(mathlib_d3) theUnitsOfACompactOpenSubringFormACompactOpenSubgroup]
   @conclusion |
-    theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement()
+    forall K: NumberField; theIdelesThatAreUnitsEverywhereFormACompactSubgroupStatement(K)
     [using specialize theIdelesThatAreUnitsEverywhereFormACompactSubgroupInternals
       the-integral-adeles-are-compact-in-the-finite-adeles
       the-units-of-a-compact-open-subring-form-a-compact-open-subgroup]
@@ -194,18 +216,18 @@ intheory theIdelesThatAreUnitsOffASetFormAnOpenSubgroup
 // (`isOpen_idelesUnitOff`)
 // opaque: topology
 
-pred theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement()
+pred theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K: NumberField)
 
 // `isOpen_idelesUnitOff`.
 hole theIdelesThatAreUnitsOffASetFormAnOpenSubgroupInternals:
   (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)) ->
   mathlib_d3.theUnitsOfACompactOpenSubringFormACompactOpenSubgroupHolds() ->
   mathlib_l2.aSubgroupContainingAnOpenSubgroupIsOpenStatement() ->
-  theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement()
+  forall K: NumberField; theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)
 
 // The finite ideles that are units off a set of places form an open subgroup.
 theorem theIdelesThatAreUnitsOffASetFormAnOpenSubgroup:
-  theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement()
+  forall K: NumberField; theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)
 proof
   @the-integral-adeles-are-open-in-the-finite-adeles |
     (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F))
@@ -217,7 +239,7 @@ proof
     mathlib_l2.aSubgroupContainingAnOpenSubgroupIsOpenStatement()
     [using theory(mathlib_l2) aSubgroupContainingAnOpenSubgroupIsOpen]
   @conclusion |
-    theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement()
+    forall K: NumberField; theIdelesThatAreUnitsOffASetFormAnOpenSubgroupStatement(K)
     [using specialize theIdelesThatAreUnitsOffASetFormAnOpenSubgroupInternals
       the-integral-adeles-are-open-in-the-finite-adeles
       the-units-of-a-compact-open-subring-form-a-compact-open-subgroup
@@ -231,7 +253,7 @@ intheory aConstantFamilyHasThePrimeDensityOfItsConstant
 // l·log(1/(s−1)) up to O(1) as s → 1⁺ (`hasPrimeDensity_const`)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aConstantFamilyHasThePrimeDensityOfItsConstantStatement()
+pred aConstantFamilyHasThePrimeDensityOfItsConstantStatement(K: NumberField)
 
 // `hasPrimeDensity_const`.
 hole aConstantFamilyHasThePrimeDensityOfItsConstantInternals:
@@ -244,11 +266,11 @@ hole aConstantFamilyHasThePrimeDensityOfItsConstantInternals:
   mathlib_d3.theComplexLogarithmOfOnePlusASmallNumberIsBoundedHolds() ->
   mathlib_d3.aSumOfInverseSquaresOverAnIntervalIsBoundedByOneHolds() ->
   mathlib_d3.theComplexExponentialIsACoveringMapHolds() ->
-  aConstantFamilyHasThePrimeDensityOfItsConstantStatement()
+  forall K: NumberField; aConstantFamilyHasThePrimeDensityOfItsConstantStatement(K)
 
 // The constant family has prime density equal to the constant.
 theorem aConstantFamilyHasThePrimeDensityOfItsConstant:
-  aConstantFamilyHasThePrimeDensityOfItsConstantStatement()
+  forall K: NumberField; aConstantFamilyHasThePrimeDensityOfItsConstantStatement(K)
 proof
   @the-dedekind-zeta-function-has-a-simple-pole-at-one-with-nonzero-residue |
     mathlib_d3.theDedekindZetaFunctionHasASimplePoleAtOneWithNonzeroResidueHolds()
@@ -280,7 +302,7 @@ proof
     mathlib_d3.theComplexExponentialIsACoveringMapHolds()
     [using theory(mathlib_d3) theComplexExponentialIsACoveringMap]
   @conclusion |
-    aConstantFamilyHasThePrimeDensityOfItsConstantStatement()
+    forall K: NumberField; aConstantFamilyHasThePrimeDensityOfItsConstantStatement(K)
     [using specialize aConstantFamilyHasThePrimeDensityOfItsConstantInternals
       the-dedekind-zeta-function-has-a-simple-pole-at-one-with-nonzero-residue
       a-dirichlet-series-summable-at-a-point-is-summable-at-every-point-of-larger-real-part
@@ -299,7 +321,7 @@ intheory theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstant
 // FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) c` (`hasPrimeDensity_card_degree_one`)
 // opaque: v.q, w.below, w.q
 
-pred theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement()
+pred theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement(K: NumberField)
 
 // `hasPrimeDensity_card_degree_one`.
 hole theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantInternals:
@@ -313,12 +335,14 @@ hole theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantInternals:
   mathlib_d3.aSumOfInverseSquaresOverAnIntervalIsBoundedByOneHolds() ->
   mathlib_d3.theComplexExponentialIsACoveringMapHolds() ->
   mathlib_d3.theAbsoluteNormOfAPrimeAboveIsThePowerOfTheNormBelowByTheInertiaDegreeHolds() ->
-  theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement()
+  forall K: NumberField;
+    theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement(K)
 
 // The family counting the places of degree one above a place has the prime density of the
 // constant.
 theorem theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstant:
-  theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement()
+  forall K: NumberField;
+    theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement(K)
 proof
   @the-dedekind-zeta-function-has-a-simple-pole-at-one-with-nonzero-residue |
     mathlib_d3.theDedekindZetaFunctionHasASimplePoleAtOneWithNonzeroResidueHolds()
@@ -354,7 +378,8 @@ proof
     [using theory(mathlib_d3)
       theAbsoluteNormOfAPrimeAboveIsThePowerOfTheNormBelowByTheInertiaDegree]
   @conclusion |
-    theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement()
+    forall K: NumberField;
+      theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantStatement(K)
     [using specialize theNumberOfPlacesOfDegreeOneAboveAPlaceHasPrimeDensityTheConstantInternals
       the-dedekind-zeta-function-has-a-simple-pole-at-one-with-nonzero-residue
       a-dirichlet-series-summable-at-a-point-is-summable-at-every-point-of-larger-real-part
@@ -372,21 +397,21 @@ qed
 // that are units outside S lies in the subgroup of ideles that are units outside T.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds()
+pred theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K: NumberField)
 
 hole theIdelesThatAreUnitsOffASetIncreaseWithTheSetInternals:
   mathlib_l2.aMeetOverASmallerIndexSetIsLargerStatement() ->
-  theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds()
+  forall K: NumberField; theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K)
 
 // The ideles that are units off S lie among those that are units off T whenever S ⊆ T.
 theorem theIdelesThatAreUnitsOffASetIncreaseWithTheSet:
-  theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds()
+  forall K: NumberField; theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K)
 proof
   @a-meet-over-a-smaller-index-set-is-larger |
     mathlib_l2.aMeetOverASmallerIndexSetIsLargerStatement()
     [using theory(mathlib_l2) aMeetOverASmallerIndexSetIsLarger]
   @conclusion |
-    theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds()
+    forall K: NumberField; theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K)
     [using specialize theIdelesThatAreUnitsOffASetIncreaseWithTheSetInternals
       a-meet-over-a-smaller-index-set-is-larger]
 qed
@@ -395,17 +420,20 @@ qed
 // outside the empty set of places are exactly the units of the finite integral adeles Ô K.
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+pred theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K: NumberField)
 
 hole theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesInternals:
   mathlib_l2.anElementOfASubringIsAUnitOfTheSubringExactlyWhenItAndItsInverseLieInTheSubringStatement() ->
   mathlib_l2.anElementOfAValuedFieldHasNormAtMostOneExactlyWhenItsValuationIsAtMostOneStatement() ->
-  aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds() ->
-  theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+  (forall E: adele_topology.NumberField;
+     aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds(E)) ->
+  forall K: NumberField;
+    theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
 
 // The ideles that are units off the empty set are the units of the finite integral adeles.
 theorem theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles:
-  theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+  forall K: NumberField;
+    theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
 proof
   @an-element-of-a-subring-is-a-unit-of-the-subring-exactly-when-it-and-its-inverse-lie-in-the-subring |
     mathlib_l2.anElementOfASubringIsAUnitOfTheSubringExactlyWhenItAndItsInverseLieInTheSubringStatement()
@@ -416,11 +444,13 @@ proof
     [using theory(mathlib_l2)
       anElementOfAValuedFieldHasNormAtMostOneExactlyWhenItsValuationIsAtMostOne]
   @a-finite-adele-lies-in-the-finite-integral-adeles-exactly-when-it-is-integral-at-every-place |
-    aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds()
+    forall E: adele_topology.NumberField;
+      aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds(E)
     [using theory(adele_topology)
       aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlace]
   @conclusion |
-    theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+    forall K: NumberField;
+      theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
     [using specialize theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesInternals
       an-element-of-a-subring-is-a-unit-of-the-subring-exactly-when-it-and-its-inverse-lie-in-the-subring
       an-element-of-a-valued-field-has-norm-at-most-one-exactly-when-its-valuation-is-at-most-one
@@ -429,9 +459,10 @@ qed
 
 // `mem_of_locIdele_mem`: a closed subgroup H of the finite ideles contains a as soon as it
 // contains, for every place v, the idele with component a_v at v and 1 elsewhere
-// opaque: closed subgroup, finite ideles 𝔸f K, locIdele, ideleAt, instance [NumberField K]
+// opaque: closed subgroup, finite ideles 𝔸f K, locIdele, ideleAt
 
-pred aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents()
+pred aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(
+  K: NumberField)
 
 intheory everyClosedSubgroupOfTheFiniteIdelesContainingTheLocalComponentsOfAnIdeleContainsIt
 
@@ -443,11 +474,13 @@ hole everyClosedSubgroupOfTheFiniteIdelesContainingTheLocalComponentsOfAnIdeleCo
   mathlib_d3.leftMultiplicationInATopologicalGroupIsAnOpenMapHolds() ->
   mathlib_d3.theSupportOfAContinuousMapToADiscreteGroupIsOpenHolds() ->
   mathlib_d3.aFiniteIdeleHasValuationOneAtAllButFinitelyManyPlacesHolds() ->
-  aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents()
+  forall K: NumberField;
+    aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(K)
 
 // The statement of `mem_of_locIdele_mem`, as quoted above.
 theorem everyClosedSubgroupOfTheFiniteIdelesContainingTheLocalComponentsOfAnIdeleContainsIt:
-  aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents()
+  forall K: NumberField;
+    aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(K)
 proof
   @the-integral-adeles-are-compact-in-the-finite-adeles |
     (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F))
@@ -468,7 +501,8 @@ proof
     mathlib_d3.aFiniteIdeleHasValuationOneAtAllButFinitelyManyPlacesHolds()
     [using theory(mathlib_d3) aFiniteIdeleHasValuationOneAtAllButFinitelyManyPlaces]
   @conclusion |
-    aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents()
+    forall K: NumberField;
+      aClosedSubgroupOfTheFiniteIdelesContainsAnIdeleWhenItContainsEachOfItsLocalComponents(K)
     [using specialize everyClosedSubgroupOfTheFiniteIdelesContainingTheLocalComponentsOfAnIdeleContainsItInternals
       the-integral-adeles-are-compact-in-the-finite-adeles
       the-units-of-a-compact-open-subring-form-a-compact-open-subgroup
@@ -481,24 +515,24 @@ qed
 // `finite_idele_val_ne_one`: a finite idele of a number field has valuation different from one at only finitely many finite places
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+pred aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K: NumberField)
 
 intheory aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlaces
 
 // `finite_idele_val_ne_one`.
 hole aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesInternals:
   mathlib_d3.aFiniteIdeleHasValuationOneAtAllButFinitelyManyPlacesHolds() ->
-  aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+  forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)
 
 // The statement of `finite_idele_val_ne_one`, as quoted above.
 theorem aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlaces:
-  aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+  forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)
 proof
   @a-finite-idele-has-valuation-one-at-all-but-finitely-many-places |
     mathlib_d3.aFiniteIdeleHasValuationOneAtAllButFinitelyManyPlacesHolds()
     [using theory(mathlib_d3) aFiniteIdeleHasValuationOneAtAllButFinitelyManyPlaces]
   @conclusion |
-    aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+    forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)
     [using specialize aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesInternals
       a-finite-idele-has-valuation-one-at-all-but-finitely-many-places]
 qed
@@ -506,7 +540,8 @@ qed
 // `eventually_unramified`: a homomorphism with open kernel from the finite ideles to a commutative group is trivial on the local units at all but finitely many finite places
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+pred aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+  K: NumberField)
 
 intheory aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernel
 
@@ -516,11 +551,15 @@ hole aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharac
   mathlib_d3.theUnitsOfACompactOpenSubringFormACompactOpenSubgroupHolds() ->
   mathlib_d3.aCompactSetMinusAnOpenSetIsCoveredByFinitelyManyMembersOfAnOpenCoverHolds() ->
   mathlib_d3.theSupportOfAContinuousMapToADiscreteGroupIsOpenHolds() ->
-  aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+  forall K: NumberField;
+    aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+      K)
 
 // The statement of `eventually_unramified`, as quoted above.
 theorem aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernel:
-  aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+  forall K: NumberField;
+    aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+      K)
 proof
   @the-integral-adeles-are-compact-in-the-finite-adeles |
     (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F))
@@ -535,7 +574,9 @@ proof
     mathlib_d3.theSupportOfAContinuousMapToADiscreteGroupIsOpenHolds()
     [using theory(mathlib_d3) theSupportOfAContinuousMapToADiscreteGroupIsOpen]
   @conclusion |
-    aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds()
+    forall K: NumberField;
+      aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelHolds(
+        K)
     [using specialize aFiniteIdeleIsTrivialOnTheLocalUnitsAtAllButFinitelyManyPlacesWhenItsCharacterHasOpenKernelInternals
       the-integral-adeles-are-compact-in-the-finite-adeles
       the-units-of-a-compact-open-subring-form-a-compact-open-subgroup
@@ -546,24 +587,32 @@ qed
 // `apply_locIdele_eq_zpow`: [Lean: lemma CharUnramifiedAt.apply_locIdele_eq_zpow {w} (h : CharUnramifiedAt ψ w) x : ψ (locIdele w x) = ψ (locIdele w (uniformizer w)) ^ (-(v x.1).log)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+pred aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(
+  K: NumberField,
+  w: FinitePlace)
 
 intheory aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdele
 
 // `CharUnramifiedAt.apply_locIdele_eq_zpow`.
 hole aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleInternals:
   mathlib_e6.theExponentialOfAnIntegerMinusOneIsTheInverseOfTheExponentialHolds() ->
-  aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K ->
+    aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(K, w)
 
 // The statement of `CharUnramifiedAt.apply_locIdele_eq_zpow`, as quoted above.
 theorem aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdele:
-  aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+  forall K: NumberField; forall w: FinitePlace;
+    fieldOfPlace(w) = K ->
+    aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(K, w)
 proof
   @the-exponential-of-an-integer-minus-one-is-the-inverse-of-the-exponential |
     mathlib_e6.theExponentialOfAnIntegerMinusOneIsTheInverseOfTheExponentialHolds()
     [using theory(mathlib_e6) theExponentialOfAnIntegerMinusOneIsTheInverseOfTheExponential]
   @conclusion |
-    aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(K, w)
     [using specialize aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleInternals
       the-exponential-of-an-integer-minus-one-is-the-inverse-of-the-exponential]
 qed
@@ -571,28 +620,37 @@ qed
 // `atUnif_star`: Let ν have weight e and tame part ψ, with ψ_w and ψ_w̄ trivial. Then the Hecke character x ↦ ν(x/x̄) takes mutually inverse values at the chosen uniformisers at w̄ and at w. [Lean: lemma atUnif_star : ν.baseChange.atUnif (star w) = (ν.baseChange.atUnif w)⁻¹]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement()
+pred theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement(E: CMField)
 
 intheory theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverse
 
 // `atUnif_star`.
 hole theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseInternals:
-  groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement() ->
-  aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement() ->
-  theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement()
+  (forall v: groups.FinitePlace;
+     groups.isCMField(groups.fieldOfPlace(v)) ->
+     groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement(v)) ->
+  (forall K: NumberField; forall w: FinitePlace;
+     fieldOfPlace(w) = K ->
+     aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(K,
+       w)) ->
+  forall E: CMField; theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement(E)
 
 // The statement of `atUnif_star`, as quoted above.
 theorem theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverse:
-  theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement()
+  forall E: CMField; theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement(E)
 proof
   @the-star-of-a-local-idele-is-the-local-idele-at-the-star-place |
-    groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement()
+    forall v: groups.FinitePlace;
+      groups.isCMField(groups.fieldOfPlace(v)) ->
+      groups.theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlaceStatement(v)
     [using theory(groups) theStarOfALocalIdeleIsTheLocalIdeleAtTheStarPlace]
   @a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele |
-    aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement()
+    forall K: NumberField; forall w: FinitePlace;
+      fieldOfPlace(w) = K ->
+      aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdeleStatement(K, w)
     [by cite aCharacterUnramifiedAtAPlaceTakesTheUnitPowerOfTheUniformiserValueAtALocalIdele]
   @conclusion |
-    theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement()
+    forall E: CMField; theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseStatement(E)
     [using specialize theUniformiserValueOfTheBaseChangeAtTheStarPlaceIsTheInverseInternals
       the-star-of-a-local-idele-is-the-local-idele-at-the-star-place
       a-character-unramified-at-a-place-takes-the-unit-power-of-the-uniformiser-value-at-a-local-idele]
@@ -601,24 +659,28 @@ qed
 // `charUnramifiedAt_upsilon`: [Lean: lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) : CharUnramifiedAt υ.finPart v]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement()
+pred theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement(E: CMField)
 
 intheory theSplittingCharacterIsUnramifiedAtEveryFinitePlace
 
 // `WeilData.charUnramifiedAt_upsilon`.
 hole theSplittingCharacterIsUnramifiedAtEveryFinitePlaceInternals:
-  mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds() ->
-  theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement()
+  (forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+     number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+     mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)) ->
+  forall E: CMField; theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement(E)
 
 // The statement of `WeilData.charUnramifiedAt_upsilon`, as quoted above.
 theorem theSplittingCharacterIsUnramifiedAtEveryFinitePlace:
-  theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement()
+  forall E: CMField; theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement(E)
 proof
   @the-splitting-character-of-an-idele-is-the-power-of-its-value-at-a-uniformiser |
-    mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+    forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+      number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+      mathlib_e6.theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
     [using theory(mathlib_e6) theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser]
   @conclusion |
-    theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement()
+    forall E: CMField; theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement(E)
     [using specialize theSplittingCharacterIsUnramifiedAtEveryFinitePlaceInternals
       the-splitting-character-of-an-idele-is-the-power-of-its-value-at-a-uniformiser]
 qed
@@ -626,24 +688,25 @@ qed
 // `charUnramifiedAt_toAlgebraic`: [Lean: lemma charUnramifiedAt_toAlgebraic : CharUnramifiedAt (h.toAlgebraic k j).1.1 w]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement()
+pred theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E: CMField)
 
 intheory theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlace
 
 // `charUnramifiedAt_toAlgebraic`.
 hole theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceInternals:
-  theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement() ->
-  theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement()
+  (forall E: CMField; theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement(E)) ->
+  forall E: CMField; theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)
 
 // The statement of `charUnramifiedAt_toAlgebraic`, as quoted above.
 theorem theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlace:
-  theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement()
+  forall E: CMField; theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)
 proof
   @the-splitting-character-is-unramified-at-every-finite-place |
-    theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement()
+    forall E: CMField; theSplittingCharacterIsUnramifiedAtEveryFinitePlaceStatement(E)
     [by cite theSplittingCharacterIsUnramifiedAtEveryFinitePlace]
   @conclusion |
-    theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement()
+    forall E: CMField;
+      theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceStatement(E)
     [using specialize theAlgebraicAvatarOfACharacterOfGivenWeightIsUnramifiedAtAGoodPlaceInternals
       the-splitting-character-is-unramified-at-every-finite-place]
 qed
@@ -672,16 +735,16 @@ qed
 // `mem_idelesUnitOff` (`lib/class-field/hecke-l.b4m`): `@[simp] lemma mem_idelesUnitOff : a ∈ idelesUnitOff S ↔ ∀ v ∉ S, Valued.v (a.1 v) = 1`
 // opaque: Valued.v
 
-pred theMemIdelesUnitOffResultHolds()
+pred theMemIdelesUnitOffResultHolds(K: NumberField)
 
-hole theMemIdelesUnitOffResultInternals: theMemIdelesUnitOffResultHolds()
+hole theMemIdelesUnitOffResultInternals: forall K: NumberField; theMemIdelesUnitOffResultHolds(K)
 
 intheory theMemIdelesUnitOffResult
 
-theorem theMemIdelesUnitOffResult: theMemIdelesUnitOffResultHolds()
+theorem theMemIdelesUnitOffResult: forall K: NumberField; theMemIdelesUnitOffResultHolds(K)
 proof
   @conclusion |
-    theMemIdelesUnitOffResultHolds()
+    forall K: NumberField; theMemIdelesUnitOffResultHolds(K)
     [by cite theMemIdelesUnitOffResultInternals]
 qed
 
@@ -689,805 +752,881 @@ qed
 // opaque: finite products over a Finset
 // opaque: Finset, finite products over a Finset
 
-pred theBaseChangeApplyInfResultHolds()
+pred theBaseChangeApplyInfResultHolds(E: CMField)
 
 hole theBaseChangeApplyInfResultInternals:
-  hecke_character.theLemmaCoeDivStarHolds() -> theBaseChangeApplyInfResultHolds()
+  hecke_character.theLemmaCoeDivStarHolds() ->
+  forall E: CMField; theBaseChangeApplyInfResultHolds(E)
 
 intheory theBaseChangeApplyInfResult
 
-theorem theBaseChangeApplyInfResult: theBaseChangeApplyInfResultHolds()
+theorem theBaseChangeApplyInfResult: forall E: CMField; theBaseChangeApplyInfResultHolds(E)
 proof
   @s1 |
     hecke_character.theLemmaCoeDivStarHolds()
     [using theory(hecke_character) theLemmaCoeDivStar]
   @conclusion |
-    theBaseChangeApplyInfResultHolds()
+    forall E: CMField; theBaseChangeApplyInfResultHolds(E)
     [using specialize theBaseChangeApplyInfResultInternals s1]
 qed
 
 // `L_ne_zero` (`lib/class-field/hecke-l.b4m`): `lemma L_ne_zero (hS : S.Finite) (he : e ≠ 0) {s} : 1 ≤ s → ν.L S s ≠ 0`
 // opaque: S.Finite
 
-pred theLNeZeroResultHolds()
+pred theLNeZeroResultHolds(E: CMField)
 
 hole theLNeZeroResultInternals:
-  theLemmaEulerProdNeZeroHolds() ->
-  theLemmaIsHeckeOfTypeHolds() ->
-  theNeOneResultHolds() ->
-  theLNeZeroResultHolds()
+  (forall K: NumberField; theLemmaEulerProdNeZeroHolds(K)) ->
+  (forall E: CMField; theLemmaIsHeckeOfTypeHolds(E)) ->
+  (forall K: NumberField; isCMField(K) -> theNeOneResultHolds(K)) ->
+  forall E: CMField; theLNeZeroResultHolds(E)
 
 intheory theLNeZeroResult
 
-theorem theLNeZeroResult: theLNeZeroResultHolds()
+theorem theLNeZeroResult: forall E: CMField; theLNeZeroResultHolds(E)
 proof
   @s1 |
-    theLemmaEulerProdNeZeroHolds()
+    forall K: NumberField; theLemmaEulerProdNeZeroHolds(K)
     [by cite theLemmaEulerProdNeZero]
   @s2 |
-    theLemmaIsHeckeOfTypeHolds()
+    forall E: CMField; theLemmaIsHeckeOfTypeHolds(E)
     [by cite theLemmaIsHeckeOfType]
   @s3 |
-    theNeOneResultHolds()
+    forall K: NumberField; isCMField(K) -> theNeOneResultHolds(K)
     [by cite theNeOneResult]
   @conclusion |
-    theLNeZeroResultHolds()
+    forall E: CMField; theLNeZeroResultHolds(E)
     [using specialize theLNeZeroResultInternals s1 s2 s3]
 qed
 
 // `ne_one` (`lib/class-field/hecke-l.b4m`): `lemma ne_one [IsCMField K] (hn : n ≠ 0) : ψ ≠ 1`
-// opaque: instance [IsCMField K]
+// opaque: the idele character ψ of 𝔸f K, the weight n
 
-pred theNeOneResultHolds()
+pred theNeOneResultHolds(K: NumberField)
 
 hole theNeOneResultInternals:
-  mathlib_g6.aContinuousFunctionConstantOnASetIsConstantOnItsClosureHolds() -> theNeOneResultHolds()
+  mathlib_g6.aContinuousFunctionConstantOnASetIsConstantOnItsClosureHolds() ->
+  forall K: NumberField; isCMField(K) -> theNeOneResultHolds(K)
 
 intheory theNeOneResult
 
-theorem theNeOneResult: theNeOneResultHolds()
+theorem theNeOneResult: forall K: NumberField; isCMField(K) -> theNeOneResultHolds(K)
 proof
   @s1 |
     mathlib_g6.aContinuousFunctionConstantOnASetIsConstantOnItsClosureHolds()
     [using theory(mathlib_g6) aContinuousFunctionConstantOnASetIsConstantOnItsClosure]
   @conclusion |
-    theNeOneResultHolds()
+    forall K: NumberField; isCMField(K) -> theNeOneResultHolds(K)
     [using specialize theNeOneResultInternals s1]
 qed
 
 // `charUnramifiedAt`: Lean signature: lemma charUnramifiedAt : CharUnramifiedAt ν.baseChange.finPart w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanCharUnramifiedAtHolds()
+pred leanCharUnramifiedAtHolds(E: CMField)
 
 hole leanCharUnramifiedAtInternals:
-  hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds() ->
-  leanCharUnramifiedAtHolds()
+  (forall E: hecke_character.CMField;
+     hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds(
+       E)) ->
+  forall E: CMField; leanCharUnramifiedAtHolds(E)
 
 intheory leanCharUnramifiedAt
 
-theorem leanCharUnramifiedAt: leanCharUnramifiedAtHolds()
+theorem leanCharUnramifiedAt: forall E: CMField; leanCharUnramifiedAtHolds(E)
 proof
   @s1 |
-    hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds()
+    forall E: hecke_character.CMField;
+      hecke_character.theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds(
+        E)
     [using theory(hecke_character)
       theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponent]
   @conclusion |
-    leanCharUnramifiedAtHolds()
+    forall E: CMField; leanCharUnramifiedAtHolds(E)
     [using specialize leanCharUnramifiedAtInternals s1]
 qed
 
 // `hasPrimeDensity_card_degree_one`: [Lean: lemma hasPrimeDensity_card_degree_one L [Field L] [NumberField L] [Algebra K L] c : HasPrimeDensity (fun v ↦ c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) c]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasPrimeDensityCardDegreeOneHolds()
+pred theLemmaHasPrimeDensityCardDegreeOneHolds(K: NumberField)
 
 hole theLemmaHasPrimeDensityCardDegreeOneInternals:
-  mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds() ->
-  theLemmaHasPrimeDensityConstHolds() ->
-  theLemmaHasPrimeDensityCardDegreeOneHolds()
+  (forall K: mathlib_g6.NumberField; forall L: mathlib_g6.NumberField;
+     mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds(
+       K, L)) ->
+  (forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)) ->
+  forall K: NumberField; theLemmaHasPrimeDensityCardDegreeOneHolds(K)
 
 intheory theLemmaHasPrimeDensityCardDegreeOne
 
-theorem theLemmaHasPrimeDensityCardDegreeOne: theLemmaHasPrimeDensityCardDegreeOneHolds()
+theorem theLemmaHasPrimeDensityCardDegreeOne:
+  forall K: NumberField; theLemmaHasPrimeDensityCardDegreeOneHolds(K)
 proof
   @s1 |
-    mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds()
+    forall K: mathlib_g6.NumberField; forall L: mathlib_g6.NumberField;
+      mathlib_g6.theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAboveHolds(
+        K, L)
     [using theory(mathlib_g6)
       theAbsoluteNormOfAPrimeBelowRaisedToTheInertiaDegreeIsTheAbsoluteNormOfAPrimeAbove]
   @s2 |
-    theLemmaHasPrimeDensityConstHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)
     [by cite theLemmaHasPrimeDensityConst]
   @conclusion |
-    theLemmaHasPrimeDensityCardDegreeOneHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityCardDegreeOneHolds(K)
     [using specialize theLemmaHasPrimeDensityCardDegreeOneInternals s1 s2]
 qed
 
 // `hasPrimeDensity_const`: [Lean: lemma hasPrimeDensity_const c : HasPrimeDensity (fun _ : FinPlace K ↦ c) c]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasPrimeDensityConstHolds()
+pred theLemmaHasPrimeDensityConstHolds(K: NumberField)
 
 hole theLemmaHasPrimeDensityConstInternals:
-  mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds() ->
-  theLemmaHasPrimeDensityOfTendstoHolds() ->
-  theLemmaHasSumEulerProdHolds() ->
-  theLemmaHasPrimeDensityConstHolds()
+  (forall K: mathlib_g6.NumberField;
+     mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds(K)) ->
+  (forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)) ->
+  (forall K: NumberField; theLemmaHasSumEulerProdHolds(K)) ->
+  forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)
 
 intheory theLemmaHasPrimeDensityConst
 
-theorem theLemmaHasPrimeDensityConst: theLemmaHasPrimeDensityConstHolds()
+theorem theLemmaHasPrimeDensityConst: forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)
 proof
   @s1 |
-    mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds()
+    forall K: mathlib_g6.NumberField;
+      mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds(K)
     [using theory(mathlib_g6) theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRight]
   @s2 |
-    theLemmaHasPrimeDensityOfTendstoHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)
     [by cite theLemmaHasPrimeDensityOfTendsto]
   @s3 |
-    theLemmaHasSumEulerProdHolds()
+    forall K: NumberField; theLemmaHasSumEulerProdHolds(K)
     [by cite theLemmaHasSumEulerProd]
   @conclusion |
-    theLemmaHasPrimeDensityConstHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)
     [using specialize theLemmaHasPrimeDensityConstInternals s1 s2 s3]
 qed
 
 // `isCompact_idelesUnitOff_empty`: [Lean: lemma isCompact_idelesUnitOff_empty : IsCompact (SetLike.coe (@idelesUnitOff K _ _ ∅))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsCompactIdelesUnitOffEmptyHolds()
+pred theLemmaIsCompactIdelesUnitOffEmptyHolds(K: NumberField)
 
 hole theLemmaIsCompactIdelesUnitOffEmptyInternals:
   mathlib_d2.aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnitsHolds() ->
-  theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds() ->
-  theLemmaIsCompactIdelesUnitOffEmptyHolds()
+  (forall K: NumberField;
+     theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)) ->
+  forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
 
 intheory theLemmaIsCompactIdelesUnitOffEmpty
 
-theorem theLemmaIsCompactIdelesUnitOffEmpty: theLemmaIsCompactIdelesUnitOffEmptyHolds()
+theorem theLemmaIsCompactIdelesUnitOffEmpty:
+  forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
 proof
   @s1 |
     mathlib_d2.aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnitsHolds()
     [using theory(mathlib_d2) aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnits]
   @s2 |
-    theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+    forall K: NumberField;
+      theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
     [by cite theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles]
   @conclusion |
-    theLemmaIsCompactIdelesUnitOffEmptyHolds()
+    forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
     [using specialize theLemmaIsCompactIdelesUnitOffEmptyInternals s1 s2]
 qed
 
 // `mem_of_locIdele_mem`: [Lean: lemma mem_of_locIdele_mem {H : Subgroup _} (h : IsClosed H.carrier) (ha : ∀ v, locIdele v (ideleAt v a) ∈ H) : a ∈ H]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMemOfLocIdeleMemHolds()
+pred theLemmaMemOfLocIdeleMemHolds(K: NumberField)
 
 hole theLemmaMemOfLocIdeleMemInternals:
-  theLemmaExistsFinsetCoverMulSupportIdeleAtHolds() ->
-  aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds() ->
-  theLemmaIdeleAtLocIdeleOfNeHolds() ->
-  theLemmaMemOfLocIdeleMemHolds()
+  (forall K: NumberField; theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K)) ->
+  (forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)) ->
+  (forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+     fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaIdeleAtLocIdeleOfNeHolds(K, w, v)) ->
+  forall K: NumberField; theLemmaMemOfLocIdeleMemHolds(K)
 
 intheory theLemmaMemOfLocIdeleMem
 
-theorem theLemmaMemOfLocIdeleMem: theLemmaMemOfLocIdeleMemHolds()
+theorem theLemmaMemOfLocIdeleMem: forall K: NumberField; theLemmaMemOfLocIdeleMemHolds(K)
 proof
   @s1 |
-    theLemmaExistsFinsetCoverMulSupportIdeleAtHolds()
+    forall K: NumberField; theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K)
     [by cite theLemmaExistsFinsetCoverMulSupportIdeleAt]
   @s2 |
-    aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds()
+    forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)
     [by cite aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlaces]
   @s3 |
-    theLemmaIdeleAtLocIdeleOfNeHolds()
+    forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+      fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaIdeleAtLocIdeleOfNeHolds(K, w, v)
     [by cite theLemmaIdeleAtLocIdeleOfNe]
   @conclusion |
-    theLemmaMemOfLocIdeleMemHolds()
+    forall K: NumberField; theLemmaMemOfLocIdeleMemHolds(K)
     [using specialize theLemmaMemOfLocIdeleMemInternals s1 s2 s3]
 qed
 
 // `locIdele_mem_idelesUnitOff`: [Lean: lemma locIdele_mem_idelesUnitOff {x} (h : Valued.v x.1 = 1) {S} : locIdele v x ∈ idelesUnitOff S]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLocIdeleMemIdelesUnitOffHolds()
+pred theLemmaLocIdeleMemIdelesUnitOffHolds(K: NumberField, v: FinitePlace)
 
-hole theLemmaLocIdeleMemIdelesUnitOffInternals: theLemmaLocIdeleMemIdelesUnitOffHolds()
+hole theLemmaLocIdeleMemIdelesUnitOffInternals:
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)
 
 intheory theLemmaLocIdeleMemIdelesUnitOff
 
-theorem theLemmaLocIdeleMemIdelesUnitOff: theLemmaLocIdeleMemIdelesUnitOffHolds()
+theorem theLemmaLocIdeleMemIdelesUnitOff:
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)
 proof
   @conclusion |
-    theLemmaLocIdeleMemIdelesUnitOffHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaLocIdeleMemIdelesUnitOffHolds(K, v)
     [by cite theLemmaLocIdeleMemIdelesUnitOffInternals]
 qed
 
 // `eulerProd_eq_exp`: [Lean: @[local simp] lemma eulerProd_eq_exp (hs : 1 < s) : let l (s : ℝ) v]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaEulerProdEqExpHolds()
+pred theLemmaEulerProdEqExpHolds(K: NumberField)
 
 hole theLemmaEulerProdEqExpInternals:
-  theLemmaLogEulerFactorBoundsHolds() ->
-  theLemmaSummableAbsNormRpowHolds() ->
-  theLemmaEulerProdEqExpHolds()
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)) ->
+  (forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)) ->
+  forall K: NumberField; theLemmaEulerProdEqExpHolds(K)
 
 intheory theLemmaEulerProdEqExp
 
-theorem theLemmaEulerProdEqExp: theLemmaEulerProdEqExpHolds()
+theorem theLemmaEulerProdEqExp: forall K: NumberField; theLemmaEulerProdEqExpHolds(K)
 proof
   @s1 |
-    theLemmaLogEulerFactorBoundsHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
     [by cite theLemmaLogEulerFactorBounds]
   @s2 |
-    theLemmaSummableAbsNormRpowHolds()
+    forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)
     [by cite theLemmaSummableAbsNormRpow]
   @conclusion |
-    theLemmaEulerProdEqExpHolds()
+    forall K: NumberField; theLemmaEulerProdEqExpHolds(K)
     [using specialize theLemmaEulerProdEqExpInternals s1 s2]
 qed
 
 // `hasSum_eulerProd`: [Lean: lemma hasSum_eulerProd (χ : Ideal (𝓞 K) →* ℂ) (hχ : ∀ I, ‖χ I‖ ≤ 1) (hs : 1 < s) : HasSum (fun I ↦ χ I * I.absNorm ^ (-s : ℂ)) (eulerProd (χ ·.1) s)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasSumEulerProdHolds()
+pred theLemmaHasSumEulerProdHolds(K: NumberField)
 
 hole theLemmaHasSumEulerProdInternals:
-  theLemmaHasProdEulerProdHolds() ->
-  theLemmaSummableAbsNormRpowHolds() ->
-  theLemmaHasSumEulerProdHolds()
+  (forall K: NumberField; theLemmaHasProdEulerProdHolds(K)) ->
+  (forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)) ->
+  forall K: NumberField; theLemmaHasSumEulerProdHolds(K)
 
 intheory theLemmaHasSumEulerProd
 
-theorem theLemmaHasSumEulerProd: theLemmaHasSumEulerProdHolds()
+theorem theLemmaHasSumEulerProd: forall K: NumberField; theLemmaHasSumEulerProdHolds(K)
 proof
   @s1 |
-    theLemmaHasProdEulerProdHolds()
+    forall K: NumberField; theLemmaHasProdEulerProdHolds(K)
     [by cite theLemmaHasProdEulerProd]
   @s2 |
-    theLemmaSummableAbsNormRpowHolds()
+    forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)
     [by cite theLemmaSummableAbsNormRpow]
   @conclusion |
-    theLemmaHasSumEulerProdHolds()
+    forall K: NumberField; theLemmaHasSumEulerProdHolds(K)
     [using specialize theLemmaHasSumEulerProdInternals s1 s2]
 qed
 
 // `isOpen_idelesUnitOff`: [Lean: lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsOpenIdelesUnitOffHolds()
+pred theLemmaIsOpenIdelesUnitOffHolds(K: NumberField)
 
 hole theLemmaIsOpenIdelesUnitOffInternals:
-  theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds() ->
-  theLemmaIsOpenIdelesUnitOffHolds()
+  (forall K: NumberField;
+     theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)) ->
+  forall K: NumberField; theLemmaIsOpenIdelesUnitOffHolds(K)
 
 intheory theLemmaIsOpenIdelesUnitOff
 
-theorem theLemmaIsOpenIdelesUnitOff: theLemmaIsOpenIdelesUnitOffHolds()
+theorem theLemmaIsOpenIdelesUnitOff: forall K: NumberField; theLemmaIsOpenIdelesUnitOffHolds(K)
 proof
   @s1 |
-    theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds()
+    forall K: NumberField;
+      theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K)
     [by cite theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdeles]
   @conclusion |
-    theLemmaIsOpenIdelesUnitOffHolds()
+    forall K: NumberField; theLemmaIsOpenIdelesUnitOffHolds(K)
     [using specialize theLemmaIsOpenIdelesUnitOffInternals s1]
 qed
 
 // `norm_heckeCoeff_le`: [Lean: lemma norm_heckeCoeff_le v : ‖heckeCoeff ψ S v‖ ≤ 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaNormHeckeCoeffLeHolds()
+pred theLemmaNormHeckeCoeffLeHolds(K: NumberField)
 
 hole theLemmaNormHeckeCoeffLeInternals:
-  gauss_sum.theNormEqOneResultHolds() -> theLemmaNormHeckeCoeffLeHolds()
+  gauss_sum.theNormEqOneResultHolds() -> forall K: NumberField; theLemmaNormHeckeCoeffLeHolds(K)
 
 intheory theLemmaNormHeckeCoeffLe
 
-theorem theLemmaNormHeckeCoeffLe: theLemmaNormHeckeCoeffLeHolds()
+theorem theLemmaNormHeckeCoeffLe: forall K: NumberField; theLemmaNormHeckeCoeffLeHolds(K)
 proof
   @s1 |
     gauss_sum.theNormEqOneResultHolds()
     [using theory(gauss_sum) theNormEqOneResult]
   @conclusion |
-    theLemmaNormHeckeCoeffLeHolds()
+    forall K: NumberField; theLemmaNormHeckeCoeffLeHolds(K)
     [using specialize theLemmaNormHeckeCoeffLeInternals s1]
 qed
 
 // `eulerProd_ne_zero`: [Lean: lemma eulerProd_ne_zero (h2 : ψ ^ 2 ≠ 1) {s} (hs : 1 ≤ s) : eulerProd (heckeCoeff ψ S) s ≠ 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaEulerProdNeZeroHolds()
+pred theLemmaEulerProdNeZeroHolds(K: NumberField)
 
 hole theLemmaEulerProdNeZeroInternals:
-  theLemmaExistsHasPrimeDensityHolds() ->
-  theLemmaHasPrimeDensityConstHolds() ->
+  (forall K: NumberField; theLemmaExistsHasPrimeDensityHolds(K)) ->
+  (forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)) ->
   gauss_sum.theNormEqOneResultHolds() ->
-  theLemmaReLeReHolds() ->
-  theLemmaEulerProdNeZeroHolds()
+  (forall K: NumberField; theLemmaReLeReHolds(K)) ->
+  forall K: NumberField; theLemmaEulerProdNeZeroHolds(K)
 
 intheory theLemmaEulerProdNeZero
 
-theorem theLemmaEulerProdNeZero: theLemmaEulerProdNeZeroHolds()
+theorem theLemmaEulerProdNeZero: forall K: NumberField; theLemmaEulerProdNeZeroHolds(K)
 proof
   @s1 |
-    theLemmaExistsHasPrimeDensityHolds()
+    forall K: NumberField; theLemmaExistsHasPrimeDensityHolds(K)
     [by cite theLemmaExistsHasPrimeDensity]
   @s2 |
-    theLemmaHasPrimeDensityConstHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityConstHolds(K)
     [by cite theLemmaHasPrimeDensityConst]
   @s3 |
     gauss_sum.theNormEqOneResultHolds()
     [using theory(gauss_sum) theNormEqOneResult]
   @s4 |
-    theLemmaReLeReHolds()
+    forall K: NumberField; theLemmaReLeReHolds(K)
     [by cite theLemmaReLeRe]
   @conclusion |
-    theLemmaEulerProdNeZeroHolds()
+    forall K: NumberField; theLemmaEulerProdNeZeroHolds(K)
     [using specialize theLemmaEulerProdNeZeroInternals s1 s2 s3 s4]
 qed
 
 // `isHeckeOfType`: [Lean: lemma isHeckeOfType : IsHeckeOfType ν.baseChange.finPart (2 • e)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsHeckeOfTypeHolds()
+pred theLemmaIsHeckeOfTypeHolds(E: CMField)
 
 hole theLemmaIsHeckeOfTypeInternals:
-  theBaseChangeApplyInfResultHolds() ->
-  theLemmaIsHeckeOfTypeFinPartHolds() ->
-  theLemmaIsHeckeOfTypeHolds()
+  (forall E: CMField; theBaseChangeApplyInfResultHolds(E)) ->
+  (forall E: CMField; theLemmaIsHeckeOfTypeFinPartHolds(E)) ->
+  forall E: CMField; theLemmaIsHeckeOfTypeHolds(E)
 
 intheory theLemmaIsHeckeOfType
 
-theorem theLemmaIsHeckeOfType: theLemmaIsHeckeOfTypeHolds()
+theorem theLemmaIsHeckeOfType: forall E: CMField; theLemmaIsHeckeOfTypeHolds(E)
 proof
   @s1 |
-    theBaseChangeApplyInfResultHolds()
+    forall E: CMField; theBaseChangeApplyInfResultHolds(E)
     [by cite theBaseChangeApplyInfResult]
   @s2 |
-    theLemmaIsHeckeOfTypeFinPartHolds()
+    forall E: CMField; theLemmaIsHeckeOfTypeFinPartHolds(E)
     [by cite theLemmaIsHeckeOfTypeFinPart]
   @conclusion |
-    theLemmaIsHeckeOfTypeHolds()
+    forall E: CMField; theLemmaIsHeckeOfTypeHolds(E)
     [using specialize theLemmaIsHeckeOfTypeInternals s1 s2]
 qed
 
 // `hasPrimeDensity_of_tendsto`: [Lean: lemma hasPrimeDensity_of_tendsto {c} (hc : c ≠ 0) (h : Tendsto (fun s ↦ (s - 1) ^ l * eulerProd a s) (𝓝[>] 1) (𝓝 c)) : HasPrimeDensity a l]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasPrimeDensityOfTendstoHolds()
+pred theLemmaHasPrimeDensityOfTendstoHolds(K: NumberField)
 
 hole theLemmaHasPrimeDensityOfTendstoInternals:
-  theLemmaEulerProdEqExpHolds() ->
-  theLemmaLogEulerFactorBoundsHolds() ->
-  theLemmaSumInvMinFacSqLeFinrankHolds() ->
-  theLemmaHasPrimeDensityOfTendstoHolds()
+  (forall K: NumberField; theLemmaEulerProdEqExpHolds(K)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)) ->
+  (forall K: NumberField; theLemmaSumInvMinFacSqLeFinrankHolds(K)) ->
+  forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)
 
 intheory theLemmaHasPrimeDensityOfTendsto
 
-theorem theLemmaHasPrimeDensityOfTendsto: theLemmaHasPrimeDensityOfTendstoHolds()
+theorem theLemmaHasPrimeDensityOfTendsto:
+  forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)
 proof
   @s1 |
-    theLemmaEulerProdEqExpHolds()
+    forall K: NumberField; theLemmaEulerProdEqExpHolds(K)
     [by cite theLemmaEulerProdEqExp]
   @s2 |
-    theLemmaLogEulerFactorBoundsHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
     [by cite theLemmaLogEulerFactorBounds]
   @s3 |
-    theLemmaSumInvMinFacSqLeFinrankHolds()
+    forall K: NumberField; theLemmaSumInvMinFacSqLeFinrankHolds(K)
     [by cite theLemmaSumInvMinFacSqLeFinrank]
   @conclusion |
-    theLemmaHasPrimeDensityOfTendstoHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)
     [using specialize theLemmaHasPrimeDensityOfTendstoInternals s1 s2 s3]
 qed
 
 // `exists_finset_cover_mulSupport_ideleAt`: [Lean: lemma exists_finset_cover_mulSupport_ideleAt {U} (h : IsOpen U) (e : 1 ∈ U) : ∃ T : Finset (FinPlace K), (idelesUnitOff ∅).carrier \ U ⊆ ⋃ v ∈ T, (ideleAt v).ker.carrierᶜ]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsFinsetCoverMulSupportIdeleAtHolds()
+pred theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K: NumberField)
 
 hole theLemmaExistsFinsetCoverMulSupportIdeleAtInternals:
-  theLemmaContinuousIdeleAtHolds() ->
-  theLemmaIsCompactIdelesUnitOffEmptyHolds() ->
-  theLemmaExistsFinsetCoverMulSupportIdeleAtHolds()
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> theLemmaContinuousIdeleAtHolds(K, v)) ->
+  (forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)) ->
+  forall K: NumberField; theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K)
 
 intheory theLemmaExistsFinsetCoverMulSupportIdeleAt
 
 theorem theLemmaExistsFinsetCoverMulSupportIdeleAt:
-  theLemmaExistsFinsetCoverMulSupportIdeleAtHolds()
+  forall K: NumberField; theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K)
 proof
   @s1 |
-    theLemmaContinuousIdeleAtHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaContinuousIdeleAtHolds(K, v)
     [by cite theLemmaContinuousIdeleAt]
   @s2 |
-    theLemmaIsCompactIdelesUnitOffEmptyHolds()
+    forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
     [by cite theLemmaIsCompactIdelesUnitOffEmpty]
   @conclusion |
-    theLemmaExistsFinsetCoverMulSupportIdeleAtHolds()
+    forall K: NumberField; theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K)
     [using specialize theLemmaExistsFinsetCoverMulSupportIdeleAtInternals s1 s2]
 qed
 
 // `ideleAt_locIdele_of_ne`: [Lean: @[simp] lemma ideleAt_locIdele_of_ne (h : w ≠ v) x : ideleAt w (locIdele v x) = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIdeleAtLocIdeleOfNeHolds()
+pred theLemmaIdeleAtLocIdeleOfNeHolds(K: NumberField, w: FinitePlace, v: FinitePlace)
 
 hole theLemmaIdeleAtLocIdeleOfNeInternals:
-  theLemmaLocIdeleOfNeHolds() -> theLemmaIdeleAtLocIdeleOfNeHolds()
+  (forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+     fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaLocIdeleOfNeHolds(K, w, v)) ->
+  forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+    fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaIdeleAtLocIdeleOfNeHolds(K, w, v)
 
 intheory theLemmaIdeleAtLocIdeleOfNe
 
-theorem theLemmaIdeleAtLocIdeleOfNe: theLemmaIdeleAtLocIdeleOfNeHolds()
+theorem theLemmaIdeleAtLocIdeleOfNe:
+  forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+    fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaIdeleAtLocIdeleOfNeHolds(K, w, v)
 proof
   @s1 |
-    theLemmaLocIdeleOfNeHolds()
+    forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+      fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaLocIdeleOfNeHolds(K, w, v)
     [by cite theLemmaLocIdeleOfNe]
   @conclusion |
-    theLemmaIdeleAtLocIdeleOfNeHolds()
+    forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+      fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaIdeleAtLocIdeleOfNeHolds(K, w, v)
     [using specialize theLemmaIdeleAtLocIdeleOfNeInternals s1]
 qed
 
 // `log_euler_factor_bounds`: [Lean: lemma log_euler_factor_bounds {σ} (hσ : 1 ≤ σ) (hs : σ ≤ s) v : let w]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLogEulerFactorBoundsHolds()
+pred theLemmaLogEulerFactorBoundsHolds(K: NumberField, v: FinitePlace)
 
 hole theLemmaLogEulerFactorBoundsInternals:
-  mathlib_g6.theLemmaOneLtQHolds() -> theLemmaLogEulerFactorBoundsHolds()
+  (forall T: mathlib_g6.TwistingData;
+     twisting_data.twistingLength(T) != twisting_data.ZERO_NAT ->
+     mathlib_g6.theLemmaOneLtQHolds(T)) ->
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
 
 intheory theLemmaLogEulerFactorBounds
 
-theorem theLemmaLogEulerFactorBounds: theLemmaLogEulerFactorBoundsHolds()
+theorem theLemmaLogEulerFactorBounds:
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
 proof
   @s1 |
-    mathlib_g6.theLemmaOneLtQHolds()
+    forall T: mathlib_g6.TwistingData;
+      twisting_data.twistingLength(T) != twisting_data.ZERO_NAT -> mathlib_g6.theLemmaOneLtQHolds(T)
     [using theory(mathlib_g6) theLemmaOneLtQ]
   @conclusion |
-    theLemmaLogEulerFactorBoundsHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
     [using specialize theLemmaLogEulerFactorBoundsInternals s1]
 qed
 
 // `summable_absNorm_rpow`: [Lean: lemma summable_absNorm_rpow (hs : 1 < s) : Summable (absNorm · ^ (-s) : Ideal (𝓞 K) → ℝ)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSummableAbsNormRpowHolds()
+pred theLemmaSummableAbsNormRpowHolds(K: NumberField)
 
 hole theLemmaSummableAbsNormRpowInternals:
-  mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds() ->
-  theLemmaSummableAbsNormRpowHolds()
+  (forall K: mathlib_g6.NumberField;
+     mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds(K)) ->
+  forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)
 
 intheory theLemmaSummableAbsNormRpow
 
-theorem theLemmaSummableAbsNormRpow: theLemmaSummableAbsNormRpowHolds()
+theorem theLemmaSummableAbsNormRpow: forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)
 proof
   @s1 |
-    mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds()
+    forall K: mathlib_g6.NumberField;
+      mathlib_g6.theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRightHolds(K)
     [using theory(mathlib_g6) theDedekindZetaFunctionTimesSMinusOneTendsToItsResidueFromTheRight]
   @conclusion |
-    theLemmaSummableAbsNormRpowHolds()
+    forall K: NumberField; theLemmaSummableAbsNormRpowHolds(K)
     [using specialize theLemmaSummableAbsNormRpowInternals s1]
 qed
 
 // `hasProd_eulerProd`: [Lean: lemma hasProd_eulerProd (hs : 1 < s) : HasProd (fun v ↦ (1 - a v * v.q ^ (-s : ℂ))⁻¹) (eulerProd a s)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasProdEulerProdHolds()
+pred theLemmaHasProdEulerProdHolds(K: NumberField)
 
 hole theLemmaHasProdEulerProdInternals:
-  theLemmaEulerProdEqExpHolds() ->
-  theLemmaLogEulerFactorBoundsHolds() ->
-  theLemmaHasProdEulerProdHolds()
+  (forall K: NumberField; theLemmaEulerProdEqExpHolds(K)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)) ->
+  forall K: NumberField; theLemmaHasProdEulerProdHolds(K)
 
 intheory theLemmaHasProdEulerProd
 
-theorem theLemmaHasProdEulerProd: theLemmaHasProdEulerProdHolds()
+theorem theLemmaHasProdEulerProd: forall K: NumberField; theLemmaHasProdEulerProdHolds(K)
 proof
   @s1 |
-    theLemmaEulerProdEqExpHolds()
+    forall K: NumberField; theLemmaEulerProdEqExpHolds(K)
     [by cite theLemmaEulerProdEqExp]
   @s2 |
-    theLemmaLogEulerFactorBoundsHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
     [by cite theLemmaLogEulerFactorBounds]
   @conclusion |
-    theLemmaHasProdEulerProdHolds()
+    forall K: NumberField; theLemmaHasProdEulerProdHolds(K)
     [using specialize theLemmaHasProdEulerProdInternals s1 s2]
 qed
 
 // `exists_hasPrimeDensity`: [Lean: lemma exists_hasPrimeDensity (h0 : ψ ≠ 1) : ContinuousOn (eulerProd (heckeCoeff ψ S)) (.Ici 1) ∧ ∃ m : ℕ, (m = 0 → ∀ s ≥ 1, eulerProd (heckeCoeff ψ S) s ≠ 0) ∧ HasPrimeDensity (heckeCoeff ψ S) (-m)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsHasPrimeDensityHolds()
+pred theLemmaExistsHasPrimeDensityHolds(K: NumberField)
 
 hole theLemmaExistsHasPrimeDensityInternals:
-  theLemmaEulerProdEqExpHolds() ->
-  theLemmaExistsAnalyticAtOneEulerProdHolds() ->
-  theLemmaHasPrimeDensityOfTendstoHolds() ->
-  theLemmaNormHeckeCoeffLeHolds() ->
-  theLemmaExistsHasPrimeDensityHolds()
+  (forall K: NumberField; theLemmaEulerProdEqExpHolds(K)) ->
+  (forall K: NumberField; theLemmaExistsAnalyticAtOneEulerProdHolds(K)) ->
+  (forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)) ->
+  (forall K: NumberField; theLemmaNormHeckeCoeffLeHolds(K)) ->
+  forall K: NumberField; theLemmaExistsHasPrimeDensityHolds(K)
 
 intheory theLemmaExistsHasPrimeDensity
 
-theorem theLemmaExistsHasPrimeDensity: theLemmaExistsHasPrimeDensityHolds()
+theorem theLemmaExistsHasPrimeDensity: forall K: NumberField; theLemmaExistsHasPrimeDensityHolds(K)
 proof
   @s1 |
-    theLemmaEulerProdEqExpHolds()
+    forall K: NumberField; theLemmaEulerProdEqExpHolds(K)
     [by cite theLemmaEulerProdEqExp]
   @s2 |
-    theLemmaExistsAnalyticAtOneEulerProdHolds()
+    forall K: NumberField; theLemmaExistsAnalyticAtOneEulerProdHolds(K)
     [by cite theLemmaExistsAnalyticAtOneEulerProd]
   @s3 |
-    theLemmaHasPrimeDensityOfTendstoHolds()
+    forall K: NumberField; theLemmaHasPrimeDensityOfTendstoHolds(K)
     [by cite theLemmaHasPrimeDensityOfTendsto]
   @s4 |
-    theLemmaNormHeckeCoeffLeHolds()
+    forall K: NumberField; theLemmaNormHeckeCoeffLeHolds(K)
     [by cite theLemmaNormHeckeCoeffLe]
   @conclusion |
-    theLemmaExistsHasPrimeDensityHolds()
+    forall K: NumberField; theLemmaExistsHasPrimeDensityHolds(K)
     [using specialize theLemmaExistsHasPrimeDensityInternals s1 s2 s3 s4]
 qed
 
 // `re_le_re`: [Lean: lemma HasPrimeDensity.re_le_re : HasPrimeDensity a l → HasPrimeDensity b l' → (∀ᶠ v in cofinite, v.q.Prime → (a v).re ≤ (b v).re) → l.re ≤ l'.re | ⟨_, X, h⟩, ⟨_, Y, k⟩, e => not_lt.1 (fun H ↦ not_isBoundedUnder_of_tendsto_atTop (.add_atTop (continuousWithinAt (by fun_prop (disch]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaReLeReHolds()
+pred theLemmaReLeReHolds(K: NumberField)
 
-hole theLemmaReLeReInternals: theLemmaReLeReHolds()
+hole theLemmaReLeReInternals: forall K: NumberField; theLemmaReLeReHolds(K)
 
 intheory theLemmaReLeRe
 
-theorem theLemmaReLeRe: theLemmaReLeReHolds()
+theorem theLemmaReLeRe: forall K: NumberField; theLemmaReLeReHolds(K)
 proof
   @conclusion |
-    theLemmaReLeReHolds()
+    forall K: NumberField; theLemmaReLeReHolds(K)
     [by cite theLemmaReLeReInternals]
 qed
 
 // `isHeckeOfType_finPart`: [Lean: lemma HeckeChar.isHeckeOfType_finPart (h : ∀ z, χ.1 (.map (.inl ..) z) = ∏ w, (z.1 w / ‖z.1 w‖) ^ n w) : IsHeckeOfType χ.finPart n]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsHeckeOfTypeFinPartHolds()
+pred theLemmaIsHeckeOfTypeFinPartHolds(E: CMField)
 
 hole theLemmaIsHeckeOfTypeFinPartInternals:
-  unitary.theCharEventuallyEqOneFactHolds() -> theLemmaIsHeckeOfTypeFinPartHolds()
+  unitary.theCharEventuallyEqOneFactHolds() ->
+  forall E: CMField; theLemmaIsHeckeOfTypeFinPartHolds(E)
 
 intheory theLemmaIsHeckeOfTypeFinPart
 
-theorem theLemmaIsHeckeOfTypeFinPart: theLemmaIsHeckeOfTypeFinPartHolds()
+theorem theLemmaIsHeckeOfTypeFinPart: forall E: CMField; theLemmaIsHeckeOfTypeFinPartHolds(E)
 proof
   @s1 |
     unitary.theCharEventuallyEqOneFactHolds()
     [using theory(unitary) theCharEventuallyEqOneFact]
   @conclusion |
-    theLemmaIsHeckeOfTypeFinPartHolds()
+    forall E: CMField; theLemmaIsHeckeOfTypeFinPartHolds(E)
     [using specialize theLemmaIsHeckeOfTypeFinPartInternals s1]
 qed
 
 // `sum_inv_minFac_sq_le_finrank`: [Lean: lemma sum_inv_minFac_sq_le_finrank (u : Finset (FinPlace K)) : ∑ v ∈ u, (v.q.minFac ^ 2 : ℝ)⁻¹ ≤ finrank ℚ K]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSumInvMinFacSqLeFinrankHolds()
+pred theLemmaSumInvMinFacSqLeFinrankHolds(K: NumberField)
 
 hole theLemmaSumInvMinFacSqLeFinrankInternals:
-  mathlib_g6.theLemmaOneLtQHolds() -> theLemmaSumInvMinFacSqLeFinrankHolds()
+  (forall T: mathlib_g6.TwistingData;
+     twisting_data.twistingLength(T) != twisting_data.ZERO_NAT ->
+     mathlib_g6.theLemmaOneLtQHolds(T)) ->
+  forall K: NumberField; theLemmaSumInvMinFacSqLeFinrankHolds(K)
 
 intheory theLemmaSumInvMinFacSqLeFinrank
 
-theorem theLemmaSumInvMinFacSqLeFinrank: theLemmaSumInvMinFacSqLeFinrankHolds()
+theorem theLemmaSumInvMinFacSqLeFinrank:
+  forall K: NumberField; theLemmaSumInvMinFacSqLeFinrankHolds(K)
 proof
   @s1 |
-    mathlib_g6.theLemmaOneLtQHolds()
+    forall T: mathlib_g6.TwistingData;
+      twisting_data.twistingLength(T) != twisting_data.ZERO_NAT -> mathlib_g6.theLemmaOneLtQHolds(T)
     [using theory(mathlib_g6) theLemmaOneLtQ]
   @conclusion |
-    theLemmaSumInvMinFacSqLeFinrankHolds()
+    forall K: NumberField; theLemmaSumInvMinFacSqLeFinrankHolds(K)
     [using specialize theLemmaSumInvMinFacSqLeFinrankInternals s1]
 qed
 
 // `continuous_ideleAt`: [Lean: @[fun_prop] lemma continuous_ideleAt : Continuous (ideleAt v)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaContinuousIdeleAtHolds()
+pred theLemmaContinuousIdeleAtHolds(K: NumberField, v: FinitePlace)
 
 hole theLemmaContinuousIdeleAtInternals:
-  adele_topology.leanContinuousEvalAtHolds() -> theLemmaContinuousIdeleAtHolds()
+  (forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)) ->
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theLemmaContinuousIdeleAtHolds(K, v)
 
 intheory theLemmaContinuousIdeleAt
 
-theorem theLemmaContinuousIdeleAt: theLemmaContinuousIdeleAtHolds()
+theorem theLemmaContinuousIdeleAt:
+  forall K: NumberField; forall v: FinitePlace;
+    fieldOfPlace(v) = K -> theLemmaContinuousIdeleAtHolds(K, v)
 proof
   @s1 |
-    adele_topology.leanContinuousEvalAtHolds()
+    forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)
     [using theory(adele_topology) leanContinuousEvalAt]
   @conclusion |
-    theLemmaContinuousIdeleAtHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaContinuousIdeleAtHolds(K, v)
     [using specialize theLemmaContinuousIdeleAtInternals s1]
 qed
 
 // `locIdele_of_ne`: [Lean: @[simp] lemma locIdele_of_ne (h : w ≠ v) x : (locIdele v x).1 w = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLocIdeleOfNeHolds()
+pred theLemmaLocIdeleOfNeHolds(K: NumberField, w: FinitePlace, v: FinitePlace)
 
-hole theLemmaLocIdeleOfNeInternals: theLemmaLocIdeleOfNeHolds()
+hole theLemmaLocIdeleOfNeInternals:
+  forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+    fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaLocIdeleOfNeHolds(K, w, v)
 
 intheory theLemmaLocIdeleOfNe
 
-theorem theLemmaLocIdeleOfNe: theLemmaLocIdeleOfNeHolds()
+theorem theLemmaLocIdeleOfNe:
+  forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+    fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaLocIdeleOfNeHolds(K, w, v)
 proof
   @conclusion |
-    theLemmaLocIdeleOfNeHolds()
+    forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
+      fieldOfPlace(w) = K -> fieldOfPlace(v) = K -> theLemmaLocIdeleOfNeHolds(K, w, v)
     [by cite theLemmaLocIdeleOfNeInternals]
 qed
 
 // `exists_analyticAt_one_eulerProd`: [Lean: lemma exists_analyticAt_one_eulerProd (h0 : ψ ≠ 1) : ∃ F, AnalyticAt ℝ F 1 ∧ ∀ᶠ s in nhds 1, 1 < s → F s = eulerProd (heckeCoeff ψ S) s]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsAnalyticAtOneEulerProdHolds()
+pred theLemmaExistsAnalyticAtOneEulerProdHolds(K: NumberField)
 
 hole theLemmaExistsAnalyticAtOneEulerProdInternals:
-  theLemmaEulerProdEraseHolds() ->
-  theLemmaExistsAbsSubThetaSumLeHolds() ->
-  theLemmaIdeleModulePosHolds() ->
-  theLemmaIdeleModulePrincipalEqOneHolds() ->
+  (forall K: NumberField; theLemmaEulerProdEraseHolds(K)) ->
+  (forall K: NumberField; theLemmaExistsAbsSubThetaSumLeHolds(K)) ->
+  (forall K: NumberField; theLemmaIdeleModulePosHolds(K)) ->
+  (forall K: NumberField; theLemmaIdeleModulePrincipalEqOneHolds(K)) ->
   quotient_measure.theLeftQuotientIntegralOfASumOverADiscreteSubgroupIsTheIntegralStatement() ->
-  theLemmaIsCompactIdelesUnitOffEmptyHolds() ->
-  theLemmaExistsAnalyticAtOneEulerProdHolds()
+  (forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)) ->
+  forall K: NumberField; theLemmaExistsAnalyticAtOneEulerProdHolds(K)
 
 intheory theLemmaExistsAnalyticAtOneEulerProd
 
-theorem theLemmaExistsAnalyticAtOneEulerProd: theLemmaExistsAnalyticAtOneEulerProdHolds()
+theorem theLemmaExistsAnalyticAtOneEulerProd:
+  forall K: NumberField; theLemmaExistsAnalyticAtOneEulerProdHolds(K)
 proof
   @s1 |
-    theLemmaEulerProdEraseHolds()
+    forall K: NumberField; theLemmaEulerProdEraseHolds(K)
     [by cite theLemmaEulerProdErase]
   @s2 |
-    theLemmaExistsAbsSubThetaSumLeHolds()
+    forall K: NumberField; theLemmaExistsAbsSubThetaSumLeHolds(K)
     [by cite theLemmaExistsAbsSubThetaSumLe]
   @s3 |
-    theLemmaIdeleModulePosHolds()
+    forall K: NumberField; theLemmaIdeleModulePosHolds(K)
     [by cite theLemmaIdeleModulePos]
   @s4 |
-    theLemmaIdeleModulePrincipalEqOneHolds()
+    forall K: NumberField; theLemmaIdeleModulePrincipalEqOneHolds(K)
     [by cite theLemmaIdeleModulePrincipalEqOne]
   @s5 |
     quotient_measure.theLeftQuotientIntegralOfASumOverADiscreteSubgroupIsTheIntegralStatement()
     [using theory(quotient_measure) theLeftQuotientIntegralOfASumOverADiscreteSubgroupIsTheIntegral]
   @s6 |
-    theLemmaIsCompactIdelesUnitOffEmptyHolds()
+    forall K: NumberField; theLemmaIsCompactIdelesUnitOffEmptyHolds(K)
     [by cite theLemmaIsCompactIdelesUnitOffEmpty]
   @conclusion |
-    theLemmaExistsAnalyticAtOneEulerProdHolds()
+    forall K: NumberField; theLemmaExistsAnalyticAtOneEulerProdHolds(K)
     [using specialize theLemmaExistsAnalyticAtOneEulerProdInternals s1 s2 s3 s4 s5 s6]
 qed
 
 // `eulerProd_erase`: [Lean: lemma eulerProd_erase Q : let P s]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaEulerProdEraseHolds()
+pred theLemmaEulerProdEraseHolds(K: NumberField)
 
 hole theLemmaEulerProdEraseInternals:
-  theLemmaHasProdEulerProdHolds() ->
-  theLemmaLogEulerFactorBoundsHolds() ->
-  theLemmaEulerProdEraseHolds()
+  (forall K: NumberField; theLemmaHasProdEulerProdHolds(K)) ->
+  (forall K: NumberField; forall v: FinitePlace;
+     fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)) ->
+  forall K: NumberField; theLemmaEulerProdEraseHolds(K)
 
 intheory theLemmaEulerProdErase
 
-theorem theLemmaEulerProdErase: theLemmaEulerProdEraseHolds()
+theorem theLemmaEulerProdErase: forall K: NumberField; theLemmaEulerProdEraseHolds(K)
 proof
   @s1 |
-    theLemmaHasProdEulerProdHolds()
+    forall K: NumberField; theLemmaHasProdEulerProdHolds(K)
     [by cite theLemmaHasProdEulerProd]
   @s2 |
-    theLemmaLogEulerFactorBoundsHolds()
+    forall K: NumberField; forall v: FinitePlace;
+      fieldOfPlace(v) = K -> theLemmaLogEulerFactorBoundsHolds(K, v)
     [by cite theLemmaLogEulerFactorBounds]
   @conclusion |
-    theLemmaEulerProdEraseHolds()
+    forall K: NumberField; theLemmaEulerProdEraseHolds(K)
     [using specialize theLemmaEulerProdEraseInternals s1 s2]
 qed
 
 // `exists_abs_sub_thetaSum_le`: [Lean: lemma exists_abs_sub_thetaSum_le (h : 0 < r) (hr : r < 1) : let Θ r b]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsAbsSubThetaSumLeHolds()
+pred theLemmaExistsAbsSubThetaSumLeHolds(K: NumberField)
 
 hole theLemmaExistsAbsSubThetaSumLeInternals:
-  rational_points.theLemmaExistsHasFundDomainHolds() ->
-  theLemmaHasCompactSupportAdelicTentMulHolds() ->
+  (forall K: rational_points.NumberField; rational_points.theLemmaExistsHasFundDomainHolds(K)) ->
+  (forall K: NumberField; theLemmaHasCompactSupportAdelicTentMulHolds(K)) ->
   rational_points.theLemmaIsCovolOneLatticeHolds() ->
-  theLemmaMeasurePreservingIdeleMulHolds() ->
-  theLemmaExistsAbsSubThetaSumLeHolds()
+  (forall K: NumberField; theLemmaMeasurePreservingIdeleMulHolds(K)) ->
+  forall K: NumberField; theLemmaExistsAbsSubThetaSumLeHolds(K)
 
 intheory theLemmaExistsAbsSubThetaSumLe
 
-theorem theLemmaExistsAbsSubThetaSumLe: theLemmaExistsAbsSubThetaSumLeHolds()
+theorem theLemmaExistsAbsSubThetaSumLe:
+  forall K: NumberField; theLemmaExistsAbsSubThetaSumLeHolds(K)
 proof
   @s1 |
-    rational_points.theLemmaExistsHasFundDomainHolds()
+    forall K: rational_points.NumberField; rational_points.theLemmaExistsHasFundDomainHolds(K)
     [using theory(rational_points)
       theNumberFieldOfADenseRealLatticeHasAFundamentalDomainOfProductForm]
   @s2 |
-    theLemmaHasCompactSupportAdelicTentMulHolds()
+    forall K: NumberField; theLemmaHasCompactSupportAdelicTentMulHolds(K)
     [by cite theLemmaHasCompactSupportAdelicTentMul]
   @s3 |
     rational_points.theLemmaIsCovolOneLatticeHolds()
     [using theory(rational_points) aSetWithAFundamentalDomainOfFiniteVolumeIsACovolumeOneLattice]
   @s4 |
-    theLemmaMeasurePreservingIdeleMulHolds()
+    forall K: NumberField; theLemmaMeasurePreservingIdeleMulHolds(K)
     [by cite theLemmaMeasurePreservingIdeleMul]
   @conclusion |
-    theLemmaExistsAbsSubThetaSumLeHolds()
+    forall K: NumberField; theLemmaExistsAbsSubThetaSumLeHolds(K)
     [using specialize theLemmaExistsAbsSubThetaSumLeInternals s1 s2 s3 s4]
 qed
 
 // `ideleModule_pos`: [Lean: @[simp] lemma ideleModule_pos : 0 < ideleModule a]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIdeleModulePosHolds()
+pred theLemmaIdeleModulePosHolds(K: NumberField)
 
 hole theLemmaIdeleModulePosInternals:
-  adelic_abs.theIdeleAbsPosLemmaStatement() -> theLemmaIdeleModulePosHolds()
+  (forall E: adelic_abs.NumberField; adelic_abs.theIdeleAbsPosLemmaStatement(E)) ->
+  forall K: NumberField; theLemmaIdeleModulePosHolds(K)
 
 intheory theLemmaIdeleModulePos
 
-theorem theLemmaIdeleModulePos: theLemmaIdeleModulePosHolds()
+theorem theLemmaIdeleModulePos: forall K: NumberField; theLemmaIdeleModulePosHolds(K)
 proof
   @s1 |
-    adelic_abs.theIdeleAbsPosLemmaStatement()
+    forall E: adelic_abs.NumberField; adelic_abs.theIdeleAbsPosLemmaStatement(E)
     [using theory(adelic_abs) theIdeleAbsPosLemma]
   @conclusion |
-    theLemmaIdeleModulePosHolds()
+    forall K: NumberField; theLemmaIdeleModulePosHolds(K)
     [using specialize theLemmaIdeleModulePosInternals s1]
 qed
 
 // `ideleModule_principal_eq_one`: [Lean: @[simp] lemma ideleModule_principal_eq_one : ∀ γ : principalIdeles K, ideleModule γ.1 = 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIdeleModulePrincipalEqOneHolds()
+pred theLemmaIdeleModulePrincipalEqOneHolds(K: NumberField)
 
-hole theLemmaIdeleModulePrincipalEqOneInternals: theLemmaIdeleModulePrincipalEqOneHolds()
+hole theLemmaIdeleModulePrincipalEqOneInternals:
+  forall K: NumberField; theLemmaIdeleModulePrincipalEqOneHolds(K)
 
 intheory theLemmaIdeleModulePrincipalEqOne
 
-theorem theLemmaIdeleModulePrincipalEqOne: theLemmaIdeleModulePrincipalEqOneHolds()
+theorem theLemmaIdeleModulePrincipalEqOne:
+  forall K: NumberField; theLemmaIdeleModulePrincipalEqOneHolds(K)
 proof
   @conclusion |
-    theLemmaIdeleModulePrincipalEqOneHolds()
+    forall K: NumberField; theLemmaIdeleModulePrincipalEqOneHolds(K)
     [by cite theLemmaIdeleModulePrincipalEqOneInternals]
 qed
 
 // `hasCompactSupport_adelicTent_mul`: [Lean: lemma hasCompactSupport_adelicTent_mul : HasCompactSupport (adelicTent r d <| a.map val val * ·)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasCompactSupportAdelicTentMulHolds()
+pred theLemmaHasCompactSupportAdelicTentMulHolds(K: NumberField)
 
 hole theLemmaHasCompactSupportAdelicTentMulInternals:
   groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
-  theLemmaHasCompactSupportAdelicTentMulHolds()
+  forall K: NumberField; theLemmaHasCompactSupportAdelicTentMulHolds(K)
 
 intheory theLemmaHasCompactSupportAdelicTentMul
 
-theorem theLemmaHasCompactSupportAdelicTentMul: theLemmaHasCompactSupportAdelicTentMulHolds()
+theorem theLemmaHasCompactSupportAdelicTentMul:
+  forall K: NumberField; theLemmaHasCompactSupportAdelicTentMulHolds(K)
 proof
   @s1 |
     groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement()
     [using theory(groups) theImageOfACompactSetUnderAContinuousMapIsCompact]
   @conclusion |
-    theLemmaHasCompactSupportAdelicTentMulHolds()
+    forall K: NumberField; theLemmaHasCompactSupportAdelicTentMulHolds(K)
     [using specialize theLemmaHasCompactSupportAdelicTentMulInternals s1]
 qed
 
 // `measurePreserving_idele_mul`: [Lean: lemma measurePreserving_idele_mul : MeasurePreserving (a.map val val * ·) volume (ENNReal.ofReal (ideleModule a)⁻¹ • volume)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMeasurePreservingIdeleMulHolds()
+pred theLemmaMeasurePreservingIdeleMulHolds(K: NumberField)
 
 hole theLemmaMeasurePreservingIdeleMulInternals:
   mathlib_g6.theLemmaGenIndexEqInvDistribHaarCharHolds() ->
   adelic_modulus.theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue() ->
   measure.theMapSmulEqInvDistribHaarCharSmulResultHolds() ->
-  theLemmaMeasurePreservingIdeleMulHolds()
+  forall K: NumberField; theLemmaMeasurePreservingIdeleMulHolds(K)
 
 intheory theLemmaMeasurePreservingIdeleMul
 
-theorem theLemmaMeasurePreservingIdeleMul: theLemmaMeasurePreservingIdeleMulHolds()
+theorem theLemmaMeasurePreservingIdeleMul:
+  forall K: NumberField; theLemmaMeasurePreservingIdeleMulHolds(K)
 proof
   @s1 |
     mathlib_g6.theLemmaGenIndexEqInvDistribHaarCharHolds()
@@ -1499,6 +1638,6 @@ proof
     measure.theMapSmulEqInvDistribHaarCharSmulResultHolds()
     [using theory(measure) theMapSmulEqInvDistribHaarCharSmulResult]
   @conclusion |
-    theLemmaMeasurePreservingIdeleMulHolds()
+    forall K: NumberField; theLemmaMeasurePreservingIdeleMulHolds(K)
     [using specialize theLemmaMeasurePreservingIdeleMulInternals s1 s2 s3]
 qed

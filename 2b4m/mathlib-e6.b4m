@@ -24,6 +24,21 @@ theory cusp_kernel <<< "lib/discrete-series/cusp-kernel.b4m"
 theory haar <<< "lib/discrete-series/haar.b4m"
 theory flensted_jensen <<< "lib/discrete-series/flensted-jensen.b4m"
 theory green_functions <<< "lib/local-gl/green-functions.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib <<< "mathlib.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+
+const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+
+pred lessOrEqualReal = analysis.lessOrEqualReal
+
+macro isPrime(n) = mathlib.isPrime(n)
 
 // `norm_algebraMap'`: for a normed algebra F over a normed field the norm of the image of x is the norm of x
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -36,18 +51,18 @@ hole theNormOfAnElementOfThePadicNumbersIsTheNormOfItsImageInANormedAlgebra cite
 // `padicNormE.norm_p`: the p-adic norm of the prime p in the p-adic numbers is p^-1
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theNormOfThePrimeInThePadicNumbersIsItsInverseHolds()
+pred theNormOfThePrimeInThePadicNumbersIsItsInverseHolds(p: Nat)
 
 hole theNormOfThePrimeInThePadicNumbersIsItsInverse cites "std/padic.b4m:theNormOfThePrimeInThePadicNumbersIsItsInverse":
-  theNormOfThePrimeInThePadicNumbersIsItsInverseHolds()
+  forall p: Nat; isPrime(p) -> theNormOfThePrimeInThePadicNumbersIsItsInverseHolds(p)
 
 // `padicNormE.norm_p_lt_one`: the p-adic norm of the prime p in the p-adic numbers is less than one
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theNormOfThePrimeInThePadicNumbersIsBelowOneHolds()
+pred theNormOfThePrimeInThePadicNumbersIsBelowOneHolds(p: Nat)
 
 hole theNormOfThePrimeInThePadicNumbersIsBelowOne cites "std/padic.b4m:theNormOfThePrimeInThePadicNumbersIsBelowOne":
-  theNormOfThePrimeInThePadicNumbersIsBelowOneHolds()
+  forall p: Nat; isPrime(p) -> theNormOfThePrimeInThePadicNumbersIsBelowOneHolds(p)
 
 // `LinearMap.range_domRestrict`: the range of the restriction of a linear map to a submodule S is the image of S
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -418,10 +433,10 @@ hole theLengthOfASubmoduleIsTheLengthOfItsCarrierModule cites "std/ring/module/l
 // `Complex.conj_mul'`: z times its conjugate is the square of the norm of z
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds()
+pred aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds(z: Complex)
 
 hole aComplexNumberTimesItsConjugateIsTheSquareOfItsNorm cites "std/complex/abs.b4m:aComplexNumberTimesItsConjugateIsTheSquareOfItsNorm":
-  aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds()
+  forall z: Complex; aComplexNumberTimesItsConjugateIsTheSquareOfItsNormHolds(z)
 
 // `Matrix.posSemidef_conjTranspose_mul_self, star_mul_le_algebraMap_norm_sq`: the conjugate transpose of a matrix times the matrix is positive semidefinite, and the star-multiplication is below the scalar of the squared norm
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -447,10 +462,16 @@ pred theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatin
 intheory theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix
 
 theorem theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix:
-  theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+  forall P: analysis.ComplexMatrix; forall Q: analysis.ComplexMatrix;
+    analysis.isPositiveSemidefinite(P) ->
+    theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+      P, Q)
 proof
   @conclusion |
-    theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds()
+    forall P: analysis.ComplexMatrix; forall Q: analysis.ComplexMatrix;
+      analysis.isPositiveSemidefinite(P) ->
+      theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrixHolds(
+        P, Q)
     [using theory(analysis)
       theNormOfTheDeterminantIsBoundedByTheNormOfTheDeterminantOfAMatrixDominatingAPositiveSemidefiniteMatrix]
 qed
@@ -458,10 +479,12 @@ qed
 // `Real.pow_div_factorial_le_exp`: x^n / n! is at most exp x for x nonnegative
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds()
+pred theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds(x: Real, n: Nat)
 
 hole theTermOfTheExponentialSeriesIsBoundedByTheExponential cites "std/real/exp.b4m:theTermOfTheExponentialSeriesIsBoundedByTheExponential":
-  theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds()
+  forall x: Real; forall n: Nat;
+    lessOrEqualReal(ZERO_REAL, x) ->
+    theTermOfTheExponentialSeriesIsBoundedByTheExponentialHolds(x, n)
 
 // `Matrix.charpoly_coeff_eq_sum_minors, Polynomial.coeff_eq_zero_of_natDegree_lt`: the coefficient of the characteristic polynomial is the signed sum of the principal minors of the matching size, and vanishes above the degree
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -519,10 +542,14 @@ pred aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMFieldHolds = co
 intheory aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMField
 
 theorem aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMField:
-  aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMFieldHolds()
+  forall E: coprime_valuation.NumberField;
+    coprime_valuation.isCMField(E) ->
+    aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMFieldHolds(E)
 proof
   @conclusion |
-    aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMFieldHolds()
+    forall E: coprime_valuation.NumberField;
+      coprime_valuation.isCMField(E) ->
+      aRingHomomorphismToTheComplexNumbersCommutesWithTheStarOfACMFieldHolds(E)
     [using theory(coprime_valuation)
       theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbers]
 qed
@@ -610,18 +637,23 @@ hole theSquareOfAnElementDividesTheDifferenceOfPowers cites "std/ring/power.b4m:
 // `cyclotomicCharacter.toZModPow`: the composite of the l-adic cyclotomic character with the reduction modulo l^r is the cyclotomic character modulo l^r
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theCyclotomicCharacterReducesToTheCharacterModuloThePrimePowerHolds()
+pred theCyclotomicCharacterReducesToTheCharacterModuloThePrimePowerHolds(l: Nat, r: Nat)
 
 hole theCyclotomicCharacterReducesToTheCharacterModuloThePrimePower cites "std/number-theory/cyclotomic.b4m:theCyclotomicCharacterReducesToTheCharacterModuloThePrimePower":
-  theCyclotomicCharacterReducesToTheCharacterModuloThePrimePowerHolds()
+  forall l, r: Nat;
+    isPrime(l) -> theCyclotomicCharacterReducesToTheCharacterModuloThePrimePowerHolds(l, r)
 
 // `PadicInt.ker_toZModPow`: the kernel of the reduction of the p-adic integers modulo p^r is the ideal generated by p^r
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrimeHolds()
+pred theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrimeHolds(
+  p: Nat,
+  r: Nat)
 
 hole theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrime cites "std/padic/integer.b4m:theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrime":
-  theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrimeHolds()
+  forall p, r: Nat;
+    isPrime(p) ->
+    theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrimeHolds(p, r)
 
 // `IsPrimitiveRoot.pow_inj, pow_eq_pow_mod`: for a primitive root of order n two powers are equal exactly when the exponents agree modulo n
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -642,26 +674,27 @@ hole theValueOfTheNaturalCastOfAResidueIsTheResidue cites "std/ring/zmod.b4m:the
 // `PadicInt.ext_of_toZModPow`: p-adic integers with equal images in Z/p^n for all n are equal
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred twoPadicIntegersAreEqualWhenTheirReductionsModuloEveryPowerAreEqualHolds()
+pred twoPadicIntegersAreEqualWhenTheirReductionsModuloEveryPowerAreEqualHolds(p: Nat)
 
 hole twoPadicIntegersAreEqualWhenTheirReductionsModuloEveryPowerAreEqual cites "std/padic/integer.b4m:twoPadicIntegersAreEqualWhenTheirReductionsModuloEveryPowerAreEqual":
-  twoPadicIntegersAreEqualWhenTheirReductionsModuloEveryPowerAreEqualHolds()
+  forall p: Nat;
+    isPrime(p) -> twoPadicIntegersAreEqualWhenTheirReductionsModuloEveryPowerAreEqualHolds(p)
 
 // `ZMod.natCast_zmod_val`: the cast of the value of x in Z/N to Z/N is x
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theNaturalCastOfTheValueOfAResidueIsTheResidueHolds()
+pred theNaturalCastOfTheValueOfAResidueIsTheResidueHolds(N: Nat)
 
 hole theNaturalCastOfTheValueOfAResidueIsTheResidue cites "std/ring/zmod.b4m:theNaturalCastOfTheValueOfAResidueIsTheResidue":
-  theNaturalCastOfTheValueOfAResidueIsTheResidueHolds()
+  forall N: Nat; N != ZERO_NAT -> theNaturalCastOfTheValueOfAResidueIsTheResidueHolds(N)
 
 // `cyclotomicCharacter.continuous`: the l-adic cyclotomic character of an absolute Galois group is continuous
 // opaque: the vocabulary of the quoted Mathlib statement
 
-pred theTheCyclotomicCharacterOfAGaloisGroupIsContinuousHolds()
+pred theTheCyclotomicCharacterOfAGaloisGroupIsContinuousHolds(l: Nat)
 
 hole theTheCyclotomicCharacterOfAGaloisGroupIsContinuous cites "std/number-theory/cyclotomic.b4m:theTheCyclotomicCharacterOfAGaloisGroupIsContinuous":
-  theTheCyclotomicCharacterOfAGaloisGroupIsContinuousHolds()
+  forall l: Nat; isPrime(l) -> theTheCyclotomicCharacterOfAGaloisGroupIsContinuousHolds(l)
 
 // `Subring.isIntegrallyClosedIn_iff, IsIntegral.algebraMap`: a subring integrally closed in the field contains each element integral over the ring
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -687,10 +720,14 @@ pred anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuation
 intheory anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuation
 
 theorem anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuation:
-  anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuationHolds()
+  forall E: places.NumberField; forall p: places.Nat;
+    mathlib.isPrime(p) ->
+    anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuationHolds(E, p)
 proof
   @conclusion |
-    anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuationHolds()
+    forall E: places.NumberField; forall p: places.Nat;
+      mathlib.isPrime(p) ->
+      anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuationHolds(E, p)
     [using theory(places)
       anEmbeddingIntoAnUltrametricFieldDefinesAPlaceWithAnExtensionOfItsValuation]
 qed
@@ -719,10 +756,12 @@ pred theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphismHolds = idele_hil
 intheory theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphism
 
 theorem theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphism:
-  theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphismHolds()
+  forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+    theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphismHolds(K, L)
 proof
   @conclusion |
-    theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphismHolds()
+    forall K: idele_hilbert90.NumberField; forall L: idele_hilbert90.NumberField;
+      theAdeleCombinationMapFromAFiniteExtensionIsAHomeomorphismHolds(K, L)
     [using theory(idele_hilbert90) theAdeleCombinationMapOfABasisIsAHomeomorphism]
 qed
 
@@ -750,10 +789,14 @@ pred theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeH
 intheory theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree
 
 theorem theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree:
-  theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+  forall K: local.NumberField; forall w: local.FinitePlace;
+    local.fieldOfPlace(w) = K ->
+    theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
 proof
   @conclusion |
-    theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds()
+    forall K: local.NumberField; forall w: local.FinitePlace;
+      local.fieldOfPlace(w) = K ->
+      theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgreeHolds(K, w)
     [using theory(local) theGlobalArtinMapAtAPlaceAgreesWithTheLocalArtinMapWhenTheLocalValuesAgree]
 qed
 
@@ -845,10 +888,14 @@ pred theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds = num
 intheory theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser
 
 theorem theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser:
-  theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+  forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+    number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+    theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
 proof
   @conclusion |
-    theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds()
+    forall E: number_theory.CMField; forall w: number_theory.FinitePlace;
+      number_theory.fieldOfPlace(w) = number_theory.numberFieldOf(E) ->
+      theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiserHolds(E, w)
     [using theory(number_theory) theSplittingCharacterOfAnIdeleIsThePowerOfItsValueAtAUniformiser]
 qed
 
@@ -860,10 +907,16 @@ pred theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds = adele_idempotent
 intheory theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlace
 
 theorem theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlace:
-  theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds()
+  forall u: adele_idempotent.FinitePlace; forall w: adele_idempotent.FinitePlace;
+    adele_idempotent.isCMField(adele_idempotent.fieldOfPlace(u)) ->
+    adele_idempotent.starPlace(u) = w ->
+    theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds(u, w)
 proof
   @conclusion |
-    theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds()
+    forall u: adele_idempotent.FinitePlace; forall w: adele_idempotent.FinitePlace;
+      adele_idempotent.isCMField(adele_idempotent.fieldOfPlace(u)) ->
+      adele_idempotent.starPlace(u) = w ->
+      theStarOfASingleAdeleIsTheSingleAdeleAtTheStarPlaceHolds(u, w)
     [using theory(adele_idempotent)
       theStarOfASingleAdeleAtAFinitePlaceIsTheSingleAdeleAtItsConjugatePlace]
 qed
@@ -908,10 +961,12 @@ pred theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePartHolds =
 intheory theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePart
 
 theorem theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePart:
-  theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePartHolds()
+  forall W: hecke_character.WeilData;
+    theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePartHolds(W)
 proof
   @conclusion |
-    theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePartHolds()
+    forall W: hecke_character.WeilData;
+      theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePartHolds(W)
     [using theory(hecke_character)
       theSplittingCharacterOnTheUnitaryGroupHasWeightOneAndTrivialTamePart]
 qed
@@ -932,10 +987,14 @@ pred theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitP
 intheory theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponent
 
 theorem theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponent:
-  theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds()
+  forall E: hecke_character.CMField;
+    theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds(
+      E)
 proof
   @conclusion |
-    theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds()
+    forall E: hecke_character.CMField;
+      theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponentHolds(
+        E)
     [using theory(hecke_character)
       theBaseChangeOfACharacterOfGivenWeightAtALocalIdeleIsItsTamePartAtTheSplitPlaceUpToAnExponent]
 qed
@@ -948,10 +1007,12 @@ pred aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTameP
 intheory aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePart
 
 theorem aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePart:
-  aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePartHolds()
+  forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+    aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePartHolds(E, n)
 proof
   @conclusion |
-    aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePartHolds()
+    forall E: hecke_character.CMField; forall n: hecke_character.Nat;
+      aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePartHolds(E, n)
     [using theory(hecke_character)
       aCharacterOfGivenWeightEvaluatesAtADeterminantThroughTheCharacterOfItsTamePart]
 qed
@@ -1004,10 +1065,11 @@ pred theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroupHolds = chebotarev.t
 intheory theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroup
 
 theorem theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroup:
-  theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroupHolds()
+  forall K: chebotarev.NumberField; theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroupHolds(K)
 proof
   @conclusion |
-    theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroupHolds()
+    forall K: chebotarev.NumberField;
+      theChebotarevDensityTheoremForAnOpenSetOfTheGaloisGroupHolds(K)
     [using theory(chebotarev) theLemmaChebotarev]
 qed
 
@@ -1083,10 +1145,13 @@ pred theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensionsHolds = p
 intheory theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensions
 
 theorem theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensions:
-  theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensionsHolds()
+  forall l: places.Nat;
+    mathlib.isPrime(l) -> theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensionsHolds(l)
 proof
   @conclusion |
-    theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensionsHolds()
+    forall l: places.Nat;
+      mathlib.isPrime(l) ->
+      theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensionsHolds(l)
     [using theory(places) theCyclotomicCharacterIsEquivariantUnderAnEmbeddingOfTheExtensions]
 qed
 
@@ -1291,10 +1356,14 @@ pred theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsThe
 intheory theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOne
 
 theorem theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOne:
-  theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOneHolds()
+  forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+    theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOneHolds(
+      n, Phi)
 proof
   @conclusion |
-    theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOneHolds()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOneHolds(
+        n, Phi)
     [using theory(holomorphic)
       theCircleMeanOfAHolomorphicFunctionOfGivenWeightAgainstTheWeightMinorsIsTheMinorsTimesTheValueAtOne]
 qed
@@ -1307,10 +1376,12 @@ pred theWeightMinorsAreHolomorphicOfTheirWeightHolds = holomorphic.theWeightMino
 intheory theWeightMinorsAreHolomorphicOfTheirWeight
 
 theorem theWeightMinorsAreHolomorphicOfTheirWeight:
-  theWeightMinorsAreHolomorphicOfTheirWeightHolds()
+  forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+    theWeightMinorsAreHolomorphicOfTheirWeightHolds(n, Phi)
 proof
   @conclusion |
-    theWeightMinorsAreHolomorphicOfTheirWeightHolds()
+    forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
+      theWeightMinorsAreHolomorphicOfTheirWeightHolds(n, Phi)
     [using theory(holomorphic) theWeightMinorsAreHolomorphicOfTheirWeight]
 qed
 
@@ -1454,10 +1525,12 @@ pred theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinality
 intheory theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinality
 
 theorem theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinality:
-  theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds()
+  forall K: local.NumberField; forall n: local.Nat;
+    theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds(K, n)
 proof
   @conclusion |
-    theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds()
+    forall K: local.NumberField; forall n: local.Nat;
+      theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinalityHolds(K, n)
     [using theory(local)
       theTameInertiaGeneratorConjugatesByTheFrobeniusPowerOfTheResidueCardinality]
 qed
@@ -1485,10 +1558,11 @@ pred theResidueFieldHasTheResidueCardinalityHolds = adele_topology.theResidueFie
 
 intheory theResidueFieldHasTheResidueCardinality
 
-theorem theResidueFieldHasTheResidueCardinality: theResidueFieldHasTheResidueCardinalityHolds()
+theorem theResidueFieldHasTheResidueCardinality:
+  forall w: adele_topology.FinitePlace; theResidueFieldHasTheResidueCardinalityHolds(w)
 proof
   @conclusion |
-    theResidueFieldHasTheResidueCardinalityHolds()
+    forall w: adele_topology.FinitePlace; theResidueFieldHasTheResidueCardinalityHolds(w)
     [using theory(adele_topology) theResidueFieldOfAFinitePlaceHasAsManyElementsAsThePlaceNorm]
 qed
 
@@ -1500,10 +1574,11 @@ pred theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds = green_fun
 intheory theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbit
 
 theorem theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbit:
-  theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds()
+  forall j: green_functions.Nat; theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds(j)
 proof
   @conclusion |
-    theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds()
+    forall j: green_functions.Nat;
+      theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds(j)
     [using theory(green_functions) theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbit]
 qed
 
@@ -1514,10 +1589,13 @@ pred theFormTranslationOfASpaceIsUnitaryHolds = cusp_forms.aSpaceFormTranslation
 
 intheory theFormTranslationOfASpaceIsUnitary
 
-theorem theFormTranslationOfASpaceIsUnitary: theFormTranslationOfASpaceIsUnitaryHolds()
+theorem theFormTranslationOfASpaceIsUnitary:
+  forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+    theFormTranslationOfASpaceIsUnitaryHolds(E, n)
 proof
   @conclusion |
-    theFormTranslationOfASpaceIsUnitaryHolds()
+    forall E: cusp_forms.CMField; forall n: cusp_forms.Nat;
+      theFormTranslationOfASpaceIsUnitaryHolds(E, n)
     [using theory(cusp_forms) aSpaceFormTranslationIsUnitaryForSomeSmoothPairing]
 qed
 

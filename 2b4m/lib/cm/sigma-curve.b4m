@@ -7,7 +7,17 @@ theory lie_exponential <<< "../shimura/lie-exponential.b4m"
 theory theta_orthogonality <<< "../shimura/theta-orthogonality.b4m"
 theory theta_space_api <<< "../shimura/theta-space-api.b4m"
 theory mathlib_p3 <<< "../../mathlib-p3.b4m"
+theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
+theory peano <<< "std/peano.b4m"
 
+sort Complex = complex.Complex
+sort Int = integer.Int
+sort Nat = peano.Nat
+
+const ZERO_NAT = peano.ZERO
+
+pred isPrimeSevenModEight = sigma.isPrimeSevenModEight
 pred aHolomorphicFunctionWithAQuadraticFormLogarithmicDerivativeIsAConstantMultipleOfTheExponentialHolds = lie_exponential.aHolomorphicFunctionWithAQuadraticFormLogarithmicDerivativeIsAConstantMultipleOfTheExponentialHolds
 pred aMultipleOfADualLatticePointLiesInTheDualLatticeExactlyWhenItsMultipleIsInTheLatticeHolds = lie_exponential.aMultipleOfADualLatticePointLiesInTheDualLatticeExactlyWhenItsMultipleIsInTheLatticeHolds
 pred anAppellHumbertFunctionAtAScalarMultipleOfAPointIsTheScaledExponentialForNonpositiveScalarsHolds = lie_exponential.anAppellHumbertFunctionAtAScalarMultipleOfAPointIsTheScaledExponentialForNonpositiveScalarsHolds
@@ -91,7 +101,7 @@ intheory leanExistsRiemannFormPeriodsEqSign
 // `exists_riemannForm_periods_eq_sign`.
 hole leanExistsRiemannFormPeriodsEqSignInternals:
   leanAreaPosStatement() ->
-  leanRiemannFormHermitianFormStatement() ->
+  (forall u: Complex; forall v: Complex; leanRiemannFormHermitianFormStatement(u, v)) ->
   leanExistsRiemannFormPeriodsEqSignHolds()
 
 // The statement of `exists_riemannForm_periods_eq_sign`, as quoted above.
@@ -101,7 +111,7 @@ proof
     leanAreaPosStatement()
     [using theory(sigma) leanAreaPos]
   @u2 |
-    leanRiemannFormHermitianFormStatement()
+    forall u: Complex; forall v: Complex; leanRiemannFormHermitianFormStatement(u, v)
     [using theory(sigma) leanRiemannFormHermitianForm]
   @conclusion |
     leanExistsRiemannFormPeriodsEqSignHolds()
@@ -111,7 +121,7 @@ qed
 // `half_mem_lattice_iff_even` (`Lib/CM/Sigma/SigmaFunction`): [Lean: lemma half_mem_lattice_iff_even (L : PeriodPair) (m n : ℤ) : (m * L.ω₁ + n * L.ω₂) / 2 ∈ L.lattice ↔ Even m ∧ Even n]
 // opaque: PeriodPair, lattice, ω₁, ω₂
 
-pred leanHalfMemLatticeIffEvenHolds()
+pred leanHalfMemLatticeIffEvenHolds(m: Int, n: Int)
 
 intheory leanHalfMemLatticeIffEven
 
@@ -119,10 +129,11 @@ intheory leanHalfMemLatticeIffEven
 hole leanHalfMemLatticeIffEvenInternals:
   mDenominatorOfAQuotientOfIntegersHolds() ->
   mPeriodPairLatticeMembershipHolds() ->
-  leanHalfMemLatticeIffEvenHolds()
+  forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)
 
 // The statement of `half_mem_lattice_iff_even`, as quoted above.
-theorem leanHalfMemLatticeIffEven: leanHalfMemLatticeIffEvenHolds()
+theorem leanHalfMemLatticeIffEven:
+  forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)
 proof
   @u1 |
     mDenominatorOfAQuotientOfIntegersHolds()
@@ -131,7 +142,7 @@ proof
     mPeriodPairLatticeMembershipHolds()
     [using theory(mathlib_p3) mPeriodPairLatticeMembership]
   @conclusion |
-    leanHalfMemLatticeIffEvenHolds()
+    forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)
     [using specialize leanHalfMemLatticeIffEvenInternals u1 u2]
 qed
 
@@ -145,8 +156,8 @@ intheory leanIsAppellHumbertHermitianForm
 // `isAppellHumbert_hermitianForm`.
 hole leanIsAppellHumbertHermitianFormInternals:
   leanExistsRiemannFormPeriodsEqSignHolds() ->
-  leanHalfMemLatticeIffEvenHolds() ->
-  leanRiemannFormHermitianFormStatement() ->
+  (forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)) ->
+  (forall u: Complex; forall v: Complex; leanRiemannFormHermitianFormStatement(u, v)) ->
   mPeriodPairLatticeMembershipHolds() ->
   leanIsAppellHumbertHermitianFormHolds()
 
@@ -157,10 +168,10 @@ proof
     leanExistsRiemannFormPeriodsEqSignHolds()
     [by cite leanExistsRiemannFormPeriodsEqSign]
   @u2 |
-    leanHalfMemLatticeIffEvenHolds()
+    forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)
     [by cite leanHalfMemLatticeIffEven]
   @u3 |
-    leanRiemannFormHermitianFormStatement()
+    forall u: Complex; forall v: Complex; leanRiemannFormHermitianFormStatement(u, v)
     [using theory(sigma) leanRiemannFormHermitianForm]
   @u4 |
     mPeriodPairLatticeMembershipHolds()
@@ -210,9 +221,9 @@ proof
 qed
 
 // `IsAppellHumbert.finrank_thetaSpace_nsmul` (`Lib/CM/Sigma/SigmaFunction`): [Lean: lemma IsAppellHumbert.finrank_thetaSpace_nsmul {L : PeriodPair} {χ : ℂ → ℂ} {m : ℕ} [h : IsAppellHumbert L.hermitianForm χ] [NeZero m] : finrank ℂ ((m • L.hermitianForm).thetaSpace (χ ^ m)) = m]
-// opaque: IsAppellHumbert, thetaSpace, finrank; instance [NeZero m] is m != ZERO
+// opaque: IsAppellHumbert, thetaSpace, finrank is m != ZERO
 
-pred leanFinrankThetaSpaceNsmulHolds()
+pred leanFinrankThetaSpaceNsmulHolds(m: Nat)
 
 intheory leanFinrankThetaSpaceNsmul
 
@@ -225,10 +236,11 @@ hole leanFinrankThetaSpaceNsmulInternals:
   leanExistsRiemannFormPeriodsEqSignHolds() ->
   leanAreaPosStatement() ->
   mIndexAndRankOfALatticeHolds() ->
-  leanFinrankThetaSpaceNsmulHolds()
+  forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)
 
 // The statement of `IsAppellHumbert.finrank_thetaSpace_nsmul`, as quoted above.
-theorem leanFinrankThetaSpaceNsmul: leanFinrankThetaSpaceNsmulHolds()
+theorem leanFinrankThetaSpaceNsmul:
+  forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)
 proof
   @u1 |
     leanIsAppellHumbertNsmulHolds()
@@ -253,7 +265,7 @@ proof
     mIndexAndRankOfALatticeHolds()
     [using theory(mathlib_p3) mIndexAndRankOfALattice]
   @conclusion |
-    leanFinrankThetaSpaceNsmulHolds()
+    forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)
     [using specialize leanFinrankThetaSpaceNsmulInternals u1 u2 u3 u4 u5 u6 u7]
 qed
 
@@ -266,9 +278,9 @@ intheory leanIsAppellHumbertThetaSpaceTwoEqSpan
 
 // `IsAppellHumbert.thetaSpace_two_eq_span`.
 hole leanIsAppellHumbertThetaSpaceTwoEqSpanInternals:
-  leanFinrankThetaSpaceNsmulHolds() ->
+  (forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)) ->
   leanIsAppellHumbertExistsApplyNeZeroHolds() ->
-  leanEqOfEqOffLatticeStatement() ->
+  (forall t: Complex; leanEqOfEqOffLatticeStatement(t)) ->
   leanThetaSpacePowHolds() ->
   mWeierstrassPWithAPoleRemovedAndItsOrderAtZeroHolds() ->
   mRemovableSingularityBySlopeHolds() ->
@@ -282,13 +294,13 @@ hole leanIsAppellHumbertThetaSpaceTwoEqSpanInternals:
 theorem leanIsAppellHumbertThetaSpaceTwoEqSpan: leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
 proof
   @u1 |
-    leanFinrankThetaSpaceNsmulHolds()
+    forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)
     [by cite leanFinrankThetaSpaceNsmul]
   @u2 |
     leanIsAppellHumbertExistsApplyNeZeroHolds()
     [by cite leanIsAppellHumbertExistsApplyNeZero]
   @u3 |
-    leanEqOfEqOffLatticeStatement()
+    forall t: Complex; leanEqOfEqOffLatticeStatement(t)
     [using theory(sigma) leanEqOfEqOffLattice]
   @u4 |
     leanThetaSpacePowHolds()
@@ -329,7 +341,7 @@ hole leanExistsSigmaInternals:
   leanIsAppellHumbertExistsThetaNeZeroHolds() ->
   leanThetaShiftMemHolds() ->
   leanIsAppellHumbertThetaSpaceTwoEqSpanHolds() ->
-  leanHalfMemLatticeIffEvenHolds() ->
+  (forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)) ->
   leanIsAppellHumbertHermitianFormHolds() ->
   mPeriodPairLatticeMembershipHolds() ->
   leanExistsSigmaHolds()
@@ -347,7 +359,7 @@ proof
     leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
     [by cite leanIsAppellHumbertThetaSpaceTwoEqSpan]
   @u4 |
-    leanHalfMemLatticeIffEvenHolds()
+    forall m: Int; forall n: Int; leanHalfMemLatticeIffEvenHolds(m, n)
     [by cite leanHalfMemLatticeIffEven]
   @u5 |
     leanIsAppellHumbertHermitianFormHolds()
@@ -384,21 +396,21 @@ qed
 // `sigma_neg` (`Lib/CM/Sigma/SigmaFunction`): [Lean: @[simp] lemma sigma_neg (L : PeriodPair) z : L.σ (-z) = -L.σ z]
 // opaque: PeriodPair.σ
 
-pred leanSigmaNegHolds()
+pred leanSigmaNegHolds(z: Complex)
 
 intheory leanSigmaNeg
 
 // `sigma_neg`.
-hole leanSigmaNegInternals: leanExistsSigmaHolds() -> leanSigmaNegHolds()
+hole leanSigmaNegInternals: leanExistsSigmaHolds() -> forall z: Complex; leanSigmaNegHolds(z)
 
 // The statement of `sigma_neg`, as quoted above.
-theorem leanSigmaNeg: leanSigmaNegHolds()
+theorem leanSigmaNeg: forall z: Complex; leanSigmaNegHolds(z)
 proof
   @u1 |
     leanExistsSigmaHolds()
     [by cite leanExistsSigma]
   @conclusion |
-    leanSigmaNegHolds()
+    forall z: Complex; leanSigmaNegHolds(z)
     [using specialize leanSigmaNegInternals u1]
 qed
 
@@ -410,13 +422,14 @@ pred leanSigmaApplyZeroHolds()
 intheory leanSigmaApplyZero
 
 // `sigma_apply_zero`.
-hole leanSigmaApplyZeroInternals: leanSigmaNegHolds() -> leanSigmaApplyZeroHolds()
+hole leanSigmaApplyZeroInternals:
+  (forall z: Complex; leanSigmaNegHolds(z)) -> leanSigmaApplyZeroHolds()
 
 // The statement of `sigma_apply_zero`, as quoted above.
 theorem leanSigmaApplyZero: leanSigmaApplyZeroHolds()
 proof
   @u1 |
-    leanSigmaNegHolds()
+    forall z: Complex; leanSigmaNegHolds(z)
     [by cite leanSigmaNeg]
   @conclusion |
     leanSigmaApplyZeroHolds()
@@ -468,7 +481,7 @@ qed
 // `sigma_eq_zero_iff` (`Lib/CM/Sigma/SigmaFunction`): [Lean: @[simp] lemma sigma_eq_zero_iff (L : PeriodPair) {z} : L.σ z = 0 ↔ z ∈ L.lattice]
 // opaque: PeriodPair.σ, lattice
 
-pred leanSigmaEqZeroIffHolds()
+pred leanSigmaEqZeroIffHolds(z: Complex)
 
 intheory leanSigmaEqZeroIff
 
@@ -478,10 +491,10 @@ hole leanSigmaEqZeroIffInternals:
   leanSigmaMemThetaSpaceHolds() ->
   leanSigmaNeZeroHolds() ->
   leanSigmaApplyZeroHolds() ->
-  leanSigmaEqZeroIffHolds()
+  forall z: Complex; leanSigmaEqZeroIffHolds(z)
 
 // The statement of `sigma_eq_zero_iff`, as quoted above.
-theorem leanSigmaEqZeroIff: leanSigmaEqZeroIffHolds()
+theorem leanSigmaEqZeroIff: forall z: Complex; leanSigmaEqZeroIffHolds(z)
 proof
   @u1 |
     leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
@@ -496,14 +509,14 @@ proof
     leanSigmaApplyZeroHolds()
     [by cite leanSigmaApplyZero]
   @conclusion |
-    leanSigmaEqZeroIffHolds()
+    forall z: Complex; leanSigmaEqZeroIffHolds(z)
     [using specialize leanSigmaEqZeroIffInternals u1 u2 u3 u4]
 qed
 
 // `sigma_add_mul_sigma_sub` (`Lib/CM/Sigma/SigmaFunction`): [Lean: lemma sigma_add_mul_sigma_sub (L : PeriodPair) {u v} : u ∉ L.lattice → v ∉ L.lattice → L.σ (u + v) * L.σ (u - v) = (℘[L] v - ℘[L] u) * (L.σ u ^ 2 * L.σ v ^ 2)]
 // opaque: PeriodPair.σ, ℘, lattice
 
-pred leanSigmaAddMulSigmaSubHolds()
+pred leanSigmaAddMulSigmaSubHolds(u: Complex, v: Complex)
 
 intheory leanSigmaAddMulSigmaSub
 
@@ -513,13 +526,14 @@ hole leanSigmaAddMulSigmaSubInternals:
   leanSigmaMemThetaSpaceHolds() ->
   leanSigmaNeZeroHolds() ->
   leanSigmaApplyZeroHolds() ->
-  leanSigmaEqZeroIffHolds() ->
+  (forall z: Complex; leanSigmaEqZeroIffHolds(z)) ->
   mExponentialOfAMultipleHolds() ->
   mSpanAndClosureInductionHolds() ->
-  leanSigmaAddMulSigmaSubHolds()
+  forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)
 
 // The statement of `sigma_add_mul_sigma_sub`, as quoted above.
-theorem leanSigmaAddMulSigmaSub: leanSigmaAddMulSigmaSubHolds()
+theorem leanSigmaAddMulSigmaSub:
+  forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)
 proof
   @u1 |
     leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
@@ -534,7 +548,7 @@ proof
     leanSigmaApplyZeroHolds()
     [by cite leanSigmaApplyZero]
   @u5 |
-    leanSigmaEqZeroIffHolds()
+    forall z: Complex; leanSigmaEqZeroIffHolds(z)
     [by cite leanSigmaEqZeroIff]
   @u6 |
     mExponentialOfAMultipleHolds()
@@ -543,14 +557,14 @@ proof
     mSpanAndClosureInductionHolds()
     [using theory(mathlib_p3) mSpanAndClosureInduction]
   @conclusion |
-    leanSigmaAddMulSigmaSubHolds()
+    forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)
     [using specialize leanSigmaAddMulSigmaSubInternals u1 u2 u3 u4 u5 u6 u7]
 qed
 
 // `PeriodPair.exists_weierstrassP_eq_of_cubic` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma PeriodPair.exists_weierstrassP_eq_of_cubic (L : PeriodPair) x y : y ^ 2 = 4 * x ^ 3 - L.g₂ * x - L.g₃ → ∃ z ∉ L.lattice, ℘[L] z = x ∧ ℘'[L] z = y]
 // opaque: PeriodPair, ℘, ℘', g₂, g₃, lattice
 
-pred leanPeriodPairExistsWeierstrassPEqOfCubicHolds()
+pred leanPeriodPairExistsWeierstrassPEqOfCubicHolds(x: Complex, y: Complex)
 
 intheory leanPeriodPairExistsWeierstrassPEqOfCubic
 
@@ -566,10 +580,11 @@ hole leanPeriodPairExistsWeierstrassPEqOfCubicInternals:
   aHolomorphicFunctionWithAQuadraticFormLogarithmicDerivativeIsAConstantMultipleOfTheExponentialHolds() ->
   mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds() ->
   mSpanAndClosureInductionHolds() ->
-  leanPeriodPairExistsWeierstrassPEqOfCubicHolds()
+  forall x: Complex; forall y: Complex; leanPeriodPairExistsWeierstrassPEqOfCubicHolds(x, y)
 
 // The statement of `PeriodPair.exists_weierstrassP_eq_of_cubic`, as quoted above.
-theorem leanPeriodPairExistsWeierstrassPEqOfCubic: leanPeriodPairExistsWeierstrassPEqOfCubicHolds()
+theorem leanPeriodPairExistsWeierstrassPEqOfCubic:
+  forall x: Complex; forall y: Complex; leanPeriodPairExistsWeierstrassPEqOfCubicHolds(x, y)
 proof
   @u1 |
     leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
@@ -603,7 +618,7 @@ proof
     mSpanAndClosureInductionHolds()
     [using theory(mathlib_p3) mSpanAndClosureInduction]
   @conclusion |
-    leanPeriodPairExistsWeierstrassPEqOfCubicHolds()
+    forall x: Complex; forall y: Complex; leanPeriodPairExistsWeierstrassPEqOfCubicHolds(x, y)
     [using specialize leanPeriodPairExistsWeierstrassPEqOfCubicInternals u1 u2 u3 u4 u5 u6 u7 u8 u9
       u10]
 qed
@@ -611,23 +626,23 @@ qed
 // `sigma_two_mul` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma sigma_two_mul (L : PeriodPair) {z} (hz : z ∉ PeriodPair.lattice L) : L.σ (2 * z) = -℘'[L] z * L.σ z ^ 4]
 // opaque: PeriodPair.σ, ℘', lattice
 
-pred leanSigmaTwoMulHolds()
+pred leanSigmaTwoMulHolds(z: Complex)
 
 intheory leanSigmaTwoMul
 
 // `sigma_two_mul`.
 hole leanSigmaTwoMulInternals:
-  leanSigmaAddMulSigmaSubHolds() ->
+  (forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)) ->
   mDerivativeOfAFunctionComposedWithAnAffineMapHolds() ->
   mFunctionsEqualOnAnOpenSetHaveEqualDerivativesHolds() ->
   mWeierstrassPIsAnalyticOffTheLatticeHolds() ->
-  leanSigmaTwoMulHolds()
+  forall z: Complex; leanSigmaTwoMulHolds(z)
 
 // The statement of `sigma_two_mul`, as quoted above.
-theorem leanSigmaTwoMul: leanSigmaTwoMulHolds()
+theorem leanSigmaTwoMul: forall z: Complex; leanSigmaTwoMulHolds(z)
 proof
   @u1 |
-    leanSigmaAddMulSigmaSubHolds()
+    forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)
     [by cite leanSigmaAddMulSigmaSub]
   @u2 |
     mDerivativeOfAFunctionComposedWithAnAffineMapHolds()
@@ -639,45 +654,47 @@ proof
     mWeierstrassPIsAnalyticOffTheLatticeHolds()
     [using theory(mathlib_p3) mWeierstrassPIsAnalyticOffTheLattice]
   @conclusion |
-    leanSigmaTwoMulHolds()
+    forall z: Complex; leanSigmaTwoMulHolds(z)
     [using specialize leanSigmaTwoMulInternals u1 u2 u3 u4]
 qed
 
 // `derivWeierstrassP_eq_zero_iff` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma derivWeierstrassP_eq_zero_iff (L : PeriodPair) {z} (hz : z ∉ PeriodPair.lattice L) : ℘'[L] z = 0 ↔ z + z ∈ L.lattice]
 // opaque: ℘', lattice
 
-pred leanDerivWeierstrassPEqZeroIffHolds()
+pred leanDerivWeierstrassPEqZeroIffHolds(z: Complex)
 
 intheory leanDerivWeierstrassPEqZeroIff
 
 // `derivWeierstrassP_eq_zero_iff`.
 hole leanDerivWeierstrassPEqZeroIffInternals:
-  leanSigmaEqZeroIffHolds() -> leanSigmaTwoMulHolds() -> leanDerivWeierstrassPEqZeroIffHolds()
+  (forall z: Complex; leanSigmaEqZeroIffHolds(z)) ->
+  (forall z: Complex; leanSigmaTwoMulHolds(z)) ->
+  forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)
 
 // The statement of `derivWeierstrassP_eq_zero_iff`, as quoted above.
-theorem leanDerivWeierstrassPEqZeroIff: leanDerivWeierstrassPEqZeroIffHolds()
+theorem leanDerivWeierstrassPEqZeroIff: forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)
 proof
   @u1 |
-    leanSigmaEqZeroIffHolds()
+    forall z: Complex; leanSigmaEqZeroIffHolds(z)
     [by cite leanSigmaEqZeroIff]
   @u2 |
-    leanSigmaTwoMulHolds()
+    forall z: Complex; leanSigmaTwoMulHolds(z)
     [by cite leanSigmaTwoMul]
   @conclusion |
-    leanDerivWeierstrassPEqZeroIffHolds()
+    forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)
     [using specialize leanDerivWeierstrassPEqZeroIffInternals u1 u2]
 qed
 
 // `deriv_derivWeierstrassP` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma deriv_derivWeierstrassP (L : PeriodPair) {z} (hz : z ∉ PeriodPair.lattice L) : deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2]
 // opaque: ℘, ℘', g₂, lattice
 
-pred leanDerivDerivWeierstrassPHolds()
+pred leanDerivDerivWeierstrassPHolds(z: Complex)
 
 intheory leanDerivDerivWeierstrassP
 
 // `deriv_derivWeierstrassP`.
 hole leanDerivDerivWeierstrassPInternals:
-  leanSigmaTwoMulHolds() ->
+  (forall z: Complex; leanSigmaTwoMulHolds(z)) ->
   leanIsAppellHumbertThetaSpaceTwoEqSpanHolds() ->
   leanSigmaMemThetaSpaceHolds() ->
   leanSigmaNeZeroHolds() ->
@@ -686,13 +703,13 @@ hole leanDerivDerivWeierstrassPInternals:
   mDerivativeOfAFunctionComposedWithAnAffineMapHolds() ->
   mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds() ->
   mWeierstrassPIsAnalyticOffTheLatticeHolds() ->
-  leanDerivDerivWeierstrassPHolds()
+  forall z: Complex; leanDerivDerivWeierstrassPHolds(z)
 
 // The statement of `deriv_derivWeierstrassP`, as quoted above.
-theorem leanDerivDerivWeierstrassP: leanDerivDerivWeierstrassPHolds()
+theorem leanDerivDerivWeierstrassP: forall z: Complex; leanDerivDerivWeierstrassPHolds(z)
 proof
   @u1 |
-    leanSigmaTwoMulHolds()
+    forall z: Complex; leanSigmaTwoMulHolds(z)
     [by cite leanSigmaTwoMul]
   @u2 |
     leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
@@ -719,65 +736,68 @@ proof
     mWeierstrassPIsAnalyticOffTheLatticeHolds()
     [using theory(mathlib_p3) mWeierstrassPIsAnalyticOffTheLattice]
   @conclusion |
-    leanDerivDerivWeierstrassPHolds()
+    forall z: Complex; leanDerivDerivWeierstrassPHolds(z)
     [using specialize leanDerivDerivWeierstrassPInternals u1 u2 u3 u4 u5 u6 u7 u8 u9]
 qed
 
 // `conj_quadGen` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma conj_quadGen : starRingEnd ℂ (quadGen d) = 1 - quadGen d]
 // opaque: quadGen, starRingEnd ℂ
 
-pred leanConjQuadGenHolds()
+pred leanConjQuadGenHolds(d: Nat)
 
 intheory leanConjQuadGen
 
 // `conj_quadGen`.
-hole leanConjQuadGenInternals: leanConjQuadGenHolds()
+hole leanConjQuadGenInternals: forall d: Nat; leanConjQuadGenHolds(d)
 
 // The statement of `conj_quadGen`, as quoted above.
-theorem leanConjQuadGen: leanConjQuadGenHolds()
+theorem leanConjQuadGen: forall d: Nat; leanConjQuadGenHolds(d)
 proof
   @conclusion |
-    leanConjQuadGenHolds()
+    forall d: Nat; leanConjQuadGenHolds(d)
     [by cite leanConjQuadGenInternals]
 qed
 
 // `CMLattice.quadGen_mem_quadInt` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.quadGen_mem_quadInt [PrimeSevenModEight d] : quadGen d ∈ quadInt d]
-// opaque: quadGen, quadInt, c₀; instance [PrimeSevenModEight d]
+// opaque: quadGen, quadInt, c₀
 
-pred leanQuadGenMemQuadIntHolds()
+pred leanQuadGenMemQuadIntHolds(d: Nat)
 
 intheory leanQuadGenMemQuadInt
 
 // `CMLattice.quadGen_mem_quadInt`.
-hole leanQuadGenMemQuadIntInternals: leanQuadGenMemQuadIntHolds()
+hole leanQuadGenMemQuadIntInternals:
+  forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)
 
 // The statement of `CMLattice.quadGen_mem_quadInt`, as quoted above.
-theorem leanQuadGenMemQuadInt: leanQuadGenMemQuadIntHolds()
+theorem leanQuadGenMemQuadInt:
+  forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)
 proof
   @conclusion |
-    leanQuadGenMemQuadIntHolds()
+    forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)
     [by cite leanQuadGenMemQuadIntInternals]
 qed
 
 // `CMLattice.translatedWpDeriv_zero` (`Lib/CM/Sigma/CurveTheta`): [Lean: @[simp] lemma CMLattice.translatedWpDeriv_zero (C : CMLattice d) : C.translatedWpDeriv 0 = 0]
 // opaque: CMLattice, translatedWpDeriv
 
-pred leanTranslatedWpDerivZeroHolds()
+pred leanTranslatedWpDerivZeroHolds(d: Nat)
 
 intheory leanTranslatedWpDerivZero
 
 // `CMLattice.translatedWpDeriv_zero`.
 hole leanTranslatedWpDerivZeroInternals:
-  leanDerivWeierstrassPEqZeroIffHolds() -> leanTranslatedWpDerivZeroHolds()
+  (forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)) ->
+  forall d: Nat; leanTranslatedWpDerivZeroHolds(d)
 
 // The statement of `CMLattice.translatedWpDeriv_zero`, as quoted above.
-theorem leanTranslatedWpDerivZero: leanTranslatedWpDerivZeroHolds()
+theorem leanTranslatedWpDerivZero: forall d: Nat; leanTranslatedWpDerivZeroHolds(d)
 proof
   @u1 |
-    leanDerivWeierstrassPEqZeroIffHolds()
+    forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)
     [by cite leanDerivWeierstrassPEqZeroIff]
   @conclusion |
-    leanTranslatedWpDerivZeroHolds()
+    forall d: Nat; leanTranslatedWpDerivZeroHolds(d)
     [using specialize leanTranslatedWpDerivZeroInternals u1]
 qed
 
@@ -809,7 +829,7 @@ qed
 // `g₂_g₃_eq_eisenstein` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma g₂_g₃_eq_eisenstein {L a} {τ : ℍ} {e : ℤ × ℤ ≃ PeriodPair.lattice L} (h : ∀ p, (e p).1 = a * (p.1 * τ + p.2)) : L.g₂ = (2 * π / a) ^ 4 * E₄ τ / 12 ∧ L.g₃ = (2 * π / a) ^ 6 * E₆ τ / 216 ∧ L.g₂ ^ 3 - 27 * L.g₃ ^ 2 = (2 * π / a) ^ 12 * discriminant τ]
 // opaque: PeriodPair, g₂, g₃, E₄, E₆, discriminant, ℍ
 
-pred leanG2G3EqEisensteinHolds()
+pred leanG2G3EqEisensteinHolds(a: Complex)
 
 intheory leanG2G3EqEisenstein
 
@@ -818,10 +838,10 @@ hole leanG2G3EqEisensteinInternals:
   mEisensteinQExpansionAndTheDiscriminantHolds() ->
   mZetaAtEvenIntegersHolds() ->
   mPeriodPairLatticeMembershipHolds() ->
-  leanG2G3EqEisensteinHolds()
+  forall a: Complex; leanG2G3EqEisensteinHolds(a)
 
 // The statement of `g₂_g₃_eq_eisenstein`, as quoted above.
-theorem leanG2G3EqEisenstein: leanG2G3EqEisensteinHolds()
+theorem leanG2G3EqEisenstein: forall a: Complex; leanG2G3EqEisensteinHolds(a)
 proof
   @u1 |
     mEisensteinQExpansionAndTheDiscriminantHolds()
@@ -833,7 +853,7 @@ proof
     mPeriodPairLatticeMembershipHolds()
     [using theory(mathlib_p3) mPeriodPairLatticeMembership]
   @conclusion |
-    leanG2G3EqEisensteinHolds()
+    forall a: Complex; leanG2G3EqEisensteinHolds(a)
     [using specialize leanG2G3EqEisensteinInternals u1 u2 u3]
 qed
 
@@ -847,7 +867,7 @@ intheory leanWeierstrassDiscNeZero
 // `weierstrass_disc_ne_zero`.
 hole leanWeierstrassDiscNeZeroInternals:
   leanExistsLatticeEqMulTauHolds() ->
-  leanG2G3EqEisensteinHolds() ->
+  (forall a: Complex; leanG2G3EqEisensteinHolds(a)) ->
   mEisensteinQExpansionAndTheDiscriminantHolds() ->
   leanWeierstrassDiscNeZeroHolds()
 
@@ -858,7 +878,7 @@ proof
     leanExistsLatticeEqMulTauHolds()
     [by cite leanExistsLatticeEqMulTau]
   @u2 |
-    leanG2G3EqEisensteinHolds()
+    forall a: Complex; leanG2G3EqEisensteinHolds(a)
     [by cite leanG2G3EqEisenstein]
   @u3 |
     mEisensteinQExpansionAndTheDiscriminantHolds()
@@ -871,24 +891,25 @@ qed
 // `exists_lattice_of_g₂_g₃` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma exists_lattice_of_g₂_g₃ {a b : ℂ} (h : a ^ 3 - 27 * b ^ 2 ≠ 0) : ∃ L, g₂ L = a ∧ g₃ L = b]
 // opaque: PeriodPair, g₂, g₃
 
-pred leanExistsLatticeOfG2G3Holds()
+pred leanExistsLatticeOfG2G3Holds(a: Complex, b: Complex)
 
 intheory leanExistsLatticeOfG2G3
 
 // `exists_lattice_of_g₂_g₃`.
 hole leanExistsLatticeOfG2G3Internals:
-  leanG2G3EqEisensteinHolds() ->
+  (forall a: Complex; leanG2G3EqEisensteinHolds(a)) ->
   mEisensteinQExpansionAndTheDiscriminantHolds() ->
   mModularFormsOfLevelOneAndNegativeWeightVanishHolds() ->
   mNthRootsInTheComplexNumbersHolds() ->
   mPeriodPairLatticeMembershipHolds() ->
-  leanExistsLatticeOfG2G3Holds()
+  forall a: Complex; forall b: Complex; leanExistsLatticeOfG2G3Holds(a, b)
 
 // The statement of `exists_lattice_of_g₂_g₃`, as quoted above.
-theorem leanExistsLatticeOfG2G3: leanExistsLatticeOfG2G3Holds()
+theorem leanExistsLatticeOfG2G3:
+  forall a: Complex; forall b: Complex; leanExistsLatticeOfG2G3Holds(a, b)
 proof
   @u1 |
-    leanG2G3EqEisensteinHolds()
+    forall a: Complex; leanG2G3EqEisensteinHolds(a)
     [by cite leanG2G3EqEisenstein]
   @u2 |
     mEisensteinQExpansionAndTheDiscriminantHolds()
@@ -903,37 +924,38 @@ proof
     mPeriodPairLatticeMembershipHolds()
     [using theory(mathlib_p3) mPeriodPairLatticeMembership]
   @conclusion |
-    leanExistsLatticeOfG2G3Holds()
+    forall a: Complex; forall b: Complex; leanExistsLatticeOfG2G3Holds(a, b)
     [using specialize leanExistsLatticeOfG2G3Internals u1 u2 u3 u4 u5]
 qed
 
 // `QuadField.exists_eq_scaledIdeal_mul_of_mk_eq_one` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma QuadField.exists_eq_scaledIdeal_mul_of_mk_eq_one {d} {𝔠} (h : ClassGroup.mk _ 𝔠 = 1) (N) : ∃ u, N = scaledIdeal d (u, 𝔠) * N]
 // opaque: QuadField, scaledIdeal, ClassGroup.mk, fractional ideals
 
-pred leanExistsEqScaledIdealMulOfMkEqOneHolds()
+pred leanExistsEqScaledIdealMulOfMkEqOneHolds(d: Nat)
 
 intheory leanExistsEqScaledIdealMulOfMkEqOne
 
 // `QuadField.exists_eq_scaledIdeal_mul_of_mk_eq_one`.
 hole leanExistsEqScaledIdealMulOfMkEqOneInternals:
   mClassGroupOfAQuadraticFieldAndPrincipalIdealsHolds() ->
-  leanExistsEqScaledIdealMulOfMkEqOneHolds()
+  forall d: Nat; leanExistsEqScaledIdealMulOfMkEqOneHolds(d)
 
 // The statement of `QuadField.exists_eq_scaledIdeal_mul_of_mk_eq_one`, as quoted above.
-theorem leanExistsEqScaledIdealMulOfMkEqOne: leanExistsEqScaledIdealMulOfMkEqOneHolds()
+theorem leanExistsEqScaledIdealMulOfMkEqOne:
+  forall d: Nat; leanExistsEqScaledIdealMulOfMkEqOneHolds(d)
 proof
   @u1 |
     mClassGroupOfAQuadraticFieldAndPrincipalIdealsHolds()
     [using theory(mathlib_p3) mClassGroupOfAQuadraticFieldAndPrincipalIdeals]
   @conclusion |
-    leanExistsEqScaledIdealMulOfMkEqOneHolds()
+    forall d: Nat; leanExistsEqScaledIdealMulOfMkEqOneHolds(d)
     [using specialize leanExistsEqScaledIdealMulOfMkEqOneInternals u1]
 qed
 
 // `CMLattice.θ_mem` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.θ_mem (C' : CMLattice d') : C'.θ ∈ C'.sections 1]
 // opaque: CMLattice, θ, sections
 
-pred leanThetaMemHolds()
+pred leanThetaMemHolds(d2: Nat)
 
 intheory leanThetaMem
 
@@ -942,10 +964,10 @@ hole leanThetaMemInternals:
   leanThetaShiftMemHolds() ->
   leanSigmaMemThetaSpaceHolds() ->
   leanIsAppellHumbertShiftHolds() ->
-  leanThetaMemHolds()
+  forall d2: Nat; leanThetaMemHolds(d2)
 
 // The statement of `CMLattice.θ_mem`, as quoted above.
-theorem leanThetaMem: leanThetaMemHolds()
+theorem leanThetaMem: forall d2: Nat; leanThetaMemHolds(d2)
 proof
   @u1 |
     leanThetaShiftMemHolds()
@@ -957,160 +979,167 @@ proof
     leanIsAppellHumbertShiftHolds()
     [using theory(theta_space_api) leanIsAppellHumbertShift]
   @conclusion |
-    leanThetaMemHolds()
+    forall d2: Nat; leanThetaMemHolds(d2)
     [using specialize leanThetaMemInternals u1 u2 u3]
 qed
 
 // `CMLattice.θ_zero` (`Lib/CM/Sigma/CurveTheta`): [Lean: @[simp] lemma CMLattice.θ_zero (C' : CMLattice d') : C'.θ 0 = 1]
 // opaque: CMLattice, θ
 
-pred leanThetaZeroHolds()
+pred leanThetaZeroHolds(d2: Nat)
 
 intheory leanThetaZero
 
 // `CMLattice.θ_zero`.
-hole leanThetaZeroInternals: leanSigmaEqZeroIffHolds() -> leanThetaZeroHolds()
+hole leanThetaZeroInternals:
+  (forall z: Complex; leanSigmaEqZeroIffHolds(z)) -> forall d2: Nat; leanThetaZeroHolds(d2)
 
 // The statement of `CMLattice.θ_zero`, as quoted above.
-theorem leanThetaZero: leanThetaZeroHolds()
+theorem leanThetaZero: forall d2: Nat; leanThetaZeroHolds(d2)
 proof
   @u1 |
-    leanSigmaEqZeroIffHolds()
+    forall z: Complex; leanSigmaEqZeroIffHolds(z)
     [by cite leanSigmaEqZeroIff]
   @conclusion |
-    leanThetaZeroHolds()
+    forall d2: Nat; leanThetaZeroHolds(d2)
     [using specialize leanThetaZeroInternals u1]
 qed
 
 // `CMLattice.θ_eq_zero_iff` (`Lib/CM/Sigma/CurveTheta`): [Lean: @[simp] lemma CMLattice.θ_eq_zero_iff (C' : CMLattice d') {z} : C'.θ z = 0 ↔ z + C'.t ∈ C'.Λ]
 // opaque: CMLattice, θ, Λ
 
-pred leanThetaEqZeroIffHolds()
+pred leanThetaEqZeroIffHolds(d2: Nat, z: Complex)
 
 intheory leanThetaEqZeroIff
 
 // `CMLattice.θ_eq_zero_iff`.
-hole leanThetaEqZeroIffInternals: leanSigmaEqZeroIffHolds() -> leanThetaEqZeroIffHolds()
+hole leanThetaEqZeroIffInternals:
+  (forall z: Complex; leanSigmaEqZeroIffHolds(z)) ->
+  forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)
 
 // The statement of `CMLattice.θ_eq_zero_iff`, as quoted above.
-theorem leanThetaEqZeroIff: leanThetaEqZeroIffHolds()
+theorem leanThetaEqZeroIff: forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)
 proof
   @u1 |
-    leanSigmaEqZeroIffHolds()
+    forall z: Complex; leanSigmaEqZeroIffHolds(z)
     [by cite leanSigmaEqZeroIff]
   @conclusion |
-    leanThetaEqZeroIffHolds()
+    forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)
     [using specialize leanThetaEqZeroIffInternals u1]
 qed
 
 // `CMLattice.θ_neg` (`Lib/CM/Sigma/CurveTheta`): [Lean: @[simp] lemma CMLattice.θ_neg (C : CMLattice d) z' : C.θ (-z') = C.θ z']
 // opaque: CMLattice, θ
 
-pred leanThetaNegHolds()
+pred leanThetaNegHolds(d: Nat, z: Complex)
 
 intheory leanThetaNeg
 
 // `CMLattice.θ_neg`.
 hole leanThetaNegInternals:
-  leanSigmaNegHolds() -> leanSigmaMemThetaSpaceHolds() -> leanThetaNegHolds()
+  (forall z: Complex; leanSigmaNegHolds(z)) ->
+  leanSigmaMemThetaSpaceHolds() ->
+  forall d: Nat; forall z: Complex; leanThetaNegHolds(d, z)
 
 // The statement of `CMLattice.θ_neg`, as quoted above.
-theorem leanThetaNeg: leanThetaNegHolds()
+theorem leanThetaNeg: forall d: Nat; forall z: Complex; leanThetaNegHolds(d, z)
 proof
   @u1 |
-    leanSigmaNegHolds()
+    forall z: Complex; leanSigmaNegHolds(z)
     [by cite leanSigmaNeg]
   @u2 |
     leanSigmaMemThetaSpaceHolds()
     [by cite leanSigmaMemThetaSpace]
   @conclusion |
-    leanThetaNegHolds()
+    forall d: Nat; forall z: Complex; leanThetaNegHolds(d, z)
     [using specialize leanThetaNegInternals u1 u2]
 qed
 
 // `CMLattice.θ_sq` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.θ_sq (C : CMLattice d) {z} : z ∉ C.Λ → C.θ z ^ 2 = (℘[C.1] z - ℘[C.1] C.t) * C.σ z ^ 2]
 // opaque: CMLattice, θ, ℘
 
-pred leanThetaSqHolds()
+pred leanThetaSqHolds(d: Nat, z: Complex)
 
 intheory leanThetaSq
 
 // `CMLattice.θ_sq`.
 hole leanThetaSqInternals:
-  leanThetaNegHolds() -> leanSigmaAddMulSigmaSubHolds() -> leanThetaSqHolds()
+  (forall d: Nat; forall z: Complex; leanThetaNegHolds(d, z)) ->
+  (forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)) ->
+  forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)
 
 // The statement of `CMLattice.θ_sq`, as quoted above.
-theorem leanThetaSq: leanThetaSqHolds()
+theorem leanThetaSq: forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)
 proof
   @u1 |
-    leanThetaNegHolds()
+    forall d: Nat; forall z: Complex; leanThetaNegHolds(d, z)
     [by cite leanThetaNeg]
   @u2 |
-    leanSigmaAddMulSigmaSubHolds()
+    forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)
     [by cite leanSigmaAddMulSigmaSub]
   @conclusion |
-    leanThetaSqHolds()
+    forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)
     [using specialize leanThetaSqInternals u1 u2]
 qed
 
 // `CMLattice.g₃_eq` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.g₃_eq (C : CMLattice d) : C.g₃ = 4 * ℘[C.1] C.t ^ 3 - C.g₂ * ℘[C.1] C.t]
 // opaque: CMLattice, g₂, g₃, ℘
 
-pred leanG3EqHolds()
+pred leanG3EqHolds(d: Nat)
 
 intheory leanG3Eq
 
 // `CMLattice.g₃_eq`.
 hole leanG3EqInternals:
-  leanDerivWeierstrassPEqZeroIffHolds() ->
+  (forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)) ->
   mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds() ->
-  leanG3EqHolds()
+  forall d: Nat; leanG3EqHolds(d)
 
 // The statement of `CMLattice.g₃_eq`, as quoted above.
-theorem leanG3Eq: leanG3EqHolds()
+theorem leanG3Eq: forall d: Nat; leanG3EqHolds(d)
 proof
   @u1 |
-    leanDerivWeierstrassPEqZeroIffHolds()
+    forall z: Complex; leanDerivWeierstrassPEqZeroIffHolds(z)
     [by cite leanDerivWeierstrassPEqZeroIff]
   @u2 |
     mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds()
     [using theory(mathlib_p3) mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelation]
   @conclusion |
-    leanG3EqHolds()
+    forall d: Nat; leanG3EqHolds(d)
     [using specialize leanG3EqInternals u1 u2]
 qed
 
 // `CMLattice.σ_two_mul_sq` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.σ_two_mul_sq (C : CMLattice d) : ∀ z, C.σ (2 * z) ^ 2 = (C.σ z * C.θ z) ^ 2 * (4 * (C.θ z ^ 4 + C.σ z ^ 4) + (C.a₁ * C.θ z * C.σ z) ^ 2)]
 // opaque: CMLattice, σ, θ, a₁
 
-pred leanSigmaTwoMulSqHolds()
+pred leanSigmaTwoMulSqHolds(d: Nat)
 
 intheory leanSigmaTwoMulSq
 
 // `CMLattice.σ_two_mul_sq`.
 hole leanSigmaTwoMulSqInternals:
-  leanEqOfEqOffLatticeStatement() ->
-  leanSigmaTwoMulHolds() ->
-  leanThetaSqHolds() ->
-  leanG3EqHolds() ->
+  (forall t: Complex; leanEqOfEqOffLatticeStatement(t)) ->
+  (forall z: Complex; leanSigmaTwoMulHolds(z)) ->
+  (forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)) ->
+  (forall d: Nat; leanG3EqHolds(d)) ->
   leanAreaPosStatement() ->
   mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds() ->
-  leanSigmaTwoMulSqHolds()
+  forall d: Nat; leanSigmaTwoMulSqHolds(d)
 
 // The statement of `CMLattice.σ_two_mul_sq`, as quoted above.
-theorem leanSigmaTwoMulSq: leanSigmaTwoMulSqHolds()
+theorem leanSigmaTwoMulSq: forall d: Nat; leanSigmaTwoMulSqHolds(d)
 proof
   @u1 |
-    leanEqOfEqOffLatticeStatement()
+    forall t: Complex; leanEqOfEqOffLatticeStatement(t)
     [using theory(sigma) leanEqOfEqOffLattice]
   @u2 |
-    leanSigmaTwoMulHolds()
+    forall z: Complex; leanSigmaTwoMulHolds(z)
     [by cite leanSigmaTwoMul]
   @u3 |
-    leanThetaSqHolds()
+    forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)
     [by cite leanThetaSq]
   @u4 |
-    leanG3EqHolds()
+    forall d: Nat; leanG3EqHolds(d)
     [by cite leanG3Eq]
   @u5 |
     leanAreaPosStatement()
@@ -1119,51 +1148,53 @@ proof
     mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds()
     [using theory(mathlib_p3) mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelation]
   @conclusion |
-    leanSigmaTwoMulSqHolds()
+    forall d: Nat; leanSigmaTwoMulSqHolds(d)
     [using specialize leanSigmaTwoMulSqInternals u1 u2 u3 u4 u5 u6]
 qed
 
 // `CMLattice.deriv_translatedWp` (`Lib/CM/Sigma/CurveTheta`): [Lean: @[simp] lemma CMLattice.deriv_translatedWp (C : CMLattice d) z' : deriv C.translatedWp z' = 2 * C.translatedWpDeriv z' + C.a₁ * C.translatedWp z']
 // opaque: CMLattice, translatedWp, translatedWpDeriv, a₁
 
-pred leanDerivTranslatedWpHolds()
+pred leanDerivTranslatedWpHolds(d: Nat, z: Complex)
 
 intheory leanDerivTranslatedWp
 
 // `CMLattice.deriv_translatedWp`.
 hole leanDerivTranslatedWpInternals:
-  mDerivativeOfAFunctionComposedWithAnAffineMapHolds() -> leanDerivTranslatedWpHolds()
+  mDerivativeOfAFunctionComposedWithAnAffineMapHolds() ->
+  forall d: Nat; forall z: Complex; leanDerivTranslatedWpHolds(d, z)
 
 // The statement of `CMLattice.deriv_translatedWp`, as quoted above.
-theorem leanDerivTranslatedWp: leanDerivTranslatedWpHolds()
+theorem leanDerivTranslatedWp: forall d: Nat; forall z: Complex; leanDerivTranslatedWpHolds(d, z)
 proof
   @u1 |
     mDerivativeOfAFunctionComposedWithAnAffineMapHolds()
     [using theory(mathlib_p3) mDerivativeOfAFunctionComposedWithAnAffineMap]
   @conclusion |
-    leanDerivTranslatedWpHolds()
+    forall d: Nat; forall z: Complex; leanDerivTranslatedWpHolds(d, z)
     [using specialize leanDerivTranslatedWpInternals u1]
 qed
 
 // `CMLattice.deriv_translatedWpDeriv_eq` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.deriv_translatedWpDeriv_eq (C : CMLattice d) {z} (hz : z + C.t ∉ C.Λ) : deriv C.translatedWpDeriv z = 1 + 3 * C.translatedWp z ^ 2 - C.a₁ * C.translatedWpDeriv z]
 // opaque: CMLattice, translatedWp, translatedWpDeriv, a₁
 
-pred leanDerivTranslatedWpDerivEqHolds()
+pred leanDerivTranslatedWpDerivEqHolds(d: Nat, z: Complex)
 
 intheory leanDerivTranslatedWpDerivEq
 
 // `CMLattice.deriv_translatedWpDeriv_eq`.
 hole leanDerivTranslatedWpDerivEqInternals:
-  leanDerivDerivWeierstrassPHolds() ->
+  (forall z: Complex; leanDerivDerivWeierstrassPHolds(z)) ->
   mDerivativeOfAFunctionComposedWithAnAffineMapHolds() ->
   mWeierstrassPIsAnalyticOffTheLatticeHolds() ->
-  leanDerivTranslatedWpDerivEqHolds()
+  forall d: Nat; forall z: Complex; leanDerivTranslatedWpDerivEqHolds(d, z)
 
 // The statement of `CMLattice.deriv_translatedWpDeriv_eq`, as quoted above.
-theorem leanDerivTranslatedWpDerivEq: leanDerivTranslatedWpDerivEqHolds()
+theorem leanDerivTranslatedWpDerivEq:
+  forall d: Nat; forall z: Complex; leanDerivTranslatedWpDerivEqHolds(d, z)
 proof
   @u1 |
-    leanDerivDerivWeierstrassPHolds()
+    forall z: Complex; leanDerivDerivWeierstrassPHolds(z)
     [by cite leanDerivDerivWeierstrassP]
   @u2 |
     mDerivativeOfAFunctionComposedWithAnAffineMapHolds()
@@ -1172,122 +1203,125 @@ proof
     mWeierstrassPIsAnalyticOffTheLatticeHolds()
     [using theory(mathlib_p3) mWeierstrassPIsAnalyticOffTheLattice]
   @conclusion |
-    leanDerivTranslatedWpDerivEqHolds()
+    forall d: Nat; forall z: Complex; leanDerivTranslatedWpDerivEqHolds(d, z)
     [using specialize leanDerivTranslatedWpDerivEqInternals u1 u2 u3]
 qed
 
 // `CMLattice.deriv_translatedWpDeriv_zero` (`Lib/CM/Sigma/CurveTheta`): [Lean: @[simp] lemma CMLattice.deriv_translatedWpDeriv_zero (C : CMLattice d) : deriv C.translatedWpDeriv 0 = 1]
 // opaque: CMLattice, translatedWpDeriv
 
-pred leanDerivTranslatedWpDerivZeroHolds()
+pred leanDerivTranslatedWpDerivZeroHolds(d: Nat)
 
 intheory leanDerivTranslatedWpDerivZero
 
 // `CMLattice.deriv_translatedWpDeriv_zero`.
 hole leanDerivTranslatedWpDerivZeroInternals:
-  leanDerivTranslatedWpDerivEqHolds() -> leanDerivTranslatedWpDerivZeroHolds()
+  (forall d: Nat; forall z: Complex; leanDerivTranslatedWpDerivEqHolds(d, z)) ->
+  forall d: Nat; leanDerivTranslatedWpDerivZeroHolds(d)
 
 // The statement of `CMLattice.deriv_translatedWpDeriv_zero`, as quoted above.
-theorem leanDerivTranslatedWpDerivZero: leanDerivTranslatedWpDerivZeroHolds()
+theorem leanDerivTranslatedWpDerivZero: forall d: Nat; leanDerivTranslatedWpDerivZeroHolds(d)
 proof
   @u1 |
-    leanDerivTranslatedWpDerivEqHolds()
+    forall d: Nat; forall z: Complex; leanDerivTranslatedWpDerivEqHolds(d, z)
     [by cite leanDerivTranslatedWpDerivEq]
   @conclusion |
-    leanDerivTranslatedWpDerivZeroHolds()
+    forall d: Nat; leanDerivTranslatedWpDerivZeroHolds(d)
     [using specialize leanDerivTranslatedWpDerivZeroInternals u1]
 qed
 
 // `CMLattice.weierstrass_equation` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.weierstrass_equation (C : CMLattice d) {z} (hz : z + C.t ∉ C.Λ) : C.translatedWpDeriv z ^ 2 + C.a₁ * C.translatedWp z * C.translatedWpDeriv z = C.translatedWp z ^ 3 + C.translatedWp z]
 // opaque: CMLattice, translatedWp, translatedWpDeriv, a₁
 
-pred leanWeierstrassEquationHolds()
+pred leanWeierstrassEquationHolds(d: Nat, z: Complex)
 
 intheory leanWeierstrassEquation
 
 // `CMLattice.weierstrass_equation`.
 hole leanWeierstrassEquationInternals:
-  leanG3EqHolds() ->
+  (forall d: Nat; leanG3EqHolds(d)) ->
   mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds() ->
-  leanWeierstrassEquationHolds()
+  forall d: Nat; forall z: Complex; leanWeierstrassEquationHolds(d, z)
 
 // The statement of `CMLattice.weierstrass_equation`, as quoted above.
-theorem leanWeierstrassEquation: leanWeierstrassEquationHolds()
+theorem leanWeierstrassEquation:
+  forall d: Nat; forall z: Complex; leanWeierstrassEquationHolds(d, z)
 proof
   @u1 |
-    leanG3EqHolds()
+    forall d: Nat; leanG3EqHolds(d)
     [by cite leanG3Eq]
   @u2 |
     mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelationHolds()
     [using theory(mathlib_p3) mWeierstrassPIsEvenAndItsDerivativeIsOddWithTheCubicRelation]
   @conclusion |
-    leanWeierstrassEquationHolds()
+    forall d: Nat; forall z: Complex; leanWeierstrassEquationHolds(d, z)
     [using specialize leanWeierstrassEquationInternals u1 u2]
 qed
 
 // `CMLattice.theta_add_mul_theta_sub` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.theta_add_mul_theta_sub (C : CMLattice d) {z} (hz : z + C.t ∉ C.Λ) : ∀ w, C.θ (z + w) * C.θ (z - w) = C.θ z ^ 2 * (C.θ w ^ 2 - C.translatedWp z * C.σ w ^ 2)]
 // opaque: CMLattice, θ, σ, translatedWp
 
-pred leanThetaAddMulThetaSubHolds()
+pred leanThetaAddMulThetaSubHolds(d: Nat, z: Complex)
 
 intheory leanThetaAddMulThetaSub
 
 // `CMLattice.theta_add_mul_theta_sub`.
 hole leanThetaAddMulThetaSubInternals:
-  leanEqOfEqOffLatticeStatement() ->
-  leanThetaSqHolds() ->
-  leanSigmaAddMulSigmaSubHolds() ->
-  leanThetaEqZeroIffHolds() ->
-  leanThetaAddMulThetaSubHolds()
+  (forall t: Complex; leanEqOfEqOffLatticeStatement(t)) ->
+  (forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)) ->
+  (forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)) ->
+  (forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)) ->
+  forall d: Nat; forall z: Complex; leanThetaAddMulThetaSubHolds(d, z)
 
 // The statement of `CMLattice.theta_add_mul_theta_sub`, as quoted above.
-theorem leanThetaAddMulThetaSub: leanThetaAddMulThetaSubHolds()
+theorem leanThetaAddMulThetaSub:
+  forall d: Nat; forall z: Complex; leanThetaAddMulThetaSubHolds(d, z)
 proof
   @u1 |
-    leanEqOfEqOffLatticeStatement()
+    forall t: Complex; leanEqOfEqOffLatticeStatement(t)
     [using theory(sigma) leanEqOfEqOffLattice]
   @u2 |
-    leanThetaSqHolds()
+    forall d: Nat; forall z: Complex; leanThetaSqHolds(d, z)
     [by cite leanThetaSq]
   @u3 |
-    leanSigmaAddMulSigmaSubHolds()
+    forall u: Complex; forall v: Complex; leanSigmaAddMulSigmaSubHolds(u, v)
     [by cite leanSigmaAddMulSigmaSub]
   @u4 |
-    leanThetaEqZeroIffHolds()
+    forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)
     [by cite leanThetaEqZeroIff]
   @conclusion |
-    leanThetaAddMulThetaSubHolds()
+    forall d: Nat; forall z: Complex; leanThetaAddMulThetaSubHolds(d, z)
     [using specialize leanThetaAddMulThetaSubInternals u1 u2 u3 u4]
 qed
 
 // `CMLattice.phiThetaCube_spec` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.phiThetaCube_spec (C : CMLattice d) : ∀ z, z + C.t ∉ C.Λ → C.σ z ^ 2 = C.translatedWp z * C.θ z ^ 2 ∧ C.phiThetaCube z = C.translatedWpDeriv z * C.θ z ^ 3]
 // opaque: CMLattice, σ, θ, phiThetaCube, translatedWp, translatedWpDeriv
 
-pred leanPhiThetaCubeSpecHolds()
+pred leanPhiThetaCubeSpecHolds(d: Nat)
 
 intheory leanPhiThetaCubeSpec
 
 // `CMLattice.phiThetaCube_spec`.
 hole leanPhiThetaCubeSpecInternals:
-  leanThetaAddMulThetaSubHolds() ->
-  leanThetaEqZeroIffHolds() ->
-  leanThetaZeroHolds() ->
+  (forall d: Nat; forall z: Complex; leanThetaAddMulThetaSubHolds(d, z)) ->
+  (forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)) ->
+  (forall d2: Nat; leanThetaZeroHolds(d2)) ->
   leanSigmaMemThetaSpaceHolds() ->
   mFunctionsEqualOnAnOpenSetHaveEqualDerivativesHolds() ->
   mWeierstrassPIsAnalyticOffTheLatticeHolds() ->
-  leanPhiThetaCubeSpecHolds()
+  forall d: Nat; leanPhiThetaCubeSpecHolds(d)
 
 // The statement of `CMLattice.phiThetaCube_spec`, as quoted above.
-theorem leanPhiThetaCubeSpec: leanPhiThetaCubeSpecHolds()
+theorem leanPhiThetaCubeSpec: forall d: Nat; leanPhiThetaCubeSpecHolds(d)
 proof
   @u1 |
-    leanThetaAddMulThetaSubHolds()
+    forall d: Nat; forall z: Complex; leanThetaAddMulThetaSubHolds(d, z)
     [by cite leanThetaAddMulThetaSub]
   @u2 |
-    leanThetaEqZeroIffHolds()
+    forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)
     [by cite leanThetaEqZeroIff]
   @u3 |
-    leanThetaZeroHolds()
+    forall d2: Nat; leanThetaZeroHolds(d2)
     [by cite leanThetaZero]
   @u4 |
     leanSigmaMemThetaSpaceHolds()
@@ -1299,239 +1333,271 @@ proof
     mWeierstrassPIsAnalyticOffTheLatticeHolds()
     [using theory(mathlib_p3) mWeierstrassPIsAnalyticOffTheLattice]
   @conclusion |
-    leanPhiThetaCubeSpecHolds()
+    forall d: Nat; leanPhiThetaCubeSpecHolds(d)
     [using specialize leanPhiThetaCubeSpecInternals u1 u2 u3 u4 u5 u6]
 qed
 
 // `CMLattice.phiThetaCube_sq_add` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.phiThetaCube_sq_add (C : CMLattice d) : ∀ z, C.phiThetaCube z ^ 2 + C.a₁ * C.σ z ^ 2 * C.θ z * C.phiThetaCube z = C.σ z ^ 6 + C.σ z ^ 2 * C.θ z ^ 4]
 // opaque: CMLattice, σ, θ, phiThetaCube, a₁
 
-pred leanPhiThetaCubeSqAddHolds()
+pred leanPhiThetaCubeSqAddHolds(d: Nat)
 
 intheory leanPhiThetaCubeSqAdd
 
 // `CMLattice.phiThetaCube_sq_add`.
 hole leanPhiThetaCubeSqAddInternals:
-  leanEqOfEqOffLatticeStatement() ->
-  leanWeierstrassEquationHolds() ->
-  leanPhiThetaCubeSpecHolds() ->
-  leanPhiThetaCubeSqAddHolds()
+  (forall t: Complex; leanEqOfEqOffLatticeStatement(t)) ->
+  (forall d: Nat; forall z: Complex; leanWeierstrassEquationHolds(d, z)) ->
+  (forall d: Nat; leanPhiThetaCubeSpecHolds(d)) ->
+  forall d: Nat; leanPhiThetaCubeSqAddHolds(d)
 
 // The statement of `CMLattice.phiThetaCube_sq_add`, as quoted above.
-theorem leanPhiThetaCubeSqAdd: leanPhiThetaCubeSqAddHolds()
+theorem leanPhiThetaCubeSqAdd: forall d: Nat; leanPhiThetaCubeSqAddHolds(d)
 proof
   @u1 |
-    leanEqOfEqOffLatticeStatement()
+    forall t: Complex; leanEqOfEqOffLatticeStatement(t)
     [using theory(sigma) leanEqOfEqOffLattice]
   @u2 |
-    leanWeierstrassEquationHolds()
+    forall d: Nat; forall z: Complex; leanWeierstrassEquationHolds(d, z)
     [by cite leanWeierstrassEquation]
   @u3 |
-    leanPhiThetaCubeSpecHolds()
+    forall d: Nat; leanPhiThetaCubeSpecHolds(d)
     [by cite leanPhiThetaCubeSpec]
   @conclusion |
-    leanPhiThetaCubeSqAddHolds()
+    forall d: Nat; leanPhiThetaCubeSqAddHolds(d)
     [using specialize leanPhiThetaCubeSqAddInternals u1 u2 u3]
 qed
 
 // `CMLattice.multiplier_eq_neg_sigmaSign` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.multiplier_eq_neg_sigmaSign (C : CMLattice d) {z} : z ∈ C.Λ → C.multiplier z = -sigmaSign C.1 (C.t + C.t + z)]
 // opaque: CMLattice, multiplier, sigmaSign
 
-pred leanMultiplierEqNegSigmaSignHolds()
+pred leanMultiplierEqNegSigmaSignHolds(d: Nat, z: Complex)
 
 intheory leanMultiplierEqNegSigmaSign
 
 // `CMLattice.multiplier_eq_neg_sigmaSign`.
 hole leanMultiplierEqNegSigmaSignInternals:
-  leanIsAppellHumbertHermitianFormHolds() -> leanMultiplierEqNegSigmaSignHolds()
+  leanIsAppellHumbertHermitianFormHolds() ->
+  forall d: Nat; forall z: Complex; leanMultiplierEqNegSigmaSignHolds(d, z)
 
 // The statement of `CMLattice.multiplier_eq_neg_sigmaSign`, as quoted above.
-theorem leanMultiplierEqNegSigmaSign: leanMultiplierEqNegSigmaSignHolds()
+theorem leanMultiplierEqNegSigmaSign:
+  forall d: Nat; forall z: Complex; leanMultiplierEqNegSigmaSignHolds(d, z)
 proof
   @u1 |
     leanIsAppellHumbertHermitianFormHolds()
     [by cite leanIsAppellHumbertHermitianForm]
   @conclusion |
-    leanMultiplierEqNegSigmaSignHolds()
+    forall d: Nat; forall z: Complex; leanMultiplierEqNegSigmaSignHolds(d, z)
     [using specialize leanMultiplierEqNegSigmaSignInternals u1]
 qed
 
 // `CMLattice.multiplier_quadGen_mul` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.multiplier_quadGen_mul [PrimeSevenModEight d] (C : CMLattice d) {z a} (h : a = quadGen d ∨ a = conj (quadGen d)) (hl : z ∈ C.Λ) : C.multiplier (a * z) = 1]
-// opaque: CMLattice, multiplier, quadGen; instance [PrimeSevenModEight d]
+// opaque: CMLattice, multiplier, quadGen
 
-pred leanMultiplierQuadGenMulHolds()
+pred leanMultiplierQuadGenMulHolds(d: Nat, z: Complex, a: Complex)
 
 intheory leanMultiplierQuadGenMul
 
 // `CMLattice.multiplier_quadGen_mul`.
 hole leanMultiplierQuadGenMulInternals:
-  leanMultiplierEqNegSigmaSignHolds() ->
-  leanConjQuadGenHolds() ->
-  leanQuadGenMemQuadIntHolds() ->
-  theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement() ->
-  leanMultiplierQuadGenMulHolds()
+  (forall d: Nat; forall z: Complex; leanMultiplierEqNegSigmaSignHolds(d, z)) ->
+  (forall d: Nat; leanConjQuadGenHolds(d)) ->
+  (forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)) ->
+  (forall d: Nat; forall x: Complex;
+     isPrimeSevenModEight(d) ->
+     theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement(d, x)) ->
+  forall d: Nat; forall z: Complex; forall a: Complex;
+    isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)
 
 // The statement of `CMLattice.multiplier_quadGen_mul`, as quoted above.
-theorem leanMultiplierQuadGenMul: leanMultiplierQuadGenMulHolds()
+theorem leanMultiplierQuadGenMul:
+  forall d: Nat; forall z: Complex; forall a: Complex;
+    isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)
 proof
   @u1 |
-    leanMultiplierEqNegSigmaSignHolds()
+    forall d: Nat; forall z: Complex; leanMultiplierEqNegSigmaSignHolds(d, z)
     [by cite leanMultiplierEqNegSigmaSign]
   @u2 |
-    leanConjQuadGenHolds()
+    forall d: Nat; leanConjQuadGenHolds(d)
     [by cite leanConjQuadGen]
   @u3 |
-    leanQuadGenMemQuadIntHolds()
+    forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)
     [by cite leanQuadGenMemQuadInt]
   @u4 |
-    theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement()
+    forall d: Nat; forall x: Complex;
+      isPrimeSevenModEight(d) ->
+      theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement(d, x)
     [using theory(sigma) theComplexConjugateOfAQuadraticIntegerIsAQuadraticInteger]
   @conclusion |
-    leanMultiplierQuadGenMulHolds()
+    forall d: Nat; forall z: Complex; forall a: Complex;
+      isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)
     [using specialize leanMultiplierQuadGenMulInternals u1 u2 u3 u4]
 qed
 
 // `CMLattice.mul_mem_or_mul_sub_t_mem` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.mul_mem_or_mul_sub_t_mem [PrimeSevenModEight d] (C : CMLattice d) {z} (hc : z = quadGen d ∨ z = conj (quadGen d)) x (hx : x + x ∈ C.Λ) : z * x ∈ C.Λ ∨ z * (x - C.t) ∈ C.Λ]
-// opaque: CMLattice, quadGen, Λ; instance [PrimeSevenModEight d]
+// opaque: CMLattice, quadGen, Λ
 
-pred leanMulMemOrMulSubTMemHolds()
+pred leanMulMemOrMulSubTMemHolds(d: Nat, z: Complex, x: Complex)
 
 intheory leanMulMemOrMulSubTMem
 
 // `CMLattice.mul_mem_or_mul_sub_t_mem`.
 hole leanMulMemOrMulSubTMemInternals:
-  leanMultiplierQuadGenMulHolds() -> leanMulMemOrMulSubTMemHolds()
+  (forall d: Nat; forall z: Complex; forall a: Complex;
+     isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)) ->
+  forall d: Nat; forall z: Complex; forall x: Complex;
+    isPrimeSevenModEight(d) -> leanMulMemOrMulSubTMemHolds(d, z, x)
 
 // The statement of `CMLattice.mul_mem_or_mul_sub_t_mem`, as quoted above.
-theorem leanMulMemOrMulSubTMem: leanMulMemOrMulSubTMemHolds()
+theorem leanMulMemOrMulSubTMem:
+  forall d: Nat; forall z: Complex; forall x: Complex;
+    isPrimeSevenModEight(d) -> leanMulMemOrMulSubTMemHolds(d, z, x)
 proof
   @u1 |
-    leanMultiplierQuadGenMulHolds()
+    forall d: Nat; forall z: Complex; forall a: Complex;
+      isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)
     [by cite leanMultiplierQuadGenMul]
   @conclusion |
-    leanMulMemOrMulSubTMemHolds()
+    forall d: Nat; forall z: Complex; forall x: Complex;
+      isPrimeSevenModEight(d) -> leanMulMemOrMulSubTMemHolds(d, z, x)
     [using specialize leanMulMemOrMulSubTMemInternals u1]
 qed
 
 // `CMLattice.multiplier_eq_canonicalMultiplier` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.multiplier_eq_canonicalMultiplier [PrimeSevenModEight d] (C : CMLattice d) {z} (hl : z ∈ C.Λ) : C.multiplier z = canonicalMultiplier C.hermitianForm (conj (quadGen d) • 1) z]
-// opaque: CMLattice, multiplier, canonicalMultiplier, quadGen; instance [PrimeSevenModEight d]
+// opaque: CMLattice, multiplier, canonicalMultiplier, quadGen
 
-pred leanMultiplierEqCanonicalMultiplierHolds()
+pred leanMultiplierEqCanonicalMultiplierHolds(d: Nat, z: Complex)
 
 intheory leanMultiplierEqCanonicalMultiplier
 
 // `CMLattice.multiplier_eq_canonicalMultiplier`.
 hole leanMultiplierEqCanonicalMultiplierInternals:
-  leanMultiplierQuadGenMulHolds() ->
-  leanConjQuadGenHolds() ->
-  leanQuadGenMemQuadIntHolds() ->
-  theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement() ->
+  (forall d: Nat; forall z: Complex; forall a: Complex;
+     isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)) ->
+  (forall d: Nat; leanConjQuadGenHolds(d)) ->
+  (forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)) ->
+  (forall d: Nat; forall x: Complex;
+     isPrimeSevenModEight(d) ->
+     theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement(d, x)) ->
   leanIsAppellHumbertShiftHolds() ->
-  leanMultiplierEqCanonicalMultiplierHolds()
+  forall d: Nat; forall z: Complex;
+    isPrimeSevenModEight(d) -> leanMultiplierEqCanonicalMultiplierHolds(d, z)
 
 // The statement of `CMLattice.multiplier_eq_canonicalMultiplier`, as quoted above.
-theorem leanMultiplierEqCanonicalMultiplier: leanMultiplierEqCanonicalMultiplierHolds()
+theorem leanMultiplierEqCanonicalMultiplier:
+  forall d: Nat; forall z: Complex;
+    isPrimeSevenModEight(d) -> leanMultiplierEqCanonicalMultiplierHolds(d, z)
 proof
   @u1 |
-    leanMultiplierQuadGenMulHolds()
+    forall d: Nat; forall z: Complex; forall a: Complex;
+      isPrimeSevenModEight(d) -> leanMultiplierQuadGenMulHolds(d, z, a)
     [by cite leanMultiplierQuadGenMul]
   @u2 |
-    leanConjQuadGenHolds()
+    forall d: Nat; leanConjQuadGenHolds(d)
     [by cite leanConjQuadGen]
   @u3 |
-    leanQuadGenMemQuadIntHolds()
+    forall d: Nat; isPrimeSevenModEight(d) -> leanQuadGenMemQuadIntHolds(d)
     [by cite leanQuadGenMemQuadInt]
   @u4 |
-    theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement()
+    forall d: Nat; forall x: Complex;
+      isPrimeSevenModEight(d) ->
+      theComplexConjugateOfAQuadraticIntegerIsAQuadraticIntegerStatement(d, x)
     [using theory(sigma) theComplexConjugateOfAQuadraticIntegerIsAQuadraticInteger]
   @u5 |
     leanIsAppellHumbertShiftHolds()
     [using theory(theta_space_api) leanIsAppellHumbertShift]
   @conclusion |
-    leanMultiplierEqCanonicalMultiplierHolds()
+    forall d: Nat; forall z: Complex;
+      isPrimeSevenModEight(d) -> leanMultiplierEqCanonicalMultiplierHolds(d, z)
     [using specialize leanMultiplierEqCanonicalMultiplierInternals u1 u2 u3 u4 u5]
 qed
 
 // `CMLattice.comp_mul_mem_sections` (`Lib/CM/Sigma/CurveTheta`): [Lean: lemma CMLattice.comp_mul_mem_sections [PrimeSevenModEight d] (C : CMLattice d) {C' a N} (h : C.IsIsogeny (@CMLattice.periodPair d C') a N) {k g} : g ∈ C'.sections k → (g <| a * ·) ∈ C.sections (k * N)]
-// opaque: CMLattice, IsIsogeny, sections; instance [PrimeSevenModEight d]
+// opaque: CMLattice, IsIsogeny, sections
 
-pred leanCompMulMemSectionsHolds()
+pred leanCompMulMemSectionsHolds(d: Nat)
 
 intheory leanCompMulMemSections
 
 // `CMLattice.comp_mul_mem_sections`.
 hole leanCompMulMemSectionsInternals:
-  leanMultiplierEqCanonicalMultiplierHolds() ->
-  leanHermitianFormApplyStatement() ->
+  (forall d: Nat; forall z: Complex;
+     isPrimeSevenModEight(d) -> leanMultiplierEqCanonicalMultiplierHolds(d, z)) ->
+  (forall l: Complex; forall z: Complex; leanHermitianFormApplyStatement(l, z)) ->
   mExponentialOfAMultipleHolds() ->
-  leanCompMulMemSectionsHolds()
+  forall d: Nat; isPrimeSevenModEight(d) -> leanCompMulMemSectionsHolds(d)
 
 // The statement of `CMLattice.comp_mul_mem_sections`, as quoted above.
-theorem leanCompMulMemSections: leanCompMulMemSectionsHolds()
+theorem leanCompMulMemSections:
+  forall d: Nat; isPrimeSevenModEight(d) -> leanCompMulMemSectionsHolds(d)
 proof
   @u1 |
-    leanMultiplierEqCanonicalMultiplierHolds()
+    forall d: Nat; forall z: Complex;
+      isPrimeSevenModEight(d) -> leanMultiplierEqCanonicalMultiplierHolds(d, z)
     [by cite leanMultiplierEqCanonicalMultiplier]
   @u2 |
-    leanHermitianFormApplyStatement()
+    forall l: Complex; forall z: Complex; leanHermitianFormApplyStatement(l, z)
     [using theory(sigma) leanHermitianFormApply]
   @u3 |
     mExponentialOfAMultipleHolds()
     [using theory(mathlib_p3) mExponentialOfAMultiple]
   @conclusion |
-    leanCompMulMemSectionsHolds()
+    forall d: Nat; isPrimeSevenModEight(d) -> leanCompMulMemSectionsHolds(d)
     [using specialize leanCompMulMemSectionsInternals u1 u2 u3]
 qed
 
 // `CMLattice.monomialSection_eq` (`Lib/CM/Sigma/PadicSeriesDefs`): [Lean: lemma CMLattice.monomialSection_eq (C : CMLattice d) (x : ℕ × ℕ × ℕ) z (hz : z + C.t ∉ C.Λ) : C.monomialSection x z = C.θ z ^ monomialDeg x * (C.translatedWp z ^ x.2.1 * C.translatedWpDeriv z ^ x.2.2)]
 // opaque: CMLattice, monomialSection, monomialDeg, translatedWp, translatedWpDeriv
 
-pred leanMonomialSectionEqHolds()
+pred leanMonomialSectionEqHolds(d: Nat, z: Complex)
 
 intheory leanMonomialSectionEq
 
 // `CMLattice.monomialSection_eq`.
-hole leanMonomialSectionEqInternals: leanPhiThetaCubeSpecHolds() -> leanMonomialSectionEqHolds()
+hole leanMonomialSectionEqInternals:
+  (forall d: Nat; leanPhiThetaCubeSpecHolds(d)) ->
+  forall d: Nat; forall z: Complex; leanMonomialSectionEqHolds(d, z)
 
 // The statement of `CMLattice.monomialSection_eq`, as quoted above.
-theorem leanMonomialSectionEq: leanMonomialSectionEqHolds()
+theorem leanMonomialSectionEq: forall d: Nat; forall z: Complex; leanMonomialSectionEqHolds(d, z)
 proof
   @u1 |
-    leanPhiThetaCubeSpecHolds()
+    forall d: Nat; leanPhiThetaCubeSpecHolds(d)
     [by cite leanPhiThetaCubeSpec]
   @conclusion |
-    leanMonomialSectionEqHolds()
+    forall d: Nat; forall z: Complex; leanMonomialSectionEqHolds(d, z)
     [using specialize leanMonomialSectionEqInternals u1]
 qed
 
 // `CMLattice.sections_zero_le_const` (`Lib/CM/Sigma/PadicSeriesDefs`): [Lean: lemma CMLattice.sections_zero_le_const (C : CMLattice d) : C.sections 0 ≤ 1]
 // opaque: CMLattice, sections, the submodule of constant functions
 
-pred leanSectionsZeroLeConstHolds()
+pred leanSectionsZeroLeConstHolds(d: Nat)
 
 intheory leanSectionsZeroLeConst
 
 // `CMLattice.sections_zero_le_const`.
 hole leanSectionsZeroLeConstInternals:
   anAppellHumbertFunctionAtAScalarMultipleOfAPointIsTheScaledExponentialForNonpositiveScalarsHolds() ->
-  leanSectionsZeroLeConstHolds()
+  forall d: Nat; leanSectionsZeroLeConstHolds(d)
 
 // The statement of `CMLattice.sections_zero_le_const`, as quoted above.
-theorem leanSectionsZeroLeConst: leanSectionsZeroLeConstHolds()
+theorem leanSectionsZeroLeConst: forall d: Nat; leanSectionsZeroLeConstHolds(d)
 proof
   @u1 |
     anAppellHumbertFunctionAtAScalarMultipleOfAPointIsTheScaledExponentialForNonpositiveScalarsHolds()
     [using theory(lie_exponential)
       anAppellHumbertFunctionAtAScalarMultipleOfAPointIsTheScaledExponentialForNonpositiveScalars]
   @conclusion |
-    leanSectionsZeroLeConstHolds()
+    forall d: Nat; leanSectionsZeroLeConstHolds(d)
     [using specialize leanSectionsZeroLeConstInternals u1]
 qed
 
 // `CMLattice.section_division` (`Lib/CM/Sigma/PadicSeriesDefs`): [Lean: lemma CMLattice.section_division (C : CMLattice d) {e} D y {m k S f g a} (s : C.sections k ≤ S) (hg : g ∈ C.sections m) (hf : f ∈ C.sections (m + k)) (a0 : a ≠ 0) (E : g = (@twistedTranslate e D 1 y D.θ <| a * ·)) (h : ∀ z, g z = 0 → f z = 0) : ∃ c ∈ S, c * g = f]
 // opaque: CMLattice, sections, twistedTranslate, θ
 
-pred leanSectionDivisionHolds()
+pred leanSectionDivisionHolds(d: Nat)
 
 intheory leanSectionDivision
 
@@ -1545,10 +1611,10 @@ hole leanSectionDivisionInternals:
   leanIsAppellHumbertShiftHolds() ->
   mDerivativeOfAFunctionComposedWithAnAffineMapHolds() ->
   mRemovableSingularityBySlopeHolds() ->
-  leanSectionDivisionHolds()
+  forall d: Nat; leanSectionDivisionHolds(d)
 
 // The statement of `CMLattice.section_division`, as quoted above.
-theorem leanSectionDivision: leanSectionDivisionHolds()
+theorem leanSectionDivision: forall d: Nat; leanSectionDivisionHolds(d)
 proof
   @u1 |
     leanIsAppellHumbertThetaSpaceTwoEqSpanHolds()
@@ -1575,65 +1641,65 @@ proof
     mRemovableSingularityBySlopeHolds()
     [using theory(mathlib_p3) mRemovableSingularityBySlope]
   @conclusion |
-    leanSectionDivisionHolds()
+    forall d: Nat; leanSectionDivisionHolds(d)
     [using specialize leanSectionDivisionInternals u1 u2 u3 u4 u5 u6 u7 u8]
 qed
 
 // `CMLattice.sections_le_span_monomialSection` (`Lib/CM/Sigma/PadicSeriesDefs`): [Lean: lemma CMLattice.sections_le_span_monomialSection (C : CMLattice d) m : C.sections m ≤ span ℂ (C.monomialSection '' {x | x.2.2 ≤ 1 ∧ monomialDeg x = m})]
 // opaque: CMLattice, sections, monomialSection, monomialDeg, span
 
-pred leanSectionsLeSpanMonomialSectionHolds()
+pred leanSectionsLeSpanMonomialSectionHolds(d: Nat)
 
 intheory leanSectionsLeSpanMonomialSection
 
 // `CMLattice.sections_le_span_monomialSection`.
 hole leanSectionsLeSpanMonomialSectionInternals:
-  leanSectionsZeroLeConstHolds() ->
-  leanFinrankThetaSpaceNsmulHolds() ->
-  leanThetaMemHolds() ->
-  leanSectionDivisionHolds() ->
-  leanMonomialSectionMemStatement() ->
-  leanPhiThetaCubeSqAddHolds() ->
-  leanThetaEqZeroIffHolds() ->
+  (forall d: Nat; leanSectionsZeroLeConstHolds(d)) ->
+  (forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)) ->
+  (forall d2: Nat; leanThetaMemHolds(d2)) ->
+  (forall d: Nat; leanSectionDivisionHolds(d)) ->
+  (forall d: Nat; leanMonomialSectionMemStatement(d)) ->
+  (forall d: Nat; leanPhiThetaCubeSqAddHolds(d)) ->
+  (forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)) ->
   mSpanAndClosureInductionHolds() ->
-  leanSectionsLeSpanMonomialSectionHolds()
+  forall d: Nat; leanSectionsLeSpanMonomialSectionHolds(d)
 
 // The statement of `CMLattice.sections_le_span_monomialSection`, as quoted above.
-theorem leanSectionsLeSpanMonomialSection: leanSectionsLeSpanMonomialSectionHolds()
+theorem leanSectionsLeSpanMonomialSection: forall d: Nat; leanSectionsLeSpanMonomialSectionHolds(d)
 proof
   @u1 |
-    leanSectionsZeroLeConstHolds()
+    forall d: Nat; leanSectionsZeroLeConstHolds(d)
     [by cite leanSectionsZeroLeConst]
   @u2 |
-    leanFinrankThetaSpaceNsmulHolds()
+    forall m: Nat; m != ZERO_NAT -> leanFinrankThetaSpaceNsmulHolds(m)
     [by cite leanFinrankThetaSpaceNsmul]
   @u3 |
-    leanThetaMemHolds()
+    forall d2: Nat; leanThetaMemHolds(d2)
     [by cite leanThetaMem]
   @u4 |
-    leanSectionDivisionHolds()
+    forall d: Nat; leanSectionDivisionHolds(d)
     [by cite leanSectionDivision]
   @u5 |
-    leanMonomialSectionMemStatement()
+    forall d: Nat; leanMonomialSectionMemStatement(d)
     [using theory(sigma) leanMonomialSectionMem]
   @u6 |
-    leanPhiThetaCubeSqAddHolds()
+    forall d: Nat; leanPhiThetaCubeSqAddHolds(d)
     [by cite leanPhiThetaCubeSqAdd]
   @u7 |
-    leanThetaEqZeroIffHolds()
+    forall d2: Nat; forall z: Complex; leanThetaEqZeroIffHolds(d2, z)
     [by cite leanThetaEqZeroIff]
   @u8 |
     mSpanAndClosureInductionHolds()
     [using theory(mathlib_p3) mSpanAndClosureInduction]
   @conclusion |
-    leanSectionsLeSpanMonomialSectionHolds()
+    forall d: Nat; leanSectionsLeSpanMonomialSectionHolds(d)
     [using specialize leanSectionsLeSpanMonomialSectionInternals u1 u2 u3 u4 u5 u6 u7 u8]
 qed
 
 // `CMLattice.twistedTranslate_comp_mem` (`Lib/CM/Sigma/PadicSeriesDefs`): [Lean: lemma CMLattice.twistedTranslate_comp_mem [PrimeSevenModEight d] (C : CMLattice d) {δ y N} (h : C.IsIsogeny C.1 (conj δ) N) (h0 : δ ≠ 0) (hy : δ * y ∈ C.Λ) : (C.twistedTranslate 1 y C.θ <| conj δ * ·) ∈ C.sections N]
-// opaque: CMLattice, IsIsogeny, twistedTranslate, sections; instance [PrimeSevenModEight d]
+// opaque: CMLattice, IsIsogeny, twistedTranslate, sections
 
-pred leanTwistedTranslateCompMemHolds()
+pred leanTwistedTranslateCompMemHolds(d: Nat)
 
 intheory leanTwistedTranslateCompMem
 
@@ -1642,12 +1708,13 @@ hole leanTwistedTranslateCompMemInternals:
   leanThetaShiftMemOfDualHolds() ->
   aMultipleOfADualLatticePointLiesInTheDualLatticeExactlyWhenItsMultipleIsInTheLatticeHolds() ->
   leanIsAppellHumbertLeDualLatticeStatement() ->
-  leanCompMulMemSectionsHolds() ->
-  leanThetaMemHolds() ->
-  leanTwistedTranslateCompMemHolds()
+  (forall d: Nat; isPrimeSevenModEight(d) -> leanCompMulMemSectionsHolds(d)) ->
+  (forall d2: Nat; leanThetaMemHolds(d2)) ->
+  forall d: Nat; isPrimeSevenModEight(d) -> leanTwistedTranslateCompMemHolds(d)
 
 // The statement of `CMLattice.twistedTranslate_comp_mem`, as quoted above.
-theorem leanTwistedTranslateCompMem: leanTwistedTranslateCompMemHolds()
+theorem leanTwistedTranslateCompMem:
+  forall d: Nat; isPrimeSevenModEight(d) -> leanTwistedTranslateCompMemHolds(d)
 proof
   @u1 |
     leanThetaShiftMemOfDualHolds()
@@ -1660,13 +1727,13 @@ proof
     leanIsAppellHumbertLeDualLatticeStatement()
     [using theory(lie_exponential_lemmas) leanIsAppellHumbertLeDualLattice]
   @u4 |
-    leanCompMulMemSectionsHolds()
+    forall d: Nat; isPrimeSevenModEight(d) -> leanCompMulMemSectionsHolds(d)
     [by cite leanCompMulMemSections]
   @u5 |
-    leanThetaMemHolds()
+    forall d2: Nat; leanThetaMemHolds(d2)
     [by cite leanThetaMem]
   @conclusion |
-    leanTwistedTranslateCompMemHolds()
+    forall d: Nat; isPrimeSevenModEight(d) -> leanTwistedTranslateCompMemHolds(d)
     [using specialize leanTwistedTranslateCompMemInternals u1 u2 u3 u4 u5]
 qed
 
