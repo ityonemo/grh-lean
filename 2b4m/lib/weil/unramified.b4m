@@ -25,6 +25,8 @@ theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
 theory mathlib_p1 <<< "../../mathlib-p1.b4m"
 theory lift <<< "lift.b4m"
 theory mathlib_p2 <<< "../../mathlib-p2.b4m"
+theory valuation_pair <<< "../general/valuation-pair.b4m"
+theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 
 // `heckePolyOp_adjoint`: Let w be split and B a G_f-invariant pairing of π and π', σ-semilinear in the first variable. On vectors spherical at w, the adjoint of the Hecke polynomial H_w(X) is H_{w̄}(σX): B(H_w(X)y, z) = B(y, H_{w̄}(σX)z). [Lean: lemma heckePolyOp_adjoint (hw : w.IsSplit) {Z} [AddCommGroup Z] [Module ℂ Z] {z} (B : W →ₛₗ[σ] W' →ₗ[ℂ] Z) (hy : y ∈ sphericalAt π w) (hz : z ∈ sphericalAt π' w) (hB : ∀ g x y, B (π g x) (π' g y) = B x y) X : B (heckePolyOp π hw X y) z = B y (heckePolyOp π' hw.star (σ X) z)]
 // opaque: Module, LinearMap, hw.star, w.IsSplit, instance [AddCommGroup Z], instance [Module ℂ Z]
@@ -1656,14 +1658,28 @@ pred leanMemLocalCongruenceZeroStatement()
 
 intheory leanMemLocalCongruenceZero
 
-hole leanMemLocalCongruenceZeroInternals cites "grh-2b4m still needs lib/weil/unramified.b4m: proof of mem_localCongruence_zero unread":
+hole leanMemLocalCongruenceZeroInternals:
+  valuation_pair.leanIntGLMapEqOneHolds() ->
+  adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds() ->
+  mathlib_d2.aValuedFieldElementOfValuationAboveOneAndAtMostOneCompareThroughTheExponentialHolds() ->
   leanMemLocalCongruenceZeroStatement()
 
 theorem leanMemLocalCongruenceZero: leanMemLocalCongruenceZeroStatement()
 proof
+  @s1 |
+    valuation_pair.leanIntGLMapEqOneHolds()
+    [using theory(valuation_pair) leanIntGLMapEqOne]
+  @s2 |
+    adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds()
+    [using theory(adele_topology)
+      twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOne]
+  @s3 |
+    mathlib_d2.aValuedFieldElementOfValuationAboveOneAndAtMostOneCompareThroughTheExponentialHolds()
+    [using theory(mathlib_d2)
+      aValuedFieldElementOfValuationAboveOneAndAtMostOneCompareThroughTheExponential]
   @conclusion |
     leanMemLocalCongruenceZeroStatement()
-    [by cite leanMemLocalCongruenceZeroInternals]
+    [using specialize leanMemLocalCongruenceZeroInternals s1 s2 s3]
 qed
 
 // `isOpen_localCongruence`: [Lean: lemma isOpen_localCongruence {m} : (localCongruence n w m).IsOpen]
@@ -1696,4 +1712,85 @@ proof
     [using specialize leanIsOpenLocalCongruenceInternals lean-is-open-congruence-gl
       the-set-of-elements-of-a-local-field-with-valuation-below-a-threshold-is-open
       the-valuation-ring-of-a-valued-field-is-open-and-strict-inequalities-against-an-exponential-are-non-strict-ones-one-step-lower]
+qed
+
+// `residueOrZero_coe` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma residueOrZero_coe y : residueOrZero y.1 = residue (LocInt w) y]
+// opaque: residueOrZero, residue, LocInt
+
+pred leanResidueOrZeroCoeHolds()
+
+intheory leanResidueOrZeroCoe
+
+hole leanResidueOrZeroCoeInternals: leanResidueOrZeroCoeHolds()
+
+theorem leanResidueOrZeroCoe: leanResidueOrZeroCoeHolds()
+proof
+  @conclusion |
+    leanResidueOrZeroCoeHolds()
+    [by cite leanResidueOrZeroCoeInternals]
+qed
+
+// `map_residueOrZero_mul` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ i j, v (z i j) ≤ 1) (hy : ∀ i j, v (y i j) ≤ 1) : (z * y).map residueOrZero = z.map residueOrZero * y.map residueOrZero]
+// opaque: residueOrZero, LocField, Matrix.map
+
+pred leanMapResidueOrZeroMulHolds()
+
+intheory leanMapResidueOrZeroMul
+
+hole leanMapResidueOrZeroMulInternals: leanResidueOrZeroCoeHolds() -> leanMapResidueOrZeroMulHolds()
+
+theorem leanMapResidueOrZeroMul: leanMapResidueOrZeroMulHolds()
+proof
+  @s1 |
+    leanResidueOrZeroCoeHolds()
+    [by cite leanResidueOrZeroCoe]
+  @conclusion |
+    leanMapResidueOrZeroMulHolds()
+    [using specialize leanMapResidueOrZeroMulInternals s1]
+qed
+
+// `transposeGL_mem_basicDoubleCoset` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma transposeGL_mem_basicDoubleCoset : transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j]
+// opaque: transposeGL, basicDoubleCoset
+
+pred leanTransposeGLMemBasicDoubleCosetHolds()
+
+intheory leanTransposeGLMemBasicDoubleCoset
+
+hole leanTransposeGLMemBasicDoubleCosetInternals: leanTransposeGLMemBasicDoubleCosetHolds()
+
+theorem leanTransposeGLMemBasicDoubleCoset: leanTransposeGLMemBasicDoubleCosetHolds()
+proof
+  @conclusion |
+    leanTransposeGLMemBasicDoubleCosetHolds()
+    [by cite leanTransposeGLMemBasicDoubleCosetInternals]
+qed
+
+// `mul_mul_mem_basicDoubleCoset` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma mul_mul_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) {k k'} (hk : k ∈ Kw ..) (hk' : k' ∈ Kw ..) : k * g * k' ∈ basicDoubleCoset n w j]
+// opaque: basicDoubleCoset, Kw
+
+pred leanMulMulMemBasicDoubleCosetHolds()
+
+intheory leanMulMulMemBasicDoubleCoset
+
+hole leanMulMulMemBasicDoubleCosetInternals:
+  linear_algebra.theVMatrixMulLeFactHolds() ->
+  linear_algebra.theIsIntMatrixInvFactHolds() ->
+  linear_algebra.aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnitHolds() ->
+  leanMulMulMemBasicDoubleCosetHolds()
+
+theorem leanMulMulMemBasicDoubleCoset: leanMulMulMemBasicDoubleCosetHolds()
+proof
+  @s1 |
+    linear_algebra.theVMatrixMulLeFactHolds()
+    [using theory(linear_algebra) theVMatrixMulLeFact]
+  @s2 |
+    linear_algebra.theIsIntMatrixInvFactHolds()
+    [using theory(linear_algebra) theIsIntMatrixInvFact]
+  @s3 |
+    linear_algebra.aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnitHolds()
+    [using theory(linear_algebra)
+      aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnit]
+  @conclusion |
+    leanMulMulMemBasicDoubleCosetHolds()
+    [using specialize leanMulMulMemBasicDoubleCosetInternals s1 s2 s3]
 qed
