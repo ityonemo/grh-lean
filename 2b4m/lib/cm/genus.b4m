@@ -12,8 +12,36 @@ theory numerals <<< "../../numerals.b4m"
 theory embedding <<< "std/integer/embedding.b4m"
 theory primes <<< "std/primes.b4m"
 theory peano <<< "std/peano.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory quad_field <<< "../general/quad-field.b4m"
+theory analysis <<< "../general/analysis.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory mathlib_m1 <<< "../../mathlib-m1.b4m"
 
 macro isPrime(n) = primes.isPrime(embedding.toInt(n))
+
+const THREE_NAT = numerals.THREE_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const SEVEN_NAT = numerals.SEVEN_NAT
+const EIGHT_NAT = numerals.EIGHT_NAT
+
+sort RingInteger = mathlib_dataexist.RingInteger
+sort IntegerIdeal = mathlib_lib.IntegerIdeal
+
+oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
+oper natCastInteger = mathlib_dataexist.natCastInteger
+oper spanNorm = mathlib_dataexist.spanNorm
+oper mulInteger = mathlib_dataexist.mulInteger
+oper starInteger = mathlib_dataexist.starInteger
+oper quadField = quad_field.quadField
+
+pred congruentMod = mathlib_dataexist.congruentMod
+pred differentIsGeneratedBySqrtNegD = quad_field.differentIsGeneratedBySqrtNegD
+pred integersAreGeneratedByC0 = quad_field.integersAreGeneratedByC0
+pred natInIdealSquare = mathlib_lib.natInIdealSquare
+pred idealDividesDifferent = mathlib_lib.idealDividesDifferent
+pred theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement = number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement
 
 const TWO_NAT = numerals.TWO_NAT
 const COMPLEX_RING = mathlib_lib.COMPLEX_RING
@@ -155,14 +183,66 @@ pred theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveS
 intheory theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijective
 
 // `classGroup_sq_bijective`.
-hole theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveInternals cites "grh-2b4m still needs lib/cm/genus.b4m: proof of classGroup_sq_bijective unread":
+hole theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveInternals:
+  (forall d: Nat;
+     mathlib.isPrime(d) ->
+     congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+     (differentIsGeneratedBySqrtNegD(d) and integersAreGeneratedByC0(d))) ->
+  (forall P: IntegerIdeal; forall p: Nat;
+     mathlib.isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)) ->
+  theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement() ->
+  (forall d: Nat; forall y: RingInteger;
+     congruentMod(d, THREE_NAT, FOUR_NAT) ->
+     fieldOfInteger(y) = quadField(d) ->
+     natCastInteger(quadField(d), spanNorm(y)) = mulInteger(y, starInteger(y))) ->
+  mathlib_m1.aHomomorphismOfAFiniteClassGroupIsBijectiveWhenItsKernelIsTrivialAndTheClassOfAnIdealIsTrivialExactlyWhenTheIdealIsPrincipalHolds() ->
+  mathlib_m1.theSpanOfAProductIsTheProductOfTheSpansAndCoprimeFactorsOfAPowerArePowersAndTheAbsoluteNormPreservesDivisibilityHolds() ->
+  mathlib_m1.aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfItHolds() ->
   theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement()
 
 // The statement of `classGroup_sq_bijective`, as quoted above.
 theorem theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijective:
   theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement()
 proof
+  @the-different-is-generated-by-the-square-root-and-the-integers-by-the-0 |
+    forall d: Nat;
+      mathlib.isPrime(d) ->
+      congruentMod(d, SEVEN_NAT, EIGHT_NAT) ->
+      (differentIsGeneratedBySqrtNegD(d) and integersAreGeneratedByC0(d))
+    [using theory(quad_field) theDifferentIsGeneratedByTheSquareRootAndTheIntegersByTheGenerator]
+  @an-ideal-whose-square-contains-a-prime-divides-the-different-1 |
+    forall P: IntegerIdeal; forall p: Nat;
+      mathlib.isPrime(p) -> natInIdealSquare(p, P) -> idealDividesDifferent(P)
+    [using theory(analysis) anIdealWhoseSquareContainsAPrimeDividesTheDifferent]
+  @the-square-root-of-minus-d-in-the-quadratic-field-squares-to-minus-d-2 |
+    theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+    [using theory(number_theory) theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusD]
+  @the-norm-of-the-span-of-an-integer-is-its-product-with-its-conjugate-3 |
+    forall d: Nat; forall y: RingInteger;
+      congruentMod(d, THREE_NAT, FOUR_NAT) ->
+      fieldOfInteger(y) = quadField(d) ->
+      natCastInteger(quadField(d), spanNorm(y)) = mulInteger(y, starInteger(y))
+    [using theory(quad_field) theNormOfTheSpanOfAnIntegerIsItsProductWithItsConjugate]
+  @a-homomorphism-of-a-finite-class-group-is-bijective-when-its-kernel-is-4 |
+    mathlib_m1.aHomomorphismOfAFiniteClassGroupIsBijectiveWhenItsKernelIsTrivialAndTheClassOfAnIdealIsTrivialExactlyWhenTheIdealIsPrincipalHolds()
+    [using theory(mathlib_m1)
+      aHomomorphismOfAFiniteClassGroupIsBijectiveWhenItsKernelIsTrivialAndTheClassOfAnIdealIsTrivialExactlyWhenTheIdealIsPrincipal]
+  @the-span-of-a-product-is-the-product-of-the-spans-and-coprime-factors-5 |
+    mathlib_m1.theSpanOfAProductIsTheProductOfTheSpansAndCoprimeFactorsOfAPowerArePowersAndTheAbsoluteNormPreservesDivisibilityHolds()
+    [using theory(mathlib_m1)
+      theSpanOfAProductIsTheProductOfTheSpansAndCoprimeFactorsOfAPowerArePowersAndTheAbsoluteNormPreservesDivisibility]
+  @a-positive-natural-number-is-a-square-times-a-squarefree-number-and-a-6 |
+    mathlib_m1.aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfItHolds()
+    [using theory(mathlib_m1)
+      aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfIt]
   @conclusion |
     theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveStatement()
-    [by cite theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveInternals]
+    [using specialize theSquaringMapOfTheClassGroupOfAPrimeDiscriminantQuadraticFieldIsBijectiveInternals
+      the-different-is-generated-by-the-square-root-and-the-integers-by-the-0
+      an-ideal-whose-square-contains-a-prime-divides-the-different-1
+      the-square-root-of-minus-d-in-the-quadratic-field-squares-to-minus-d-2
+      the-norm-of-the-span-of-an-integer-is-its-product-with-its-conjugate-3
+      a-homomorphism-of-a-finite-class-group-is-bijective-when-its-kernel-is-4
+      the-span-of-a-product-is-the-product-of-the-spans-and-coprime-factors-5
+      a-positive-natural-number-is-a-square-times-a-squarefree-number-and-a-6]
 qed

@@ -3,8 +3,14 @@
 
 theory construction <<< "construction.b4m"
 theory theta <<< "../discrete-series/theta.b4m"
+theory cusp_kernel <<< "../discrete-series/cusp-kernel.b4m"
+theory mathlib_m4 <<< "../../mathlib-m4.b4m"
 
 pred theModelInnerHeisOpFactHolds = construction.theModelInnerHeisOpFactHolds
+pred theLemmaLeOfHalvingHolds = cusp_kernel.theLemmaLeOfHalvingHolds
+pred leanSqLintegralLeHolds = cusp_kernel.leanSqLintegralLeHolds
+pred theExtendedNormOfAnIntegralIsAtMostTheLowerIntegralOfTheExtendedNormHolds = mathlib_m4.theExtendedNormOfAnIntegralIsAtMostTheLowerIntegralOfTheExtendedNormHolds
+pred theClosedBallBasisAndOperatorNormAndExtendedNormInequalitiesForTheSmallShiftBoundHolds = mathlib_m4.theClosedBallBasisAndOperatorNormAndExtendedNormInequalitiesForTheSmallShiftBoundHolds
 
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory mathlib_d4 <<< "../../mathlib-d4.b4m"
@@ -2136,15 +2142,74 @@ pred aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedBy
 intheory aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNorm
 
 // `exists_enorm_le_mul_weightedNorm_of_sub`.
-hole aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormInternals cites "grh-2b4m still needs lib/weil/fock.b4m: proof of exists_enorm_le_mul_weightedNorm_of_sub unread":
+// `norm_le_weightedNorm`: [Lean: lemma norm_le_weightedNorm {S} {ℓ : _ →L[ℂ] ℂ} (h : ∀ z, ‖ℓ (realHeisOp z vacVector)‖ / (1 + ‖z‖) ^ N ≤ S) : ‖ℓ v‖ₑ ≤ .ofReal S * weightedNorm N v]
+// opaque: the Fock space, the real Heisenberg operators realHeisOp, the vacuum vector, the weighted norm weightedNorm; instance context: ι, ε, N, S, ℓ : fockSpace →L[ℂ] ℂ, v : fockSpace
+
+pred leanNormLeWeightedNormHolds()
+
+intheory leanNormLeWeightedNorm
+
+// `norm_le_weightedNorm`.
+hole leanNormLeWeightedNormInternals:
+  theMapEqIntegralFactHolds() ->
+  theExtendedNormOfAnIntegralIsAtMostTheLowerIntegralOfTheExtendedNormHolds() ->
+  leanNormLeWeightedNormHolds()
+
+// A functional bounded by S on the translates of the vacuum has extended norm at most S times the weighted norm on every vector.
+theorem leanNormLeWeightedNorm: leanNormLeWeightedNormHolds()
+proof
+  @the-map-eq-integral-fact |
+    theMapEqIntegralFactHolds()
+    [using theory(construction) theMapEqIntegralFact]
+  @the-extended-norm-of-an-integral-is-at-most-the-lower-integral-of-the-extended-norm |
+    theExtendedNormOfAnIntegralIsAtMostTheLowerIntegralOfTheExtendedNormHolds()
+    [using theory(mathlib_m4) theExtendedNormOfAnIntegralIsAtMostTheLowerIntegralOfTheExtendedNorm]
+  @conclusion |
+    leanNormLeWeightedNormHolds()
+    [using specialize leanNormLeWeightedNormInternals the-map-eq-integral-fact
+      the-extended-norm-of-an-integral-is-at-most-the-lower-integral-of-the-extended-norm]
+qed
+
+hole aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormInternals:
+  leanNormLeWeightedNormHolds() ->
+  theLemmaLeOfHalvingHolds() ->
+  leanSqLintegralLeHolds() ->
+  theWeightedNormRealHeisOpLeFactHolds() ->
+  theWeightedNormZeroFactHolds() ->
+  theIsRapidDatumVacVectorFactHolds() ->
+  theClosedBallBasisAndOperatorNormAndExtendedNormInequalitiesForTheSmallShiftBoundHolds() ->
   aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormStatement()
 
 // The statement of `exists_enorm_le_mul_weightedNorm_of_sub`, as quoted above.
 theorem aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNorm:
   aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormStatement()
 proof
+  @the-norm-le-weighted-norm |
+    leanNormLeWeightedNormHolds()
+    [by cite leanNormLeWeightedNorm]
+  @the-lemma-le-of-halving |
+    theLemmaLeOfHalvingHolds()
+    [using theory(cusp_kernel) theLemmaLeOfHalving]
+  @the-sq-lintegral-le |
+    leanSqLintegralLeHolds()
+    [using theory(cusp_kernel) leanSqLintegralLe]
+  @the-weighted-norm-real-heis-op-le-fact |
+    theWeightedNormRealHeisOpLeFactHolds()
+    [by cite theWeightedNormRealHeisOpLeFact]
+  @the-weighted-norm-zero-fact |
+    theWeightedNormZeroFactHolds()
+    [by cite theWeightedNormZeroFact]
+  @the-is-rapid-datum-vac-vector-fact |
+    theIsRapidDatumVacVectorFactHolds()
+    [by cite theIsRapidDatumVacVectorFact]
+  @the-closed-ball-basis-and-inequalities |
+    theClosedBallBasisAndOperatorNormAndExtendedNormInequalitiesForTheSmallShiftBoundHolds()
+    [using theory(mathlib_m4)
+      theClosedBallBasisAndOperatorNormAndExtendedNormInequalitiesForTheSmallShiftBound]
   @conclusion |
     aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormStatement()
-    [by cite
-      aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormInternals]
+    [using specialize aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBoundedByTheWeightedNormInternals
+      the-norm-le-weighted-norm the-lemma-le-of-halving the-sq-lintegral-le
+      the-weighted-norm-real-heis-op-le-fact the-weighted-norm-zero-fact
+      the-is-rapid-datum-vac-vector-fact the-closed-ball-basis-and-inequalities]
 qed
