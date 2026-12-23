@@ -414,9 +414,9 @@ work with `grep -rn '^// opaque:'`, and an entry whose list is empty of missing 
 The suffixes `Holds` and `Statement` (the second names `PAINPOINTS.md` 69 forces) are reserved for opaque predicates, so a predicate with the
 suffix and no `// opaque:` line is a defect the audit reports.
 
-**Never a schema hole.** A `hole` with a parameter list (`hole h(measure(Point) => Real): …`) is not reported: a theorem
-proved by `instantiation` of it passes strict `check` as fully verified. Structure that varies over a fixed sort is a
-bundled sort, not a schema parameter on a hole.
+**Never a schema hole.** A `hole` with a parameter list (`hole h(measure(Point) => Real): …`) is disclosed like any
+hole, but `holes.pl` reads only ground holes, and the tree states its structure as data: structure that varies over a
+fixed sort is a bundled sort, not a schema parameter on a hole.
 
 ## 7. What a hole's antecedents mean
 
