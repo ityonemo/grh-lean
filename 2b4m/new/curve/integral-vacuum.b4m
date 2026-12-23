@@ -18,6 +18,18 @@ theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
 theory mathlib_g7 <<< "../../mathlib-g7.b4m"
 theory mathlib_k6 <<< "../../mathlib-k6.b4m"
+theory construction <<< "../../lib/weil/construction.b4m"
+theory mathlib_j5 <<< "../../mathlib-j5.b4m"
+theory matrix_approx <<< "../../lib/adelic/matrix-approx.b4m"
+theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
+theory conjugate_generator <<< "conjugate-generator.b4m"
+
+pred aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds = mathlib_j5.aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds
+pred aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds = mathlib_j5.aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds
+pred leanApplyVecAtPointAddHolds = construction.leanApplyVecAtPointAddHolds
+pred leanDenseRangePhiHolds = matrix_approx.leanDenseRangePhiHolds
+pred leanNormQuotMeanLeHolds = quotient_measure.leanNormQuotMeanLeHolds
+pred theDataInnerEqQuotMeanFactHolds = construction.theDataInnerEqQuotMeanFactHolds
 
 // `isAdmissibleComb_name`: Let gq ∈ 𝔪, dq ≡ 0 mod 𝔪, let Ψ mod 𝔪 have values integral away from q and, if the proposition p holds, all ∑|σΨ| ≤ B, and let v = P^𝔪 u (`Space.projOn`). Then Ψ ⊗ u is an admissible combination of the ϱ_f(x)v, d̄x integral away from q, of denominator N(g)^n and size B. [Lean: lemma isAdmissibleComb_name {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] {s} (V : Space E n s) (𝔪 : Modulus E) {Ψ p B u v} {g : 𝓞 E} {q : ℕ} (hg : g * q ∈ 𝔪.ideal) (hΨ : ∀ x, Ψ x ∈ integralAway q) (hB : p → ∀ σ : ℂ ≃+* ℂ, ∑ x, ‖σ (Ψ x)‖ ≤ B) (hv : V.projOn 𝔪.places u = v) (d : {d // 𝔪.reduction (d * q) = 0}]
 // opaque: Fintype, finite sums over a Finset, isomorphisms, Space.projOn, V.projOn, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n]
@@ -249,4 +261,90 @@ proof
     leanNormIntVacuumLeOneHolds()
     [using specialize leanNormIntVacuumLeOneInternals lean-int-vacuum-fin-vec-eq-prod
       a-finite-product-of-factors-of-norm-at-most-one]
+qed
+
+// `New/Curve/IntegralVacuum`: Lean signature: lemma Parameters.norm_dataInner_le {f M} (h : ∀ x, ‖f (finVec x)‖ ≤ M) : ‖V.dataInner f f‖ ≤ M ^ 2
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanNormDataInnerLeHolds()
+
+hole leanNormDataInnerLeInternals:
+  theDataInnerEqQuotMeanFactHolds() ->
+  leanNormQuotMeanLeHolds() ->
+  leanDenseRangePhiHolds() ->
+  leanApplyVecAtPointAddHolds() ->
+  aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds() ->
+  leanNormDataInnerLeHolds()
+
+intheory leanNormDataInnerLe
+
+theorem leanNormDataInnerLe: leanNormDataInnerLeHolds()
+proof
+  @the-data-inner-eq-quot-mean-fact |
+    theDataInnerEqQuotMeanFactHolds()
+    [using theory(construction) theDataInnerEqQuotMeanFact]
+  @lean-norm-quot-mean-le |
+    leanNormQuotMeanLeHolds()
+    [using theory(quotient_measure) leanNormQuotMeanLe]
+  @lean-dense-range-phi |
+    leanDenseRangePhiHolds()
+    [using theory(matrix_approx) leanDenseRangePhi]
+  @lean-apply-vec-at-point-add |
+    leanApplyVecAtPointAddHolds()
+    [using theory(construction) leanApplyVecAtPointAdd]
+  @a-closed-condition-holding-on-adense-range-holds-everywhere |
+    aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds()
+    [using theory(mathlib_j5)
+      aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiply]
+  @conclusion |
+    leanNormDataInnerLeHolds()
+    [using specialize leanNormDataInnerLeInternals the-data-inner-eq-quot-mean-fact
+      lean-norm-quot-mean-le lean-dense-range-phi lean-apply-vec-at-point-add
+      a-closed-condition-holding-on-adense-range-holds-everywhere]
+qed
+
+// `exists_isJetConjugate_generator`: Lean signature: lemma exists_isJetConjugate_generator P : ∃ C : ℕ, ∀ s, ∃ B : _ → 𝔸f (P.E s), ∀ {n} [Fintype n] {ε} (V : Space _ n ε) [V.IsStd], (∃ c ≠ 0, (∀ p [Fact p.Prime] [PadicPlace p] x, ‖ιₚ (c * V.vacElem (finVec x))‖ ≤ 1) ∧ ∀ (σ : Gal(ℂ/K P)) x, ‖σ (c * V.vacElem (finVec x))‖ ≤ rexp (C * P.N₁ s ^ 2) ^ card n) ∧ ∃ F ∈ V.finitePart, V.θ F = 1 ∧ V.finitePart ≤ span ℂ (.range fun x ↦ V.ϱ (finVec x) F) ∧ ∀ σ : Gal(ℂ/K P), ∃ t, ∃ F' ∈ V.finitePart, ‖t‖ ^ 2 = (P.bigOmega s)⁻¹ ∧ ∀ x, IsJetConjugate σ (placePerm s σ) (P.jetScale s) t (V.ϱ (finVec x) F) (V.ϱ (finVec (B σ • x)) F')
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanExistsIsJetConjugateGeneratorNeedHolds = conjugate_generator.theJetConjugateGeneratorDataExistsForTheParametersStatement
+
+intheory leanExistsIsJetConjugateGeneratorNeed
+
+theorem leanExistsIsJetConjugateGeneratorNeed: leanExistsIsJetConjugateGeneratorNeedHolds()
+proof
+  @conclusion |
+    leanExistsIsJetConjugateGeneratorNeedHolds()
+    [using theory(conjugate_generator) theJetConjugateGeneratorDataExistsForTheParameters]
+qed
+
+// `New/Curve/IntegralVacuum`: Lean signature: lemma Parameters.norm_intVacuum_le {x} (σ : Gal(ℂ/K P)) : ‖σ (intVacuum V (finVec x))‖ ≤ .exp (P.exists_isJetConjugate_generator.choose * P.N₁ s ^ 2) ^ card n
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanNormIntVacuumLeHolds()
+
+hole leanNormIntVacuumLeInternals:
+  leanIntVacuumFinVecEqProdHolds() ->
+  leanExistsIsJetConjugateGeneratorNeedHolds() ->
+  aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds() ->
+  leanNormIntVacuumLeHolds()
+
+intheory leanNormIntVacuumLe
+
+theorem leanNormIntVacuumLe: leanNormIntVacuumLeHolds()
+proof
+  @lean-int-vacuum-fin-vec-eq-prod |
+    leanIntVacuumFinVecEqProdHolds()
+    [by cite leanIntVacuumFinVecEqProd]
+  @lean-exists-is-jet-conjugate-generator-need |
+    leanExistsIsJetConjugateGeneratorNeedHolds()
+    [by cite leanExistsIsJetConjugateGeneratorNeed]
+  @a-finite-product-of-factors-bounded-by-aconstant-is-bounded |
+    aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds()
+    [using theory(mathlib_j5)
+      aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinality]
+  @conclusion |
+    leanNormIntVacuumLeHolds()
+    [using specialize leanNormIntVacuumLeInternals lean-int-vacuum-fin-vec-eq-prod
+      lean-exists-is-jet-conjugate-generator-need
+      a-finite-product-of-factors-bounded-by-aconstant-is-bounded]
 qed
