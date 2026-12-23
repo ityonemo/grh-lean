@@ -1,18 +1,338 @@
 // examples/grh-lean/2b4m/lib/galois-rep/seed-representation.b4m — the reference's `Lib/GaloisRep/Main/SeedRepresentation`: Galois representations from forms of cuspidal type at one place.
 
-// `exists_rep_of_cuspidal_type`: [Lean: lemma exists_rep_of_cuspidal_type {ℓ E a d} [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield d E] [StablyUnram E] (ha : Odd a) {κ f} (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S P} (hP : IsSphericalOff S f P) {w₀ v} (hS : w₀ ∈ S) (hu : IsSplitPrimeToDisc (w₀.below _)) {χ} (hty : IsCuspidalType (localCongruence _ _ 0) χ) (hχ : ∀ j, rightRegular ℂ _ _ (atSplit hu.star_ne j.1) f = χ j • f) (hv : v ∉ S ∧ star v ∉ S ∧ v.below (QuadField d) = w₀.below _) {ε : Ω →+* PadicAlgCl ℓ} (hσ : placeOfEmb (ε.comp (algebraMap ..)) = v) {e : Fin a → ℤ} (he : FreeInts e) (he' : ∀ i, e i ∈ jumps κ a (.comp ιℓ.symm (ε.comp (algebraMap ..)))) w' (hw' : IsSplitPrimeToDisc (w'.below (QuadField d)) ∧ (↑ℓ ∈ w'.1 → w'.below (QuadField d) = w₀.below _)) : ∃ r : GalRep ℓ E (Fin a), Continuous r ∧ (∀ᶠ y in mostFrobenii E, (r y.frob).1.charpoly = (P y.w).map ιℓ) ∧ (w' ∉ S ∧ star w' ∉ S → SphericalClause r Eq (jumps κ a) w' ((P w').map ιℓ)) := by have _ := NeZero.of_pos ha.pos have {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp let F := pure v ⊔ Filter.principal {w | w' = w ∧ w' ∉ S ∧ star w' ∉ S} refine (exists_rep_span_diagonal ((mostFrobenii E).map (·.w) ⊔ F) (jumps κ a) (P · |>.map ιℓ) fun τ₀ ↦ let s₀]
+theory algebra <<< "../general/algebra.b4m"
+theory base_change_support <<< "base-change-support.b4m"
+theory chebotarev <<< "../class-field/chebotarev.b4m"
+theory common_eigenvectors <<< "../general/common-eigenvectors.b4m"
+theory congruence_level <<< "../adelic/congruence-level.b4m"
+theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
+theory crystalline <<< "../padic-hodge/crystalline.b4m"
+theory cyclic_subrep <<< "../general/cyclic-subrep.b4m"
+theory definite_trace <<< "../shimura/definite-trace.b4m"
+theory euler_product_s <<< "../class-field/euler-product-s.b4m"
+theory galois_rep <<< "../cohomology/galois-rep.b4m"
+theory groups <<< "../general/groups.b4m"
+theory hecke_l <<< "../class-field/hecke-l.b4m"
+theory hecke_operator_of_function <<< "hecke-operator-of-function.b4m"
+theory hecke_operator_of_function_r1 <<< "hecke-operator-of-function-r1.b4m"
+theory hodge_tate_cocharacter <<< "hodge-tate-cocharacter.b4m"
+theory idele_hilbert90 <<< "../adelic/idele-hilbert90.b4m"
+theory integral_model <<< "../shimura/integral-model.b4m"
+theory local_components <<< "../adelic/local-components.b4m"
+theory main <<< "main.b4m"
+theory mathlib_e1 <<< "../../mathlib-e1.b4m"
+theory mathlib_g5 <<< "../../mathlib-g5.b4m"
+theory mathlib_k1 <<< "../../mathlib-k1.b4m"
+theory mathlib_l1 <<< "../../mathlib-l1.b4m"
+theory mathlib_m4 <<< "../../mathlib-m4.b4m"
+theory mathlib_m5 <<< "../../mathlib-m5.b4m"
+theory mathlib_r1s <<< "../../mathlib-r1s.b4m"
+theory model_existence <<< "../shimura/model-existence.b4m"
+theory multiplicity_free_sum <<< "multiplicity-free-sum.b4m"
+theory neat_level <<< "../shimura/neat-level.b4m"
+theory neat_level_q2 <<< "../shimura/neat-level-q2.b4m"
+theory neat_level_r1 <<< "../shimura/neat-level-r1.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory pel_data_existence <<< "../shimura/pel-data-existence.b4m"
+theory places <<< "../class-field/places.b4m"
+theory rational_points <<< "../adelic/rational-points.b4m"
+theory split_place_count_r1 <<< "split-place-count-r1.b4m"
+theory tate_sen <<< "../padic-hodge/tate-sen.b4m"
+theory universal_family <<< "../shimura/universal-family.b4m"
+theory unramified <<< "../weil/unramified.b4m"
+theory wild_type_r1 <<< "../shimura/wild-type-r1.b4m"
+
+// `exists_rep_of_cuspidal_type`: [Lean: lemma exists_rep_of_cuspidal_type {ℓ E a d} [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield d E] [StablyUnram E] (ha : Odd a) {κ f} (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S P} (hP : IsSphericalOff S f P) {w₀ v} (hS : w₀ ∈ S) (hu : IsSplitPrimeToDisc (w₀.below _)) {χ} (hty : IsCuspidalType (localCongruence _ _ 0) χ) (hχ : ∀ j, rightRegular ℂ _ _ (atSplit hu.star_ne j.1) f = χ j • f) (hv : v ∉ S ∧ star v ∉ S ∧ v.below (QuadField d) = w₀.below _) {ε : Ω →+* PadicAlgCl ℓ} (hσ : placeOfEmb (ε.comp (algebraMap ..)) = v) {e : Fin a → ℤ} (he : FreeInts e) (he' : ∀ i, e i ∈ jumps κ a (.comp ιℓ.symm (ε.comp (algebraMap ..)))) w' (hw' : IsSplitPrimeToDisc (w'.below (QuadField d)) ∧ (↑ℓ ∈ w'.1 → w'.below (QuadField d) = w₀.below _)) : ∃ r : GalRep ℓ E (Fin a), Continuous r ∧ (∀ᶠ y in mostFrobenii E, (r y.frob).1.charpoly = (P y.w).map ιℓ) ∧ (w' ∉ S ∧ star w' ∉ S → SphericalClause r Eq (jumps κ a) w' ((P w').map ιℓ))]
 // opaque: the vocabulary of the quoted Lean statement
 
 pred leanExistsRepOfCuspidalTypeStatement()
 
 intheory leanExistsRepOfCuspidalType
 
-hole leanExistsRepOfCuspidalTypeInternals cites "grh-2b4m still needs lib/galois-rep/seed-representation.b4m: proof of exists_rep_of_cuspidal_type unread":
+// `leanExistsRepOfCuspidalType`.
+hole leanExistsRepOfCuspidalTypeInternals:
+  coprime_valuation.leanMapStarCMHolds() ->
+  coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds() ->
+  idele_hilbert90.leanBelowStarStatement() ->
+  idele_hilbert90.theStarEqAdeleMapFactHolds() ->
+  local_components.leanGfContinuousAtPlaceStatement() ->
+  rational_points.theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImageStatement() ->
+  base_change_support.leanMapHeckeFunStatement() ->
+  congruence_level.leanIsOpenCongruenceGLSpanStatement() ->
+  base_change_support.leanIsOpenProIwahoriStatement() ->
+  chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement() ->
+  hecke_l.aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement() ->
+  places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds() ->
+  places.theLemmaIsPlaceOverPlaceOfEmbHolds() ->
+  places.theLemmaIsLocalGaloisOfFiniteHolds() ->
+  places.theLemmaExistsInducesPlaceHolds() ->
+  places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement() ->
+  galois_rep.leanModelExistsGaloisRepStatement() ->
+  multiplicity_free_sum.leanExistsRepSpanDiagonalStatement() ->
+  multiplicity_free_sum.leanExistsTwistAlgHeckeCharStatement() ->
+  multiplicity_free_sum.leanRankEqAndCharpolyEqStatement() ->
+  hodge_tate_cocharacter.leanAevalCocharacterEqZeroStatement() ->
+  hecke_operator_of_function.leanHasHeckePolyAtIsMonicOfDegreeStatement() ->
+  hecke_operator_of_function_r1.leanWeightNodupJumpsStatement() ->
+  split_place_count_r1.leanIsSplitPrimeToDiscStarNeStatement() ->
+  main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds() ->
+  algebra.theIsSplitOfQPrimeFactHolds() ->
+  cyclic_subrep.leanApplyMemCyclicSpanStatement() ->
+  cyclic_subrep.leanSelfMemCyclicSpanStatement() ->
+  groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds() ->
+  common_eigenvectors.leanExistsEigencharacterStatement() ->
+  number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement() ->
+  crystalline.aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSizeStatement() ->
+  crystalline.theIsPotCrysExistsIsHodgeTateFrameLemmaStatement() ->
+  crystalline.theInvMulApplyOfIsHodgeTateFrameLemmaStatement() ->
+  tate_sen.theNearOneEqNhdsOneLemmaStatement() ->
+  wild_type_r1.leanAsAlgebraHomTauStatement() ->
+  wild_type_r1.leanCentralScalarMemGUStatement() ->
+  wild_type_r1.leanCommuteScalarGLStatement() ->
+  wild_type_r1.leanConjAtSplitDualComponentStatement() ->
+  wild_type_r1.leanEvalAtCentralScalarOfNeStatement() ->
+  wild_type_r1.leanExistsLevelGUConjLeStatement() ->
+  wild_type_r1.leanMemLevelGUOfLocalStatement() ->
+  model_existence.leanExistsModelStatement() ->
+  integral_model.theConjEqSmulFactHolds() ->
+  neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement() ->
+  neat_level_r1.leanEventuallyIsNeatStatement() ->
+  neat_level.everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityFormStatement() ->
+  integral_model.theIsScalarFrameInvOneFactHolds() ->
+  universal_family.leanNonemptyUniversalFamilyStatement() ->
+  definite_trace.leanTraceDefiniteFormsStatement() ->
+  pel_data_existence.leanExistsOccursInWeightStatement() ->
+  pel_data_existence.leanExistsPelStatement() ->
+  unramified.theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds() ->
+  unramified.leanIsOpenLocalCongruenceStatement() ->
+  unramified.aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds() ->
+  euler_product_s.leanFrequentlyPrimeQStatement() ->
+  base_change_support.leanMemTrivialOnStatement() ->
+  mathlib_r1s.aSetFamilyInfimumAndMultisetCardinalityAndFiniteGenerationFactsHoldHolds() ->
+  mathlib_r1s.aLocalizationAtAMultiplicativeSetAndNonzeroPrimeIdealFactsHoldHolds() ->
+  mathlib_r1s.aFiniteRingOfPrimeCardinalityAndQuotientRingEqualityFactsHoldHolds() ->
+  mathlib_l1.twoElementsOfAQuotientGroupAreEqualExactlyWhenTheirQuotientLiesInTheSubgroupHolds() ->
+  mathlib_g5.aFunctionThatFactorsThroughASurjectionIsDeterminedByItsExtensionHolds() ->
+  mathlib_e1.theSubmoduleExistsLeKerOfNotMemFinsuppMemSpanRangeIffExistsFinsuppMathlibFactHolds() ->
+  mathlib_m5.aProperIdealDoesNotContainOneAndAPrimeIdealContainingAPowerContainsTheBaseHolds() ->
+  mathlib_k1.aNonzeroIdealPullsBackToANonzeroIdealAndDividesIffContainedInADedekindDomainHolds() ->
+  mathlib_m4.twoEmbeddingsDefineTheSameInfinitePlaceExactlyWhenTheyAreEqualOrConjugateHolds() ->
   leanExistsRepOfCuspidalTypeStatement()
 
+// The statement of `leanExistsRepOfCuspidalType`, as quoted above.
 theorem leanExistsRepOfCuspidalType: leanExistsRepOfCuspidalTypeStatement()
 proof
+  @u1 |
+    coprime_valuation.leanMapStarCMHolds()
+    [using theory(coprime_valuation) leanMapStarCM]
+  @u2 |
+    coprime_valuation.theLemmaTendstoPlaceComapCofiniteHolds()
+    [using theory(coprime_valuation)
+      aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofinite]
+  @u3 |
+    idele_hilbert90.leanBelowStarStatement()
+    [using theory(idele_hilbert90) leanBelowStar]
+  @u4 |
+    idele_hilbert90.theStarEqAdeleMapFactHolds()
+    [using theory(idele_hilbert90) theStarEqAdeleMapFact]
+  @u5 |
+    local_components.leanGfContinuousAtPlaceStatement()
+    [using theory(local_components) leanGfContinuousAtPlace]
+  @u6 |
+    rational_points.theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImageStatement()
+    [using theory(rational_points)
+      theFiniteAdelicEmbeddingOfARationalPointOfTheStandardSpaceIsTheEntrywiseImage]
+  @u7 |
+    base_change_support.leanMapHeckeFunStatement()
+    [using theory(base_change_support) leanMapHeckeFun]
+  @u8 |
+    congruence_level.leanIsOpenCongruenceGLSpanStatement()
+    [using theory(congruence_level) leanIsOpenCongruenceGLSpan]
+  @u9 |
+    base_change_support.leanIsOpenProIwahoriStatement()
+    [using theory(base_change_support) leanIsOpenProIwahori]
+  @u10 |
+    chebotarev.aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusDataStatement()
+    [using theory(chebotarev) aPropertyHoldingAtCofinitelyManyPlacesHoldsForMostFrobeniusData]
+  @u11 |
+    hecke_l.aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySetStatement()
+    [using theory(hecke_l) aLocalIdeleWithUnitValuationIsAnIdeleThatIsAUnitAwayFromAnySet]
+  @u12 |
+    places.theAdeleNormOfAnIntegralFiniteAdeleIsIntegralHolds()
+    [using theory(places) theAdeleNormOfAnIntegralFiniteAdeleIsIntegral]
+  @u13 |
+    places.theLemmaIsPlaceOverPlaceOfEmbHolds()
+    [using theory(places) theLemmaIsPlaceOverPlaceOfEmb]
+  @u14 |
+    places.theLemmaIsLocalGaloisOfFiniteHolds()
+    [using theory(places) theLemmaIsLocalGaloisOfFinite]
+  @u15 |
+    places.theLemmaExistsInducesPlaceHolds()
+    [using theory(places) theLemmaExistsInducesPlace]
+  @u16 |
+    places.theNaturalPrimeLiesInThePlaceOfAnEmbeddingStatement()
+    [using theory(places) theNaturalPrimeLiesInThePlaceOfAnEmbedding]
+  @u17 |
+    galois_rep.leanModelExistsGaloisRepStatement()
+    [using theory(galois_rep) leanModelExistsGaloisRep]
+  @u18 |
+    multiplicity_free_sum.leanExistsRepSpanDiagonalStatement()
+    [using theory(multiplicity_free_sum) leanExistsRepSpanDiagonal]
+  @u19 |
+    multiplicity_free_sum.leanExistsTwistAlgHeckeCharStatement()
+    [using theory(multiplicity_free_sum) leanExistsTwistAlgHeckeChar]
+  @u20 |
+    multiplicity_free_sum.leanRankEqAndCharpolyEqStatement()
+    [using theory(multiplicity_free_sum) leanRankEqAndCharpolyEq]
+  @u21 |
+    hodge_tate_cocharacter.leanAevalCocharacterEqZeroStatement()
+    [using theory(hodge_tate_cocharacter) leanAevalCocharacterEqZero]
+  @u22 |
+    hecke_operator_of_function.leanHasHeckePolyAtIsMonicOfDegreeStatement()
+    [using theory(hecke_operator_of_function) leanHasHeckePolyAtIsMonicOfDegree]
+  @u23 |
+    hecke_operator_of_function_r1.leanWeightNodupJumpsStatement()
+    [using theory(hecke_operator_of_function_r1) leanWeightNodupJumps]
+  @u24 |
+    split_place_count_r1.leanIsSplitPrimeToDiscStarNeStatement()
+    [using theory(split_place_count_r1) leanIsSplitPrimeToDiscStarNe]
+  @u25 |
+    main.eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds()
+    [using theory(main) eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet]
+  @u26 |
+    algebra.theIsSplitOfQPrimeFactHolds()
+    [using theory(algebra) theIsSplitOfQPrimeFact]
+  @u27 |
+    cyclic_subrep.leanApplyMemCyclicSpanStatement()
+    [using theory(cyclic_subrep) leanApplyMemCyclicSpan]
+  @u28 |
+    cyclic_subrep.leanSelfMemCyclicSpanStatement()
+    [using theory(cyclic_subrep) leanSelfMemCyclicSpan]
+  @u29 |
+    groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds()
+    [using theory(groups)
+      aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries]
+  @u30 |
+    common_eigenvectors.leanExistsEigencharacterStatement()
+    [using theory(common_eigenvectors) leanExistsEigencharacter]
+  @u31 |
+    number_theory.theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusDStatement()
+    [using theory(number_theory) theSquareRootOfMinusDInTheQuadraticFieldSquaresToMinusD]
+  @u32 |
+    crystalline.aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSizeStatement()
+    [using theory(crystalline) aPotentiallyCrystallineRepresentationHasAJumpMultisetOfTheRankSize]
+  @u33 |
+    crystalline.theIsPotCrysExistsIsHodgeTateFrameLemmaStatement()
+    [using theory(crystalline) theIsPotCrysExistsIsHodgeTateFrameLemma]
+  @u34 |
+    crystalline.theInvMulApplyOfIsHodgeTateFrameLemmaStatement()
+    [using theory(crystalline) theInvMulApplyOfIsHodgeTateFrameLemma]
+  @u35 |
+    tate_sen.theNearOneEqNhdsOneLemmaStatement()
+    [using theory(tate_sen) theNearOneEqNhdsOneLemma]
+  @u36 |
+    wild_type_r1.leanAsAlgebraHomTauStatement()
+    [using theory(wild_type_r1) leanAsAlgebraHomTau]
+  @u37 |
+    wild_type_r1.leanCentralScalarMemGUStatement()
+    [using theory(wild_type_r1) leanCentralScalarMemGU]
+  @u38 |
+    wild_type_r1.leanCommuteScalarGLStatement()
+    [using theory(wild_type_r1) leanCommuteScalarGL]
+  @u39 |
+    wild_type_r1.leanConjAtSplitDualComponentStatement()
+    [using theory(wild_type_r1) leanConjAtSplitDualComponent]
+  @u40 |
+    wild_type_r1.leanEvalAtCentralScalarOfNeStatement()
+    [using theory(wild_type_r1) leanEvalAtCentralScalarOfNe]
+  @u41 |
+    wild_type_r1.leanExistsLevelGUConjLeStatement()
+    [using theory(wild_type_r1) leanExistsLevelGUConjLe]
+  @u42 |
+    wild_type_r1.leanMemLevelGUOfLocalStatement()
+    [using theory(wild_type_r1) leanMemLevelGUOfLocal]
+  @u43 |
+    model_existence.leanExistsModelStatement()
+    [using theory(model_existence) leanExistsModel]
+  @u44 |
+    integral_model.theConjEqSmulFactHolds()
+    [using theory(integral_model) theConjEqSmulFact]
+  @u45 |
+    neat_level_q2.aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugateStatement()
+    [using theory(neat_level_q2)
+      aPlaceOfTheImaginaryQuadraticFieldThatIsSplitAndPrimeToTheDiscriminantHasPrimeNormAndTheSplitPlacesAreItAndItsConjugate]
+  @u46 |
+    neat_level_r1.leanEventuallyIsNeatStatement()
+    [using theory(neat_level_r1) leanEventuallyIsNeat]
+  @u47 |
+    neat_level.everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityFormStatement()
+    [using theory(neat_level) everyElementOfTheFiniteAdelicGroupIsASignedFrameForTheIdentityForm]
+  @u48 |
+    integral_model.theIsScalarFrameInvOneFactHolds()
+    [using theory(integral_model) theIsScalarFrameInvOneFact]
+  @u49 |
+    universal_family.leanNonemptyUniversalFamilyStatement()
+    [using theory(universal_family) leanNonemptyUniversalFamily]
+  @u50 |
+    definite_trace.leanTraceDefiniteFormsStatement()
+    [using theory(definite_trace) leanTraceDefiniteForms]
+  @u51 |
+    pel_data_existence.leanExistsOccursInWeightStatement()
+    [using theory(pel_data_existence) leanExistsOccursInWeight]
+  @u52 |
+    pel_data_existence.leanExistsPelStatement()
+    [using theory(pel_data_existence) leanExistsPel]
+  @u53 |
+    unramified.theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds()
+    [using theory(unramified) theIsBiInvariantBasicDoubleCosetFact]
+  @u54 |
+    unramified.leanIsOpenLocalCongruenceStatement()
+    [using theory(unramified) leanIsOpenLocalCongruence]
+  @u55 |
+    unramified.aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds()
+    [using theory(unramified) theMemSphericalAtIffFact]
+  @u56 |
+    euler_product_s.leanFrequentlyPrimeQStatement()
+    [using theory(euler_product_s) leanFrequentlyPrimeQ]
+  @u57 |
+    base_change_support.leanMemTrivialOnStatement()
+    [using theory(base_change_support) leanMemTrivialOn]
+  @u58 |
+    mathlib_r1s.aSetFamilyInfimumAndMultisetCardinalityAndFiniteGenerationFactsHoldHolds()
+    [using theory(mathlib_r1s) aSetFamilyInfimumAndMultisetCardinalityAndFiniteGenerationFactsHold]
+  @u59 |
+    mathlib_r1s.aLocalizationAtAMultiplicativeSetAndNonzeroPrimeIdealFactsHoldHolds()
+    [using theory(mathlib_r1s) aLocalizationAtAMultiplicativeSetAndNonzeroPrimeIdealFactsHold]
+  @u60 |
+    mathlib_r1s.aFiniteRingOfPrimeCardinalityAndQuotientRingEqualityFactsHoldHolds()
+    [using theory(mathlib_r1s) aFiniteRingOfPrimeCardinalityAndQuotientRingEqualityFactsHold]
+  @u61 |
+    mathlib_l1.twoElementsOfAQuotientGroupAreEqualExactlyWhenTheirQuotientLiesInTheSubgroupHolds()
+    [using theory(mathlib_l1)
+      twoElementsOfAQuotientGroupAreEqualExactlyWhenTheirQuotientLiesInTheSubgroup]
+  @u62 |
+    mathlib_g5.aFunctionThatFactorsThroughASurjectionIsDeterminedByItsExtensionHolds()
+    [using theory(mathlib_g5) aFunctionThatFactorsThroughASurjectionIsDeterminedByItsExtension]
+  @u63 |
+    mathlib_e1.theSubmoduleExistsLeKerOfNotMemFinsuppMemSpanRangeIffExistsFinsuppMathlibFactHolds()
+    [using theory(mathlib_e1)
+      aVectorNotInASubspaceIsSeparatedByAFunctionalVanishingOnTheSubspaceAndSpanMembershipIsAFiniteCombination]
+  @u64 |
+    mathlib_m5.aProperIdealDoesNotContainOneAndAPrimeIdealContainingAPowerContainsTheBaseHolds()
+    [using theory(mathlib_m5)
+      aProperIdealDoesNotContainOneAndAPrimeIdealContainingAPowerContainsTheBase]
+  @u65 |
+    mathlib_k1.aNonzeroIdealPullsBackToANonzeroIdealAndDividesIffContainedInADedekindDomainHolds()
+    [using theory(mathlib_k1)
+      aNonzeroIdealPullsBackToANonzeroIdealAndDividesIffContainedInADedekindDomain]
+  @u66 |
+    mathlib_m4.twoEmbeddingsDefineTheSameInfinitePlaceExactlyWhenTheyAreEqualOrConjugateHolds()
+    [using theory(mathlib_m4)
+      twoEmbeddingsDefineTheSameInfinitePlaceExactlyWhenTheyAreEqualOrConjugate]
   @conclusion |
     leanExistsRepOfCuspidalTypeStatement()
-    [by cite leanExistsRepOfCuspidalTypeInternals]
+    [using specialize leanExistsRepOfCuspidalTypeInternals u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12
+      u13 u14 u15 u16 u17 u18 u19 u20 u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35
+      u36 u37 u38 u39 u40 u41 u42 u43 u44 u45 u46 u47 u48 u49 u50 u51 u52 u53 u54 u55 u56 u57 u58
+      u59 u60 u61 u62 u63 u64 u65 u66]
 qed

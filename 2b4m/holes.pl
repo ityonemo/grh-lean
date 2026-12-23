@@ -3,7 +3,7 @@
 #   expanded : the proof uses `specialize H step...` (antecedents listed)
 #   bare     : the proof uses `by cite H`
 # A bare hole is a verified leaf (an entry `file :: H :: leaf...` in LEAVES.md), or carries a `cites "std/..."` or
-# `cites "grh-2b4m still needs ..."`. Anything else is a violation. Usage: perl holes.pl [-v]
+# `cites "grh-2b4m still needs ..."`. Anything else is a violation, and so is any `still needs` cite: zero violations means the proof graph is logically closed down to std-need holes and leaves. Usage: perl holes.pl [-v]
 use strict; use warnings; use File::Find;
 my $verbose = grep { $_ eq '-v' } @ARGV;
 my (%verdict, %fromb);
@@ -20,7 +20,7 @@ for my $f (sort @files) {
   (my $rel = $f) =~ s{^\./}{};
   open my $fh, '<', $f or next; local $/; my $t = <$fh>; close $fh;
   my %cite;
-  while ($t =~ /^hole (\w+)(?: cites "([^"]*)")?\s*:/mg) { $cite{$1} = defined $2 ? $2 : '' ; $seen{"$rel :: $1"} = 1; my ($hn, $ct) = ($1, $2); if (defined $ct) { $stdcite{$ct}++ if $ct =~ m{^std/}; push @viol, "$rel :: $hn (cite has no provisional std path: $ct)" if $ct =~ /not yet named|Mathlib uses not yet cited|uses Mathlib/ } }
+  while ($t =~ /^hole (\w+)(?: cites "([^"]*)")?\s*:/mg) { $cite{$1} = defined $2 ? $2 : '' ; $seen{"$rel :: $1"} = 1; my ($hn, $ct) = ($1, $2); if (defined $ct) { $stdcite{$ct}++ if $ct =~ m{^std/}; push @viol, "$rel :: $hn (cite has no provisional std path: $ct)" if $ct =~ /not yet named|Mathlib uses not yet cited|uses Mathlib/; push @viol, "$rel :: $hn (open need-hole, closure fails: $ct)" if $ct =~ /still needs|unread/i } }
   for my $h (sort keys %cite) {
     next unless $h =~ /Internals$/;
     my $bare = ($t =~ /by cite\s+\Q$h\E\b/) ? 1 : 0;
