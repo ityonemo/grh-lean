@@ -20,6 +20,8 @@ theory mathlib_e1 <<< "../../mathlib-e1.b4m"
 theory local_components <<< "../adelic/local-components.b4m"
 theory adele_idempotent <<< "../adelic/adele-idempotent.b4m"
 theory idele_hilbert90 <<< "../adelic/idele-hilbert90.b4m"
+theory mathlib_g5 <<< "../../mathlib-g5.b4m"
+theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
 
 // `heckePolyOp_adjoint`: Let w be split and B a G_f-invariant pairing of π and π', σ-semilinear in the first variable. On vectors spherical at w, the adjoint of the Hecke polynomial H_w(X) is H_{w̄}(σX): B(H_w(X)y, z) = B(y, H_{w̄}(σX)z). [Lean: lemma heckePolyOp_adjoint (hw : w.IsSplit) {Z} [AddCommGroup Z] [Module ℂ Z] {z} (B : W →ₛₗ[σ] W' →ₗ[ℂ] Z) (hy : y ∈ sphericalAt π w) (hz : z ∈ sphericalAt π' w) (hB : ∀ g x y, B (π g x) (π' g y) = B x y) X : B (heckePolyOp π hw X y) z = B y (heckePolyOp π' hw.star (σ X) z)]
 // opaque: Module, LinearMap, hw.star, w.IsSplit, instance [AddCommGroup Z], instance [Module ℂ Z]
@@ -1445,33 +1447,61 @@ qed
 // `eventually_localCongruence_subset` (`Lib/Weil/Unramified/HeckeGL`): Every neighbourhood s of 1 contains, for all sufficiently large m, the group `localCongruence` of matrices congruent to 1 modulo 𝔭^(m+1), 𝔭 the prime at w.
 // opaque: the vocabulary of the quoted Lean statement
 
+pred leanEventuallyCongruenceGLSubsetHolds = mathlib_g5.leanEventuallyCongruenceGLSubsetHolds
+pred aBasisOfAFilterGivesABasisOfTheFilterOfSmallSetsHolds = mathlib_g5.aBasisOfAFilterGivesABasisOfTheFilterOfSmallSetsHolds
 pred leanEventuallyLocalCongruenceSubsetHolds()
 
-hole leanEventuallyLocalCongruenceSubsetInternals cites "grh-2b4m still needs lib/weil/unramified.b4m: proof of eventually_localCongruence_subset unread":
+hole leanEventuallyLocalCongruenceSubsetInternals:
+  leanEventuallyCongruenceGLSubsetHolds() ->
+  aBasisOfAFilterGivesABasisOfTheFilterOfSmallSetsHolds() ->
   leanEventuallyLocalCongruenceSubsetHolds()
 
 intheory leanEventuallyLocalCongruenceSubset
 
 theorem leanEventuallyLocalCongruenceSubset: leanEventuallyLocalCongruenceSubsetHolds()
 proof
+  @lean-eventually-congruence-gl-subset-need |
+    leanEventuallyCongruenceGLSubsetHolds()
+    [using theory(mathlib_g5) leanEventuallyCongruenceGLSubsetNeed]
+  @a-basis-of-afilter-gives-abasis-of-the-filter-of-small-sets |
+    aBasisOfAFilterGivesABasisOfTheFilterOfSmallSetsHolds()
+    [using theory(mathlib_g5) aBasisOfAFilterGivesABasisOfTheFilterOfSmallSets]
   @conclusion |
     leanEventuallyLocalCongruenceSubsetHolds()
-    [by cite leanEventuallyLocalCongruenceSubsetInternals]
+    [using specialize leanEventuallyLocalCongruenceSubsetInternals
+      lean-eventually-congruence-gl-subset-need
+      a-basis-of-afilter-gives-abasis-of-the-filter-of-small-sets]
 qed
 
 // `pow_pow_mem_localCongruence` (`Lib/Weil/Unramified/HeckeGL`): Lifting the exponent in GL_n(E_w): if the natural number q lies in the prime 𝔭 of w and g ≡ 1 mod 𝔭, then g^(q^k) ≡ 1 mod 𝔭^(k+1).
 // opaque: the vocabulary of the quoted Lean statement
 
+pred theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds = mathlib_g5.theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds
+pred leanVAlgebraMapEqIntValuationHolds = coprime_valuation.leanVAlgebraMapEqIntValuationHolds
 pred leanPowPowMemLocalCongruenceHolds()
 
-hole leanPowPowMemLocalCongruenceInternals cites "grh-2b4m still needs lib/weil/unramified.b4m: proof of pow_pow_mem_localCongruence unread":
+hole leanPowPowMemLocalCongruenceInternals:
+  theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds() ->
+  theVMatrixMulLeFactHolds() ->
+  leanVAlgebraMapEqIntValuationHolds() ->
   leanPowPowMemLocalCongruenceHolds()
 
 intheory leanPowPowMemLocalCongruence
 
 theorem leanPowPowMemLocalCongruence: leanPowPowMemLocalCongruenceHolds()
 proof
+  @the-product-of-afactor-minus-one-with-the-geometric-sum-is-the-power-minus-one |
+    theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds()
+    [using theory(mathlib_g5) theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOne]
+  @the-vmatrix-mul-le-fact-need |
+    theVMatrixMulLeFactHolds()
+    [by cite theVMatrixMulLeFactNeed]
+  @lean-valgebra-map-eq-int-valuation |
+    leanVAlgebraMapEqIntValuationHolds()
+    [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
   @conclusion |
     leanPowPowMemLocalCongruenceHolds()
-    [by cite leanPowPowMemLocalCongruenceInternals]
+    [using specialize leanPowPowMemLocalCongruenceInternals
+      the-product-of-afactor-minus-one-with-the-geometric-sum-is-the-power-minus-one
+      the-vmatrix-mul-le-fact-need lean-valgebra-map-eq-int-valuation]
 qed
