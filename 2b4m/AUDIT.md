@@ -80,7 +80,7 @@ analytic/primes: exists_norm_LFunction_le, eventually_mul_norm_deriv_entireL_lt 
 analytic/landau: IsPolar.landau, entireL_ne_zero, tendsto_sub_mul_logDeriv_entireL, LSeriesHasSum_mul_vonMangoldt, laplace_pow (multiplied through by s^(k+1), guard-free), integrableOn_laplace_of_abs_le, quadTwist_apply, quadTwist_ne_one
 analytic/dirichlet-theta, polya-vinogradov, quadratic-twist: all theorems
 padic-hodge: mk_complex_eq_mk_padicAlgCl
-mathlib.b4m holes, mathlib-lib.b4m vocabulary, statements.b4m (4 statements vs Statements.lean), numerals.b4m, main.b4m (5 theorems vs Main.lean): faithful
+mathlib.b4m holes, mathlib-lib.b4m vocabulary, statements.b4m (4 statements vs Statements.lean), numerals.b4m, grh.b4m (5 theorems vs Main.lean): faithful
 
 ### auditB signature changes
 

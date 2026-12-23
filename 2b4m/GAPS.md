@@ -8,7 +8,7 @@ DESIGN means a 2b4m question has to be answered first.
 
 ## Established by probing, not guessed
 
-**The statement is EXPRESSIBLE.** `attempt-statement.b4m` writes `DirichletLZerosOnLine` with
+**The statement is EXPRESSIBLE.** `statements.b4m` writes `DirichletLZerosOnLine` with
 `DirichletCharacter` and `lFunction` left opaque, and it checks. So nothing about 2b4m's logic
 blocks the proposition — every obstacle is vocabulary. That bounds the problem.
 

@@ -29,7 +29,7 @@ the facts a consumer would want rather than the minimum to typecheck. A layer th
 built honestly gets recorded in `GAPS.md` as a DESIGN question rather than axiomatized into
 existence.
 
-`attempt-statement.b4m` is the probe that establishes the shape: with `DirichletCharacter` and
+`statements.b4m` shows the shape: with `DirichletCharacter` and
 `lFunction` left opaque, the statement CHECKS. So 2b4m can express the proposition; everything
 missing is vocabulary. That bounds the problem usefully.
 
