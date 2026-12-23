@@ -72,6 +72,15 @@ leaf directory; the descent runs from `New/Main` down, by what the Lean proofs u
   quotes the Lean statement; the audit lists what it leaves out.
 - **Names.** ℕ and ℝ operations take suffixes (`addNat`, `mulNat`, `addReal`, `lessThanReal`); ℂ stays bare (`add`, `mul`,
   `apply`, `expComplex`); constants are screaming case, numerals in `numerals.b4m`. Theorem names are full sentences.
+- **Lean names with non-ASCII letters or primes** (`ϱ_swap`, `mem_Γ_iff_range`, `det_kronecker'`) have no stable `.b4m`
+  identifier. Transliterate every letter (`varrhoSwap`, `memGammaIffRange`, `detKroneckerPrime`), never drop one: a
+  name that loses its non-ASCII letters (`isOpen_Ô` as `isOpen_`) collides with a different lemma. Quote the Lean name
+  verbatim in the comment above the statement, and grep the tree for the transliteration before using it.
+- **One `.b4m` file per Lean directory puts the directory's modules in one file**, where a theorem precedes its uses
+  and two theorems whose Internals holes cite each other are a citation cycle. Follow the Lean module order inside the
+  file; when two lemmas reach each other only through a mutual import, drop the back edge (the antecedent that the Lean
+  proof does not use directly) rather than expanding it. The same basename in two Lean namespaces
+  (`norm_finMultiplier_sq`) collides once the namespace is stripped: keep the namespace in the transliterated name.
 - **Guards.** Every `div`, `recip`, `log`, `pow` and factorial application owes its guard, as an antecedent or a guard step.
 - **Text.** File text states what IS: no history, dates or narration. Each theorem has an `intheory` line; imports are named
   after the file basename with `-` as `_`; an alias or import nothing uses is an error.
