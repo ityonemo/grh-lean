@@ -28,6 +28,10 @@ pred aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnitsHolds = mathlib_d
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory adele_topology <<< "adele-topology.b4m"
 theory mathlib_l1 <<< "../../mathlib-l1.b4m"
+theory mathlib_g4 <<< "../../mathlib-g4.b4m"
+theory standard_coefficients <<< "../../new/exchange/standard-coefficients.b4m"
+theory coprime_valuation <<< "coprime-valuation.b4m"
+theory dual_pair <<< "../weil/dual-pair.b4m"
 
 pred theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroupHolds = mathlib_l1.theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroupHolds
 pred aSubgroupOfAProductContainingEachCoordinateInjectionsContainsTheProductHolds = mathlib_l1.aSubgroupOfAProductContainingEachCoordinateInjectionsContainsTheProductHolds
@@ -40,12 +44,21 @@ pred theImageOfASubgroupUnderTheInclusionOfASubgroupIsBelowItHolds = mathlib_l1.
 
 sort NumberField = mathlib_dataexist.NumberField
 sort PlaceFamily = mathlib_dataexist.PlaceFamily
+sort CMField = dual_pair.CMField
 
 // A point of a finite unitary group: an element g of `Gf E n`
 
 sort FinitePoint
 
 pred everyIntegralFiniteAdeleIsCongruentToAnAlgebraicIntegerModuloANonzeroInteger = adele_topology.everyIntegralFiniteAdeleIsCongruentToAnAlgebraicIntegerModuloANonzeroInteger
+pred anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOther = adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOther
+pred leanAdeleMapApplyHolds = coprime_valuation.leanAdeleMapApplyHolds
+pred theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds = adele_topology.theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds
+pred theGramInvOfGramEqResultHolds = groups.aGramRelationCarriesToTheInverseAndToProductsStatement
+pred thePreimageOfContinuousFactHolds = groups.thePreimageOfContinuousFactHolds
+pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds = coprime_valuation.theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds
+pred theLemmaIsCompactPreimageValHolds = groups.theLemmaIsCompactPreimageValHolds
+pred leanVAlgebraMapEqIntValuationHolds = coprime_valuation.leanVAlgebraMapEqIntValuationHolds
 
 // `levelOf w H ≤ Kf ..`: a level is a subgroup of the maximal compact subgroup
 
@@ -841,16 +854,22 @@ qed
 
 pred theIsUnitAlgebraMapFinAdeleFactHolds()
 
-hole theIsUnitAlgebraMapFinAdeleFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of isUnit_algebraMap_finAdele unread":
+hole theIsUnitAlgebraMapFinAdeleFactInternals:
+  mathlib_g4.aNonzeroNaturalNumberIsAUnitInAFieldAlgebraAndAUnitFactorsOfAUnitProductAreUnitsHolds() ->
   theIsUnitAlgebraMapFinAdeleFactHolds()
 
 intheory theIsUnitAlgebraMapFinAdeleFact
 
 theorem theIsUnitAlgebraMapFinAdeleFact: theIsUnitAlgebraMapFinAdeleFactHolds()
 proof
+  @a-nonzero-natural-number-is-a-unit-in-a-field-algebra-and-a-unit-factors-of-a-unit-product-are-units |
+    mathlib_g4.aNonzeroNaturalNumberIsAUnitInAFieldAlgebraAndAUnitFactorsOfAUnitProductAreUnitsHolds()
+    [using theory(mathlib_g4)
+      aNonzeroNaturalNumberIsAUnitInAFieldAlgebraAndAUnitFactorsOfAUnitProductAreUnits]
   @conclusion |
     theIsUnitAlgebraMapFinAdeleFactHolds()
-    [by cite theIsUnitAlgebraMapFinAdeleFactInternals]
+    [using specialize theIsUnitAlgebraMapFinAdeleFactInternals
+      a-nonzero-natural-number-is-a-unit-in-a-field-algebra-and-a-unit-factors-of-a-unit-product-are-units]
 qed
 
 // `isUnit_J`: @[simp] lemma Space.isUnit_J : IsUnit V.J
@@ -858,16 +877,31 @@ qed
 
 pred theIsUnitJFactHolds()
 
-hole theIsUnitJFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of isUnit_J unread":
-  theIsUnitJFactHolds()
+// `isUnit_of_mapMatrix` (`Lib.Weil.GaussSum.LocalHomUnit`): lemma isUnit_of_mapMatrix {R n} [CommRing R] [Fintype n] {S} [CommRing S] (f : R →+* S) [IsLocalHom f] {M} : IsUnit (f.mapMatrix (m
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanIsUnitOfMapMatrixNeedHolds()
+
+hole leanIsUnitOfMapMatrixNeed cites "grh-2b4m still needs lib/weil/gauss-sum.b4m: isUnit_of_mapMatrix":
+  leanIsUnitOfMapMatrixNeedHolds()
+
+hole theIsUnitJFactInternals:
+  theGramInvOfGramEqResultHolds() -> leanIsUnitOfMapMatrixNeedHolds() -> theIsUnitJFactHolds()
 
 intheory theIsUnitJFact
 
 theorem theIsUnitJFact: theIsUnitJFactHolds()
 proof
+  @the-gram-inv-of-gram-eq-result |
+    theGramInvOfGramEqResultHolds()
+    [using theory(standard_coefficients) theGramInvOfGramEqResult]
+  @lean-is-unit-of-map-matrix-need |
+    leanIsUnitOfMapMatrixNeedHolds()
+    [by cite leanIsUnitOfMapMatrixNeed]
   @conclusion |
     theIsUnitJFactHolds()
-    [by cite theIsUnitJFactInternals]
+    [using specialize theIsUnitJFactInternals the-gram-inv-of-gram-eq-result
+      lean-is-unit-of-map-matrix-need]
 qed
 
 // `coe_mul`: @[simp] lemma Gf.coe_mul (g k : Gf E n) : (g * k).1 = g.1 * k.1
@@ -875,8 +909,7 @@ qed
 
 pred theCoeMulFactHolds()
 
-hole theCoeMulFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of coe_mul unread":
-  theCoeMulFactHolds()
+hole theCoeMulFactInternals: theCoeMulFactHolds()
 
 intheory theCoeMulFact
 
@@ -892,16 +925,22 @@ qed
 
 pred theMapJInvFactHolds()
 
-hole theMapJInvFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of map_J_inv unread":
+hole theMapJInvFactInternals:
+  mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds() ->
   theMapJInvFactHolds()
 
 intheory theMapJInvFact
 
 theorem theMapJInvFact: theMapJInvFactHolds()
 proof
+  @a-matrix-over-a-commutative-ring-is-invertible-exactly-when-its-determinant-is-a-unit |
+    mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds()
+    [using theory(mathlib_g4)
+      aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnit]
   @conclusion |
     theMapJInvFactHolds()
-    [by cite theMapJInvFactInternals]
+    [using specialize theMapJInvFactInternals
+      a-matrix-over-a-commutative-ring-is-invertible-exactly-when-its-determinant-is-a-unit]
 qed
 
 // `mem_Kf`: lemma mem_Kf {g} : g â Kf E n â â i j, g.1 i j â Ã E
@@ -909,16 +948,33 @@ qed
 
 pred theMemKfFactHolds()
 
-hole theMemKfFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of mem_Kf unread":
+// `inv_val_eq_conjTranspose` (`Lib.General.Groups.ValuationPair`): lemma inv_val_eq_conjTranspose (g : U (1 : Matrix n n R)) : g⁻¹.1.1 = gᴴ
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanInvValEqConjTransposeNeedHolds()
+
+hole leanInvValEqConjTransposeNeed cites "grh-2b4m still needs lib/general/groups.b4m: inv_val_eq_conjTranspose":
+  leanInvValEqConjTransposeNeedHolds()
+
+hole theMemKfFactInternals:
+  (forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)) ->
+  leanInvValEqConjTransposeNeedHolds() ->
   theMemKfFactHolds()
 
 intheory theMemKfFact
 
 theorem theMemKfFact: theMemKfFactHolds()
 proof
+  @the-conjugate-of-an-integral-finite-adele-is-integral |
+    forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)
+    [using theory(adele_topology) theConjugateOfAnIntegralFiniteAdeleIsIntegral]
+  @lean-inv-val-eq-conj-transpose-need |
+    leanInvValEqConjTransposeNeedHolds()
+    [by cite leanInvValEqConjTransposeNeed]
   @conclusion |
     theMemKfFactHolds()
-    [by cite theMemKfFactInternals]
+    [using specialize theMemKfFactInternals the-conjugate-of-an-integral-finite-adele-is-integral
+      lean-inv-val-eq-conj-transpose-need]
 qed
 
 // `GL_ext_evalAt`: lemma GL_ext_evalAt {a b : GL n (𝔸f E)} (h : ∀ u, a.map (evalAt u) = b.map (evalAt u)) : a = b
@@ -926,8 +982,7 @@ qed
 
 pred theGLExtEvalAtFactHolds()
 
-hole theGLExtEvalAtFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of GL_ext_evalAt unread":
-  theGLExtEvalAtFactHolds()
+hole theGLExtEvalAtFactInternals: theGLExtEvalAtFactHolds()
 
 intheory theGLExtEvalAtFact
 
@@ -943,16 +998,18 @@ qed
 
 pred theEvalAtStarGLFactHolds()
 
-hole theEvalAtStarGLFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of evalAt_star_GL unread":
-  theEvalAtStarGLFactHolds()
+hole theEvalAtStarGLFactInternals: leanAdeleMapApplyHolds() -> theEvalAtStarGLFactHolds()
 
 intheory theEvalAtStarGLFact
 
 theorem theEvalAtStarGLFact: theEvalAtStarGLFactHolds()
 proof
+  @lean-adele-map-apply |
+    leanAdeleMapApplyHolds()
+    [using theory(coprime_valuation) leanAdeleMapApply]
   @conclusion |
     theEvalAtStarGLFactHolds()
-    [by cite theEvalAtStarGLFactInternals]
+    [using specialize theEvalAtStarGLFactInternals lean-adele-map-apply]
 qed
 
 // `conjTranspose_map_toAdele`: @[simp] lemma conjTranspose_map_toAdele {m k} (a : Matrix m k E) : (a.map toAdele)ᴴ = aᴴ.map toAdele
@@ -960,8 +1017,7 @@ qed
 
 pred theConjTransposeMapToAdeleFactHolds()
 
-hole theConjTransposeMapToAdeleFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of conjTranspose_map_toAdele unread":
-  theConjTransposeMapToAdeleFactHolds()
+hole theConjTransposeMapToAdeleFactInternals: theConjTransposeMapToAdeleFactHolds()
 
 intheory theConjTransposeMapToAdeleFact
 
@@ -977,16 +1033,18 @@ qed
 
 pred theMapJFactHolds()
 
-hole theMapJFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of map_J unread":
-  theMapJFactHolds()
+hole theMapJFactInternals: theGramInvOfGramEqResultHolds() -> theMapJFactHolds()
 
 intheory theMapJFact
 
 theorem theMapJFact: theMapJFactHolds()
 proof
+  @the-gram-inv-of-gram-eq-result |
+    theGramInvOfGramEqResultHolds()
+    [using theory(standard_coefficients) theGramInvOfGramEqResult]
   @conclusion |
     theMapJFactHolds()
-    [by cite theMapJFactInternals]
+    [using specialize theMapJFactInternals the-gram-inv-of-gram-eq-result]
 qed
 
 // `char_eventually_eq_one`: lemma char_eventually_eq_one {G} [Group G] [TopologicalSpace G] [N : NonarchimedeanGroup G] (χ : G →* Circle) (h : Continuous χ) : ∀ᶠ k in nhds 1, χ k = 1
@@ -994,8 +1052,7 @@ qed
 
 pred theCharEventuallyEqOneFactHolds()
 
-hole theCharEventuallyEqOneFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of char_eventually_eq_one unread":
-  theCharEventuallyEqOneFactHolds()
+hole theCharEventuallyEqOneFactInternals: theCharEventuallyEqOneFactHolds()
 
 intheory theCharEventuallyEqOneFact
 
@@ -1011,8 +1068,7 @@ qed
 
 pred theMatMulFactHolds()
 
-hole theMatMulFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of mat_mul unread":
-  theMatMulFactHolds()
+hole theMatMulFactInternals: theMatMulFactHolds()
 
 intheory theMatMulFact
 
@@ -1028,8 +1084,7 @@ qed
 
 pred theMatOneFactHolds()
 
-hole theMatOneFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of mat_one unread":
-  theMatOneFactHolds()
+hole theMatOneFactInternals: theMatOneFactHolds()
 
 intheory theMatOneFact
 
@@ -1045,16 +1100,18 @@ qed
 
 pred theConjTransposeJFactHolds()
 
-hole theConjTransposeJFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of conjTranspose_J unread":
-  theConjTransposeJFactHolds()
+hole theConjTransposeJFactInternals: theGramInvOfGramEqResultHolds() -> theConjTransposeJFactHolds()
 
 intheory theConjTransposeJFact
 
 theorem theConjTransposeJFact: theConjTransposeJFactHolds()
 proof
+  @the-gram-inv-of-gram-eq-result |
+    theGramInvOfGramEqResultHolds()
+    [using theory(standard_coefficients) theGramInvOfGramEqResult]
   @conclusion |
     theConjTransposeJFactHolds()
-    [by cite theConjTransposeJFactInternals]
+    [using specialize theConjTransposeJFactInternals the-gram-inv-of-gram-eq-result]
 qed
 
 // `map_J_inv_mul_map_J`: lemma Space.map_J_inv_mul_map_J : V.J⁻¹.map toAdele * V.J.map toAdele = 1
@@ -1062,8 +1119,7 @@ qed
 
 pred theMapJInvMulMapJFactHolds()
 
-hole theMapJInvMulMapJFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of map_J_inv_mul_map_J unread":
-  theMapJInvMulMapJFactHolds()
+hole theMapJInvMulMapJFactInternals: theMapJInvMulMapJFactHolds()
 
 intheory theMapJInvMulMapJFact
 
@@ -1079,16 +1135,18 @@ qed
 
 pred theIsHermitianJFactHolds()
 
-hole theIsHermitianJFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of isHermitian_J unread":
-  theIsHermitianJFactHolds()
+hole theIsHermitianJFactInternals: theGramInvOfGramEqResultHolds() -> theIsHermitianJFactHolds()
 
 intheory theIsHermitianJFact
 
 theorem theIsHermitianJFact: theIsHermitianJFactHolds()
 proof
+  @the-gram-inv-of-gram-eq-result |
+    theGramInvOfGramEqResultHolds()
+    [using theory(standard_coefficients) theGramInvOfGramEqResult]
   @conclusion |
     theIsHermitianJFactHolds()
-    [by cite theIsHermitianJFactInternals]
+    [using specialize theIsHermitianJFactInternals the-gram-inv-of-gram-eq-result]
 qed
 
 // `evalAt_star_locGL`: @[local simp] lemma evalAt_star_locGL (h : star u ≠ w) (g : GL n _) : (star (locGL w g)).map (evalAt u) = 1
@@ -1096,16 +1154,18 @@ qed
 
 pred theEvalAtStarLocGLFactHolds()
 
-hole theEvalAtStarLocGLFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of evalAt_star_locGL unread":
-  theEvalAtStarLocGLFactHolds()
+hole theEvalAtStarLocGLFactInternals: leanAdeleMapApplyHolds() -> theEvalAtStarLocGLFactHolds()
 
 intheory theEvalAtStarLocGLFact
 
 theorem theEvalAtStarLocGLFact: theEvalAtStarLocGLFactHolds()
 proof
+  @lean-adele-map-apply |
+    leanAdeleMapApplyHolds()
+    [using theory(coprime_valuation) leanAdeleMapApply]
   @conclusion |
     theEvalAtStarLocGLFactHolds()
-    [by cite theEvalAtStarLocGLFactInternals]
+    [using specialize theEvalAtStarLocGLFactInternals lean-adele-map-apply]
 qed
 
 // `reduceGL_surjective`: lemma reduceGL_surjective : Surjective (reduceGL (n := n) (w := w))
@@ -1113,16 +1173,27 @@ qed
 
 pred theReduceGLSurjectiveFactHolds()
 
-hole theReduceGLSurjectiveFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of reduceGL_surjective unread":
+hole theReduceGLSurjectiveFactInternals:
+  mathlib_g4.aUnitOfAResidueFieldLiftsToAUnitOfALocalRingHolds() ->
+  mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds() ->
   theReduceGLSurjectiveFactHolds()
 
 intheory theReduceGLSurjectiveFact
 
 theorem theReduceGLSurjectiveFact: theReduceGLSurjectiveFactHolds()
 proof
+  @a-unit-of-a-residue-field-lifts-to-a-unit-of-a-local-ring |
+    mathlib_g4.aUnitOfAResidueFieldLiftsToAUnitOfALocalRingHolds()
+    [using theory(mathlib_g4) aUnitOfAResidueFieldLiftsToAUnitOfALocalRing]
+  @a-matrix-over-a-commutative-ring-is-invertible-exactly-when-its-determinant-is-a-unit |
+    mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds()
+    [using theory(mathlib_g4)
+      aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnit]
   @conclusion |
     theReduceGLSurjectiveFactHolds()
-    [by cite theReduceGLSurjectiveFactInternals]
+    [using specialize theReduceGLSurjectiveFactInternals
+      a-unit-of-a-residue-field-lifts-to-a-unit-of-a-local-ring
+      a-matrix-over-a-commutative-ring-is-invertible-exactly-when-its-determinant-is-a-unit]
 qed
 
 // `principalLevel_le_levelOf` (`Lib/Adelic/Unitary/CongruenceLevel`): Lean signature: lemma principalLevel_le_levelOf (h : ∀ i, a ∈ (w i).1) : principalLevel n a ≤ levelOf w H
@@ -1130,16 +1201,33 @@ qed
 
 pred leanPrincipalLevelLeLevelOfHolds()
 
-hole leanPrincipalLevelLeLevelOfInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of principalLevel_le_levelOf unread":
+// `intGL.map_eq_one` (`Lib.General.Groups.ValuationPair`): lemma intGL.map_eq_one : map f k = 1 ↔ ∀ i j, f (⟨_, (mem_intGL.1 k.2).1 i j⟩ - ⟨_, (mem_intGL.1 (one_mem _)).1 i j⟩) = 0
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanIntGLMapEqOneNeedHolds()
+
+hole leanIntGLMapEqOneNeed cites "grh-2b4m still needs lib/general/groups.b4m: intGL.map_eq_one":
+  leanIntGLMapEqOneNeedHolds()
+
+hole leanPrincipalLevelLeLevelOfInternals:
+  leanIntGLMapEqOneNeedHolds() ->
+  mathlib_g4.anElementIsInThePrincipalIdealExactlyWhenItIsAMultipleHolds() ->
   leanPrincipalLevelLeLevelOfHolds()
 
 intheory leanPrincipalLevelLeLevelOf
 
 theorem leanPrincipalLevelLeLevelOf: leanPrincipalLevelLeLevelOfHolds()
 proof
+  @lean-int-gl-map-eq-one-need |
+    leanIntGLMapEqOneNeedHolds()
+    [by cite leanIntGLMapEqOneNeed]
+  @an-element-is-in-the-principal-ideal-exactly-when-it-is-a-multiple |
+    mathlib_g4.anElementIsInThePrincipalIdealExactlyWhenItIsAMultipleHolds()
+    [using theory(mathlib_g4) anElementIsInThePrincipalIdealExactlyWhenItIsAMultiple]
   @conclusion |
     leanPrincipalLevelLeLevelOfHolds()
-    [by cite leanPrincipalLevelLeLevelOfInternals]
+    [using specialize leanPrincipalLevelLeLevelOfInternals lean-int-gl-map-eq-one-need
+      an-element-is-in-the-principal-ideal-exactly-when-it-is-a-multiple]
 qed
 
 // `dvd_iff_Ô`: for a ≠ 0 in a number field E, a divides b in the finite integral adeles exactly when it divides b in the integers
@@ -1147,16 +1235,21 @@ qed
 
 pred theDvdIffHatOResultHolds()
 
-hole theDvdIffHatOResultInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of dvd_iff_Ô unread":
+hole theDvdIffHatOResultInternals:
+  mathlib_g4.anElementIsInThePrincipalIdealExactlyWhenItIsAMultipleHolds() ->
   theDvdIffHatOResultHolds()
 
 intheory theDvdIffHatOResult
 
 theorem theDvdIffHatOResult: theDvdIffHatOResultHolds()
 proof
+  @an-element-is-in-the-principal-ideal-exactly-when-it-is-a-multiple |
+    mathlib_g4.anElementIsInThePrincipalIdealExactlyWhenItIsAMultipleHolds()
+    [using theory(mathlib_g4) anElementIsInThePrincipalIdealExactlyWhenItIsAMultiple]
   @conclusion |
     theDvdIffHatOResultHolds()
-    [by cite theDvdIffHatOResultInternals]
+    [using specialize theDvdIffHatOResultInternals
+      an-element-is-in-the-principal-ideal-exactly-when-it-is-a-multiple]
 qed
 
 // `dvd_iff_reduceAt_eq_zero`: if each place containing a has valuation exactly 1 at a, then a divides y exactly when the reduction of y at every place containing a vanishes
@@ -1164,16 +1257,42 @@ qed
 
 pred theDvdIffReduceAtEqZeroResultHolds()
 
-hole theDvdIffReduceAtEqZeroResultInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of dvd_iff_reduceAt_eq_zero unread":
+hole theDvdIffReduceAtEqZeroResultInternals:
+  (forall F: NumberField;
+     anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOther(
+       F)) ->
+  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds() ->
+  leanVAlgebraMapEqIntValuationHolds() ->
+  mathlib_g4.theMultiplicativeValuationGroupWithZeroExponentialObeysTheExponentLawsHolds() ->
   theDvdIffReduceAtEqZeroResultHolds()
 
 intheory theDvdIffReduceAtEqZeroResult
 
 theorem theDvdIffReduceAtEqZeroResult: theDvdIffReduceAtEqZeroResultHolds()
 proof
+  @an-adele-is-a-multiple-of-another-by-an-integral-adele-exactly-when-its-local-valuations-are-at-most-those-of-the-other |
+    forall F: NumberField;
+      anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOther(F)
+    [using theory(adele_topology)
+      anAdeleIsAMultipleOfAnotherByAnIntegralAdeleExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOther]
+  @the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place |
+    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+    [using theory(coprime_valuation)
+      theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace]
+  @lean-v-algebra-map-eq-int-valuation |
+    leanVAlgebraMapEqIntValuationHolds()
+    [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
+  @the-multiplicative-valuation-group-with-zero-exponential-obeys-the-exponent-laws |
+    mathlib_g4.theMultiplicativeValuationGroupWithZeroExponentialObeysTheExponentLawsHolds()
+    [using theory(mathlib_g4)
+      theMultiplicativeValuationGroupWithZeroExponentialObeysTheExponentLaws]
   @conclusion |
     theDvdIffReduceAtEqZeroResultHolds()
-    [by cite theDvdIffReduceAtEqZeroResultInternals]
+    [using specialize theDvdIffReduceAtEqZeroResultInternals
+      an-adele-is-a-multiple-of-another-by-an-integral-adele-exactly-when-its-local-valuations-are-at-most-those-of-the-other
+      the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place
+      lean-v-algebra-map-eq-int-valuation
+      the-multiplicative-valuation-group-with-zero-exponential-obeys-the-exponent-laws]
 qed
 
 // `isOpen_principalLevel`: lemma isOpen_principalLevel (h : a ≠ 0) : (principalLevel n a).IsOpen
@@ -1181,14 +1300,94 @@ qed
 
 pred theIsOpenPrincipalLevelFactHolds()
 
-hole theIsOpenPrincipalLevelFactInternals cites "grh-2b4m still needs lib/adelic/unitary.b4m: proof of isOpen_principalLevel unread":
+hole theIsOpenPrincipalLevelFactInternals:
+  (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)) ->
+  leanIsOpenCongruenceGLHolds() ->
+  theLemmaIsCompactPreimageValHolds() ->
+  mathlib_g4.anOpenSubgroupIsClosedAndOpenSubgroupsAreMonotoneInTheirOpenSupergroupsHolds() ->
   theIsOpenPrincipalLevelFactHolds()
 
 intheory theIsOpenPrincipalLevelFact
 
 theorem theIsOpenPrincipalLevelFact: theIsOpenPrincipalLevelFactHolds()
 proof
+  @the-integral-adeles-are-open-in-the-finite-adeles |
+    forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)
+    [using theory(adele_topology) theIntegralAdelesAreOpenInTheFiniteAdeles]
+  @lean-is-open-congruence-gl |
+    leanIsOpenCongruenceGLHolds()
+    [by cite leanIsOpenCongruenceGL]
+  @the-lemma-is-compact-preimage-val |
+    theLemmaIsCompactPreimageValHolds()
+    [using theory(groups) theLemmaIsCompactPreimageVal]
+  @an-open-subgroup-is-closed-and-open-subgroups-are-monotone-in-their-open-supergroups |
+    mathlib_g4.anOpenSubgroupIsClosedAndOpenSubgroupsAreMonotoneInTheirOpenSupergroupsHolds()
+    [using theory(mathlib_g4)
+      anOpenSubgroupIsClosedAndOpenSubgroupsAreMonotoneInTheirOpenSupergroups]
   @conclusion |
     theIsOpenPrincipalLevelFactHolds()
-    [by cite theIsOpenPrincipalLevelFactInternals]
+    [using specialize theIsOpenPrincipalLevelFactInternals
+      the-integral-adeles-are-open-in-the-finite-adeles lean-is-open-congruence-gl
+      the-lemma-is-compact-preimage-val
+      an-open-subgroup-is-closed-and-open-subgroups-are-monotone-in-their-open-supergroups]
+qed
+
+// `isOpen_congruenceGL` (`Lib.Adelic.Unitary.SpaceDefs`): lemma isOpen_congruenceGL {m} {e : m → n} [Finite m] {M : Submodule O R} (h : @IsOpen R _ O) (k : @IsOpen R _ M) : (congruenceGL M e).IsOpen
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanIsOpenCongruenceGLHolds()
+
+hole leanIsOpenCongruenceGLInternals:
+  thePreimageOfContinuousFactHolds() -> leanIsOpenCongruenceGLHolds()
+
+intheory leanIsOpenCongruenceGL
+
+theorem leanIsOpenCongruenceGL: leanIsOpenCongruenceGLHolds()
+proof
+  @the-preimage-of-continuous-fact |
+    thePreimageOfContinuousFactHolds()
+    [using theory(groups) thePreimageOfContinuousFact]
+  @conclusion |
+    leanIsOpenCongruenceGLHolds()
+    [using specialize leanIsOpenCongruenceGLInternals the-preimage-of-continuous-fact]
+qed
+
+// `isOpen_levelOf` (`Lib.Adelic.Unitary.CongruenceLevel`): lemma isOpen_levelOf : (levelOf w H).IsOpen
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanIsOpenLevelOfHolds()
+
+hole leanIsOpenLevelOfInternals:
+  (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)) ->
+  leanIsOpenCongruenceGLHolds() ->
+  theLemmaIsCompactPreimageValHolds() ->
+  leanIntGLMapEqOneNeedHolds() ->
+  mathlib_g4.anOpenSubgroupIsClosedAndOpenSubgroupsAreMonotoneInTheirOpenSupergroupsHolds() ->
+  leanIsOpenLevelOfHolds()
+
+intheory leanIsOpenLevelOf
+
+theorem leanIsOpenLevelOf: leanIsOpenLevelOfHolds()
+proof
+  @the-integral-adeles-are-open-in-the-finite-adeles |
+    forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)
+    [using theory(adele_topology) theIntegralAdelesAreOpenInTheFiniteAdeles]
+  @lean-is-open-congruence-gl |
+    leanIsOpenCongruenceGLHolds()
+    [by cite leanIsOpenCongruenceGL]
+  @the-lemma-is-compact-preimage-val |
+    theLemmaIsCompactPreimageValHolds()
+    [using theory(groups) theLemmaIsCompactPreimageVal]
+  @lean-int-gl-map-eq-one-need |
+    leanIntGLMapEqOneNeedHolds()
+    [by cite leanIntGLMapEqOneNeed]
+  @an-open-subgroup-is-closed-and-open-subgroups-are-monotone-in-their-open-supergroups |
+    mathlib_g4.anOpenSubgroupIsClosedAndOpenSubgroupsAreMonotoneInTheirOpenSupergroupsHolds()
+    [using theory(mathlib_g4)
+      anOpenSubgroupIsClosedAndOpenSubgroupsAreMonotoneInTheirOpenSupergroups]
+  @conclusion |
+    leanIsOpenLevelOfHolds()
+    [using specialize leanIsOpenLevelOfInternals the-integral-adeles-are-open-in-the-finite-adeles
+      lean-is-open-congruence-gl the-lemma-is-compact-preimage-val lean-int-gl-map-eq-one-need
+      an-open-subgroup-is-closed-and-open-subgroups-are-monotone-in-their-open-supergroups]
 qed

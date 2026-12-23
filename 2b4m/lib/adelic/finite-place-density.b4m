@@ -37,6 +37,10 @@ theory unitary <<< "unitary.b4m"
 theory groups <<< "../general/groups.b4m"
 theory bruhat <<< "../discrete-series/bruhat.b4m"
 theory places <<< "../class-field/places.b4m"
+theory coprime_valuation <<< "coprime-valuation.b4m"
+theory number_theory <<< "../general/number-theory.b4m"
+theory mathlib_g4 <<< "../../mathlib-g4.b4m"
+theory linear_algebra <<< "../general/linear-algebra.b4m"
 
 pred aPrincipalSubmoduleIsTheRangeOfMultiplicationByItsGeneratorHolds = mathlib_d2.aPrincipalSubmoduleIsTheRangeOfMultiplicationByItsGeneratorHolds
 pred aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnitsHolds = mathlib_d2.aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnitsHolds
@@ -834,6 +838,14 @@ intheory theSquareRootOfTheGeneralIndexOfARationalImageIsAtMostTheProductOfTheNo
 // opaque: the vocabulary of the quoted Lean statement
 
 pred theProductOfTheNormsOfAnElementAtTheFinitePlacesIsTheInverseOfItsAbsoluteNormHolds = places.theProductOfTheNormsOfAnElementAtTheFinitePlacesIsTheInverseOfItsAbsoluteNormHolds
+pred leanEvalAtApplyHolds = coprime_valuation.leanEvalAtApplyHolds
+pred theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen = linear_algebra.theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen
+pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds = coprime_valuation.theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds
+pred theKfMapApplyLemmaStatement = unitary.theKfMapApplyLemmaStatement
+pred anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement = number_theory.anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement
+pred theAscConvHeisenbergMeasureInvariantResultHolds = bruhat.theAscConvHeisenbergMeasureInvariantResultHolds
+pred thePreimageOfContinuousFactHolds = groups.thePreimageOfContinuousFactHolds
+pred theLemmaIntGLMapApplyHolds = groups.theLemmaIntGLMapApplyHolds
 
 // `prod_eq_inv_abs_norm`.
 
@@ -905,16 +917,31 @@ qed
 
 pred theSubAdeleOfLocalMemIffResultHolds()
 
-hole theSubAdeleOfLocalMemIffResultInternals cites "grh-2b4m still needs lib/adelic/finite-place-density.b4m: proof of sub_adeleOfLocal_mem_iff unread":
+hole theSubAdeleOfLocalMemIffResultInternals:
+  leanEvalAtApplyHolds() ->
+  theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds() ->
+  anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement() ->
   theSubAdeleOfLocalMemIffResultHolds()
 
 intheory theSubAdeleOfLocalMemIffResult
 
 theorem theSubAdeleOfLocalMemIffResult: theSubAdeleOfLocalMemIffResultHolds()
 proof
+  @lean-eval-at-apply |
+    leanEvalAtApplyHolds()
+    [using theory(coprime_valuation) leanEvalAtApply]
+  @the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place |
+    theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds()
+    [using theory(coprime_valuation)
+      theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlace]
+  @an-element-of-a-semilocal-product-is-integral-exactly-when-every-component-is |
+    anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement()
+    [using theory(number_theory) anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIs]
   @conclusion |
     theSubAdeleOfLocalMemIffResultHolds()
-    [by cite theSubAdeleOfLocalMemIffResultInternals]
+    [using specialize theSubAdeleOfLocalMemIffResultInternals lean-eval-at-apply
+      the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place
+      an-element-of-a-semilocal-product-is-integral-exactly-when-every-component-is]
 qed
 
 // `ascConv_mconv_unfolding` (`lib/adelic/finite-place-density.b4m`): `lemma IntegralPlace.ascConv_mconv_unfolding [IsHermUnit T.splitGram] {θ : Measure T.G} [SFinite θ] {j} : (ascConv heisenbergMeasure j ∗ₘ θ) {y | y * c ∈ unitaryLevel R g _} = ascConv heisenbergMeasure j (SetLike.coe (unitaryLevel R g T.splitGram)) * θ {y | ∃ u ∈ unipotentBelow j, u * (y * c) ∈ unitaryLevel R g _}`
@@ -922,16 +949,60 @@ qed
 
 pred theAscConvMconvUnfoldingResultHolds()
 
-hole theAscConvMconvUnfoldingResultInternals cites "grh-2b4m still needs lib/adelic/finite-place-density.b4m: proof of ascConv_mconv_unfolding unread":
+// `mconv_apply_eq_lintegral` (`Lib.DiscreteSeries.Bruhat.BigCell`): lemma mconv_apply_eq_lintegral {Y} (o : MeasurableSet Y) : (μ ∗ₘ ν) Y = ∫⁻ y, μ {x | x * y ∈ Y} ∂ν
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanMconvApplyEqLintegralNeedHolds()
+
+hole leanMconvApplyEqLintegralNeed cites "grh-2b4m still needs lib/discrete-series/bruhat.b4m: mconv_apply_eq_lintegral":
+  leanMconvApplyEqLintegralNeedHolds()
+
+hole theAscConvMconvUnfoldingResultInternals:
+  leanEvalAtApplyHolds() ->
+  theKfMapApplyLemmaStatement() ->
+  theAscConvHeisenbergMeasureInvariantResultHolds() ->
+  leanMconvApplyEqLintegralNeedHolds() ->
+  thePreimageOfContinuousFactHolds() ->
+  theLemmaIntGLMapApplyHolds() ->
+  mathlib_g4.theLowerIntegralOfAnIteratedFunctionIsTheLowerIntegralOverTheProductHolds() ->
+  mathlib_g4.aFunctionOnAProductWithACountableFactorIsMeasurableWhenEachSectionIsHolds() ->
   theAscConvMconvUnfoldingResultHolds()
 
 intheory theAscConvMconvUnfoldingResult
 
 theorem theAscConvMconvUnfoldingResult: theAscConvMconvUnfoldingResultHolds()
 proof
+  @lean-eval-at-apply |
+    leanEvalAtApplyHolds()
+    [using theory(coprime_valuation) leanEvalAtApply]
+  @the-kf-map-apply-lemma |
+    theKfMapApplyLemmaStatement()
+    [using theory(unitary) theKfMapApplyLemma]
+  @the-asc-conv-heisenberg-measure-invariant-result |
+    theAscConvHeisenbergMeasureInvariantResultHolds()
+    [using theory(bruhat) theAscConvHeisenbergMeasureInvariantResult]
+  @lean-mconv-apply-eq-lintegral-need |
+    leanMconvApplyEqLintegralNeedHolds()
+    [by cite leanMconvApplyEqLintegralNeed]
+  @the-preimage-of-continuous-fact |
+    thePreimageOfContinuousFactHolds()
+    [using theory(groups) thePreimageOfContinuousFact]
+  @the-lemma-int-gl-map-apply |
+    theLemmaIntGLMapApplyHolds()
+    [using theory(groups) theLemmaIntGLMapApply]
+  @the-lower-integral-of-an-iterated-function-is-the-lower-integral-over-the-product |
+    mathlib_g4.theLowerIntegralOfAnIteratedFunctionIsTheLowerIntegralOverTheProductHolds()
+    [using theory(mathlib_g4) theLowerIntegralOfAnIteratedFunctionIsTheLowerIntegralOverTheProduct]
+  @a-function-on-a-product-with-a-countable-factor-is-measurable-when-each-section-is |
+    mathlib_g4.aFunctionOnAProductWithACountableFactorIsMeasurableWhenEachSectionIsHolds()
+    [using theory(mathlib_g4) aFunctionOnAProductWithACountableFactorIsMeasurableWhenEachSectionIs]
   @conclusion |
     theAscConvMconvUnfoldingResultHolds()
-    [by cite theAscConvMconvUnfoldingResultInternals]
+    [using specialize theAscConvMconvUnfoldingResultInternals lean-eval-at-apply
+      the-kf-map-apply-lemma the-asc-conv-heisenberg-measure-invariant-result
+      lean-mconv-apply-eq-lintegral-need the-preimage-of-continuous-fact the-lemma-int-gl-map-apply
+      the-lower-integral-of-an-iterated-function-is-the-lower-integral-over-the-product
+      a-function-on-a-product-with-a-countable-factor-is-measurable-when-each-section-is]
 qed
 
 // `intVectors_open_compact_vol` (`lib/adelic/finite-place-density.b4m`): `lemma IntegralPlace.intVectors_open_compact_vol : let L`
@@ -939,16 +1010,27 @@ qed
 
 pred theIntVectorsOpenCompactVolResultHolds()
 
-hole theIntVectorsOpenCompactVolResultInternals cites "grh-2b4m still needs lib/adelic/finite-place-density.b4m: proof of intVectors_open_compact_vol unread":
+hole theIntVectorsOpenCompactVolResultInternals:
+  theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen() ->
+  mathlib_g4.aProductOfCompactSetsIsCompactAndTheVolumeOfAProductIsTheProductOfTheVolumesHolds() ->
   theIntVectorsOpenCompactVolResultHolds()
 
 intheory theIntVectorsOpenCompactVolResult
 
 theorem theIntVectorsOpenCompactVolResult: theIntVectorsOpenCompactVolResultHolds()
 proof
+  @the-lattice-of-integer-vectors-of-an-open-subring-is-open-in-the-vectors |
+    theLatticeOfIntegerVectorsOfAnOpenSubringIsOpen()
+    [using theory(linear_algebra) theLatticeOfIntegerVectorsOfAnOpenSubringIsOpenInTheVectors]
+  @a-product-of-compact-sets-is-compact-and-the-volume-of-a-product-is-the-product-of-the-volumes |
+    mathlib_g4.aProductOfCompactSetsIsCompactAndTheVolumeOfAProductIsTheProductOfTheVolumesHolds()
+    [using theory(mathlib_g4)
+      aProductOfCompactSetsIsCompactAndTheVolumeOfAProductIsTheProductOfTheVolumes]
   @conclusion |
     theIntVectorsOpenCompactVolResultHolds()
-    [by cite theIntVectorsOpenCompactVolResultInternals]
+    [using specialize theIntVectorsOpenCompactVolResultInternals
+      the-lattice-of-integer-vectors-of-an-open-subring-is-open-in-the-vectors
+      a-product-of-compact-sets-is-compact-and-the-volume-of-a-product-is-the-product-of-the-volumes]
 qed
 
 // `md_det_eq_one` (`lib/adelic/finite-place-density.b4m`): `lemma IntegralPlace.md_det_eq_one {V} (h : V ∈ intGL ι P.R) : md V.1.det = 1`
@@ -956,14 +1038,24 @@ qed
 
 pred theMdDetEqOneResultHolds()
 
-hole theMdDetEqOneResultInternals cites "grh-2b4m still needs lib/adelic/finite-place-density.b4m: proof of md_det_eq_one unread":
-  theMdDetEqOneResultHolds()
+// `genIndex_det_eq_one` (`Lib.General.Measure.HaarModulus`): lemma genIndex_det_eq_one {V} : V ∈ intGL n O → genIndex V.1.det = 1
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanGenIndexDetEqOneNeedHolds()
+
+hole leanGenIndexDetEqOneNeed cites "grh-2b4m still needs lib/general/measure.b4m: genIndex_det_eq_one":
+  leanGenIndexDetEqOneNeedHolds()
+
+hole theMdDetEqOneResultInternals: leanGenIndexDetEqOneNeedHolds() -> theMdDetEqOneResultHolds()
 
 intheory theMdDetEqOneResult
 
 theorem theMdDetEqOneResult: theMdDetEqOneResultHolds()
 proof
+  @lean-gen-index-det-eq-one-need |
+    leanGenIndexDetEqOneNeedHolds()
+    [by cite leanGenIndexDetEqOneNeed]
   @conclusion |
     theMdDetEqOneResultHolds()
-    [by cite theMdDetEqOneResultInternals]
+    [using specialize theMdDetEqOneResultInternals lean-gen-index-det-eq-one-need]
 qed

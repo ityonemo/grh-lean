@@ -4,9 +4,18 @@ theory coprime_valuation <<< "coprime-valuation.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory mathlib_f2 <<< "../../mathlib-f2.b4m"
 theory unitary <<< "unitary.b4m"
+theory adele_idempotent <<< "adele-idempotent.b4m"
+theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 
 pred aMonoidHomomorphismSendsInversesToInversesHolds = mathlib_d2.aMonoidHomomorphismSendsInversesToInversesHolds
 pred anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds = coprime_valuation.anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds
+pred leanAdeleMapApplyHolds = coprime_valuation.leanAdeleMapApplyHolds
+pred leanMemLocIntHolds = coprime_valuation.leanMemLocIntHolds
+pred theEvalAtStarGLFactHolds = unitary.theEvalAtStarGLFactHolds
+pred theEvalAtStarLocGLFactHolds = unitary.theEvalAtStarLocGLFactHolds
+pred theIdemMulSelfFactHolds = adele_idempotent.theIdemMulSelfFactHolds
+pred theIntegralGeneralLinearGroupIsOpenOverAnOpenRingHolds = unitary.theIntegralGeneralLinearGroupIsOpenOverAnOpenRingHolds
+pred theStarIdemFactHolds = adele_idempotent.theStarIdemFactHolds
 
 // `Lib/Adelic/Adeles/LocalComponents`: the components of a finite adelic matrix at the finite
 // places and the standard compact subgroup.
@@ -103,16 +112,31 @@ qed
 
 pred theAtPlaceStarFactHolds()
 
-hole theAtPlaceStarFactInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of atPlace_star unread":
-  theAtPlaceStarFactHolds()
+// `inv_val_eq_conjTranspose` (`Lib.General.Groups.ValuationPair`): lemma inv_val_eq_conjTranspose (g : U (1 : Matrix n n R)) : g⁻¹.1.1 = gᴴ
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanInvValEqConjTransposeNeedHolds()
+
+hole leanInvValEqConjTransposeNeed cites "grh-2b4m still needs lib/general/groups.b4m: inv_val_eq_conjTranspose":
+  leanInvValEqConjTransposeNeedHolds()
+
+hole theAtPlaceStarFactInternals:
+  theEvalAtStarGLFactHolds() -> leanInvValEqConjTransposeNeedHolds() -> theAtPlaceStarFactHolds()
 
 intheory theAtPlaceStarFact
 
 theorem theAtPlaceStarFact: theAtPlaceStarFactHolds()
 proof
+  @the-eval-at-star-gl-fact |
+    theEvalAtStarGLFactHolds()
+    [using theory(unitary) theEvalAtStarGLFact]
+  @lean-inv-val-eq-conj-transpose-need |
+    leanInvValEqConjTransposeNeedHolds()
+    [by cite leanInvValEqConjTransposeNeed]
   @conclusion |
     theAtPlaceStarFactHolds()
-    [by cite theAtPlaceStarFactInternals]
+    [using specialize theAtPlaceStarFactInternals the-eval-at-star-gl-fact
+      lean-inv-val-eq-conj-transpose-need]
 qed
 
 // `map_evalAt_cutGL`: lemma map_evalAt_cutGL S [Decidable (w ∈ S)] (g : GL n _) : (cutGL (idem_mul_self S) g).map (evalAt w) = ite (w ∈ S) (g.map (evalAt w)) 1
@@ -120,16 +144,18 @@ qed
 
 pred theMapEvalAtCutGLFactHolds()
 
-hole theMapEvalAtCutGLFactInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of map_evalAt_cutGL unread":
-  theMapEvalAtCutGLFactHolds()
+hole theMapEvalAtCutGLFactInternals: theIdemMulSelfFactHolds() -> theMapEvalAtCutGLFactHolds()
 
 intheory theMapEvalAtCutGLFact
 
 theorem theMapEvalAtCutGLFact: theMapEvalAtCutGLFactHolds()
 proof
+  @the-idem-mul-self-fact |
+    theIdemMulSelfFactHolds()
+    [using theory(adele_idempotent) theIdemMulSelfFact]
   @conclusion |
     theMapEvalAtCutGLFactHolds()
-    [by cite theMapEvalAtCutGLFactInternals]
+    [using specialize theMapEvalAtCutGLFactInternals the-idem-mul-self-fact]
 qed
 
 // `atPlace_star_mem_iff`: @[simp] lemma Gf.atPlace_star_mem_iff : g.atPlace (star w') ∈ Kw .. ↔ g.atPlace w' ∈ Kw ..
@@ -137,16 +163,29 @@ qed
 
 pred theAtPlaceStarMemIffFactHolds()
 
-hole theAtPlaceStarMemIffFactInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of atPlace_star_mem_iff unread":
+hole theAtPlaceStarMemIffFactInternals:
+  leanMemLocIntHolds() ->
+  theEvalAtStarGLFactHolds() ->
+  leanInvValEqConjTransposeNeedHolds() ->
   theAtPlaceStarMemIffFactHolds()
 
 intheory theAtPlaceStarMemIffFact
 
 theorem theAtPlaceStarMemIffFact: theAtPlaceStarMemIffFactHolds()
 proof
+  @lean-mem-loc-int |
+    leanMemLocIntHolds()
+    [using theory(coprime_valuation) leanMemLocInt]
+  @the-eval-at-star-gl-fact |
+    theEvalAtStarGLFactHolds()
+    [using theory(unitary) theEvalAtStarGLFact]
+  @lean-inv-val-eq-conj-transpose-need |
+    leanInvValEqConjTransposeNeedHolds()
+    [by cite leanInvValEqConjTransposeNeed]
   @conclusion |
     theAtPlaceStarMemIffFactHolds()
-    [by cite theAtPlaceStarMemIffFactInternals]
+    [using specialize theAtPlaceStarMemIffFactInternals lean-mem-loc-int the-eval-at-star-gl-fact
+      lean-inv-val-eq-conj-transpose-need]
 qed
 
 // `range_atSplit`: lemma range_atSplit : (atSplit hw).range = supportedOn n {w}
@@ -154,16 +193,23 @@ qed
 
 pred theRangeAtSplitFactHolds()
 
-hole theRangeAtSplitFactInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of range_atSplit unread":
-  theRangeAtSplitFactHolds()
+hole theRangeAtSplitFactInternals:
+  theEvalAtStarGLFactHolds() -> leanInvValEqConjTransposeNeedHolds() -> theRangeAtSplitFactHolds()
 
 intheory theRangeAtSplitFact
 
 theorem theRangeAtSplitFact: theRangeAtSplitFactHolds()
 proof
+  @the-eval-at-star-gl-fact |
+    theEvalAtStarGLFactHolds()
+    [using theory(unitary) theEvalAtStarGLFact]
+  @lean-inv-val-eq-conj-transpose-need |
+    leanInvValEqConjTransposeNeedHolds()
+    [by cite leanInvValEqConjTransposeNeed]
   @conclusion |
     theRangeAtSplitFactHolds()
-    [by cite theRangeAtSplitFactInternals]
+    [using specialize theRangeAtSplitFactInternals the-eval-at-star-gl-fact
+      lean-inv-val-eq-conj-transpose-need]
 qed
 
 // `isOpen_Kw`: lemma isOpen_Kw : (Kw n w).IsOpen
@@ -171,16 +217,27 @@ qed
 
 pred theIsOpenKwFactHolds()
 
-hole theIsOpenKwFactInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of isOpen_Kw unread":
+hole theIsOpenKwFactInternals:
+  theIntegralGeneralLinearGroupIsOpenOverAnOpenRingHolds() ->
+  mathlib_g4.theIntegralSubringOfAValuedFieldIsOpenAndAContinuousMapIsDeterminedOnADenseRangeHolds() ->
   theIsOpenKwFactHolds()
 
 intheory theIsOpenKwFact
 
 theorem theIsOpenKwFact: theIsOpenKwFactHolds()
 proof
+  @the-integral-general-linear-group-is-open-over-an-open-ring |
+    theIntegralGeneralLinearGroupIsOpenOverAnOpenRingHolds()
+    [using theory(unitary) theIntegralGeneralLinearGroupIsOpenOverAnOpenRing]
+  @the-integral-subring-of-a-valued-field-is-open-and-a-continuous-map-is-determined-on-a-dense-range |
+    mathlib_g4.theIntegralSubringOfAValuedFieldIsOpenAndAContinuousMapIsDeterminedOnADenseRangeHolds()
+    [using theory(mathlib_g4)
+      theIntegralSubringOfAValuedFieldIsOpenAndAContinuousMapIsDeterminedOnADenseRange]
   @conclusion |
     theIsOpenKwFactHolds()
-    [by cite theIsOpenKwFactInternals]
+    [using specialize theIsOpenKwFactInternals
+      the-integral-general-linear-group-is-open-over-an-open-ring
+      the-integral-subring-of-a-valued-field-is-open-and-a-continuous-map-is-determined-on-a-dense-range]
 qed
 
 // `commute_supportedOn_trivialOn`: lemma Gf.commute_supportedOn_trivialOn (hg : g ∈ supportedOn n S) (hk : k ∈ trivialOn n S) : Commute g k
@@ -188,8 +245,7 @@ qed
 
 pred theCommuteSupportedOnTrivialOnFactHolds()
 
-hole theCommuteSupportedOnTrivialOnFactInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of commute_supportedOn_trivialOn unread":
-  theCommuteSupportedOnTrivialOnFactHolds()
+hole theCommuteSupportedOnTrivialOnFactInternals: theCommuteSupportedOnTrivialOnFactHolds()
 
 intheory theCommuteSupportedOnTrivialOnFact
 
@@ -205,8 +261,7 @@ qed
 
 pred leanMemIntGLHolds()
 
-hole leanMemIntGLInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of mem_intGL_Ô unread":
-  leanMemIntGLHolds()
+hole leanMemIntGLInternals: leanMemIntGLHolds()
 
 intheory leanMemIntGL
 
@@ -222,16 +277,25 @@ qed
 
 pred leanAtPlaceAtSplitsHolds()
 
-hole leanAtPlaceAtSplitsInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of atPlace_atSplits unread":
+hole leanAtPlaceAtSplitsInternals:
+  theEvalAtStarLocGLFactHolds() ->
+  mathlib_g4.theCoproductHomomorphismOfCommutingSubgroupsMultipliesTheirComponentsHolds() ->
   leanAtPlaceAtSplitsHolds()
 
 intheory leanAtPlaceAtSplits
 
 theorem leanAtPlaceAtSplits: leanAtPlaceAtSplitsHolds()
 proof
+  @the-eval-at-star-loc-gl-fact |
+    theEvalAtStarLocGLFactHolds()
+    [using theory(unitary) theEvalAtStarLocGLFact]
+  @the-coproduct-homomorphism-of-commuting-subgroups-multiplies-their-components |
+    mathlib_g4.theCoproductHomomorphismOfCommutingSubgroupsMultipliesTheirComponentsHolds()
+    [using theory(mathlib_g4) theCoproductHomomorphismOfCommutingSubgroupsMultipliesTheirComponents]
   @conclusion |
     leanAtPlaceAtSplitsHolds()
-    [by cite leanAtPlaceAtSplitsInternals]
+    [using specialize leanAtPlaceAtSplitsInternals the-eval-at-star-loc-gl-fact
+      the-coproduct-homomorphism-of-commuting-subgroups-multiplies-their-components]
 qed
 
 // `mem_Kf_iff_of_supportedOn`: Lean signature: lemma Gf.mem_Kf_iff_of_supportedOn : g ∈ supportedOn n S → (g ∈ Kf .. ↔ ∀ w ∈ S, g.atPlace w ∈ Kw ..)
@@ -239,16 +303,29 @@ qed
 
 pred leanMemKfIffOfSupportedOnHolds()
 
-hole leanMemKfIffOfSupportedOnInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of mem_Kf_iff_of_supportedOn unread":
+hole leanMemKfIffOfSupportedOnInternals:
+  leanMemLocIntHolds() ->
+  theEvalAtStarGLFactHolds() ->
+  leanInvValEqConjTransposeNeedHolds() ->
   leanMemKfIffOfSupportedOnHolds()
 
 intheory leanMemKfIffOfSupportedOn
 
 theorem leanMemKfIffOfSupportedOn: leanMemKfIffOfSupportedOnHolds()
 proof
+  @lean-mem-loc-int |
+    leanMemLocIntHolds()
+    [using theory(coprime_valuation) leanMemLocInt]
+  @the-eval-at-star-gl-fact |
+    theEvalAtStarGLFactHolds()
+    [using theory(unitary) theEvalAtStarGLFact]
+  @lean-inv-val-eq-conj-transpose-need |
+    leanInvValEqConjTransposeNeedHolds()
+    [by cite leanInvValEqConjTransposeNeed]
   @conclusion |
     leanMemKfIffOfSupportedOnHolds()
-    [by cite leanMemKfIffOfSupportedOnInternals]
+    [using specialize leanMemKfIffOfSupportedOnInternals lean-mem-loc-int the-eval-at-star-gl-fact
+      lean-inv-val-eq-conj-transpose-need]
 qed
 
 // `atSplits_mem_supportedOn`: Lean signature: lemma atSplits_mem_supportedOn g : atSplits hS g ∈ supportedOn n S
@@ -256,16 +333,30 @@ qed
 
 pred leanAtSplitsMemSupportedOnHolds()
 
-hole leanAtSplitsMemSupportedOnInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of atSplits_mem_supportedOn unread":
+hole leanAtSplitsMemSupportedOnInternals:
+  theEvalAtStarGLFactHolds() ->
+  leanInvValEqConjTransposeNeedHolds() ->
+  mathlib_g4.theCoproductHomomorphismOfCommutingSubgroupsMultipliesTheirComponentsHolds() ->
   leanAtSplitsMemSupportedOnHolds()
 
 intheory leanAtSplitsMemSupportedOn
 
 theorem leanAtSplitsMemSupportedOn: leanAtSplitsMemSupportedOnHolds()
 proof
+  @the-eval-at-star-gl-fact |
+    theEvalAtStarGLFactHolds()
+    [using theory(unitary) theEvalAtStarGLFact]
+  @lean-inv-val-eq-conj-transpose-need |
+    leanInvValEqConjTransposeNeedHolds()
+    [by cite leanInvValEqConjTransposeNeed]
+  @the-coproduct-homomorphism-of-commuting-subgroups-multiplies-their-components |
+    mathlib_g4.theCoproductHomomorphismOfCommutingSubgroupsMultipliesTheirComponentsHolds()
+    [using theory(mathlib_g4) theCoproductHomomorphismOfCommutingSubgroupsMultipliesTheirComponents]
   @conclusion |
     leanAtSplitsMemSupportedOnHolds()
-    [by cite leanAtSplitsMemSupportedOnInternals]
+    [using specialize leanAtSplitsMemSupportedOnInternals the-eval-at-star-gl-fact
+      lean-inv-val-eq-conj-transpose-need
+      the-coproduct-homomorphism-of-commuting-subgroups-multiplies-their-components]
 qed
 
 // `atPlace_componentOn` (`Lib/Adelic/Adeles/LocalComponents`): Lean signature: lemma Gf.atPlace_componentOn : (componentOn n S g).atPlace w' = ite (w' ∈ S.conjClosure) (g.atPlace w') 1
@@ -273,16 +364,22 @@ qed
 
 pred leanAtPlaceComponentOnHolds()
 
-hole leanAtPlaceComponentOnInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of atPlace_componentOn unread":
-  leanAtPlaceComponentOnHolds()
+hole leanAtPlaceComponentOnInternals:
+  theIdemMulSelfFactHolds() -> theStarIdemFactHolds() -> leanAtPlaceComponentOnHolds()
 
 intheory leanAtPlaceComponentOn
 
 theorem leanAtPlaceComponentOn: leanAtPlaceComponentOnHolds()
 proof
+  @the-idem-mul-self-fact |
+    theIdemMulSelfFactHolds()
+    [using theory(adele_idempotent) theIdemMulSelfFact]
+  @the-star-idem-fact |
+    theStarIdemFactHolds()
+    [using theory(adele_idempotent) theStarIdemFact]
   @conclusion |
     leanAtPlaceComponentOnHolds()
-    [by cite leanAtPlaceComponentOnInternals]
+    [using specialize leanAtPlaceComponentOnInternals the-idem-mul-self-fact the-star-idem-fact]
 qed
 
 // `componentOn_mem_supportedOn` (`Lib/Adelic/Adeles/LocalComponents`): Lean signature: lemma Gf.componentOn_mem_supportedOn : componentOn n S g ∈ supportedOn n S
@@ -290,14 +387,21 @@ qed
 
 pred leanComponentOnMemSupportedOnHolds()
 
-hole leanComponentOnMemSupportedOnInternals cites "grh-2b4m still needs lib/adelic/local-components.b4m: proof of componentOn_mem_supportedOn unread":
-  leanComponentOnMemSupportedOnHolds()
+hole leanComponentOnMemSupportedOnInternals:
+  theIdemMulSelfFactHolds() -> theStarIdemFactHolds() -> leanComponentOnMemSupportedOnHolds()
 
 intheory leanComponentOnMemSupportedOn
 
 theorem leanComponentOnMemSupportedOn: leanComponentOnMemSupportedOnHolds()
 proof
+  @the-idem-mul-self-fact |
+    theIdemMulSelfFactHolds()
+    [using theory(adele_idempotent) theIdemMulSelfFact]
+  @the-star-idem-fact |
+    theStarIdemFactHolds()
+    [using theory(adele_idempotent) theStarIdemFact]
   @conclusion |
     leanComponentOnMemSupportedOnHolds()
-    [by cite leanComponentOnMemSupportedOnInternals]
+    [using specialize leanComponentOnMemSupportedOnInternals the-idem-mul-self-fact
+      the-star-idem-fact]
 qed

@@ -1,0 +1,621 @@
+// examples/grh-lean/2b4m/new/curve/conjugates-of-jets.b4m — the reference's `New.Curve.ConjugatesOfJets`.
+// mirrors New.Curve.ConjugatesOfJets
+
+theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+macro isPrime(n) = mathlib.isPrime(n)
+
+theory schur_module <<< "../../lib/gln/schur-module.b4m"
+theory mathlib_g7 <<< "../../mathlib-g7.b4m"
+theory construction <<< "../../lib/weil/construction.b4m"
+theory adele_topology <<< "../../lib/adelic/adele-topology.b4m"
+theory analysis <<< "../../lib/general/analysis.b4m"
+theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
+theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
+theory first_minimum <<< "../../lib/adelic/first-minimum.b4m"
+theory weil_data_of_e <<< "../data/weil-data-of-e.b4m"
+theory different <<< "../data/different.b4m"
+theory mathlib_f5 <<< "../../mathlib-f5.b4m"
+theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
+theory mathlib_l2 <<< "../../mathlib-l2.b4m"
+theory integral_away <<< "../seesaw/integral-away.b4m"
+theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
+theory mathlib_d1 <<< "../../mathlib-d1.b4m"
+theory mathlib_l5 <<< "../../mathlib-l5.b4m"
+theory mathlib_d5 <<< "../../mathlib-d5.b4m"
+
+// `smul_mem_raises`: If the kernel of the datum Φ multiplies the gauges at ι, read at d and d', by at most c (`Kernel.raises`), then that of zΦ multiplies them by at most ‖ι(z)‖·c. [Lean: lemma _root_.Kernel.smul_mem_raises {c' Φ d d' z} (h : Φ ∈ k.raises d d' c) (H : ‖ιₚ z‖ * c ≤ c') : z • Φ ∈ k.raises d d' c']
+// opaque: k.raises, Kernel.raises, Kernel.smul_mem_raises
+
+pred theLemmaSmulMemRaisesHolds()
+pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar = cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar
+
+hole theLemmaSmulMemRaisesInternals:
+  theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar() -> theLemmaSmulMemRaisesHolds()
+
+intheory theLemmaSmulMemRaises
+
+theorem theLemmaSmulMemRaises: theLemmaSmulMemRaisesHolds()
+proof
+  @the-gauge-of-scalar-multiple-scales-by-the-local-norm-of-the-scalar |
+    theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar()
+    [using theory(cusp_forms) theGaugeOfAScalarMultipleScalesByTheLocalNormOfTheScalar]
+  @conclusion |
+    theLemmaSmulMemRaisesHolds()
+    [using specialize theLemmaSmulMemRaisesInternals
+      the-gauge-of-scalar-multiple-scales-by-the-local-norm-of-the-scalar]
+qed
+
+// `finHeisOp_mem_standardData`: The module `Parameters.standardData` of standard data for V and δ at a p-adic place is stable under the operators `Space.finHeisOp` x, for finite adelic vectors x with δx integral at every place above p. [Lean: lemma finHeisOp_mem_standardData {P s n} [Fintype n] {ε} {V : Space (E P s) n ε} {p : ℕ} [q : Fact p.Prime] [PadicPlace p] {δ f x} (h : x ∈ integralAfter δ (↑p ∈ ·.1)) : f ∈ standardData V δ → V.finHeisOp x f ∈ standardData V δ]
+// opaque: Fintype, Parameters.standardData, Space.finHeisOp, V.finHeisOp, p.Prime, instance [Fintype n], instance [PadicPlace p]
+
+pred theLemmaFinHeisOpMemStandardDataHolds()
+pred theFiniteHeisenbergActionComposesHolds = construction.theFiniteHeisenbergActionComposesHolds
+pred aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds = mathlib_f5.aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds
+
+hole theLemmaFinHeisOpMemStandardDataInternals:
+  theFiniteHeisenbergActionComposesHolds() ->
+  aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds() ->
+  theLemmaFinHeisOpMemStandardDataHolds()
+
+intheory theLemmaFinHeisOpMemStandardData
+
+theorem theLemmaFinHeisOpMemStandardData: theLemmaFinHeisOpMemStandardDataHolds()
+proof
+  @the-finite-heisenberg-action-composes |
+    theFiniteHeisenbergActionComposesHolds()
+    [using theory(construction) theFiniteHeisenbergActionComposes]
+  @a-submodule-is-closed-under-finite-sums-and-scalar-multiples |
+    aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
+    [using theory(mathlib_f5) aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiples]
+  @conclusion |
+    theLemmaFinHeisOpMemStandardDataHolds()
+    [using specialize theLemmaFinHeisOpMemStandardDataInternals
+      the-finite-heisenberg-action-composes
+      a-submodule-is-closed-under-finite-sums-and-scalar-multiples]
+qed
+
+// `mem_raises_of_standardData`: For a theta kernel of scale c·per and δ ≠ 0, a datum Φ ∈ Std_δ multiplies gauges at ι by at most |ι(c)/ι(δ̄d)|^L, L the number of boxes in columns of κ of height below the rank n'. [Lean: lemma mem_raises_of_standardData {Φ δ} (h0 : δ ≠ 0) (hΦ : Φ.1 ∈ standardData _ δ) : Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1 ((‖ιₚ c‖ / ‖ιₚ (star ↑δ * P.d)‖) ^ boxes κ (card n'))]
+// opaque: P.d, P.jetScale
+
+pred theLemmaMemRaisesOfStandardDataHolds()
+pred theMapSchurFactHolds = schur_module.theMapSchurFactHolds
+pred leanSchurJetJetSeriesEqSmulHolds = mathlib_g7.leanSchurJetJetSeriesEqSmulHolds
+
+hole theLemmaMemRaisesOfStandardDataInternals:
+  leanMemRaisesOfJetBoundHolds() ->
+  leanNormJetJetSeriesLeOneHolds() ->
+  theMapSchurFactHolds() ->
+  leanSchurJetJetSeriesEqSmulHolds() ->
+  theLemmaMemRaisesOfStandardDataHolds()
+
+intheory theLemmaMemRaisesOfStandardData
+
+theorem theLemmaMemRaisesOfStandardData: theLemmaMemRaisesOfStandardDataHolds()
+proof
+  @lean-mem-raises-of-jet-bound |
+    leanMemRaisesOfJetBoundHolds()
+    [by cite leanMemRaisesOfJetBound]
+  @lean-norm-jet-jet-series-le-one |
+    leanNormJetJetSeriesLeOneHolds()
+    [by cite leanNormJetJetSeriesLeOne]
+  @the-map-schur-fact |
+    theMapSchurFactHolds()
+    [using theory(schur_module) theMapSchurFact]
+  @lean-schur-jet-jet-series-eq-smul |
+    leanSchurJetJetSeriesEqSmulHolds()
+    [using theory(mathlib_g7) leanSchurJetJetSeriesEqSmul]
+  @conclusion |
+    theLemmaMemRaisesOfStandardDataHolds()
+    [using specialize theLemmaMemRaisesOfStandardDataInternals lean-mem-raises-of-jet-bound
+      lean-norm-jet-jet-series-le-one the-map-schur-fact lean-schur-jet-jet-series-eq-smul]
+qed
+
+// `exists_semilinear_isJetConjugate`: Conjugates of jets. For V standard of rank n, R ∩ R̄ = ∅ and σ ∈ Aut(ℂ/K), there are |t|² = 1/Ω, c ≠ 0, a norm-one finite adele z and a σ-semilinear L such that: for f in 𝒲_f and finite g, σ(T_per f) = T_t(Lf) (places permuted) and Lω(g)f = (σΔ(g)/Δ(g))ω(g)Lf; |Lϱ(αx)ω(g)θ°| ≤ exp(C(N₁n+1)²) everywhere, C = `Parameters.c`; L(Ψ⊗vac) = cω(z)(σΨ⊗vac) for Ψ Schwartz–Bruhat above R. Here T_a = `Space.jetSeries` a and per = `Parameters.jetScale`. Known result: Galois action on CM theta functions and on the finite Weil representation. [Lean: lemma exists_semilinear_isJetConjugate [i : V.IsStd] {R} (hR : Set.IsConjDisjoint R) (σ : Gal(ℂ/Parameters.K P)) : ∃ t c z, ∃ L : _ →ₛₗ[(σ : ℂ →+* ℂ)] _, ‖t‖ ^ 2 = (P.bigOmega s)⁻¹ ∧ c ≠ (0 : ℂ) ∧ (∀ f ∈ V.finitePart, IsJetConjugate σ (placePerm s σ) (P.jetScale s) t f (L f)) ∧ (∀ᵉ (f ∈ V.finitePart) (g), L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f)) ∧ (∀ x g y, ‖L (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V))) y‖ ≤ exp (P.c * (P.N₁ s * card n + 1) ^ 2)) ∧ ∀ Ψ, IsSchwartzBruhat R Ψ → L (V.name R Ψ V.vacElem) = c • V.ω (1, scalarFin n z) (V.name R (σ ∘ Ψ) V.vacElem)]
+// opaque: Fin n, Set, RingHom, V.finitePart, V.name, V.vacElem, P.N, P.bigOmega
+// opaque: Fin n, RingHom, Set, V.finitePart, V.name, V.vacElem, P.N, P.bigOmega
+
+pred theLemmaExistsSemilinearIsJetConjugateHolds()
+pred leanEqZeroOfJetSeriesEqZeroHolds = mathlib_g7.leanEqZeroOfJetSeriesEqZeroHolds
+pred leanBigOmegaPosHolds = mathlib_g7.leanBigOmegaPosHolds
+pred theLemmaRhoFinVecMemFinitePartHolds = construction.theLemmaRhoFinVecMemFinitePartHolds
+pred leanSemilinearIntertwinesWeilHolds = mathlib_g7.leanSemilinearIntertwinesWeilHolds
+pred theExistsNatCastSmulMemOfIsCompactFactHolds = adele_topology.theExistsNatCastSmulMemOfIsCompactFactHolds
+pred theIsLocallyConstantRhoFinVecFactHolds = construction.theIsLocallyConstantRhoFinVecFactHolds
+pred theIsUnitNatCastFinAdeleFactHolds = adele_topology.theIsUnitNatCastFinAdeleFactHolds
+pred theRhoFinVecFactHolds = construction.theRhoFinVecFactHolds
+pred leanJetScaleNeZeroHolds = mathlib_g7.leanJetScaleNeZeroHolds
+pred leanNormDataInnerLeHolds = mathlib_g7.leanNormDataInnerLeHolds
+pred leanNormIntVacuumLeHolds = mathlib_g7.leanNormIntVacuumLeHolds
+pred theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement = analysis.theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement
+pred theLemmaOmegaMemFinitePartHolds = construction.theLemmaOmegaMemFinitePartHolds
+pred theImageUnderAFieldHomomorphismOfACharacterOfGivenWeightAtANormOneAdeleHasNormOneStatement = hecke_character.theImageUnderAFieldHomomorphismOfACharacterOfGivenWeightAtANormOneAdeleHasNormOneStatement
+pred leanMultiplierRatioSqHolds = mathlib_g7.leanMultiplierRatioSqHolds
+pred theTsumLeOfSeparatedLemmaStatement = quotient_measure.theTsumLeOfSeparatedLemmaStatement
+
+sort CMField = first_minimum.CMField
+
+pred theFirstMinimumOfADefiniteLatticeIsAtLeastOne = first_minimum.theFirstMinimumOfADefiniteLatticeIsAtLeastOne
+pred theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector = first_minimum.theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector
+pred leanNMulMemHolds = weil_data_of_e.leanNMulMemHolds
+pred theLemmaHasSumDataInnerHolds = construction.theLemmaHasSumDataInnerHolds
+
+sort Parameters = different.Parameters
+sort Nat = different.Nat
+
+oper infinitePlaceNumber = different.infinitePlaceNumber
+oper mulNat = different.mulNat
+oper towerDeg = different.towerDeg
+oper totient = different.totient
+oper levelOf = different.levelOf
+
+pred theDataInnerOmegaLeftFactHolds = construction.theDataInnerOmegaLeftFactHolds
+pred theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds = first_minimum.theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds
+
+hole theLemmaExistsSemilinearIsJetConjugateInternals:
+  leanEqZeroOfJetSeriesEqZeroHolds() ->
+  leanBigOmegaPosHolds() ->
+  theLemmaRhoFinVecMemFinitePartHolds() ->
+  leanSemilinearIntertwinesWeilHolds() ->
+  theExistsNatCastSmulMemOfIsCompactFactHolds() ->
+  theIsLocallyConstantRhoFinVecFactHolds() ->
+  theIsUnitNatCastFinAdeleFactHolds() ->
+  theRhoFinVecFactHolds() ->
+  leanJetScaleNeZeroHolds() ->
+  leanNormDataInnerLeHolds() ->
+  leanNormIntVacuumLeHolds() ->
+  theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement() ->
+  theLemmaOmegaMemFinitePartHolds() ->
+  theImageUnderAFieldHomomorphismOfACharacterOfGivenWeightAtANormOneAdeleHasNormOneStatement() ->
+  leanMultiplierRatioSqHolds() ->
+  theTsumLeOfSeparatedLemmaStatement() ->
+  (forall E: CMField; theFirstMinimumOfADefiniteLatticeIsAtLeastOne(E)) ->
+  (forall E: CMField; theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector(E)) ->
+  leanNMulMemHolds() ->
+  theLemmaHasSumDataInnerHolds() ->
+  (forall P: Parameters; forall s: Nat;
+     infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))) ->
+  theDataInnerOmegaLeftFactHolds() ->
+  (forall E: CMField;
+     theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds(E)) ->
+  aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds() ->
+  theLemmaExistsSemilinearIsJetConjugateHolds()
+
+intheory theLemmaExistsSemilinearIsJetConjugate
+
+theorem theLemmaExistsSemilinearIsJetConjugate: theLemmaExistsSemilinearIsJetConjugateHolds()
+proof
+  @lean-eq-zero-of-jet-series-eq-zero |
+    leanEqZeroOfJetSeriesEqZeroHolds()
+    [using theory(mathlib_g7) leanEqZeroOfJetSeriesEqZero]
+  @lean-big-omega-pos |
+    leanBigOmegaPosHolds()
+    [using theory(mathlib_g7) leanBigOmegaPos]
+  @the-lemma-rho-fin-vec-mem-finite-part-fact |
+    theLemmaRhoFinVecMemFinitePartHolds()
+    [using theory(construction) theLemmaRhoFinVecMemFinitePartFact]
+  @lean-semilinear-intertwines-weil |
+    leanSemilinearIntertwinesWeilHolds()
+    [using theory(mathlib_g7) leanSemilinearIntertwinesWeil]
+  @the-exists-nat-cast-smul-mem-of-is-compact-fact |
+    theExistsNatCastSmulMemOfIsCompactFactHolds()
+    [using theory(adele_topology) theExistsNatCastSmulMemOfIsCompactFact]
+  @the-is-locally-constant-rho-fin-vec-fact |
+    theIsLocallyConstantRhoFinVecFactHolds()
+    [using theory(construction) theIsLocallyConstantRhoFinVecFact]
+  @the-is-unit-nat-cast-fin-adele-fact |
+    theIsUnitNatCastFinAdeleFactHolds()
+    [using theory(adele_topology) theIsUnitNatCastFinAdeleFact]
+  @the-rho-fin-vec-fact |
+    theRhoFinVecFactHolds()
+    [using theory(construction) theRhoFinVecFact]
+  @lean-jet-scale-ne-zero |
+    leanJetScaleNeZeroHolds()
+    [using theory(mathlib_g7) leanJetScaleNeZero]
+  @lean-norm-data-inner-le |
+    leanNormDataInnerLeHolds()
+    [using theory(mathlib_g7) leanNormDataInnerLe]
+  @lean-norm-int-vacuum-le |
+    leanNormIntVacuumLeHolds()
+    [using theory(mathlib_g7) leanNormIntVacuumLe]
+  @the-composition-of-two-representation-values-is-the-value-at-the-product |
+    theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement()
+    [using theory(analysis) theCompositionOfTwoRepresentationValuesIsTheValueAtTheProduct]
+  @the-lemma-omega-mem-finite-part-fact |
+    theLemmaOmegaMemFinitePartHolds()
+    [using theory(construction) theLemmaOmegaMemFinitePartFact]
+  @the-image-under-field-homomorphism-of-character-of-given-weight-at-norm-one-adele-has-norm-one |
+    theImageUnderAFieldHomomorphismOfACharacterOfGivenWeightAtANormOneAdeleHasNormOneStatement()
+    [using theory(hecke_character)
+      theImageUnderAFieldHomomorphismOfACharacterOfGivenWeightAtANormOneAdeleHasNormOne]
+  @lean-multiplier-ratio-sq |
+    leanMultiplierRatioSqHolds()
+    [using theory(mathlib_g7) leanMultiplierRatioSq]
+  @the-tsum-le-of-separated-lemma |
+    theTsumLeOfSeparatedLemmaStatement()
+    [using theory(quotient_measure) theTsumLeOfSeparatedLemma]
+  @the-first-minimum-of-definite-lattice-is-at-least-one-bound |
+    forall E: CMField; theFirstMinimumOfADefiniteLatticeIsAtLeastOne(E)
+    [using theory(first_minimum) theFirstMinimumOfADefiniteLatticeIsAtLeastOneBound]
+  @the-first-minimum-is-bounded-by-the-norm-of-every-nonzero-lattice-vector |
+    forall E: CMField; theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector(E)
+    [using theory(first_minimum) theFirstMinimumIsBoundedByTheNormOfEveryNonzeroLatticeVector]
+  @lean-mul-mem |
+    leanNMulMemHolds()
+    [using theory(weil_data_of_e) leanNMulMem]
+  @the-lemma-has-sum-data-inner-fact |
+    theLemmaHasSumDataInnerHolds()
+    [using theory(construction) theLemmaHasSumDataInnerFact]
+  @the-infinite-places-number-the-tower-degree-times-the-totient |
+    forall P: Parameters; forall s: Nat;
+      infinitePlaceNumber(P, s) = mulNat(towerDeg(s), totient(levelOf(P)))
+    [using theory(different) theInfinitePlacesNumberTheTowerDegreeTimesTheTotient]
+  @the-data-inner-omega-left-fact |
+    theDataInnerOmegaLeftFactHolds()
+    [using theory(construction) theDataInnerOmegaLeftFact]
+  @the-moved-space-has-the-vectors-of-the-original-space-transformed-by-the-inverse-element |
+    forall E: CMField;
+      theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds(E)
+    [using theory(first_minimum)
+      theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElement]
+  @a-submodule-is-closed-under-finite-sums-and-scalar-multiples |
+    aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
+    [using theory(mathlib_f5) aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiples]
+  @conclusion |
+    theLemmaExistsSemilinearIsJetConjugateHolds()
+    [using specialize theLemmaExistsSemilinearIsJetConjugateInternals
+      lean-eq-zero-of-jet-series-eq-zero lean-big-omega-pos
+      the-lemma-rho-fin-vec-mem-finite-part-fact lean-semilinear-intertwines-weil
+      the-exists-nat-cast-smul-mem-of-is-compact-fact the-is-locally-constant-rho-fin-vec-fact
+      the-is-unit-nat-cast-fin-adele-fact the-rho-fin-vec-fact lean-jet-scale-ne-zero
+      lean-norm-data-inner-le lean-norm-int-vacuum-le
+      the-composition-of-two-representation-values-is-the-value-at-the-product
+      the-lemma-omega-mem-finite-part-fact
+      the-image-under-field-homomorphism-of-character-of-given-weight-at-norm-one-adele-has-norm-one
+      lean-multiplier-ratio-sq the-tsum-le-of-separated-lemma
+      the-first-minimum-of-definite-lattice-is-at-least-one-bound
+      the-first-minimum-is-bounded-by-the-norm-of-every-nonzero-lattice-vector lean-mul-mem
+      the-lemma-has-sum-data-inner-fact
+      the-infinite-places-number-the-tower-degree-times-the-totient the-data-inner-omega-left-fact
+      the-moved-space-has-the-vectors-of-the-original-space-transformed-by-the-inverse-element
+      a-submodule-is-closed-under-finite-sums-and-scalar-multiples]
+qed
+
+// `mem_raises_of_jet_bound` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma mem_raises_of_jet_bound {Ψ δ} (hΦ : Ψ.1 ∈ standardData _ δ) {x d y} (hx : x ∈ integralAbove _ p) (hy : y ∈ integralAbove _ p) {u : _ → _} (hu : ∀ τ, d.1.1.map (adeleExtension (weightEmbedding ιₚ τ)) = diagonal (u τ)) {B} (h : ∀ f ∈ standardData _ δ, ∀ i' i, (∏ τ, (∏ b, ‖u τ b‖) ^ ea τ * ∏ h, ∏ j, ∏ t, ‖u τ ((i' τ).1 h j t)‖) * ‖ιₚ (schurJet κ (((stdSpace _ n).hom (stdSpace ..)).jetSeries c f) i' i)‖ ≤ B) : let k
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanMemRaisesOfJetBoundHolds()
+pred leanExistsMulMemIntegralAboveHolds = mathlib_g7.leanExistsMulMemIntegralAboveHolds
+pred theWeylGaugeEmbFinLemmaStatement = cusp_forms.theWeylGaugeEmbFinLemmaStatement
+pred theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel = cusp_forms.theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel
+pred theLemmaBlockDiagAlgInvMemHolds = linear_algebra.theLemmaBlockDiagAlgInvMemHolds
+pred aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds = linear_algebra.aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds
+pred theFrobGalSmulDefLemmaStatement = period_rings.theFrobGalSmulDefLemmaStatement
+pred theLemmaSchurDiagonalEqProdHolds = schur_module.theLemmaSchurDiagonalEqProdHolds
+pred aRingHomomorphismCommutesWithTheMatrixVectorProductAndWithConjugationStatement = mathlib_l2.aRingHomomorphismCommutesWithTheMatrixVectorProductAndWithConjugationStatement
+
+// `mem_raises_of_jet_bound`.
+hole leanMemRaisesOfJetBoundInternals:
+  leanExistsMulMemIntegralAboveHolds() ->
+  theWeylGaugeEmbFinLemmaStatement() ->
+  theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel() ->
+  theLemmaBlockDiagAlgInvMemHolds() ->
+  theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement() ->
+  aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds() ->
+  theFrobGalSmulDefLemmaStatement() ->
+  theLemmaSchurDiagonalEqProdHolds() ->
+  leanPairWeilMemStandardDataHolds() ->
+  aRingHomomorphismCommutesWithTheMatrixVectorProductAndWithConjugationStatement() ->
+  leanMemRaisesOfJetBoundHolds()
+
+intheory leanMemRaisesOfJetBound
+
+theorem leanMemRaisesOfJetBound: leanMemRaisesOfJetBoundHolds()
+proof
+  @lean-exists-mul-mem-integral-above |
+    leanExistsMulMemIntegralAboveHolds()
+    [using theory(mathlib_g7) leanExistsMulMemIntegralAbove]
+  @the-weyl-gauge-emb-fin-lemma |
+    theWeylGaugeEmbFinLemmaStatement()
+    [using theory(cusp_forms) theWeylGaugeEmbFinLemma]
+  @the-gauge-is-unchanged-by-translating-by-an-integral-element-above |
+    theWeylGaugeIsInvariantUnderTheIntegralElementsOfTheLocalLevel()
+    [using theory(cusp_forms) theGaugeIsUnchangedByTranslatingByAnIntegralElementAbove]
+  @the-lemma-block-diag-alg-inv-mem |
+    theLemmaBlockDiagAlgInvMemHolds()
+    [using theory(linear_algebra) theLemmaBlockDiagAlgInvMem]
+  @the-composition-of-two-representation-values-is-the-value-at-the-product |
+    theCompositionOfTwoRepresentationValuesIsTheValueAtTheProductStatement()
+    [using theory(analysis) theCompositionOfTwoRepresentationValuesIsTheValueAtTheProduct]
+  @a-matrix-with-entries-of-bounded-norm-over-an-ultrametric-field-multiplies-vectors-within-the-bound |
+    aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBoundHolds()
+    [using theory(linear_algebra)
+      aMatrixWithEntriesOfBoundedNormOverAnUltrametricFieldMultipliesVectorsWithinTheBound]
+  @the-frob-gal-smul-def-lemma |
+    theFrobGalSmulDefLemmaStatement()
+    [using theory(period_rings) theFrobGalSmulDefLemma]
+  @the-lemma-schur-diagonal-eq-prod |
+    theLemmaSchurDiagonalEqProdHolds()
+    [using theory(schur_module) theLemmaSchurDiagonalEqProd]
+  @lean-pair-weil-mem-standard-data |
+    leanPairWeilMemStandardDataHolds()
+    [by cite leanPairWeilMemStandardData]
+  @a-ring-homomorphism-commutes-with-the-matrix-vector-product-and-with-conjugation |
+    aRingHomomorphismCommutesWithTheMatrixVectorProductAndWithConjugationStatement()
+    [using theory(mathlib_l2) aRingHomomorphismCommutesWithTheMatrixVectorProductAndWithConjugation]
+  @conclusion |
+    leanMemRaisesOfJetBoundHolds()
+    [using specialize leanMemRaisesOfJetBoundInternals lean-exists-mul-mem-integral-above
+      the-weyl-gauge-emb-fin-lemma
+      the-gauge-is-unchanged-by-translating-by-an-integral-element-above
+      the-lemma-block-diag-alg-inv-mem
+      the-composition-of-two-representation-values-is-the-value-at-the-product
+      a-matrix-with-entries-of-bounded-norm-over-an-ultrametric-field-multiplies-vectors-within-the-bound
+      the-frob-gal-smul-def-lemma the-lemma-schur-diagonal-eq-prod lean-pair-weil-mem-standard-data
+      a-ring-homomorphism-commutes-with-the-matrix-vector-product-and-with-conjugation]
+qed
+
+// `norm_jet_jetSeries_le_one` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma norm_jet_jetSeries_le_one {P s n} [Fintype n] {ε} {V : Space (E P s) n ε} [V.IsStd] {p} [Fact p.Prime] [PadicPlace p] {δ} (h0 : δ ≠ 0) {f} (hf : f ∈ standardData V δ) {Q Q'} : .map embValRing.subtype Q = Q' → ‖ιₚ (jet ℂ Q' (V.jetSeries (star ↑δ * P.d * P.jetScale s) f))‖ ≤ 1 | rfl => norm_jetSeries_le hf _ _ (r
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanNormJetJetSeriesLeOneHolds()
+pred leanNormNatCastEqOneHolds = mathlib_g7.leanNormNatCastEqOneHolds
+pred theJetOfAPolynomialMapsToTheJetOfTheMappedPolynomialStatement = schur_module.theJetOfAPolynomialMapsToTheJetOfTheMappedPolynomialStatement
+pred leanJetThetaProdIntegralHolds = mathlib_g7.leanJetThetaProdIntegralHolds
+pred leanNormPeriodFactorMulConjLeOneHolds = mathlib_g7.leanNormPeriodFactorMulConjLeOneHolds
+
+// `norm_jet_jetSeries_le_one`.
+hole leanNormJetJetSeriesLeOneInternals:
+  leanNormJetSeriesLeHolds() ->
+  leanNormNatCastEqOneHolds() ->
+  theJetOfAPolynomialMapsToTheJetOfTheMappedPolynomialStatement() ->
+  leanJetThetaProdIntegralHolds() ->
+  leanNormPeriodFactorMulConjLeOneHolds() ->
+  leanNormJetJetSeriesLeOneHolds()
+
+intheory leanNormJetJetSeriesLeOne
+
+theorem leanNormJetJetSeriesLeOne: leanNormJetJetSeriesLeOneHolds()
+proof
+  @lean-norm-jet-series-le |
+    leanNormJetSeriesLeHolds()
+    [by cite leanNormJetSeriesLe]
+  @lean-norm-nat-cast-eq-one |
+    leanNormNatCastEqOneHolds()
+    [using theory(mathlib_g7) leanNormNatCastEqOne]
+  @the-jet-of-polynomial-maps-to-the-jet-of-the-mapped-polynomial |
+    theJetOfAPolynomialMapsToTheJetOfTheMappedPolynomialStatement()
+    [using theory(schur_module) theJetOfAPolynomialMapsToTheJetOfTheMappedPolynomial]
+  @lean-jet-theta-prod-integral |
+    leanJetThetaProdIntegralHolds()
+    [using theory(mathlib_g7) leanJetThetaProdIntegral]
+  @lean-norm-period-factor-mul-conj-le-one |
+    leanNormPeriodFactorMulConjLeOneHolds()
+    [using theory(mathlib_g7) leanNormPeriodFactorMulConjLeOne]
+  @conclusion |
+    leanNormJetJetSeriesLeOneHolds()
+    [using specialize leanNormJetJetSeriesLeOneInternals lean-norm-jet-series-le
+      lean-norm-nat-cast-eq-one the-jet-of-polynomial-maps-to-the-jet-of-the-mapped-polynomial
+      lean-jet-theta-prod-integral lean-norm-period-factor-mul-conj-le-one]
+qed
+
+// `pairWeil_mem_standardData` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma pairWeil_mem_standardData {δ f} (ha : a.HasWeight e ψ) (hb : b.HasWeight ea ψ') (hf : f ∈ standardData _ δ) {g h} (hg : g ∈ integralAbove n p) (hh : h ∈ integralAbove n' p) : pairWeil (stdSpace ..) (stdSpace ..) a b ((1, g), 1, h) f ∈ standardData _ δ
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanPairWeilMemStandardDataHolds()
+
+sort AutomorphicCharacter = integral_away.AutomorphicCharacter
+sort FinitePoint = integral_away.FinitePoint
+sort ComplexToPadic = integral_away.ComplexToPadic
+
+pred isAnEmbeddingAtThePrime = integral_away.isAnEmbeddingAtThePrime
+pred hasTheWeightOfTheData = integral_away.hasTheWeightOfTheData
+pred isIntegralAboveThePrime = integral_away.isIntegralAboveThePrime
+
+oper padicAbsOfComplex = integral_away.padicAbsOfComplex
+oper characterAtTheDeterminant = integral_away.characterAtTheDeterminant
+
+const ONE_REAL = integral_away.ONE_REAL
+
+pred theOnHomFinFactHolds = dual_pair.theOnHomFinFactHolds
+
+// `pairWeil_mem_standardData`.
+hole leanPairWeilMemStandardDataInternals:
+  (forall a: AutomorphicCharacter; forall g: FinitePoint; forall l: Nat;
+   forall iota: ComplexToPadic;
+     isPrime(l) ->
+     isAnEmbeddingAtThePrime(iota, l) ->
+     hasTheWeightOfTheData(a) ->
+     isIntegralAboveThePrime(g, l) ->
+     padicAbsOfComplex(iota, characterAtTheDeterminant(a, g)) = ONE_REAL) ->
+  theOnHomFinFactHolds() ->
+  leanOmegaMemStandardDataHolds() ->
+  aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds() ->
+  leanPairWeilMemStandardDataHolds()
+
+intheory leanPairWeilMemStandardData
+
+theorem leanPairWeilMemStandardData: leanPairWeilMemStandardDataHolds()
+proof
+  @the-character-of-the-determinant-of-point-integral-above-prime-is-an-adic-unit |
+    forall a: AutomorphicCharacter; forall g: FinitePoint; forall l: Nat;
+    forall iota: ComplexToPadic;
+      isPrime(l) ->
+      isAnEmbeddingAtThePrime(iota, l) ->
+      hasTheWeightOfTheData(a) ->
+      isIntegralAboveThePrime(g, l) ->
+      padicAbsOfComplex(iota, characterAtTheDeterminant(a, g)) = ONE_REAL
+    [using theory(integral_away)
+      theCharacterOfTheDeterminantOfAPointIntegralAboveAPrimeIsAnLAdicUnit]
+  @the-on-hom-fin-fact |
+    theOnHomFinFactHolds()
+    [using theory(dual_pair) theOnHomFinFact]
+  @lean-omega-mem-standard-data |
+    leanOmegaMemStandardDataHolds()
+    [by cite leanOmegaMemStandardData]
+  @a-submodule-is-closed-under-finite-sums-and-scalar-multiples |
+    aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
+    [using theory(mathlib_f5) aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiples]
+  @conclusion |
+    leanPairWeilMemStandardDataHolds()
+    [using specialize leanPairWeilMemStandardDataInternals
+      the-character-of-the-determinant-of-point-integral-above-prime-is-an-adic-unit
+      the-on-hom-fin-fact lean-omega-mem-standard-data
+      a-submodule-is-closed-under-finite-sums-and-scalar-multiples]
+qed
+
+// `norm_jetSeries_le` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma norm_jetSeries_le {ε} {V : Space (E P s) n ε} {p : ℕ} [q : Fact p.Prime] [PadicPlace p] {δ f} [V.IsStd] (hf : f ∈ standardData V δ) c (L : _ →ₗ[ℂ] ℂ) {r : NNReal} (H : ∀ Θ, .map ιₚ Θ ∈ P.thetaProducts s δ ‖ιₚ (c * P.periodFactor s)‖ n → ‖ιₚ (L Θ)‖ ≤ r) : ‖ιₚ (L (V.jetSeries (c * P.jetScale s) f))‖ ≤ r
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanNormJetSeriesLeHolds()
+pred leanExistsIsTightFrameHolds = mathlib_g7.leanExistsIsTightFrameHolds
+pred leanExistsFinitePartOfIsTightFrameHolds = mathlib_g7.leanExistsFinitePartOfIsTightFrameHolds
+pred leanRepeatVectorsHolds = mathlib_g7.leanRepeatVectorsHolds
+pred leanOmegaMemCmCurveLatticeHolds = mathlib_g7.leanOmegaMemCmCurveLatticeHolds
+pred leanAreaEqOfEqScaledIdealHolds = mathlib_g7.leanAreaEqOfEqScaledIdealHolds
+pred leanLatticeModuleCmCurveHolds = mathlib_g7.leanLatticeModuleCmCurveHolds
+pred leanNormIntVacuumLeOneHolds = mathlib_g7.leanNormIntVacuumLeOneHolds
+pred leanExistsFiniteImageApproxHolds = mathlib_g7.leanExistsFiniteImageApproxHolds
+
+sort NumberField = adele_topology.NumberField
+
+pred aNonzeroIntegerScalesEveryFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles = adele_topology.aNonzeroIntegerScalesEveryFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles
+pred leanHermMemQuadIntHolds = mathlib_g7.leanHermMemQuadIntHolds
+pred leanVAlgebraMapEqOneHolds = mathlib_g7.leanVAlgebraMapEqOneHolds
+pred aSpanIsTheSmallestSubmoduleContainingTheSetHolds = mathlib_d1.aSpanIsTheSmallestSubmoduleContainingTheSetHolds
+pred aLinearMapCommutesWithFiniteSumsHolds = mathlib_l5.aLinearMapCommutesWithFiniteSumsHolds
+pred aSubringIsClosedUnderFiniteSumsHolds = mathlib_d5.aSubringIsClosedUnderFiniteSumsHolds
+
+// `norm_jetSeries_le`.
+hole leanNormJetSeriesLeInternals:
+  leanExistsIsTightFrameHolds() ->
+  leanExistsFinitePartOfIsTightFrameHolds() ->
+  leanRepeatVectorsHolds() ->
+  leanOmegaMemCmCurveLatticeHolds() ->
+  leanAreaEqOfEqScaledIdealHolds() ->
+  leanLatticeModuleCmCurveHolds() ->
+  leanNormNatCastEqOneHolds() ->
+  leanNormIntVacuumLeOneHolds() ->
+  leanExistsFiniteImageApproxHolds() ->
+  theRhoFinVecFactHolds() ->
+  (forall F: NumberField;
+     aNonzeroIntegerScalesEveryFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles(F)) ->
+  leanHermMemQuadIntHolds() ->
+  leanOfIntegralHolds() ->
+  leanVAlgebraMapEqOneHolds() ->
+  aSpanIsTheSmallestSubmoduleContainingTheSetHolds() ->
+  aLinearMapCommutesWithFiniteSumsHolds() ->
+  aSubringIsClosedUnderFiniteSumsHolds() ->
+  aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds() ->
+  leanNormJetSeriesLeHolds()
+
+intheory leanNormJetSeriesLe
+
+theorem leanNormJetSeriesLe: leanNormJetSeriesLeHolds()
+proof
+  @lean-exists-is-tight-frame |
+    leanExistsIsTightFrameHolds()
+    [using theory(mathlib_g7) leanExistsIsTightFrame]
+  @lean-exists-finite-part-of-is-tight-frame |
+    leanExistsFinitePartOfIsTightFrameHolds()
+    [using theory(mathlib_g7) leanExistsFinitePartOfIsTightFrame]
+  @lean-repeat-vectors |
+    leanRepeatVectorsHolds()
+    [using theory(mathlib_g7) leanRepeatVectors]
+  @lean-omega-mem-cm-curve-lattice |
+    leanOmegaMemCmCurveLatticeHolds()
+    [using theory(mathlib_g7) leanOmegaMemCmCurveLattice]
+  @lean-area-eq-of-eq-scaled-ideal |
+    leanAreaEqOfEqScaledIdealHolds()
+    [using theory(mathlib_g7) leanAreaEqOfEqScaledIdeal]
+  @lean-lattice-module-cm-curve |
+    leanLatticeModuleCmCurveHolds()
+    [using theory(mathlib_g7) leanLatticeModuleCmCurve]
+  @lean-norm-nat-cast-eq-one |
+    leanNormNatCastEqOneHolds()
+    [using theory(mathlib_g7) leanNormNatCastEqOne]
+  @lean-norm-int-vacuum-le-one |
+    leanNormIntVacuumLeOneHolds()
+    [using theory(mathlib_g7) leanNormIntVacuumLeOne]
+  @lean-exists-finite-image-approx |
+    leanExistsFiniteImageApproxHolds()
+    [using theory(mathlib_g7) leanExistsFiniteImageApprox]
+  @the-rho-fin-vec-fact |
+    theRhoFinVecFactHolds()
+    [using theory(construction) theRhoFinVecFact]
+  @a-nonzero-integer-scales-finite-family-of-finite-adeles-into-the-integral-adeles |
+    forall F: NumberField;
+      aNonzeroIntegerScalesEveryFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles(F)
+    [using theory(adele_topology)
+      aNonzeroIntegerScalesAFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles]
+  @lean-herm-mem-quad-int |
+    leanHermMemQuadIntHolds()
+    [using theory(mathlib_g7) leanHermMemQuadInt]
+  @lean-of-integral |
+    leanOfIntegralHolds()
+    [by cite leanOfIntegral]
+  @lean-algebra-map-eq-one |
+    leanVAlgebraMapEqOneHolds()
+    [using theory(mathlib_g7) leanVAlgebraMapEqOne]
+  @a-span-is-the-smallest-submodule-containing-the-set |
+    aSpanIsTheSmallestSubmoduleContainingTheSetHolds()
+    [using theory(mathlib_d1) aSpanIsTheSmallestSubmoduleContainingTheSet]
+  @a-linear-map-commutes-with-finite-sums |
+    aLinearMapCommutesWithFiniteSumsHolds()
+    [using theory(mathlib_l5) aLinearMapCommutesWithFiniteSums]
+  @a-subring-is-closed-under-finite-sums |
+    aSubringIsClosedUnderFiniteSumsHolds()
+    [using theory(mathlib_d5) aSubringIsClosedUnderFiniteSums]
+  @a-submodule-is-closed-under-finite-sums-and-scalar-multiples |
+    aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
+    [using theory(mathlib_f5) aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiples]
+  @conclusion |
+    leanNormJetSeriesLeHolds()
+    [using specialize leanNormJetSeriesLeInternals lean-exists-is-tight-frame
+      lean-exists-finite-part-of-is-tight-frame lean-repeat-vectors lean-omega-mem-cm-curve-lattice
+      lean-area-eq-of-eq-scaled-ideal lean-lattice-module-cm-curve lean-norm-nat-cast-eq-one
+      lean-norm-int-vacuum-le-one lean-exists-finite-image-approx the-rho-fin-vec-fact
+      a-nonzero-integer-scales-finite-family-of-finite-adeles-into-the-integral-adeles
+      lean-herm-mem-quad-int lean-of-integral lean-algebra-map-eq-one
+      a-span-is-the-smallest-submodule-containing-the-set a-linear-map-commutes-with-finite-sums
+      a-subring-is-closed-under-finite-sums
+      a-submodule-is-closed-under-finite-sums-and-scalar-multiples]
+qed
+
+// `omega_mem_standardData` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma omega_mem_standardData {ε} {V : Space (E P s) n ε} {p : ℕ} [q : Fact p.Prime] [PadicPlace p] {δ f g} (hg : g ∈ integralAbove n p) (hf : f ∈ standardData V δ) : V.ω (1, g) f ∈ standardData V δ
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanOmegaMemStandardDataHolds()
+
+// `omega_mem_standardData`.
+hole leanOmegaMemStandardDataInternals cites "grh-2b4m still needs new/curve/conjugates-of-jets.b4m: proof of omega_mem_standardData unread":
+  leanOmegaMemStandardDataHolds()
+
+intheory leanOmegaMemStandardData
+
+theorem leanOmegaMemStandardData: leanOmegaMemStandardDataHolds()
+proof
+  @conclusion |
+    leanOmegaMemStandardDataHolds()
+    [by cite leanOmegaMemStandardDataInternals]
+qed
+
+// `of_integral` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma integralAfter.of_integral {n} [Fintype n] {δ S} : stdLattice (E P s) n ≤ integralAfter δ S
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanOfIntegralHolds()
+
+// `of_integral`.
+hole leanOfIntegralInternals cites "grh-2b4m still needs new/curve/conjugates-of-jets.b4m: proof of of_integral unread":
+  leanOfIntegralHolds()
+
+intheory leanOfIntegral
+
+theorem leanOfIntegral: leanOfIntegralHolds()
+proof
+  @conclusion |
+    leanOfIntegralHolds()
+    [by cite leanOfIntegralInternals]
+qed

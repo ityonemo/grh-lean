@@ -17,6 +17,11 @@ pred theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds = idele_hilbert90.t
 theory groups <<< "../general/groups.b4m"
 theory coprime_valuation <<< "coprime-valuation.b4m"
 theory global <<< "../class-field/global.b4m"
+theory standard_coefficients <<< "../../new/exchange/standard-coefficients.b4m"
+theory lines_step <<< "../../new/seesaw/lines-step.b4m"
+theory adele_topology <<< "adele-topology.b4m"
+theory unitary <<< "unitary.b4m"
+theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 
 sort CMField = coprime_valuation.CMField
 sort StablyUnramifiedCMField = coprime_valuation.StablyUnramifiedCMField
@@ -143,6 +148,13 @@ qed
 // opaque: Matrix
 
 pred aRationalMatrixIsApproximatedByAnAdelicOneHolds = matrix_approx.aRationalMatrixIsApproximatedByAnAdelicOneAwayFromAPlaceSetStatement
+pred leanContinuousEvalAtHolds = adele_topology.leanContinuousEvalAtHolds
+pred theGramInvOfGramEqResultHolds = groups.aGramRelationCarriesToTheInverseAndToProductsStatement
+pred leanContinuousSingleAdeleHolds = adele_topology.leanContinuousSingleAdeleHolds
+pred leanGramMulOfGramEqHolds = groups.aGramRelationCarriesToTheInverseAndToProductsStatement
+pred theMatRatEmbedFactHolds = rational_points.theMatRatEmbedFactHolds
+pred theConjTransposeJFactHolds = unitary.theConjTransposeJFactHolds
+pred theIsUnitJFactHolds = unitary.theIsUnitJFactHolds
 
 intheory aRationalMatrixIsApproximatedByAnAdelicOne
 
@@ -186,16 +198,23 @@ qed
 
 pred theExistsEqMoveResultHolds()
 
-hole theExistsEqMoveResultInternals cites "grh-2b4m still needs lib/adelic/landherr.b4m: proof of exists_eq_move unread":
-  theExistsEqMoveResultHolds()
+hole theExistsEqMoveResultInternals:
+  theGramInvOfGramEqResultHolds() -> leanGramMulOfGramEqHolds() -> theExistsEqMoveResultHolds()
 
 intheory theExistsEqMoveResult
 
 theorem theExistsEqMoveResult: theExistsEqMoveResultHolds()
 proof
+  @the-gram-inv-of-gram-eq-result |
+    theGramInvOfGramEqResultHolds()
+    [using theory(standard_coefficients) theGramInvOfGramEqResult]
+  @lean-gram-mul-of-gram-eq |
+    leanGramMulOfGramEqHolds()
+    [using theory(lines_step) leanGramMulOfGramEq]
   @conclusion |
     theExistsEqMoveResultHolds()
-    [by cite theExistsEqMoveResultInternals]
+    [using specialize theExistsEqMoveResultInternals the-gram-inv-of-gram-eq-result
+      lean-gram-mul-of-gram-eq]
 qed
 
 // `weak_approximation` (`lib/adelic/landherr.b4m`): `lemma weak_approximation {S} (hS : S.Finite) : DenseRange fun p : V.Γ × trivialOn n S ↦ p.1.1 * (1, p.2.1)`
@@ -203,14 +222,59 @@ qed
 
 pred theWeakApproximationResultHolds()
 
-hole theWeakApproximationResultInternals cites "grh-2b4m still needs lib/adelic/landherr.b4m: proof of weak_approximation unread":
+// `IsIntMatrix.adjugate` (`Lib.General.Algebra.GeneralisedIndex`): lemma IsIntMatrix.adjugate (h : IsIntMatrix R M) : IsIntMatrix R M.adjugate
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanIsIntMatrixAdjugateNeedHolds()
+
+hole leanIsIntMatrixAdjugateNeed cites "grh-2b4m still needs lib/general/algebra.b4m: IsIntMatrix.adjugate":
+  leanIsIntMatrixAdjugateNeedHolds()
+
+hole theWeakApproximationResultInternals:
+  leanContinuousEvalAtHolds() ->
+  leanContinuousSingleAdeleHolds() ->
+  aRationalMatrixIsApproximatedByAnAdelicOneHolds() ->
+  theMatRatEmbedFactHolds() ->
+  theConjTransposeJFactHolds() ->
+  theIsUnitJFactHolds() ->
+  leanIsIntMatrixAdjugateNeedHolds() ->
+  mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds() ->
   theWeakApproximationResultHolds()
 
 intheory theWeakApproximationResult
 
 theorem theWeakApproximationResult: theWeakApproximationResultHolds()
 proof
+  @lean-continuous-eval-at |
+    leanContinuousEvalAtHolds()
+    [using theory(adele_topology) leanContinuousEvalAt]
+  @lean-continuous-single-adele |
+    leanContinuousSingleAdeleHolds()
+    [using theory(adele_topology) leanContinuousSingleAdele]
+  @a-rational-matrix-is-approximated-by-an-adelic-one |
+    aRationalMatrixIsApproximatedByAnAdelicOneHolds()
+    [by cite aRationalMatrixIsApproximatedByAnAdelicOne]
+  @the-mat-rat-embed-fact |
+    theMatRatEmbedFactHolds()
+    [using theory(rational_points) theMatRatEmbedFact]
+  @the-conj-transpose-j-fact |
+    theConjTransposeJFactHolds()
+    [using theory(unitary) theConjTransposeJFact]
+  @the-is-unit-j-fact |
+    theIsUnitJFactHolds()
+    [using theory(unitary) theIsUnitJFact]
+  @lean-is-int-matrix-adjugate-need |
+    leanIsIntMatrixAdjugateNeedHolds()
+    [by cite leanIsIntMatrixAdjugateNeed]
+  @a-matrix-over-a-commutative-ring-is-invertible-exactly-when-its-determinant-is-a-unit |
+    mathlib_g4.aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnitHolds()
+    [using theory(mathlib_g4)
+      aMatrixOverACommutativeRingIsInvertibleExactlyWhenItsDeterminantIsAUnit]
   @conclusion |
     theWeakApproximationResultHolds()
-    [by cite theWeakApproximationResultInternals]
+    [using specialize theWeakApproximationResultInternals lean-continuous-eval-at
+      lean-continuous-single-adele a-rational-matrix-is-approximated-by-an-adelic-one
+      the-mat-rat-embed-fact the-conj-transpose-j-fact the-is-unit-j-fact
+      lean-is-int-matrix-adjugate-need
+      a-matrix-over-a-commutative-ring-is-invertible-exactly-when-its-determinant-is-a-unit]
 qed

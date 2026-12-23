@@ -29,7 +29,7 @@ for my $f (sort @files) {
     my $key = "$rel :: $h";
     my $v = $verdict{$key} // '';
     my $class;
-    if ($spec && !$bare) { $class = ($v =~ /partial|not stated|request/i) ? 'expanded-partial' : 'expanded' }
+    if ($spec && !$bare) { $class = ($v =~ /\bpartial\b|not stated|request/i) ? 'expanded-partial' : 'expanded' }
     elsif ($c =~ /^grh-2b4m still needs/) { $class = 'grh-need' }
     elsif ($c =~ m{^std/}) { $class = 'std-need' }
     elsif ($v =~ /^leaf/) { $class = 'leaf' }
