@@ -6,7 +6,6 @@ theory peano <<< "std/peano.b4m"
 theory integral_away <<< "../seesaw/integral-away.b4m"
 theory additive_char_basic <<< "../../lib/adelic/additive-char-basic.b4m"
 theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
-theory mathlib_g7 <<< "../../mathlib-g7.b4m"
 theory name_modulus <<< "../../lib/weil/name-modulus.b4m"
 theory adele_topology <<< "../../lib/adelic/adele-topology.b4m"
 theory adele_idempotent <<< "../../lib/adelic/adele-idempotent.b4m"
@@ -15,6 +14,10 @@ theory mathlib_l5 <<< "../../mathlib-l5.b4m"
 theory mathlib_g2 <<< "../../mathlib-g2.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory mathlib_d4 <<< "../../mathlib-d4.b4m"
+theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
+theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
+theory mathlib_g7 <<< "../../mathlib-g7.b4m"
+theory mathlib_k6 <<< "../../mathlib-k6.b4m"
 
 // `isAdmissibleComb_name`: Let gq ∈ 𝔪, dq ≡ 0 mod 𝔪, let Ψ mod 𝔪 have values integral away from q and, if the proposition p holds, all ∑|σΨ| ≤ B, and let v = P^𝔪 u (`Space.projOn`). Then Ψ ⊗ u is an admissible combination of the ϱ_f(x)v, d̄x integral away from q, of denominator N(g)^n and size B. [Lean: lemma isAdmissibleComb_name {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] {s} (V : Space E n s) (𝔪 : Modulus E) {Ψ p B u v} {g : 𝓞 E} {q : ℕ} (hg : g * q ∈ 𝔪.ideal) (hΨ : ∀ x, Ψ x ∈ integralAway q) (hB : p → ∀ σ : ℂ ≃+* ℂ, ∑ x, ‖σ (Ψ x)‖ ≤ B) (hv : V.projOn 𝔪.places u = v) (d : {d // 𝔪.reduction (d * q) = 0}]
 // opaque: Fintype, finite sums over a Finset, isomorphisms, Space.projOn, V.projOn, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n]
@@ -62,7 +65,7 @@ pred leanIsOfFinOrderFHolds = additive_char_basic.leanIsOfFinOrderFHolds
 pred theLemmaReductionSurjectiveHolds = mixed_model.theLemmaReductionSurjectiveHolds
 pred leanPrimAddCharReductionHolds = name_modulus.leanPrimAddCharReductionHolds
 pred theLemmaNameCharEqTranslateProjOnHolds = mixed_model.theLemmaNameCharEqTranslateProjOnHolds
-pred leanVAlgebraMapEqOneHolds = mathlib_g7.leanVAlgebraMapEqOneHolds
+pred leanVAlgebraMapEqOneHolds = coprime_valuation.leanVAlgebraMapEqOneHolds
 
 sort CMField = adele_topology.CMField
 
@@ -156,7 +159,7 @@ proof
     [using theory(mixed_model) theLemmaNameCharEqTranslateProjOnFact]
   @lean-algebra-map-eq-one |
     leanVAlgebraMapEqOneHolds()
-    [using theory(mathlib_g7) leanVAlgebraMapEqOne]
+    [using theory(coprime_valuation) theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOne]
   @the-conjugate-of-an-integral-finite-adele-is-integral |
     forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)
     [using theory(adele_topology) theConjugateOfAnIntegralFiniteAdeleIsIntegral]
@@ -200,4 +203,50 @@ proof
       the-norm-of-natural-number-is-the-power-of-the-degree
       the-absolute-norm-of-principal-ideal-is-the-cardinality-of-the-quotient
       an-additive-character-sum-over-finite-group-is-the-indicator-of-the-identity-times-the-order]
+qed
+
+// `Parameters.intVacuum_finVec_eq_prod`: [Lean: lemma Parameters.intVacuum_finVec_eq_prod {x} : intVacuum V (finVec x) = ∏ i, P.vacuumScale s * (stdSpace _ Unit).vacElem (finVec fun _ ↦ x i)]
+// opaque: intVacuum, vacuumScale, finite products over a Fintype
+
+pred leanIntVacuumFinVecEqProdHolds()
+
+hole leanIntVacuumFinVecEqProdInternals:
+  dual_pair.theVacElemApplyEqProdLineThetaResultHolds() -> leanIntVacuumFinVecEqProdHolds()
+
+intheory leanIntVacuumFinVecEqProd
+
+theorem leanIntVacuumFinVecEqProd: leanIntVacuumFinVecEqProdHolds()
+proof
+  @the-vac-elem-apply-eq-prod-line-theta-result |
+    dual_pair.theVacElemApplyEqProdLineThetaResultHolds()
+    [using theory(dual_pair) theVacElemApplyEqProdLineThetaResult]
+  @conclusion |
+    leanIntVacuumFinVecEqProdHolds()
+    [using specialize leanIntVacuumFinVecEqProdInternals
+      the-vac-elem-apply-eq-prod-line-theta-result]
+qed
+
+// `Parameters.norm_intVacuum_le_one`: [Lean: lemma Parameters.norm_intVacuum_le_one {x p} [Fact p.Prime] [PadicPlace p] : ‖ιₚ (intVacuum V (finVec x))‖ ≤ 1]
+
+pred leanNormIntVacuumLeOneHolds = mathlib_g7.leanNormIntVacuumLeOneHolds
+
+hole leanNormIntVacuumLeOneInternals:
+  leanIntVacuumFinVecEqProdHolds() ->
+  mathlib_k6.aFiniteProductOfFactorsOfNormAtMostOneHasNormAtMostOneHolds() ->
+  leanNormIntVacuumLeOneHolds()
+
+intheory leanNormIntVacuumLeOne
+
+theorem leanNormIntVacuumLeOne: leanNormIntVacuumLeOneHolds()
+proof
+  @lean-int-vacuum-fin-vec-eq-prod |
+    leanIntVacuumFinVecEqProdHolds()
+    [by cite leanIntVacuumFinVecEqProd]
+  @a-finite-product-of-factors-of-norm-at-most-one |
+    mathlib_k6.aFiniteProductOfFactorsOfNormAtMostOneHasNormAtMostOneHolds()
+    [using theory(mathlib_k6) aFiniteProductOfFactorsOfNormAtMostOneHasNormAtMostOne]
+  @conclusion |
+    leanNormIntVacuumLeOneHolds()
+    [using specialize leanNormIntVacuumLeOneInternals lean-int-vacuum-fin-vec-eq-prod
+      a-finite-product-of-factors-of-norm-at-most-one]
 qed

@@ -1,6 +1,16 @@
 // examples/grh-lean/2b4m/mathlib-h3.b4m — Mathlib results and Lib lemmas that the proofs of the galois-rep, siegel-weil, padic-hodge, cohomology and curve holes use,
 // each stated as an opaque nullary predicate whose comment quotes the statement.
 
+theory green <<< "lib/local-gl/green.b4m"
+theory linear_algebra <<< "lib/general/linear-algebra.b4m"
+theory global <<< "lib/class-field/global.b4m"
+theory hecke_character <<< "lib/class-field/hecke-character.b4m"
+theory places <<< "lib/class-field/places.b4m"
+theory groups <<< "lib/general/groups.b4m"
+theory integral_away <<< "new/seesaw/integral-away.b4m"
+theory algebra <<< "lib/general/algebra.b4m"
+theory construction <<< "lib/weil/construction.b4m"
+
 // `WittVector.fontaineTheta_teichmuller`: the Fontaine map theta sends the Teichmuller representative of an element of the perfectoid tilt to its zeroth component
 // opaque: the vocabulary of the quoted statement
 
@@ -28,26 +38,54 @@ hole everyElementOfALocalizationIsAFractionWithADenominatorInTheSubmonoid cites 
 // `isAdicComplete`: [Lean: lemma isAdicComplete : IsAdicComplete (span {(π : type_of% x)}) (type_of% x)]
 // opaque: the vocabulary of the quoted statement
 
-pred leanIsAdicCompleteHolds()
+pred leanIsAdicCompleteHolds = algebra.leanIsAdicCompleteHolds
 
-hole leanIsAdicComplete cites "grh-2b4m still needs lib/general/algebra.b4m":
-  leanIsAdicCompleteHolds()
+intheory leanIsAdicComplete
+
+theorem leanIsAdicComplete: leanIsAdicCompleteHolds()
+proof
+  @conclusion |
+    leanIsAdicCompleteHolds()
+    [using theory(algebra) leanIsAdicComplete]
+qed
 
 // `Parameters.norm_finMultiplier_eq_one`: [Lean: lemma Parameters.norm_finMultiplier_eq_one [WeilData E] (hg : g ∈ integralAbove n l) : ‖ι (finMultiplier g)‖ = 1]
 // opaque: the vocabulary of the quoted statement
 
 pred leanNormFinMultiplierEqOneHolds()
 
-hole leanNormFinMultiplierEqOne cites "grh-2b4m still needs new/seesaw/integral-away.b4m":
+// `leanNormFinMultiplierEqOne`.
+hole leanNormFinMultiplierEqOneInternals:
+  (forall g: integral_away.FinitePoint; forall l: integral_away.Nat;
+   forall iota: integral_away.ComplexToPadic;
+     integral_away.isPrime(l) ->
+     integral_away.isAnEmbeddingAtThePrime(iota, l) ->
+     integral_away.isIntegralAboveThePrime(g, l) ->
+     integral_away.padicAbsOfComplex(iota, integral_away.finMultiplier(g)) =
+       integral_away.ONE_REAL) ->
   leanNormFinMultiplierEqOneHolds()
+
+intheory leanNormFinMultiplierEqOne
+
+theorem leanNormFinMultiplierEqOne: leanNormFinMultiplierEqOneHolds()
+proof
+  @the-mirror-statement |
+    forall g: integral_away.FinitePoint; forall l: integral_away.Nat;
+    forall iota: integral_away.ComplexToPadic;
+      integral_away.isPrime(l) ->
+      integral_away.isAnEmbeddingAtThePrime(iota, l) ->
+      integral_away.isIntegralAboveThePrime(g, l) ->
+      integral_away.padicAbsOfComplex(iota, integral_away.finMultiplier(g)) = integral_away.ONE_REAL
+    [using theory(integral_away) theWeilFactorOfAPointIntegralAboveAPrimeIsAnLAdicUnit]
+  @conclusion |
+    leanNormFinMultiplierEqOneHolds()
+    [using specialize leanNormFinMultiplierEqOneInternals the-mirror-statement]
+qed
 
 // `Parameters.norm_map_psi₀`: [Lean: lemma Parameters.norm_map_psi₀ {F R} [NormedField R] [FunLike F ℂ R] [MonoidHomClass F ℂ R] (ι : F) z : ‖ι (stdLattice.psi₀ (P.E s) z)‖ = 1]
 // opaque: the vocabulary of the quoted statement
 
 pred leanNormMapPsiZeroHolds()
-
-hole leanNormMapPsiZero cites "grh-2b4m still needs new/curve/frame-sections.b4m":
-  leanNormMapPsiZeroHolds()
 
 // `finsum_induction`: a property that holds for zero and is preserved by addition holds for a finitely supported sum of terms each satisfying it
 // opaque: the vocabulary of the quoted statement
@@ -92,10 +130,17 @@ hole leanAsAlgebraHomEqSum cites "grh-2b4m still needs lib/general/groups.b4m":
 // `extendGL_spec`: [Lean: lemma extendGL_spec : (extendGL u g).1.submatrix u u = g ∧ ∀ i ∉ range u, ∀ j, extendGL u g i j = (1 : Matrix ..) i j]
 // opaque: the vocabulary of the quoted statement
 
-pred leanExtendGLSpecHolds()
+pred leanExtendGLSpecHolds = linear_algebra.theExtendedGeneralLinearElementRestrictsToTheGivenOneAndIsTheIdentityElsewhereHolds
 
-hole leanExtendGLSpec cites "grh-2b4m still needs lib/general/linear-algebra.b4m":
-  leanExtendGLSpecHolds()
+intheory leanExtendGLSpec
+
+theorem leanExtendGLSpec: leanExtendGLSpecHolds()
+proof
+  @conclusion |
+    leanExtendGLSpecHolds()
+    [using theory(linear_algebra)
+      theExtendedGeneralLinearElementRestrictsToTheGivenOneAndIsTheIdentityElsewhere]
+qed
 
 // `rankPart_labelChar`: [Lean: lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c]
 // opaque: the vocabulary of the quoted statement
@@ -116,18 +161,30 @@ hole leanSimClassOfSubmatrix cites "grh-2b4m still needs lib/local-gl/shintani.b
 // `pow_torsionOrder_eq_one`: Kronecker's theorem in a CM field E: an algebraic integer γ of E with γγ̄ = 1 satisfies γⁿ = 1, n the number of roots of unity in E. [Lean: lemma pow_torsionOrder_eq_one (h : IsIntegral ℤ γ.1) : γ.1 ^ torsionOrder E = 1]
 // opaque: the vocabulary of the quoted statement
 
-pred leanPowTorsionOrderEqOneHolds()
+pred leanPowTorsionOrderEqOneHolds = hecke_character.leanPowTorsionOrderEqOneHolds
 
-hole leanPowTorsionOrderEqOne cites "grh-2b4m still needs lib/class-field/hecke-character.b4m":
-  leanPowTorsionOrderEqOneHolds()
+intheory leanPowTorsionOrderEqOne
+
+theorem leanPowTorsionOrderEqOne: leanPowTorsionOrderEqOneHolds()
+proof
+  @conclusion |
+    leanPowTorsionOrderEqOneHolds()
+    [using theory(hecke_character) leanPowTorsionOrderEqOne]
+qed
 
 // `split_completely`: Let L ⊂ Ω be finite Galois over K, and let U = Gal(Ω/L) contain the decomposition group of a place A over v. Then every prime u of L above v has the norm of v and is fixed by no σ ≠ 1 in Gal(L/K). [Lean: lemma IsPlaceOver.split_completely (H : decompGroup Γ A ≤ U) (u : FinPlace L) (k : FinPlace.below K u = v) : u.q = v.q ∧ ∀ σ ≠ (1 : Gal(L/K)), u.comap σ ≠ u]
 // opaque: the vocabulary of the quoted statement
 
-pred leanSplitCompletelyHolds()
+pred leanSplitCompletelyHolds = global.leanIsPlaceOverSplitCompletelyHolds
 
-hole leanSplitCompletely cites "grh-2b4m still needs lib/class-field/global.b4m":
-  leanSplitCompletelyHolds()
+intheory leanSplitCompletely
+
+theorem leanSplitCompletely: leanSplitCompletelyHolds()
+proof
+  @conclusion |
+    leanSplitCompletelyHolds()
+    [using theory(global) leanIsPlaceOverSplitCompletely]
+qed
 
 // `classAut_eq_bot`: Neatness, for E with at least two infinite places: let w_i be distinct finite places with (2n)^[E:ℚ] < ∏ q_{w_i}, and K ⊂ G_f ∩ GL_n(Ô) a subgroup reducing to 1 modulo every w_i. Then Γ_f ∩ gKg⁻¹ is trivial for all g, Γ_f the rational unitary group of the definite space I_n. [Lean: lemma classAut_eq_bot {E : Type} [Field.{0} E] [CMType E] {w : ι → FinPlace E} [Nontrivial (InfinitePlace E)] (hw : w.Injective) (b : (2 * card n) ^ finrank ℚ E < ∏ i, (w i).q) {K} (hK : K ≤ levelOf w ⊥) g : classAut (stdSpace E n).Γf K g = ⊥]
 // opaque: the vocabulary of the quoted statement
@@ -148,10 +205,16 @@ hole leanExistsDetEqAvatar cites "grh-2b4m still needs lib/galois-rep/main.b4m":
 // `placeOfEmb_comp_star`: [Lean: lemma placeOfEmb_comp_star : placeOfEmb (σ.comp conj) = star (placeOfEmb σ)]
 // opaque: the vocabulary of the quoted statement
 
-pred leanPlaceOfEmbCompStarHolds()
+pred leanPlaceOfEmbCompStarHolds = places.leanPlaceOfEmbCompStarHolds
 
-hole leanPlaceOfEmbCompStar cites "grh-2b4m still needs lib/class-field/places.b4m":
-  leanPlaceOfEmbCompStarHolds()
+intheory leanPlaceOfEmbCompStar
+
+theorem leanPlaceOfEmbCompStar: leanPlaceOfEmbCompStarHolds()
+proof
+  @conclusion |
+    leanPlaceOfEmbCompStarHolds()
+    [using theory(places) leanPlaceOfEmbCompStar]
+qed
 
 // `hasLargeGap`: [Lean: lemma IsMatch.hasLargeGap {A} (h : A ≤ card ι := by simp) : l.HasLargeGap A]
 // opaque: the vocabulary of the quoted statement
@@ -236,10 +299,16 @@ hole leanExistsEqProdOfSplits cites "grh-2b4m still needs lib/local-gl/shintani.
 // `isChar_of_mem_virtualChars`: A function on a group G in the ℕ-span of the characters of G is itself a character. [Lean: lemma isChar_of_mem_virtualChars (h : f ∈ virtualChars ℕ G) : IsChar f]
 // opaque: the vocabulary of the quoted statement
 
-pred leanIsCharOfMemVirtualCharsHolds()
+pred leanIsCharOfMemVirtualCharsHolds = groups.leanIsCharOfMemVirtualCharsHolds
 
-hole leanIsCharOfMemVirtualChars cites "grh-2b4m still needs lib/general/groups.b4m":
-  leanIsCharOfMemVirtualCharsHolds()
+intheory leanIsCharOfMemVirtualChars
+
+theorem leanIsCharOfMemVirtualChars: leanIsCharOfMemVirtualCharsHolds()
+proof
+  @conclusion |
+    leanIsCharOfMemVirtualCharsHolds()
+    [using theory(groups) leanIsCharOfMemVirtualChars]
+qed
 
 // `labelChar_X_sub_C`: For T injective and χ a multiplicative character of k, the class function attached to the label X − x_χ equals χ∘det in dimension 1 and zero in other dimensions. [Lean: lemma labelChar_X_sub_C χ : labelChar T (Polynomial.X - C (charName T χ).1 : k[X]) = (detChar χ).rankPart 1]
 // opaque: the vocabulary of the quoted statement
@@ -252,34 +321,60 @@ hole leanLabelCharXSubC cites "grh-2b4m still needs lib/local-gl/shintani.b4m":
 // `map_mem_levelSpace_of_commute`: [Lean: lemma map_mem_levelSpace_of_commute {χ v a} : v ∈ levelSpace π K χ → (∀ k : K, Commute (π k) a) → a v ∈ levelSpace π K χ]
 // opaque: the vocabulary of the quoted statement
 
-pred leanMapMemLevelSpaceOfCommuteHolds()
+pred leanMapMemLevelSpaceOfCommuteHolds = linear_algebra.aVectorInTheLevelSpaceStaysThereUnderAnOperatorCommutingWithTheLevelGroupHolds
 
-hole leanMapMemLevelSpaceOfCommute cites "grh-2b4m still needs lib/general/linear-algebra.b4m":
-  leanMapMemLevelSpaceOfCommuteHolds()
+intheory leanMapMemLevelSpaceOfCommute
+
+theorem leanMapMemLevelSpaceOfCommute: leanMapMemLevelSpaceOfCommuteHolds()
+proof
+  @conclusion |
+    leanMapMemLevelSpaceOfCommuteHolds()
+    [using theory(linear_algebra)
+      aVectorInTheLevelSpaceStaysThereUnderAnOperatorCommutingWithTheLevelGroup]
+qed
 
 // `ncard_above_mul_ef_eq_finrank`: The formula efg = n: for L/K a Galois extension of number fields and w a prime of L, the number of primes of L over the same prime of K, times e(w)f(w), equals [L:K]. [Lean: lemma FinPlace.ncard_above_mul_ef_eq_finrank [Algebra K L] (w : FinPlace L) [IsGalois K L] : {u : FinPlace L | u.below K = w.below K}.ncard * (w.1.ramificationIdx (𝓞 K) * w.1.inertiaDeg (𝓞 K)) = finrank K L]
 // opaque: the vocabulary of the quoted statement
 
-pred leanNcardAboveMulEfEqFinrankHolds()
+pred leanNcardAboveMulEfEqFinrankHolds = global.leanFinPlaceNcardAboveMulEfEqFinrankHolds
 
-hole leanNcardAboveMulEfEqFinrank cites "grh-2b4m still needs lib/class-field/global.b4m":
-  leanNcardAboveMulEfEqFinrankHolds()
+intheory leanNcardAboveMulEfEqFinrank
+
+theorem leanNcardAboveMulEfEqFinrank: leanNcardAboveMulEfEqFinrankHolds()
+proof
+  @conclusion |
+    leanNcardAboveMulEfEqFinrankHolds()
+    [using theory(global) leanFinPlaceNcardAboveMulEfEqFinrank]
+qed
 
 // `pow_pred_eq_one_iff`: [Lean: @[simp] lemma pow_pred_eq_one_iff {Q} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔ x ≠ 0 ∧ x ^ Q = x]
 // opaque: the vocabulary of the quoted statement
 
-pred leanPowPredEqOneIffHolds()
+pred leanPowPredEqOneIffHolds = green.thePowerOfAFieldElementToTheCardinalityMinusOneIsOneExactlyWhenItIsNonzeroAndFixedByTheCardinalityPowerHolds
 
-hole leanPowPredEqOneIff cites "grh-2b4m still needs lib/local-gl/green.b4m":
-  leanPowPredEqOneIffHolds()
+intheory leanPowPredEqOneIff
+
+theorem leanPowPredEqOneIff: leanPowPredEqOneIffHolds()
+proof
+  @conclusion |
+    leanPowPredEqOneIffHolds()
+    [using theory(green)
+      thePowerOfAFieldElementToTheCardinalityMinusOneIsOneExactlyWhenItIsNonzeroAndFixedByTheCardinalityPower]
+qed
 
 // `ramification_in_tower`: Let U ≤ Γ be open, with field L, and A lie over v and w, of ramification index e, residue degree f. Then [Dec(A) : U ∩ Dec(A)] = ef; Ine(A) ≤ U gives e = 1; Dec(A) ≤ U gives q_w = q_v, ord_L = ord_K. [Lean: lemma ramification_in_tower (U : Subgroup Γ) [O : Fact U.IsOpen] {L} [Field L] [EmbeddedNumberField L] [IsProGalois U L Ω] [Algebra K L] [IsScalarTower K L Ω] {w : FinPlace L} (h' : IsPlaceOver A w) : let e := w.1.ramificationIdx (𝓞 K); (decompGroup Γ A ≤ U → w.q = v.q ∧ ordRat L A = ordRat K A) ∧ (inertiaGroup Γ A ≤ U → e = 1) ∧ U.relIndex (decompGroup Γ A) = e * w.1.inertiaDeg (𝓞 K)]
 // opaque: the vocabulary of the quoted statement
 
-pred leanRamificationInTowerHolds()
+pred leanRamificationInTowerHolds = places.leanRamificationInTowerHolds
 
-hole leanRamificationInTower cites "grh-2b4m still needs lib/class-field/places.b4m":
-  leanRamificationInTowerHolds()
+intheory leanRamificationInTower
+
+theorem leanRamificationInTower: leanRamificationInTowerHolds()
+proof
+  @conclusion |
+    leanRamificationInTowerHolds()
+    [using theory(places) leanRamificationInTower]
+qed
 
 // `rankPart_of_descendsTo`: If one Z-combination Φ of characters of GL_m(k')⋊Gal(k'/k) descends (`DescendsTo`) to F over k and to F' over k', then the dimension m parts of F and F' form a lift over Z in all ranks. [Lean: lemma Lift.rankPart_of_descendsTo {m} (l : HasCommonLift Z F F' (Fin m)) : Lift Z (rankPart m F) (rankPart m F')]
 // opaque: the vocabulary of the quoted statement
@@ -292,10 +387,16 @@ hole leanRankPartOfDescendsTo cites "grh-2b4m still needs lib/local-gl/shintani.
 // `map_eq_integral`: For a bounded linear map T from the reproducing space to a complex Banach space and any v in that space, Tv = ∫ v(y) T(ρ(y)vac) dμ(y). [Lean: lemma map_eq_integral (T : Model H →L[ℂ] Y) : T v = ∫ y, v y • T (heisOp y vacElem) ∂μ]
 // opaque: the vocabulary of the quoted statement
 
-pred leanMapEqIntegralHolds()
+pred leanMapEqIntegralHolds = construction.theMapEqIntegralFactHolds
 
-hole leanMapEqIntegral cites "grh-2b4m still needs lib/weil/construction.b4m":
-  leanMapEqIntegralHolds()
+intheory leanMapEqIntegral
+
+theorem leanMapEqIntegral: leanMapEqIntegralHolds()
+proof
+  @conclusion |
+    leanMapEqIntegralHolds()
+    [using theory(construction) theMapEqIntegralFact]
+qed
 
 // `isCompact_univ_pi`: a product of two compact sets is compact, and a pi-product of compact sets over a finite index is compact
 // opaque: the vocabulary of the quoted statement
@@ -316,7 +417,13 @@ hole aSubsetIsCompactExactlyWhenItIsACompactSubspace cites "std/topology/compact
 // `maxCompactU_compactSpace`: the maximal compact unitary group of a diagonal form is a compact space (the CompactSpace instance on `maxCompactU s`, Lib/General/LinearAlgebra/ExpSurjective)
 // opaque: the vocabulary of the quoted statement
 
-pred leanMaxCompactUCompactSpaceHolds()
+pred leanMaxCompactUCompactSpaceHolds = linear_algebra.theMaximalCompactUnitaryGroupOfADiagonalFormIsACompactSpaceHolds
 
-hole leanMaxCompactUCompactSpace cites "grh-2b4m still needs lib/general/linear-algebra.b4m":
-  leanMaxCompactUCompactSpaceHolds()
+intheory leanMaxCompactUCompactSpace
+
+theorem leanMaxCompactUCompactSpace: leanMaxCompactUCompactSpaceHolds()
+proof
+  @conclusion |
+    leanMaxCompactUCompactSpaceHolds()
+    [using theory(linear_algebra) theMaximalCompactUnitaryGroupOfADiagonalFormIsACompactSpace]
+qed

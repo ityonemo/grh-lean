@@ -1,0 +1,72 @@
+// examples/grh-lean/2b4m/new/twisted-hecke/twisting-data.b4m — the reference's `New/TwistedHecke/TwistingData`:
+// the Frobenius-twisted circle of letters, its action, depth, excess and weight conditions.
+// mirrors New/TwistedHecke/TwistingData
+
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory mathlib_d5 <<< "../../mathlib-d5.b4m"
+
+sort Nat = peano.Nat
+
+const ZERO_NAT = peano.ZERO
+const FIVE_NAT = numerals.FIVE_NAT
+const ONE_REAL = real.ONE
+
+oper powerNat = peano.power
+oper toReal = real.toReal
+
+pred lessThanReal = real.lessThan
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+pred aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds = mathlib_d5.aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds
+
+// `structure TwistingData (N : ℕ) (W R : Type) [CommRing W] [IsLocalRing W] [CommRing R]`: twisting data
+// p prime, P = p^o₀ ≥ 5, W with P^N residues, alternately even and odd ring maps ι_s : W → R for s in ℤ/N,
+// ι_{s+1} ≡ ι_s^P mod p, and w² = p in R. The bundle is over every N, W and R; N is the projection
+// `twistingLength`, p and o₀ are the projections `twistingPrime` and `twistingExponent`.
+// opaque: W and R (commutative rings, W local), ZMod N, ι, isEven, w, w_sq, prime, frobenius_congr, isEven_succ, card_residueField
+
+sort TwistingData
+
+oper twistingPrime(T: TwistingData) => Nat
+oper twistingExponent(T: TwistingData) => Nat
+oper twistingLength(T: TwistingData) => Nat
+
+// `five_le_P : 5 ≤ p ^ o₀`
+axiom theBigPrimePowerOfTwistingDataIsAtLeastFive:
+  forall T: TwistingData; lessOrEqualNat(FIVE_NAT, powerNat(twistingPrime(T), twistingExponent(T)))
+
+// `TwistingData.q`: the number q = P^N = p^{o₀N} of elements of the residue field of W
+
+oper twistingQ(T: TwistingData) => Nat
+
+axiom theQOfTwistingDataIsTheBigPrimePowerToTheLength:
+  forall T: TwistingData;
+    twistingQ(T) = powerNat(powerNat(twistingPrime(T), twistingExponent(T)), twistingLength(T))
+
+// What this file proves:
+
+intheory theQOfTwistingDataExceedsOne
+
+// `one_lt_q`: `grind` with the field `five_le_P`, `le_self_pow` and `NeZero N`.
+hole theQOfTwistingDataExceedsOneInternals:
+  aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds() ->
+  forall T: TwistingData;
+    twistingLength(T) != ZERO_NAT -> lessThanReal(ONE_REAL, toReal(twistingQ(T)))
+
+// `lemma one_lt_q [NeZero N] : (1 : ℝ) < T.q`
+theorem theQOfTwistingDataExceedsOne:
+  forall T: TwistingData;
+    twistingLength(T) != ZERO_NAT -> lessThanReal(ONE_REAL, toReal(twistingQ(T)))
+proof
+  @a-power-with-base-at-least-one-is-at-least-the-base |
+    aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds()
+    [using theory(mathlib_d5) aPowerWithBaseAtLeastOneIsAtLeastTheBase]
+  @conclusion |
+    forall T: TwistingData;
+      twistingLength(T) != ZERO_NAT -> lessThanReal(ONE_REAL, toReal(twistingQ(T)))
+    [using specialize theQOfTwistingDataExceedsOneInternals
+      a-power-with-base-at-least-one-is-at-least-the-base]
+qed

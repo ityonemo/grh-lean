@@ -6,6 +6,7 @@ theory mathlib_e5 <<< "../../mathlib-e5.b4m"
 theory analysis <<< "../general/analysis.b4m"
 theory mathlib_g3 <<< "../../mathlib-g3.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
+theory mathlib_k3 <<< "../../mathlib-k3.b4m"
 
 // `continuous_U_iff_matrix`: [Lean: lemma continuous_U_iff_matrix {X} [TopologicalSpace X] {f : X → U J} : Continuous f ↔ Continuous (f · |>.1.1)]
 // opaque: the vocabulary of the quoted Lean statement
@@ -621,7 +622,12 @@ qed
 
 pred theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds()
 
-hole theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeInternals cites "grh-2b4m still needs lib/discrete-series/haar.b4m: proof of cayleyChart_jacobian not yet descended":
+hole theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeInternals:
+  leanLogDerivUCayleyChartHolds() ->
+  leanAbsDetSkewCongruenceHolds() ->
+  mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
+  mathlib_k3.aProductWithAnInverseIsAnElementExactlyWhenTheProductIsTheElementTimesTheOtherHolds() ->
+  mathlib_k3.theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalenceHolds() ->
   theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds()
 
 intheory theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivative
@@ -629,9 +635,31 @@ intheory theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivative
 theorem theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivative:
   theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds()
 proof
+  @lean-log-deriv-ucayley-chart |
+    leanLogDerivUCayleyChartHolds()
+    [by cite leanLogDerivUCayleyChart]
+  @lean-abs-det-skew-congruence |
+    leanAbsDetSkewCongruenceHolds()
+    [by cite leanAbsDetSkewCongruence]
+  @the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules |
+    mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds()
+    [using theory(mathlib_k3)
+      theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRules]
+  @a-product-with-an-inverse-is-an-element-exactly-when-the-product-is-the-element-times-the-other |
+    mathlib_k3.aProductWithAnInverseIsAnElementExactlyWhenTheProductIsTheElementTimesTheOtherHolds()
+    [using theory(mathlib_k3)
+      aProductWithAnInverseIsAnElementExactlyWhenTheProductIsTheElementTimesTheOther]
+  @the-dimension-of-aspace-of-matrices-is-the-product-of-the-sizes-and-is-preserved-by-linear-equivalences-and-an-injective-linear-map-between-spaces-of-equal-dimension-is-an-equivalence |
+    mathlib_k3.theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalenceHolds()
+    [using theory(mathlib_k3)
+      theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalence]
   @conclusion |
     theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds()
-    [by cite theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeInternals]
+    [using specialize theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeInternals
+      lean-log-deriv-ucayley-chart lean-abs-det-skew-congruence
+      the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules
+      a-product-with-an-inverse-is-an-element-exactly-when-the-product-is-the-element-times-the-other
+      the-dimension-of-aspace-of-matrices-is-the-product-of-the-sizes-and-is-preserved-by-linear-equivalences-and-an-injective-linear-map-between-spaces-of-equal-dimension-is-an-equivalence]
 qed
 
 // `measure_ball_le_covering`: [Lean: lemma measure_ball_le_covering y {D R K} (h : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) : ν {s | ‖(j s * y).1.1‖ ≤ R} ≤ .ofReal (K ^ (2 * card n ^ 2)) * ν {s | ‖(j s).1.1 - 1‖ ≤ D⁻¹}]
@@ -661,4 +689,359 @@ proof
     [using specialize theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentInternals
       lean-u-norm-inv
       a-maximal-separated-chain-bounds-the-measure-of-a-ball-by-the-measure-of-a-smaller-ball-times-the-cardinality-of-the-chain]
+qed
+
+// `HasGaussianIntegral.exists_measurePreserving_equiv` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma HasGaussianIntegral.exists_measurePreserving_equiv (f : Matrix n n ℝ →ₗ[ℝ] V) (hf : ∀ y, q (f y) = ∑ a, ∑ b, y a b ^ 2) (hd : finrank ℝ (Matrix n n ℝ) = finrank ℝ V) : ∃ e : V ≃ₗ[ℝ] _, MeasurePreserving e ∧ ⇑e.symm = f
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+
+hole leanHasGaussianIntegralExistsMeasurePreservingEquivInternals:
+  leanHasGaussianIntegralMeasurePreservingHolds() ->
+  mathlib_k3.theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalenceHolds() ->
+  mathlib_k3.aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndexHolds() ->
+  leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+
+intheory leanHasGaussianIntegralExistsMeasurePreservingEquiv
+
+theorem leanHasGaussianIntegralExistsMeasurePreservingEquiv:
+  leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+proof
+  @lean-has-gaussian-integral-measure-preserving |
+    leanHasGaussianIntegralMeasurePreservingHolds()
+    [by cite leanHasGaussianIntegralMeasurePreserving]
+  @the-dimension-of-aspace-of-matrices-is-the-product-of-the-sizes-and-is-preserved-by-linear-equivalences-and-an-injective-linear-map-between-spaces-of-equal-dimension-is-an-equivalence |
+    mathlib_k3.theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalenceHolds()
+    [using theory(mathlib_k3)
+      theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalence]
+  @a-sum-over-afinite-type-splits-off-the-term-at-achosen-index |
+    mathlib_k3.aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndexHolds()
+    [using theory(mathlib_k3) aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndex]
+  @conclusion |
+    leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+    [using specialize leanHasGaussianIntegralExistsMeasurePreservingEquivInternals
+      lean-has-gaussian-integral-measure-preserving
+      the-dimension-of-aspace-of-matrices-is-the-product-of-the-sizes-and-is-preserved-by-linear-equivalences-and-an-injective-linear-map-between-spaces-of-equal-dimension-is-an-equivalence
+      a-sum-over-afinite-type-splits-off-the-term-at-achosen-index]
+qed
+
+// `det_cayleyDenom_one_ne_zero` (`Lib/DiscreteSeries/Haar/CompactDualMeasure`): Lean signature: @[simp] lemma det_cayleyDenom_one_ne_zero : (cayleyDenom 1 y).det ≠ 0
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanDetCayleyDenomOneNeZeroHolds()
+
+hole leanDetCayleyDenomOneNeZeroInternals:
+  mathlib_g3.theDeterminantOfAnAccretiveMatrixIsNonzeroOnItsPositiveSemidefinitePartAndTheDeterminantOfAPositiveDefiniteMatrixIsPositiveStatement() ->
+  leanDetCayleyDenomOneNeZeroHolds()
+
+intheory leanDetCayleyDenomOneNeZero
+
+theorem leanDetCayleyDenomOneNeZero: leanDetCayleyDenomOneNeZeroHolds()
+proof
+  @the-determinant-of-an-accretive-matrix-is-nonzero-on-its-positive-semidefinite-part-and-the-determinant-of-apositive-definite-matrix-is-positive |
+    mathlib_g3.theDeterminantOfAnAccretiveMatrixIsNonzeroOnItsPositiveSemidefinitePartAndTheDeterminantOfAPositiveDefiniteMatrixIsPositiveStatement()
+    [using theory(mathlib_g3)
+      theDeterminantOfAnAccretiveMatrixIsNonzeroOnItsPositiveSemidefinitePartAndTheDeterminantOfAPositiveDefiniteMatrixIsPositive]
+  @conclusion |
+    leanDetCayleyDenomOneNeZeroHolds()
+    [using specialize leanDetCayleyDenomOneNeZeroInternals
+      the-determinant-of-an-accretive-matrix-is-nonzero-on-its-positive-semidefinite-part-and-the-determinant-of-apositive-definite-matrix-is-positive]
+qed
+
+// `cayleyChart_col_injective` (`Lib/DiscreteSeries/Haar/HaarColumnChart`): Lean signature: lemma cayleyChart_col_injective : (fun θ ↦ (cayleyChart 1 (skewColumnEquiv k₀ (θ, 0))).1.1.col k₀).Injective
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanCayleyChartColInjectiveHolds()
+
+hole leanCayleyChartColInjectiveInternals:
+  leanDetCayleyDenomOneNeZeroHolds() ->
+  leanHasGaussianIntegralExistsMeasurePreservingEquivHolds() ->
+  mathlib_k3.aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndexHolds() ->
+  mathlib_k3.aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverseHolds() ->
+  leanCayleyChartColInjectiveHolds()
+
+intheory leanCayleyChartColInjective
+
+theorem leanCayleyChartColInjective: leanCayleyChartColInjectiveHolds()
+proof
+  @lean-det-cayley-denom-one-ne-zero |
+    leanDetCayleyDenomOneNeZeroHolds()
+    [by cite leanDetCayleyDenomOneNeZero]
+  @lean-has-gaussian-integral-exists-measure-preserving-equiv |
+    leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+    [by cite leanHasGaussianIntegralExistsMeasurePreservingEquiv]
+  @a-sum-over-afinite-type-splits-off-the-term-at-achosen-index |
+    mathlib_k3.aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndexHolds()
+    [using theory(mathlib_k3) aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndex]
+  @a-matrix-with-unit-determinant-times-its-inverse-is-the-identity-and-the-inverse-of-the-conjugate-transpose-is-the-conjugate-transpose-of-the-inverse |
+    mathlib_k3.aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverseHolds()
+    [using theory(mathlib_k3)
+      aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverse]
+  @conclusion |
+    leanCayleyChartColInjectiveHolds()
+    [using specialize leanCayleyChartColInjectiveInternals lean-det-cayley-denom-one-ne-zero
+      lean-has-gaussian-integral-exists-measure-preserving-equiv
+      a-sum-over-afinite-type-splits-off-the-term-at-achosen-index
+      a-matrix-with-unit-determinant-times-its-inverse-is-the-identity-and-the-inverse-of-the-conjugate-transpose-is-the-conjugate-transpose-of-the-inverse]
+qed
+
+// `det_mulLeft_mulRight_real` (`Lib/DiscreteSeries/Haar/SkewCoordinates`): Lean signature: lemma det_mulLeft_mulRight_real {m} [Fintype m] P Q : (mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det = ‖det P‖ ^ (2 * card n) * ‖(det Q : ℂ)‖ ^ (2 * card m)
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanDetMulLeftMulRightRealHolds()
+
+hole leanDetMulLeftMulRightRealInternals:
+  mathlib_k3.theRealDeterminantOfAComplexLinearMapIsTheSquaredModulusOfItsComplexDeterminantHolds() ->
+  mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds() ->
+  mathlib_k3.theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminantsHolds() ->
+  mathlib_k3.theNormOfAComplexNumberSquaresToTheSumOfTheSquaresOfItsPartsAndTheRealNormOfAComplexNumberIsTheSquaredModulusAndTheSquareRootOfASquareIsTheAbsoluteValueHolds() ->
+  leanDetMulLeftMulRightRealHolds()
+
+intheory leanDetMulLeftMulRightReal
+
+theorem leanDetMulLeftMulRightReal: leanDetMulLeftMulRightRealHolds()
+proof
+  @the-real-determinant-of-acomplex-linear-map-is-the-squared-modulus-of-its-complex-determinant |
+    mathlib_k3.theRealDeterminantOfAComplexLinearMapIsTheSquaredModulusOfItsComplexDeterminantHolds()
+    [using theory(mathlib_k3)
+      theRealDeterminantOfAComplexLinearMapIsTheSquaredModulusOfItsComplexDeterminant]
+  @the-determinant-of-alinear-map-is-the-determinant-of-its-matrix-in-abasis-and-of-aproduct-map-is-the-product-of-the-determinants |
+    mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds()
+    [using theory(mathlib_k3)
+      theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminants]
+  @the-determinant-of-akronecker-product-is-aproduct-of-powers-of-the-determinants |
+    mathlib_k3.theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminantsHolds()
+    [using theory(mathlib_k3) theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminants]
+  @the-norm-of-acomplex-number-squares-to-the-sum-of-the-squares-of-its-parts-and-the-real-norm-of-acomplex-number-is-the-squared-modulus-and-the-square-root-of-asquare-is-the-absolute-value |
+    mathlib_k3.theNormOfAComplexNumberSquaresToTheSumOfTheSquaresOfItsPartsAndTheRealNormOfAComplexNumberIsTheSquaredModulusAndTheSquareRootOfASquareIsTheAbsoluteValueHolds()
+    [using theory(mathlib_k3)
+      theNormOfAComplexNumberSquaresToTheSumOfTheSquaresOfItsPartsAndTheRealNormOfAComplexNumberIsTheSquaredModulusAndTheSquareRootOfASquareIsTheAbsoluteValue]
+  @conclusion |
+    leanDetMulLeftMulRightRealHolds()
+    [using specialize leanDetMulLeftMulRightRealInternals
+      the-real-determinant-of-acomplex-linear-map-is-the-squared-modulus-of-its-complex-determinant
+      the-determinant-of-alinear-map-is-the-determinant-of-its-matrix-in-abasis-and-of-aproduct-map-is-the-product-of-the-determinants
+      the-determinant-of-akronecker-product-is-aproduct-of-powers-of-the-determinants
+      the-norm-of-acomplex-number-squares-to-the-sum-of-the-squares-of-its-parts-and-the-real-norm-of-acomplex-number-is-the-squared-modulus-and-the-square-root-of-asquare-is-the-absolute-value]
+qed
+
+// `det_eq_mul_of_block_triangular` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma Haar.det_eq_mul_of_block_triangular [FiniteDimensional ℝ V] {T : End ℝ (V × W)} (A : End ℝ V) (h : ∀ v, (T v).1 = A v.1) {B} (h' : B = snd .. ∘ₗ T ∘ₗ inr ..) : T.det = A.det * B.det
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanDetEqMulOfBlockTriangularHolds()
+
+hole leanDetEqMulOfBlockTriangularInternals:
+  mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds() ->
+  mathlib_k3.theDeterminantOfABlockMatrixWithAZeroBlockIsTheProductOfTheDeterminantsOfTheDiagonalBlocksHolds() ->
+  leanDetEqMulOfBlockTriangularHolds()
+
+intheory leanDetEqMulOfBlockTriangular
+
+theorem leanDetEqMulOfBlockTriangular: leanDetEqMulOfBlockTriangularHolds()
+proof
+  @the-determinant-of-alinear-map-is-the-determinant-of-its-matrix-in-abasis-and-of-aproduct-map-is-the-product-of-the-determinants |
+    mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds()
+    [using theory(mathlib_k3)
+      theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminants]
+  @the-determinant-of-ablock-matrix-with-azero-block-is-the-product-of-the-determinants-of-the-diagonal-blocks |
+    mathlib_k3.theDeterminantOfABlockMatrixWithAZeroBlockIsTheProductOfTheDeterminantsOfTheDiagonalBlocksHolds()
+    [using theory(mathlib_k3)
+      theDeterminantOfABlockMatrixWithAZeroBlockIsTheProductOfTheDeterminantsOfTheDiagonalBlocks]
+  @conclusion |
+    leanDetEqMulOfBlockTriangularHolds()
+    [using specialize leanDetEqMulOfBlockTriangularInternals
+      the-determinant-of-alinear-map-is-the-determinant-of-its-matrix-in-abasis-and-of-aproduct-map-is-the-product-of-the-determinants
+      the-determinant-of-ablock-matrix-with-azero-block-is-the-product-of-the-determinants-of-the-diagonal-blocks]
+qed
+
+// `abs_det_skew_congruence` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma abs_det_skew_congruence (e : _ ≃ₗ[ℝ] V) C L : |(e.1 ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ @skewOfReal n ∘ₗ L).det| = ‖C.det‖ ^ (2 * card n) * |(e ∘ₗ L).det|
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanAbsDetSkewCongruenceHolds()
+
+hole leanAbsDetSkewCongruenceInternals:
+  leanDetMulLeftMulRightRealHolds() ->
+  mathlib_k3.theDeterminantOfALinearMapIsInvariantUnderConjugationByAnEquivalenceHolds() ->
+  mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds() ->
+  mathlib_k3.theNormOfAComplexNumberSquaresToTheSumOfTheSquaresOfItsPartsAndTheRealNormOfAComplexNumberIsTheSquaredModulusAndTheSquareRootOfASquareIsTheAbsoluteValueHolds() ->
+  mathlib_k3.theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalenceHolds() ->
+  leanAbsDetSkewCongruenceHolds()
+
+intheory leanAbsDetSkewCongruence
+
+theorem leanAbsDetSkewCongruence: leanAbsDetSkewCongruenceHolds()
+proof
+  @lean-det-mul-left-mul-right-real |
+    leanDetMulLeftMulRightRealHolds()
+    [by cite leanDetMulLeftMulRightReal]
+  @the-determinant-of-alinear-map-is-invariant-under-conjugation-by-an-equivalence |
+    mathlib_k3.theDeterminantOfALinearMapIsInvariantUnderConjugationByAnEquivalenceHolds()
+    [using theory(mathlib_k3) theDeterminantOfALinearMapIsInvariantUnderConjugationByAnEquivalence]
+  @the-determinant-of-alinear-map-is-the-determinant-of-its-matrix-in-abasis-and-of-aproduct-map-is-the-product-of-the-determinants |
+    mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds()
+    [using theory(mathlib_k3)
+      theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminants]
+  @the-norm-of-acomplex-number-squares-to-the-sum-of-the-squares-of-its-parts-and-the-real-norm-of-acomplex-number-is-the-squared-modulus-and-the-square-root-of-asquare-is-the-absolute-value |
+    mathlib_k3.theNormOfAComplexNumberSquaresToTheSumOfTheSquaresOfItsPartsAndTheRealNormOfAComplexNumberIsTheSquaredModulusAndTheSquareRootOfASquareIsTheAbsoluteValueHolds()
+    [using theory(mathlib_k3)
+      theNormOfAComplexNumberSquaresToTheSumOfTheSquaresOfItsPartsAndTheRealNormOfAComplexNumberIsTheSquaredModulusAndTheSquareRootOfASquareIsTheAbsoluteValue]
+  @the-dimension-of-aspace-of-matrices-is-the-product-of-the-sizes-and-is-preserved-by-linear-equivalences-and-an-injective-linear-map-between-spaces-of-equal-dimension-is-an-equivalence |
+    mathlib_k3.theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalenceHolds()
+    [using theory(mathlib_k3)
+      theDimensionOfASpaceOfMatricesIsTheProductOfTheSizesAndIsPreservedByLinearEquivalencesAndAnInjectiveLinearMapBetweenSpacesOfEqualDimensionIsAnEquivalence]
+  @conclusion |
+    leanAbsDetSkewCongruenceHolds()
+    [using specialize leanAbsDetSkewCongruenceInternals lean-det-mul-left-mul-right-real
+      the-determinant-of-alinear-map-is-invariant-under-conjugation-by-an-equivalence
+      the-determinant-of-alinear-map-is-the-determinant-of-its-matrix-in-abasis-and-of-aproduct-map-is-the-product-of-the-determinants
+      the-norm-of-acomplex-number-squares-to-the-sum-of-the-squares-of-its-parts-and-the-real-norm-of-acomplex-number-is-the-squared-modulus-and-the-square-root-of-asquare-is-the-absolute-value
+      the-dimension-of-aspace-of-matrices-is-the-product-of-the-sizes-and-is-preserved-by-linear-equivalences-and-an-injective-linear-map-between-spaces-of-equal-dimension-is-an-equivalence]
+qed
+
+// `conjTranspose_logDerivU` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma conjTranspose_logDerivU [IsHermInvolution J] (h : DifferentiableAtU Φ p) v : (logDerivU Φ p v)ᴴ = -logDerivU Φ p v
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanConjTransposeLogDerivUHolds()
+
+hole leanConjTransposeLogDerivUInternals:
+  mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
+  leanConjTransposeLogDerivUHolds()
+
+intheory leanConjTransposeLogDerivU
+
+theorem leanConjTransposeLogDerivU: leanConjTransposeLogDerivUHolds()
+proof
+  @the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules |
+    mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds()
+    [using theory(mathlib_k3)
+      theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRules]
+  @conclusion |
+    leanConjTransposeLogDerivUHolds()
+    [using specialize leanConjTransposeLogDerivUInternals
+      the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules]
+qed
+
+// `logDerivU_mul` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma logDerivU_mul {Ψ} (h : DifferentiableAtU Φ p) (h' : DifferentiableAtU Ψ p) v : logDerivU (fun p ↦ Φ p * Ψ p) p v = (Ψ p).1.1ᴴ * logDerivU Φ p v * (Ψ p).1.1 + logDerivU Ψ p v
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanLogDerivUMulHolds()
+
+hole leanLogDerivUMulInternals:
+  mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
+  leanLogDerivUMulHolds()
+
+intheory leanLogDerivUMul
+
+theorem leanLogDerivUMul: leanLogDerivUMulHolds()
+proof
+  @the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules |
+    mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds()
+    [using theory(mathlib_k3)
+      theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRules]
+  @conclusion |
+    leanLogDerivUMulHolds()
+    [using specialize leanLogDerivUMulInternals
+      the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules]
+qed
+
+// `logDerivU_cayleyChart` (`Lib/DiscreteSeries/Haar/CompactDualMeasure`): Lean signature: lemma logDerivU_cayleyChart (h : (cayleyDenom J y).det ≠ 0) : DifferentiableAtU (cayleyChart J) y ∧ ∀ v, logDerivU (cayleyChart J) y v = (cayleyDenom J y)⁻¹ᴴ * skewOfReal v * (cayleyDenom J y)⁻¹
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanLogDerivUCayleyChartHolds()
+
+hole leanLogDerivUCayleyChartInternals:
+  mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
+  mathlib_k3.aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverseHolds() ->
+  leanLogDerivUCayleyChartHolds()
+
+intheory leanLogDerivUCayleyChart
+
+theorem leanLogDerivUCayleyChart: leanLogDerivUCayleyChartHolds()
+proof
+  @the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules |
+    mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds()
+    [using theory(mathlib_k3)
+      theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRules]
+  @a-matrix-with-unit-determinant-times-its-inverse-is-the-identity-and-the-inverse-of-the-conjugate-transpose-is-the-conjugate-transpose-of-the-inverse |
+    mathlib_k3.aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverseHolds()
+    [using theory(mathlib_k3)
+      aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverse]
+  @conclusion |
+    leanLogDerivUCayleyChartHolds()
+    [using specialize leanLogDerivUCayleyChartInternals
+      the-frechet-derivative-of-aproduct-of-matrix-valued-maps-and-of-acomposed-map-is-given-by-the-leibniz-and-chain-rules
+      a-matrix-with-unit-determinant-times-its-inverse-is-the-identity-and-the-inverse-of-the-conjugate-transpose-is-the-conjugate-transpose-of-the-inverse]
+qed
+
+// `abs_det_logDerivU_col_eq_cayleyDensity` (`Lib/DiscreteSeries/Haar/HaarColumnChart`): Lean signature: lemma abs_det_logDerivU_col_eq_cayleyDensity θ : |(fst .. ∘ₗ (skewColumnEquiv _).symm.1.1 ∘ₗ skewCoords ∘ₗ logDerivU (cayleyChart 1) (skewColumnEquiv k₀ (θ, 0)) ∘ₗ (skewColumnEquiv k₀).1.1 ∘ₗ inl ..).det| = cayleyDensity 1 (skewColumnEquiv _ (θ, 0))
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanAbsDetLogDerivUColEqCayleyDensityHolds()
+
+hole leanAbsDetLogDerivUColEqCayleyDensityInternals:
+  leanAbsDetSkewCongruenceHolds() ->
+  leanDetEqMulOfBlockTriangularHolds() ->
+  leanLogDerivUCayleyChartHolds() ->
+  leanHasGaussianIntegralExistsMeasurePreservingEquivHolds() ->
+  mathlib_k3.theDeterminantOfALinearMapIsInvariantUnderConjugationByAnEquivalenceHolds() ->
+  mathlib_k3.aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndexHolds() ->
+  mathlib_k3.aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverseHolds() ->
+  leanAbsDetLogDerivUColEqCayleyDensityHolds()
+
+intheory leanAbsDetLogDerivUColEqCayleyDensity
+
+theorem leanAbsDetLogDerivUColEqCayleyDensity: leanAbsDetLogDerivUColEqCayleyDensityHolds()
+proof
+  @lean-abs-det-skew-congruence |
+    leanAbsDetSkewCongruenceHolds()
+    [by cite leanAbsDetSkewCongruence]
+  @lean-det-eq-mul-of-block-triangular |
+    leanDetEqMulOfBlockTriangularHolds()
+    [by cite leanDetEqMulOfBlockTriangular]
+  @lean-log-deriv-ucayley-chart |
+    leanLogDerivUCayleyChartHolds()
+    [by cite leanLogDerivUCayleyChart]
+  @lean-has-gaussian-integral-exists-measure-preserving-equiv |
+    leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+    [by cite leanHasGaussianIntegralExistsMeasurePreservingEquiv]
+  @the-determinant-of-alinear-map-is-invariant-under-conjugation-by-an-equivalence |
+    mathlib_k3.theDeterminantOfALinearMapIsInvariantUnderConjugationByAnEquivalenceHolds()
+    [using theory(mathlib_k3) theDeterminantOfALinearMapIsInvariantUnderConjugationByAnEquivalence]
+  @a-sum-over-afinite-type-splits-off-the-term-at-achosen-index |
+    mathlib_k3.aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndexHolds()
+    [using theory(mathlib_k3) aSumOverAFiniteTypeSplitsOffTheTermAtAChosenIndex]
+  @a-matrix-with-unit-determinant-times-its-inverse-is-the-identity-and-the-inverse-of-the-conjugate-transpose-is-the-conjugate-transpose-of-the-inverse |
+    mathlib_k3.aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverseHolds()
+    [using theory(mathlib_k3)
+      aMatrixWithUnitDeterminantTimesItsInverseIsTheIdentityAndTheInverseOfTheConjugateTransposeIsTheConjugateTransposeOfTheInverse]
+  @conclusion |
+    leanAbsDetLogDerivUColEqCayleyDensityHolds()
+    [using specialize leanAbsDetLogDerivUColEqCayleyDensityInternals lean-abs-det-skew-congruence
+      lean-det-eq-mul-of-block-triangular lean-log-deriv-ucayley-chart
+      lean-has-gaussian-integral-exists-measure-preserving-equiv
+      the-determinant-of-alinear-map-is-invariant-under-conjugation-by-an-equivalence
+      a-sum-over-afinite-type-splits-off-the-term-at-achosen-index
+      a-matrix-with-unit-determinant-times-its-inverse-is-the-identity-and-the-inverse-of-the-conjugate-transpose-is-the-conjugate-transpose-of-the-inverse]
+qed
+
+// `abs_det_logDerivU_cayleyChart` (`Lib/DiscreteSeries/Haar/CompactDualMeasure`): Lean signature: lemma abs_det_logDerivU_cayleyChart (h : (cayleyDenom J y).det ≠ 0) : DifferentiableAtU (cayleyChart J) y ∧ |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y
+// opaque: the vocabulary of the quoted Lean statement
+
+pred leanAbsDetLogDerivUCayleyChartHolds()
+
+hole leanAbsDetLogDerivUCayleyChartInternals:
+  theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds() ->
+  leanAbsDetLogDerivUCayleyChartHolds()
+
+intheory leanAbsDetLogDerivUCayleyChart
+
+theorem leanAbsDetLogDerivUCayleyChart: leanAbsDetLogDerivUCayleyChartHolds()
+proof
+  @the-cayley-chart-has-the-jacobian-of-the-cayley-density-times-the-given-derivative |
+    theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds()
+    [by cite theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivative]
+  @conclusion |
+    leanAbsDetLogDerivUCayleyChartHolds()
+    [using specialize leanAbsDetLogDerivUCayleyChartInternals
+      the-cayley-chart-has-the-jacobian-of-the-cayley-density-times-the-given-derivative]
 qed

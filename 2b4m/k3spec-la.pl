@@ -1,0 +1,4 @@
+register('mathlib_k3','mathlib-k3.b4m'); register('groups','lib/general/groups.b4m'); register('valuation_pair','lib/general/valuation-pair.b4m'); register('mathlib_e6','mathlib-e6.b4m');
+mirror(file=>'lib/general/groups.b4m',name=>'leanUnitaryGroupOfIdentityIsCompactSpace',quote=>'`CompactSpace (U (1 : Matrix n n ℂ))` (`Lib/General/Groups/ValuationPair`): Lean signature: instance : CompactSpace (U (1 : Matrix n n ℂ))',opaque=>'the vocabulary of the quoted Lean statement',antes=>['valuation_pair:leanInvValEqConjTranspose','mathlib_e6:theInclusionOfTheUnitaryGroupIntoTheMatricesIsAClosedEmbedding','mathlib_k3:theEntriesOfAUnitaryMatrixAreBoundedByOneAndTheClosedBallOfMatricesIsCompactAndAClosedEmbeddingPullsBackCompactSets']);
+alias(file=>'lib/general/linear-algebra.b4m',name=>'theUnitaryGroupOfTheIdentityFormOverTheComplexNumbersIsACompactSpace',th=>'groups',fact=>'leanUnitaryGroupOfIdentityIsCompactSpace');
+1;

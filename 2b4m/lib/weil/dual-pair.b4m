@@ -30,10 +30,18 @@ theory cusp_forms <<< "../adelic/cusp-forms.b4m"
 theory adele_idempotent <<< "../adelic/adele-idempotent.b4m"
 theory fock <<< "fock.b4m"
 theory mathlib_g5 <<< "../../mathlib-g5.b4m"
+theory gauss_sum <<< "gauss-sum.b4m"
 theory mathlib_h1 <<< "../../mathlib-h1.b4m"
 theory definite <<< "../adelic/definite.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
+theory additive_char_basic <<< "../adelic/additive-char-basic.b4m"
+theory adele_topology <<< "../adelic/adele-topology.b4m"
+theory mass_basic <<< "../adelic/mass-basic.b4m"
+theory mathlib_k5 <<< "../../mathlib-k5.b4m"
+theory first_minimum <<< "../adelic/first-minimum.b4m"
+theory mathlib_e2 <<< "../../mathlib-e2.b4m"
+theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 
 pred theMapEqIntegralFactHolds = construction.theMapEqIntegralFactHolds
 pred isStablyUnramified = coprime_valuation.isStablyUnramified
@@ -199,12 +207,14 @@ pred theLemmaSwapExistsClmLiftHolds()
 // of a theta kernel is invariant under left translation by rational points
 
 // opaque: theta kernel K, K.θ, K.ω, the rational group S.Γ (lemma theta_rat_mul)
+
 pred theThetaFunctionalIsInvariantUnderRationalLeftTranslation(E: CMField)
 
 // `HasSum (fun x ↦ θ (D.sourceTerm T (T.x⁻¹.1 * .map x toAdele) f)) (θ f)`: for a split space V
 // and any datum f on Hom(V, T), θ(f) is the convergent sum of the θ(f[x]) over rational matrices x
 
 // opaque: HasSum, D.sourceTerm, Space.θ, the rational matrices (lemma hasSum_theta_sourceTerm)
+
 pred theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsSourceTerms(E: CMField)
 
 // What this file proves:
@@ -4128,7 +4138,7 @@ qed
 // opaque: the vocabulary of the quoted Lean statement
 
 pred aRingHomomorphismCommutesWithMatrixProductsAndAnInjectiveOneIsInjectiveOnMatricesHolds = mathlib_d1.aRingHomomorphismCommutesWithMatrixProductsAndAnInjectiveOneIsInjectiveOnMatricesHolds
-pred leanIdemMulMemHolds = mathlib_g5.leanIdemMulMemHolds
+pred leanIdemMulMemHolds = adele_idempotent.theIdemMulMemFactHolds
 pred leanIsUnitOfMapMatrixHolds = mathlib_g5.leanIsUnitOfMapMatrixHolds
 pred theIsPrimitiveMatrixOfLiftFnNeZeroFactHolds()
 
@@ -4148,10 +4158,10 @@ proof
       aRingHomomorphismCommutesWithMatrixProductsAndAnInjectiveOneIsInjectiveOnMatrices]
   @lean-idem-mul-mem-need |
     leanIdemMulMemHolds()
-    [using theory(mathlib_g5) leanIdemMulMemNeed]
+    [using theory(adele_idempotent) theIdemMulMemFact]
   @lean-is-unit-of-map-matrix-need |
     leanIsUnitOfMapMatrixHolds()
-    [using theory(mathlib_g5) leanIsUnitOfMapMatrixNeed]
+    [using theory(gauss_sum) theIsUnitOfMapMatrixFact]
   @conclusion |
     theIsPrimitiveMatrixOfLiftFnNeZeroFactHolds()
     [using specialize theIsPrimitiveMatrixOfLiftFnNeZeroFactInternals
@@ -4198,13 +4208,12 @@ qed
 // `hasSum_theta_sourceTerm`: lemma hasSum_theta_sourceTerm : the theta function of a source term is the sum of its terms
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHasSumThetaMixedTermHolds = mathlib_g5.leanHasSumThetaMixedTermHolds
 pred aSeriesHasASumExactlyWhenItsReindexingAlongABijectionHasTheSameSumHolds = mathlib_g5.aSeriesHasASumExactlyWhenItsReindexingAlongABijectionHasTheSameSumHolds
 pred theHasSumThetaSourceTermFactHolds()
 
 hole theHasSumThetaSourceTermFactInternals:
   theSourceTermEqMixedTermFactHolds() ->
-  leanHasSumThetaMixedTermHolds() ->
+  (forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsMixedTermsHolds(E)) ->
   aSeriesHasASumExactlyWhenItsReindexingAlongABijectionHasTheSameSumHolds() ->
   theHasSumThetaSourceTermFactHolds()
 
@@ -4216,8 +4225,8 @@ proof
     theSourceTermEqMixedTermFactHolds()
     [by cite theSourceTermEqMixedTermFact]
   @lean-has-sum-theta-mixed-term-need |
-    leanHasSumThetaMixedTermHolds()
-    [using theory(mathlib_g5) leanHasSumThetaMixedTermNeed]
+    forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsMixedTermsHolds(E)
+    [using theory(mixed_model) theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsMixedTerms]
   @a-series-has-asum-exactly-when-its-reindexing-along-abijection-has-the-same-sum |
     aSeriesHasASumExactlyWhenItsReindexingAlongABijectionHasTheSameSumHolds()
     [using theory(mathlib_g5) aSeriesHasASumExactlyWhenItsReindexingAlongABijectionHasTheSameSum]
@@ -4236,8 +4245,16 @@ qed
 
 pred leanHomTargetIAdelicNeedHolds()
 
-hole leanHomTargetIAdelicNeed cites "grh-2b4m still needs lib/weil/dual-pair.b4m":
-  leanHomTargetIAdelicNeedHolds()
+hole leanHomTargetIAdelicNeedInternals: leanHomTargetIAdelicNeedHolds()
+
+intheory leanHomTargetIAdelicNeed
+
+theorem leanHomTargetIAdelicNeed: leanHomTargetIAdelicNeedHolds()
+proof
+  @conclusion |
+    leanHomTargetIAdelicNeedHolds()
+    [by cite leanHomTargetIAdelicNeedInternals]
+qed
 
 pred theSourceTermEqMixedTermFactHolds()
 
@@ -4362,7 +4379,7 @@ qed
 // opaque: S.height, T.height, instance [WeilData E]
 
 pred leanExistsNormNameLeHolds = mathlib_g5.leanExistsNormNameLeHolds
-pred leanSpaceExistsShortBasisMatrixHolds = mathlib_g5.leanSpaceExistsShortBasisMatrixHolds
+pred leanSpaceExistsShortBasisMatrixHolds = mass_basic.leanSpaceExistsShortBasisMatrixHolds
 pred leanSpaceExistsShortIsotropicHolds = mathlib_g5.leanSpaceExistsShortIsotropicHolds
 pred leanSpaceMulCoordMatrixNeZeroHolds = mathlib_g5.leanSpaceMulCoordMatrixNeZeroHolds
 pred theLemmaVacElemMemFinitePartHolds = construction.theLemmaVacElemMemFinitePartHolds
@@ -4393,7 +4410,7 @@ proof
     [using theory(mathlib_g5) leanExistsNormNameLeNeed]
   @lean-space-exists-short-basis-matrix-need |
     leanSpaceExistsShortBasisMatrixHolds()
-    [using theory(mathlib_g5) leanSpaceExistsShortBasisMatrixNeed]
+    [using theory(mass_basic) aSpaceHasAShortBasisMatrixAtEveryFiniteAdele]
   @lean-space-exists-short-isotropic-need |
     leanSpaceExistsShortIsotropicHolds()
     [using theory(mathlib_g5) leanSpaceExistsShortIsotropicNeed]
@@ -4487,15 +4504,15 @@ qed
 // opaque: Matrix, adeles, S.hom, X.map, Y.map
 
 pred theNameFactHolds = mixed_model.theNameFactHolds
-pred leanMemOfCosetsHolds = mathlib_g5.leanMemOfCosetsHolds
+pred aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions = mixed_model.aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions
 pred theSchrodingerActStarFactHolds = mixed_model.theSchrodingerActStarFactHolds
 pred theForallPsiMulEqOneIffFactHolds = construction.theForallPsiMulEqOneIffFactHolds
-pred leanEqZeroOfForallMulIntegralHolds = mathlib_g5.leanEqZeroOfForallMulIntegralHolds
+pred leanEqZeroOfForallMulIntegralHolds = additive_char_basic.leanEqZeroOfForallMulIntegralHolds
 pred theNameEqZeroOfInvariantResultHolds()
 
 hole theNameEqZeroOfInvariantResultInternals:
   theNameFactHolds() ->
-  leanMemOfCosetsHolds() ->
+  (forall E: CMField; aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions(E)) ->
   theSchrodingerActStarFactHolds() ->
   theForallPsiMulEqOneIffFactHolds() ->
   leanEqZeroOfForallMulIntegralHolds() ->
@@ -4509,8 +4526,8 @@ proof
     theNameFactHolds()
     [using theory(mixed_model) theNameFact]
   @lean-mem-of-cosets-need |
-    leanMemOfCosetsHolds()
-    [using theory(mathlib_g5) leanMemOfCosetsNeed]
+    forall E: CMField; aSchwartzBruhatFunctionLiesInASubspaceContainingItsLocalCosetFunctions(E)
+    [using theory(mixed_model) aSchwartzBruhatFunctionIsInASubspaceContainingItsLocalCosetFunctions]
   @the-schrodinger-act-star-fact |
     theSchrodingerActStarFactHolds()
     [using theory(mixed_model) theSchrodingerActStarFact]
@@ -4519,7 +4536,7 @@ proof
     [using theory(construction) theForallPsiMulEqOneIffFact]
   @lean-eq-zero-of-forall-mul-integral-need |
     leanEqZeroOfForallMulIntegralHolds()
-    [using theory(mathlib_g5) leanEqZeroOfForallMulIntegralNeed]
+    [using theory(additive_char_basic) aFiniteAdeleWhoseMultiplesAreAllIntegralIsZero]
   @conclusion |
     theNameEqZeroOfInvariantResultHolds()
     [using specialize theNameEqZeroOfInvariantResultInternals the-name-fact lean-mem-of-cosets-need
@@ -4789,7 +4806,7 @@ qed
 // opaque: integrability, Matrix, RingHom, D.HasIntegrableTerms, D.i, D.k.fromCols, P.IsConjDisjoint, S.coordMatrix, instance [CommRing R], instance [Nontrivial R]
 
 pred leanExistsTsumThetaTermLeHolds = mathlib_g5.leanExistsTsumThetaTermLeHolds
-pred leanExistsForallMulMemHolds = mathlib_g5.leanExistsForallMulMemHolds
+pred leanExistsForallMulMemHolds = adele_topology.leanExistsForallMulMemHolds
 pred aBoundedFunctionHasAFiniteLowerIntegralForAFiniteMeasureHolds = mathlib_g5.aBoundedFunctionHasAFiniteLowerIntegralForAFiniteMeasureHolds
 pred aFinitePartialSumOfAnExtendedRealSeriesIsAtMostTheSeriesHolds = mathlib_g5.aFinitePartialSumOfAnExtendedRealSeriesIsAtMostTheSeriesHolds
 pred theHasIntegrableTermsIntegratedNameResultHolds()
@@ -4814,7 +4831,8 @@ proof
     [using theory(mathlib_g5) leanExistsTsumThetaTermLeNeed]
   @lean-exists-forall-mul-mem-need |
     leanExistsForallMulMemHolds()
-    [using theory(mathlib_g5) leanExistsForallMulMemNeed]
+    [using theory(adele_topology)
+      anyFiniteFamilyOfFiniteAdelesIsScaledIntoTheIntegralAdelesByANonzeroNaturalNumber]
   @lean-exists-norm-name-le-need |
     leanExistsNormNameLeHolds()
     [using theory(mathlib_g5) leanExistsNormNameLeNeed]
@@ -4887,7 +4905,7 @@ hole theSymmHomSourceZeroTermEqIntegralResultInternals:
   leanZeroTermApplyHolds() ->
   theIntegrableMixedTermFactHolds() ->
   theIsContPeriodicAlongKFactHolds() ->
-  leanHasSumThetaMixedTermHolds() ->
+  (forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsMixedTermsHolds(E)) ->
   theQuotMeanTsumEqIntegralFactHolds() ->
   aContinuousLinearMapCommutesWithTheIntegralHolds() ->
   theSymmHomSourceZeroTermEqIntegralResultHolds()
@@ -4901,7 +4919,7 @@ proof
     [using theory(mixed_model) theZeroTermCongrFact]
   @lean-zero-term-apply-need |
     leanZeroTermApplyHolds()
-    [using theory(mathlib_g5) leanZeroTermApplyNeed]
+    [using theory(mixed_model) theZeroTermApplyFact]
   @the-integrable-mixed-term-fact |
     theIntegrableMixedTermFactHolds()
     [using theory(mixed_model) theIntegrableMixedTermFact]
@@ -4909,8 +4927,8 @@ proof
     theIsContPeriodicAlongKFactHolds()
     [using theory(mixed_model) theIsContPeriodicAlongKFact]
   @lean-has-sum-theta-mixed-term-need |
-    leanHasSumThetaMixedTermHolds()
-    [using theory(mathlib_g5) leanHasSumThetaMixedTermNeed]
+    forall E: CMField; theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsMixedTermsHolds(E)
+    [using theory(mixed_model) theThetaOfADatumIsTheConvergentSumOfTheThetasOfItsMixedTerms]
   @the-quot-mean-tsum-eq-integral-fact |
     theQuotMeanTsumEqIntegralFactHolds()
     [using theory(analysis) theQuotMeanTsumEqIntegralFact]
@@ -4990,4 +5008,170 @@ proof
   @conclusion |
     leanOnHomScalarFinHolds()
     [using specialize leanOnHomScalarFinInternals lean-gmat-scalar-fin-need the-ext-mat-fact-need]
+qed
+
+// `G.mat_scalarFin`: [Lean: lemma G.mat_scalarFin ν : mat (s := s) (1, scalarFin n ν) = ((1, ν.1) : 𝔸 E) • 1]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theGMatScalarFinFactHolds()
+
+// `G.mat_scalarFin`.
+hole theGMatScalarFinFactInternals: theGMatScalarFinFactHolds()
+
+intheory theGMatScalarFinFact
+
+// The statement of `G.mat_scalarFin`, as quoted above.
+theorem theGMatScalarFinFact: theGMatScalarFinFactHolds()
+proof
+  @conclusion |
+    theGMatScalarFinFactHolds()
+    [by cite theGMatScalarFinFactInternals]
+qed
+
+// `thetaTerm_ratEmbed_mul`: [Lean: lemma thetaTerm_ratEmbed_mul : (delta% D.thetaTerm T a b f g (γ.1.1 * x) (T.ratEmbed γ * h)) = delta% D.thetaTerm T a b f g x h]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theThetaTermRatEmbedMulFactHolds()
+
+// `thetaTerm_ratEmbed_mul`.
+hole theThetaTermRatEmbedMulFactInternals:
+  theSourceTermLeviFactHolds() ->
+  mixed_model.theRatMapMulToAdeleFactHolds() ->
+  thePairWeilOfMemGammaFactHolds() ->
+  theThetaTermRatEmbedMulFactHolds()
+
+intheory theThetaTermRatEmbedMulFact
+
+// The statement of `thetaTerm_ratEmbed_mul`, as quoted above.
+theorem theThetaTermRatEmbedMulFact: theThetaTermRatEmbedMulFactHolds()
+proof
+  @the-source-term-levi-fact |
+    theSourceTermLeviFactHolds()
+    [by cite theSourceTermLeviFact]
+  @the-rat-map-mul-to-adele-fact |
+    mixed_model.theRatMapMulToAdeleFactHolds()
+    [using theory(mixed_model) theRatMapMulToAdeleFact]
+  @the-pair-weil-of-mem-gamma-fact |
+    thePairWeilOfMemGammaFactHolds()
+    [by cite thePairWeilOfMemGammaFact]
+  @conclusion |
+    theThetaTermRatEmbedMulFactHolds()
+    [using specialize theThetaTermRatEmbedMulFactInternals the-source-term-levi-fact
+      the-rat-map-mul-to-adele-fact the-pair-weil-of-mem-gamma-fact]
+qed
+
+// `Space.mul_coordMatrix_ne_zero`: [Lean: lemma Space.mul_coordMatrix_ne_zero (hc : c ≠ 0) (X : GL p (𝔸 E)) {M : Matrix p n _} : HasLeftInv (M.map φ) → (X.1.map snd)ᴴ * (M * (S.coordMatrix g c).map snd) ≠ 0]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theSpaceMulCoordMatrixNeZeroFactHolds()
+
+// `Space.mul_coordMatrix_ne_zero`.
+hole theSpaceMulCoordMatrixNeZeroFactInternals:
+  mathlib_k5.theEntrywiseMapOfAnInjectiveFunctionIsInjectiveOnMatricesHolds() ->
+  mathlib_k5.theMultiplicationByAMatrixWithAOneSidedInverseIsInjectiveHolds() ->
+  theSpaceMulCoordMatrixNeZeroFactHolds()
+
+intheory theSpaceMulCoordMatrixNeZeroFact
+
+// The statement of `Space.mul_coordMatrix_ne_zero`, as quoted above.
+theorem theSpaceMulCoordMatrixNeZeroFact: theSpaceMulCoordMatrixNeZeroFactHolds()
+proof
+  @the-entrywise-map-of-an-injective-function-is-injective-on-matrices |
+    mathlib_k5.theEntrywiseMapOfAnInjectiveFunctionIsInjectiveOnMatricesHolds()
+    [using theory(mathlib_k5) theEntrywiseMapOfAnInjectiveFunctionIsInjectiveOnMatrices]
+  @the-multiplication-by-a-matrix-with-a-one-sided-inverse-is-injective |
+    mathlib_k5.theMultiplicationByAMatrixWithAOneSidedInverseIsInjectiveHolds()
+    [using theory(mathlib_k5) theMultiplicationByAMatrixWithAOneSidedInverseIsInjective]
+  @conclusion |
+    theSpaceMulCoordMatrixNeZeroFactHolds()
+    [using specialize theSpaceMulCoordMatrixNeZeroFactInternals
+      the-entrywise-map-of-an-injective-function-is-injective-on-matrices
+      the-multiplication-by-a-matrix-with-a-one-sided-inverse-is-injective]
+qed
+
+// `Space.exists_short_isotropic`: [Lean: lemma Space.exists_short_isotropic (h : 2 < S.height g) : ∃ x ≠ 0, xᴴ * S.J * x = 0 ∧ ∀ j : Unit, x.col j ∈ (S.move g).latticeBall (2 / S.height g)]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theSpaceExistsShortIsotropicFactHolds()
+
+// `Space.exists_short_isotropic`.
+hole theSpaceExistsShortIsotropicFactInternals:
+  (forall E: CMField; first_minimum.theFirstMinimumIsPositive(E)) ->
+  first_minimum.theFormEqZeroOfNormMulLtOneLemmaStatement() ->
+  reduction.aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement() ->
+  theSpaceExistsShortIsotropicFactHolds()
+
+intheory theSpaceExistsShortIsotropicFact
+
+// The statement of `Space.exists_short_isotropic`, as quoted above.
+theorem theSpaceExistsShortIsotropicFact: theSpaceExistsShortIsotropicFactHolds()
+proof
+  @the-first-minimum-of-a-lattice-is-positive |
+    (forall E: CMField; first_minimum.theFirstMinimumIsPositive(E))
+    [using theory(first_minimum) theFirstMinimumOfALatticeIsPositive]
+  @the-form-eq-zero-of-norm-mul-lt-one-lemma |
+    first_minimum.theFormEqZeroOfNormMulLtOneLemmaStatement()
+    [using theory(first_minimum) theFormEqZeroOfNormMulLtOneLemma]
+  @a-bound-is-below-the-first-minimum-exactly-when-it-is-below-one-and-the-norms-of-the-nonzero-lattice-points |
+    reduction.aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePointsStatement()
+    [using theory(reduction)
+      aBoundIsBelowTheFirstMinimumExactlyWhenItIsBelowOneAndTheNormsOfTheNonzeroLatticePoints]
+  @conclusion |
+    theSpaceExistsShortIsotropicFactHolds()
+    [using specialize theSpaceExistsShortIsotropicFactInternals
+      the-first-minimum-of-a-lattice-is-positive the-form-eq-zero-of-norm-mul-lt-one-lemma
+      a-bound-is-below-the-first-minimum-exactly-when-it-is-below-one-and-the-norms-of-the-nonzero-lattice-points]
+qed
+
+// `exists_tsum_thetaTerm_le`: [Lean: lemma exists_tsum_thetaTerm_le : ∃ C B, ∀ f h, tsum (‖delta% D.thetaTerm T a b f g · h‖ₑ) ≤ .ofReal (|C| * ‖f‖ * T.height h ^ B)]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theExistsTsumThetaTermLeFactHolds()
+
+// `exists_tsum_thetaTerm_le`.
+hole theExistsTsumThetaTermLeFactInternals:
+  theExistsRatNormLeHeightFactHolds() ->
+  theSourceTermEqMixedTermFactHolds() ->
+  mixed_model.theTsumEnormMixedTermLeFactHolds() ->
+  theThetaTermRatEmbedMulFactHolds() ->
+  mathlib_e2.aSumOverAnInjectiveImageIsAtMostTheSumOverTheTargetHolds() ->
+  mathlib_g4.aSeriesOfNonnegativeExtendedRealsMultipliesThroughSplitsOverSumsAndReordersOverProductsHolds() ->
+  mathlib_f1.theOperatorNormOfAContinuousLinearMapBoundsTheNormOfItsValuesHolds() ->
+  theExistsTsumThetaTermLeFactHolds()
+
+intheory theExistsTsumThetaTermLeFact
+
+// The statement of `exists_tsum_thetaTerm_le`, as quoted above.
+theorem theExistsTsumThetaTermLeFact: theExistsTsumThetaTermLeFactHolds()
+proof
+  @the-exists-rat-norm-le-height-fact-need |
+    theExistsRatNormLeHeightFactHolds()
+    [by cite theExistsRatNormLeHeightFactNeed]
+  @the-source-term-eq-mixed-term-fact |
+    theSourceTermEqMixedTermFactHolds()
+    [by cite theSourceTermEqMixedTermFact]
+  @the-tsum-enorm-mixed-term-le-fact |
+    mixed_model.theTsumEnormMixedTermLeFactHolds()
+    [using theory(mixed_model) theTsumEnormMixedTermLeFact]
+  @the-theta-term-rat-embed-mul-fact |
+    theThetaTermRatEmbedMulFactHolds()
+    [by cite theThetaTermRatEmbedMulFact]
+  @a-sum-over-an-injective-image-is-at-most-the-sum-over-the-target |
+    mathlib_e2.aSumOverAnInjectiveImageIsAtMostTheSumOverTheTargetHolds()
+    [using theory(mathlib_e2) aSumOverAnInjectiveImageIsAtMostTheSumOverTheTarget]
+  @a-series-of-nonnegative-extended-reals-multiplies-through-splits-over-sums-and-reorders-over-products |
+    mathlib_g4.aSeriesOfNonnegativeExtendedRealsMultipliesThroughSplitsOverSumsAndReordersOverProductsHolds()
+    [using theory(mathlib_g4)
+      aSeriesOfNonnegativeExtendedRealsMultipliesThroughSplitsOverSumsAndReordersOverProducts]
+  @the-operator-norm-of-a-continuous-linear-map-bounds-the-norm-of-its-values |
+    mathlib_f1.theOperatorNormOfAContinuousLinearMapBoundsTheNormOfItsValuesHolds()
+    [using theory(mathlib_f1) theOperatorNormOfAContinuousLinearMapBoundsTheNormOfItsValues]
+  @conclusion |
+    theExistsTsumThetaTermLeFactHolds()
+    [using specialize theExistsTsumThetaTermLeFactInternals the-exists-rat-norm-le-height-fact-need
+      the-source-term-eq-mixed-term-fact the-tsum-enorm-mixed-term-le-fact
+      the-theta-term-rat-embed-mul-fact
+      a-sum-over-an-injective-image-is-at-most-the-sum-over-the-target
+      a-series-of-nonnegative-extended-reals-multiplies-through-splits-over-sums-and-reorders-over-products
+      the-operator-norm-of-a-continuous-linear-map-bounds-the-norm-of-its-values]
 qed

@@ -4,6 +4,7 @@ theory local_components <<< "local-components.b4m"
 theory mathlib_f2 <<< "../../mathlib-f2.b4m"
 theory linear_algebra <<< "../general/linear-algebra.b4m"
 theory finite_place_density <<< "finite-place-density.b4m"
+theory valuation_pair <<< "../general/valuation-pair.b4m"
 
 pred theIntegralFiniteAdelesFormAnOpenSet = adele_topology.theIntegralFiniteAdelesFormAnOpenSet
 pred theLocalComponentOfASplitPlaceElementAtAnotherPlaceIsOneHolds = local_components.theLocalComponentOfASplitPlaceElementAtAnotherPlaceIsOneHolds
@@ -32,6 +33,8 @@ theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 theory standard_coefficients <<< "../../new/exchange/standard-coefficients.b4m"
 theory coprime_valuation <<< "coprime-valuation.b4m"
 theory dual_pair <<< "../weil/dual-pair.b4m"
+theory gauss_sum <<< "../weil/gauss-sum.b4m"
+theory mathlib_k1 <<< "../../mathlib-k1.b4m"
 
 pred theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroupHolds = mathlib_l1.theKernelOfAHomomorphismLiesInTheInverseImageOfEverySubgroupHolds
 pred aSubgroupOfAProductContainingEachCoordinateInjectionsContainsTheProductHolds = mathlib_l1.aSubgroupOfAProductContainingEachCoordinateInjectionsContainsTheProductHolds
@@ -885,10 +888,7 @@ pred theIsUnitJFactHolds()
 // Hypotheses of the Lean statement not quoted above: (h_map : IsUnit (f.mapMatrix M)).
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsUnitOfMapMatrixNeedHolds()
-
-hole leanIsUnitOfMapMatrixNeed cites "grh-2b4m still needs lib/weil/gauss-sum.b4m: isUnit_of_mapMatrix":
-  leanIsUnitOfMapMatrixNeedHolds()
+pred leanIsUnitOfMapMatrixNeedHolds = gauss_sum.theIsUnitOfMapMatrixFactHolds
 
 hole theIsUnitJFactInternals:
   theGramInvOfGramEqResultHolds() -> leanIsUnitOfMapMatrixNeedHolds() -> theIsUnitJFactHolds()
@@ -902,7 +902,7 @@ proof
     [using theory(standard_coefficients) theGramInvOfGramEqResult]
   @lean-is-unit-of-map-matrix-need |
     leanIsUnitOfMapMatrixNeedHolds()
-    [by cite leanIsUnitOfMapMatrixNeed]
+    [using theory(gauss_sum) theIsUnitOfMapMatrixFact]
   @conclusion |
     theIsUnitJFactHolds()
     [using specialize theIsUnitJFactInternals the-gram-inv-of-gram-eq-result
@@ -956,10 +956,16 @@ pred theMemKfFactHolds()
 // `inv_val_eq_conjTranspose` (`Lib.General.Groups.ValuationPair`): lemma inv_val_eq_conjTranspose (g : U (1 : Matrix n n R)) : g⁻¹.1.1 = gᴴ
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanInvValEqConjTransposeNeedHolds()
+pred leanInvValEqConjTransposeNeedHolds = valuation_pair.leanInvValEqConjTransposeHolds
 
-hole leanInvValEqConjTransposeNeed cites "grh-2b4m still needs lib/general/groups.b4m: inv_val_eq_conjTranspose":
-  leanInvValEqConjTransposeNeedHolds()
+intheory leanInvValEqConjTransposeNeed
+
+theorem leanInvValEqConjTransposeNeed: leanInvValEqConjTransposeNeedHolds()
+proof
+  @conclusion |
+    leanInvValEqConjTransposeNeedHolds()
+    [using theory(valuation_pair) leanInvValEqConjTranspose]
+qed
 
 hole theMemKfFactInternals:
   (forall E: CMField; theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E)) ->
@@ -1212,10 +1218,16 @@ pred leanPrincipalLevelLeLevelOfHolds()
 // `intGL.map_eq_one` (`Lib.General.Groups.ValuationPair`): lemma intGL.map_eq_one : map f k = 1 ↔ ∀ i j, f (⟨_, (mem_intGL.1 k.2).1 i j⟩ - ⟨_, (mem_intGL.1 (one_mem _)).1 i j⟩) = 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntGLMapEqOneNeedHolds()
+pred leanIntGLMapEqOneNeedHolds = valuation_pair.leanIntGLMapEqOneHolds
 
-hole leanIntGLMapEqOneNeed cites "grh-2b4m still needs lib/general/groups.b4m: intGL.map_eq_one":
-  leanIntGLMapEqOneNeedHolds()
+intheory leanIntGLMapEqOneNeed
+
+theorem leanIntGLMapEqOneNeed: leanIntGLMapEqOneNeedHolds()
+proof
+  @conclusion |
+    leanIntGLMapEqOneNeedHolds()
+    [using theory(valuation_pair) leanIntGLMapEqOne]
+qed
 
 hole leanPrincipalLevelLeLevelOfInternals:
   leanIntGLMapEqOneNeedHolds() ->
@@ -1401,4 +1413,103 @@ proof
     [using specialize leanIsOpenLevelOfInternals the-integral-adeles-are-open-in-the-finite-adeles
       lean-is-open-congruence-gl the-lemma-is-compact-preimage-val lean-int-gl-map-eq-one-need
       an-open-subgroup-is-closed-and-open-subgroups-are-monotone-in-their-open-supergroups]
+qed
+
+// `map_under_Ô`, `bijective_quot_Ô`: for an ideal I of the integral adeles containing a nonzero integer a, the extension of the contraction of I to the integers is I, and the quotient of the integers by the contraction is the quotient of the integral adeles by I
+// opaque: Ô E, Ideal.under
+
+pred anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContractionNeedHolds()
+
+hole theContractionOfAnIdealOfTheIntegralAdelesGeneratesItAndGivesTheSameQuotientInternals:
+  (forall F: NumberField;
+     anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContraction(F)) ->
+  (forall F: NumberField;
+     theQuotientOfTheIntegersByAContractedIdealIsTheQuotientOfTheIntegralAdeles(F)) ->
+  anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContractionNeedHolds()
+
+intheory theContractionOfAnIdealOfTheIntegralAdelesGeneratesItAndGivesTheSameQuotient
+
+theorem theContractionOfAnIdealOfTheIntegralAdelesGeneratesItAndGivesTheSameQuotient:
+  anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContractionNeedHolds()
+proof
+  @an-ideal-of-the-integral-adeles-is-generated-by-its-contraction-to-the-integers |
+    forall F: NumberField;
+      anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContraction(F)
+    [by cite anIdealOfTheIntegralAdelesIsGeneratedByItsContractionToTheIntegers]
+  @the-quotient-of-the-integers-by-an-ideal-is-the-quotient-of-the-integral-adeles-by-its-extension |
+    forall F: NumberField;
+      theQuotientOfTheIntegersByAContractedIdealIsTheQuotientOfTheIntegralAdeles(F)
+    [by cite theQuotientOfTheIntegersByAnIdealIsTheQuotientOfTheIntegralAdelesByItsExtension]
+  @conclusion |
+    anIdealOfTheIntegralAdelesContainingANonzeroIntegerIsGeneratedByItsContractionNeedHolds()
+    [using specialize theContractionOfAnIdealOfTheIntegralAdelesGeneratesItAndGivesTheSameQuotientInternals
+      an-ideal-of-the-integral-adeles-is-generated-by-its-contraction-to-the-integers
+      the-quotient-of-the-integers-by-an-ideal-is-the-quotient-of-the-integral-adeles-by-its-extension]
+qed
+
+// `mem_span_iff_valuation_le`: for an integer a of E, y ∈ Ô E ∙ ↑a ↔ y ∈ Ô E ∧ ∀ u, a ∈ u.1 → v (y u) ≤ u.intValuation a
+// opaque: Ô E, v, intValuation, Ideal.span
+
+pred aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesHolds()
+
+hole aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesInternals:
+  adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds() ->
+  coprime_valuation.theMemFactHolds() ->
+  coprime_valuation.leanVAlgebraMapEqIntValuationHolds() ->
+  mathlib_k1.anIntegerOutsideAPrimeIdealHasIntegralValuationOneAtThePrimeHolds() ->
+  aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesHolds()
+
+intheory aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlaces
+
+theorem aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlaces:
+  aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesHolds()
+proof
+  @an-adele-is-an-integral-multiple-of-another-exactly-when-its-local-valuations-are-at-most-those-of-the-other-result |
+    adele_topology.anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds()
+    [using theory(adele_topology)
+      anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherResult]
+  @the-mem-fact |
+    coprime_valuation.theMemFactHolds()
+    [using theory(coprime_valuation) theMemFact]
+  @lean-v-algebra-map-eq-int-valuation |
+    coprime_valuation.leanVAlgebraMapEqIntValuationHolds()
+    [using theory(coprime_valuation) leanVAlgebraMapEqIntValuation]
+  @an-integer-outside-a-prime-ideal-has-integral-valuation-one-at-the-prime |
+    mathlib_k1.anIntegerOutsideAPrimeIdealHasIntegralValuationOneAtThePrimeHolds()
+    [using theory(mathlib_k1) anIntegerOutsideAPrimeIdealHasIntegralValuationOneAtThePrime]
+  @conclusion |
+    aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesHolds()
+    [using specialize aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesInternals
+      an-adele-is-an-integral-multiple-of-another-exactly-when-its-local-valuations-are-at-most-those-of-the-other-result
+      the-mem-fact lean-v-algebra-map-eq-int-valuation
+      an-integer-outside-a-prime-ideal-has-integral-valuation-one-at-the-prime]
+qed
+
+// `sub_one_mem_span_iff_atPlace`: [Lean: lemma sub_one_mem_span_iff_atPlace {g i j} (hg : g ∈ Kf E n) : (g.1.1 - 1) i j ∈ Ô E ∙ algebraMap _ _ a ↔ ∀ u, a ∈ u.1 → v (((g.atPlace u).1 - 1) i j) ≤ u.intValuation a]
+// opaque: the vocabulary of the quoted Lean statement
+
+pred theLemmaSubOneMemSpanIffAtPlaceHolds()
+
+hole theEntryOfAnElementOfTheStandardCompactSubgroupMinusOneLiesInTheMultiplesOfAnIntegerExactlyWhenTheLocalValuationsAreBoundedInternals:
+  aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesHolds() ->
+  theMemKfFactHolds() ->
+  theLemmaSubOneMemSpanIffAtPlaceHolds()
+
+intheory theEntryOfAnElementOfTheStandardCompactSubgroupMinusOneLiesInTheMultiplesOfAnIntegerExactlyWhenTheLocalValuationsAreBounded
+
+theorem theEntryOfAnElementOfTheStandardCompactSubgroupMinusOneLiesInTheMultiplesOfAnIntegerExactlyWhenTheLocalValuationsAreBounded:
+  theLemmaSubOneMemSpanIffAtPlaceHolds()
+proof
+  @a-finite-adele-lies-in-the-multiples-of-an-integer-exactly-when-it-is-integral-with-valuation-at-most-the-integer-at-its-places |
+    aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlacesHolds()
+    [by cite
+      aFiniteAdeleLiesInTheMultiplesOfAnIntegerExactlyWhenItIsIntegralWithValuationAtMostTheIntegerAtItsPlaces]
+  @the-mem-kf-fact |
+    theMemKfFactHolds()
+    [by cite theMemKfFact]
+  @conclusion |
+    theLemmaSubOneMemSpanIffAtPlaceHolds()
+    [using specialize theEntryOfAnElementOfTheStandardCompactSubgroupMinusOneLiesInTheMultiplesOfAnIntegerExactlyWhenTheLocalValuationsAreBoundedInternals
+      a-finite-adele-lies-in-the-multiples-of-an-integer-exactly-when-it-is-integral-with-valuation-at-most-the-integer-at-its-places
+      the-mem-kf-fact]
 qed
