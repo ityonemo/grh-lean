@@ -20,6 +20,8 @@ pred aSumOverAProductOfFiniteTypesIsTheIteratedSumHolds = mathlib_l5.aSumOverAPr
 pred twoNonnegativesHaveEqualSquaresExactlyWhenTheyAreEqualStatement = mathlib_l4.twoNonnegativesHaveEqualSquaresExactlyWhenTheyAreEqualStatement
 
 sort Filling = setup.Filling
+sort CMField = adele_topology.CMField
+sort Real = setup.Real
 sort FinitePlace = adele_topology.FinitePlace
 
 oper residueFieldSize = adele_topology.residueFieldSize
@@ -148,11 +150,32 @@ proof
     [using specialize theLatticeStabilizerIsTheCongruenceGroupInternals unimodular]
 qed
 
-// `enorm_besselKernel` (`new/filling/lattice-chart.b4m`): `lemma enorm_besselKernel y : ‖S.besselKernel γ y‖ₑ = (∏ v, ‖(S.besselSys v).W σ (y v)‖ₑ) * ∏ v, ‖(S.besselSys v).W σ (((S.ratToInf γ)⁻¹ * y) v)‖ₑ`
-// opaque: finite products over a Finset, S.besselSys, S.besselKernel, S.ratToInf
-// opaque: Finset, finite products over a Finset, S.besselSys, S.besselKernel, S.ratToInf
+// `σ : Side`, and the products `∏ v, ‖(S.besselSys v).W σ (y v)‖ₑ` and `S.besselKernel γ y`
 
-pred theEnormBesselKernelResultHolds(S: Filling)
+sort Side
+sort InfUnitary = setup.InfUnitary
+sort RatUnitary = setup.RatUnitary
+
+oper ratToInf = setup.ratToInf
+
+// the group operations of `∀ v, 𝔰.G₁` and `(S.ratToInf γ)⁻¹ * y`
+
+oper mulInf(x: InfUnitary, y: InfUnitary) => InfUnitary
+oper inverseInf(x: InfUnitary) => InfUnitary
+oper mulReal = setup.mulReal
+
+// ‖S.besselKernel γ y‖ₑ and ∏ v, ‖(S.besselSys v).W σ (y v)‖ₑ; lost: values in [0, ∞] are read in Real
+
+oper besselKernelEnorm(S: Filling, sd: Side, g: RatUnitary, y: InfUnitary) => Real
+oper besselNormProduct(S: Filling, sd: Side, y: InfUnitary) => Real
+
+// `enorm_besselKernel` (`new/filling/lattice-chart.b4m`): `lemma enorm_besselKernel y : ‖S.besselKernel γ y‖ₑ = (∏ v, ‖(S.besselSys v).W σ (y v)‖ₑ) * ∏ v, ‖(S.besselSys v).W σ (((S.ratToInf γ)⁻¹ * y) v)‖ₑ`
+
+macro theEnormBesselKernelResultHolds(S) =
+  forall sd: Side; forall g: RatUnitary; forall y: InfUnitary;
+    besselKernelEnorm(S, sd, g, y) =
+      mulReal(besselNormProduct(S, sd, y),
+        besselNormProduct(S, sd, mulInf(inverseInf(ratToInf(S, g)), y)))
 
 intheory theEnormBesselKernelResult
 
@@ -167,12 +190,47 @@ proof
     [using specialize theEnormBesselKernelResultInternals]
 qed
 
+// Vocabulary of `isIntMatrix_scaleAt_sub_one`: a finite idele p, a row index o, an element k of the
+// finite unitary group `Gf E κ`, and the finite adelic matrices over E.
+// lost: the finite index type κ is carried by the sort FiniteUnitary.
+
+sort FiniteIdele
+sort RowIndex
+sort FiniteUnitary
+sort FiniteMatrix
+
+// `∀ w, Valued.v (p.1 w) = 1 ∨ Valued.v (p.1 (star w)) = 1`
+
+pred isUnitAtPlaceOrConjugate(e: CMField, p: FiniteIdele)
+
+// `k.1 ∈ congruenceGL (Ô E ∙ ↑p) fun () ↦ o`
+
+pred isCongruentToOneModulo(e: CMField, k: FiniteUnitary, p: FiniteIdele, o: RowIndex)
+
+oper inverseIdele(p: FiniteIdele) => FiniteIdele
+oper starIdele(p: FiniteIdele) => FiniteIdele
+
+// `scaleAt p o`: the diagonal matrix scaling the row o by p
+
+oper scaleAt(p: FiniteIdele, o: RowIndex) => FiniteMatrix
+oper matrixOfUnitary(k: FiniteUnitary) => FiniteMatrix
+oper subtractIdentity(m: FiniteMatrix) => FiniteMatrix
+oper mulFiniteMatrix(a: FiniteMatrix, b: FiniteMatrix) => FiniteMatrix
+
+// `IsIntMatrix (Ô E) m`
+
+pred isIntegralMatrix(e: CMField, m: FiniteMatrix)
+
 // `isIntMatrix_scaleAt_sub_one`: Lean signature: lemma isIntMatrix_scaleAt_sub_one {κ} [Fintype κ] (p : (𝔸f E)ˣ) o (hp : ∀ w, Valued.v (p.1 w) = 1 ∨ Valued.v (p.1 (star w)) = 1) {k : Gf E κ} (h : k.1 ∈ congruenceGL (Ô E ∙ ↑p) fun () ↦ o) : IsIntMatrix (Ô E) (scaleAt p⁻¹.1 o * ((k.1.1 - 1) * scaleAt (star p⁻¹.1) o))
-// opaque: (𝔸f E)ˣ, Ô E, Valued.v, Gf E κ, congruenceGL, scaleAt, IsIntMatrix; instance [Fintype κ]
 
-pred leanIsIntMatrixScaleAtSubOneHolds(E: CMField)
-
-sort CMField = adele_topology.CMField
+macro leanIsIntMatrixScaleAtSubOneHolds(E) =
+  forall p: FiniteIdele; forall o: RowIndex; forall k: FiniteUnitary;
+    isUnitAtPlaceOrConjugate(E, p) ->
+    isCongruentToOneModulo(E, k, p, o) ->
+    isIntegralMatrix(E,
+      mulFiniteMatrix(scaleAt(inverseIdele(p), o),
+        mulFiniteMatrix(subtractIdentity(matrixOfUnitary(k)),
+          scaleAt(starIdele(inverseIdele(p)), o))))
 
 pred theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds = adele_topology.theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds
 pred theInverseOfAnElementOfTheUnitaryGroupOfTheIdentityIsItsConjugateTransposeStatement = groups.theInverseOfAnElementOfTheUnitaryGroupOfTheIdentityIsItsConjugateTransposeStatement

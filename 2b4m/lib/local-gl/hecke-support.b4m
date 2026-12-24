@@ -4,11 +4,124 @@
 theory adele_topology <<< "../adelic/adele-topology.b4m"
 theory hecke_basic <<< "../adelic/hecke-basic.b4m"
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
+theory groups <<< "../general/groups.b4m"
+
+sort StarRing = groups.StarRing
+sort RingElement = groups.RingElement
+sort Subring = groups.Subring
+sort RingMatrix = groups.RingMatrix
+sort IndexType = groups.IndexType
+sort Position = groups.Position
+sort ValueFamily = groups.ValueFamily
+sort Equivalence = groups.Equivalence
+
+oper ambientRing = groups.ambientRing
+oper ringEntry = groups.ringEntry
+oper diagGL = groups.diagGL
+oper mulRingMatrix = groups.mulRingMatrix
+oper inverseRingMatrix = groups.inverseRingMatrix
+oper equivSource = groups.equivSource
+oper equivTarget = groups.equivTarget
+oper composeFamily = groups.composeFamily
+oper familyIndex = groups.familyIndex
+oper valueAt = groups.valueAt
+oper applyEquivalence = groups.applyEquivalence
+oper rowIndex = groups.rowIndex
+
+pred isInIntGL = groups.isInIntGL
+pred hasPosition = groups.hasPosition
+pred isUnitValue = groups.isUnitValue
+
+sort GroupElement = hecke_basic.GroupElement
+sort GroupSubgroup = hecke_basic.GroupSubgroup
+sort GroupFunction = hecke_basic.GroupFunction
+sort HeckeRepresentation = hecke_basic.HeckeRepresentation
+sort ModuleVector = hecke_basic.ModuleVector
+sort RingScalar = hecke_basic.RingElement
+
+oper mulElement = hecke_basic.mulElement
+oper applyFunction = hecke_basic.applyFunction
+oper heckeFun = hecke_basic.heckeFun
+
+pred isHeckeContext = hecke_basic.isHeckeContext
+pred isInDomain = hecke_basic.isInDomain
+pred isInSubgroup = hecke_basic.isInSubgroup
+pred isInLevelSpace = hecke_basic.isInLevelSpace
+pred hasFiniteCosets = hecke_basic.hasFiniteCosets
+pred isRightInvariantUnder = hecke_basic.isRightInvariantUnder
+
+// Vocabulary of `Lib/Adelic/Unitary/CongruenceLevel` and `Lib/Adelic/Hecke/HeckeBasic`, declared as undefined
+// symbols. A field `F` with `[Valued F ℤᵐ⁰]` is a `StarRing` with the valuation `valueOf`; the Lean index types
+// of matrices are not tracked beyond `rowIndex`.
+
+// the values `ℤᵐ⁰` of the valuation `v`
+
+sort ValueGroup
+
+const ONE_VALUE: ValueGroup
+
+pred lessThanValue(a: ValueGroup, b: ValueGroup)
+pred lessEqualValue(a: ValueGroup, b: ValueGroup)
+
+// `F` is a field with a valuation (`[Field F] [Valued F ℤᵐ⁰]`)
+
+pred isValuedField(f: StarRing)
+
+// `v x`
+
+oper valueOf(f: StarRing, x: RingElement) => ValueGroup
+
+// `(1 : F)`, `x - y`, `(0 : F)`
+
+oper oneOfRing(f: StarRing) => RingElement
+oper subRing(f: StarRing, x: RingElement, y: RingElement) => RingElement
+oper zeroOfRing(f: StarRing) => RingElement
+
+// the residue field `𝓀[F]`, `residue 𝒪[F] a`, `(1 : 𝓀[F])`, and `a ∈ 𝒪[F]`
+
+sort ResidueElement
+
+pred isInValuationRing(a: RingElement, f: StarRing)
+
+oper residueOf(f: StarRing, a: RingElement) => ResidueElement
+oper oneResidue(f: StarRing) => ResidueElement
+
+// `g ∈ GL n F`, read as a square matrix over F that is a unit
+
+pred isGLMatrixOver(g: RingMatrix, f: StarRing)
+
+// `g ∈ proIwahori`, `Matrix.BlockTriangular` of the entries is expanded in the statements
+
+pred isInProIwahori(f: StarRing, g: RingMatrix)
+
+// `permGL σ`, for a permutation σ of an index type
+
+oper permGL(sigma: Equivalence) => RingMatrix
+
+// the character `χ' : K' →* A` of a subgroup, `χ' k`, `a * b` in A, `v ∈ levelSpace π K' χ'`
+
+sort SubgroupCharacter
+
+pred isCharacterOfSubgroup(chi: SubgroupCharacter, k: GroupSubgroup)
+
+oper characterValue(chi: SubgroupCharacter, g: GroupElement) => RingScalar
+oper mulScalar(a: RingScalar, b: RingScalar) => RingScalar
+
+pred isInCharacterLevelSpace(
+  pi: HeckeRepresentation,
+  k: GroupSubgroup,
+  chi: SubgroupCharacter,
+  v: ModuleVector)
 
 // `residue_eq_one_iff_lt` (`Lib/Adelic/Unitary/CongruenceLevel.lean`): [Lean: lemma residue_eq_one_iff_lt {a} : residue 𝒪[F] a = 1 ↔ v (a.1 - 1) < 1]
-// opaque: residue, Valued.integer
+// Not expressed: `a` is an element of the valuation ring 𝒪[F] read in F; the instance `[Field F] [Valued F ℤᵐ⁰]` is `isValuedField`.
 
-pred leanResidueEqOneIffLtHolds()
+macro leanResidueEqOneIffLtHolds =
+  forall f: StarRing; forall a: RingElement;
+    isValuedField(f) ->
+    isInValuationRing(a, f) ->
+    (residueOf(f, a) = oneResidue(f) iff
+     lessThanValue(valueOf(f, subRing(f, a, oneOfRing(f))), ONE_VALUE))
 
 intheory leanResidueEqOneIffLt
 
@@ -27,9 +140,26 @@ proof
 qed
 
 // `exists_proIwahori_coe_eq` (`Lib/Adelic/Unitary/CongruenceLevel.lean`): [Lean: lemma exists_proIwahori_coe_eq (M : Matrix n n F) (a : ∀ i j, v (M i j) ≤ 1) (h : (∀ i j, j < i → v (M i j) < 1) ∧ ∀ i, v (M i i - 1) < 1) : ∃ g ∈ proIwahori, g.1 = M]
-// opaque: proIwahori
+// Not expressed: the instances `[Fintype n] [DecidableEq n] [LinearOrder n]` and the order `j < i` of the index type n, which is the opaque relation `isBelowDiagonal`.
 
-pred leanExistsProIwahoriCoeEqHolds()
+pred isBelowDiagonal(index: IndexType, i: Position, j: Position)
+
+macro leanExistsProIwahoriCoeEqHolds =
+  forall f: StarRing; forall m: RingMatrix;
+    isValuedField(f) ->
+    (forall i, j: Position;
+       hasPosition(rowIndex(m), i) ->
+       hasPosition(rowIndex(m), j) ->
+       lessEqualValue(valueOf(f, ringEntry(m, i, j)), ONE_VALUE)) ->
+    ((forall i, j: Position;
+        hasPosition(rowIndex(m), i) ->
+        hasPosition(rowIndex(m), j) ->
+        isBelowDiagonal(rowIndex(m), i, j) ->
+        lessThanValue(valueOf(f, ringEntry(m, i, j)), ONE_VALUE)) and
+     (forall i: Position;
+        hasPosition(rowIndex(m), i) ->
+        lessThanValue(valueOf(f, subRing(f, ringEntry(m, i, i), oneOfRing(f))), ONE_VALUE))) ->
+    exists g: RingMatrix; (isGLMatrixOver(g, f) and isInProIwahori(f, g) and g = m)
 
 intheory leanExistsProIwahoriCoeEq
 
@@ -52,9 +182,22 @@ proof
 qed
 
 // `heckeFun_mem_levelSpace` (`Lib/Adelic/Hecke/HeckeBasic.lean`): [Lean: lemma heckeFun_mem_levelSpace : heckeFun π K f v ∈ levelSpace π _ χ' (section hypotheses h : HasFiniteCosets K f, hf, h1, hf' of HeckeBasic.lean)]
-// opaque: heckeFun, levelSpace, HasFiniteCosets
+// Not expressed: the carriers G, A, W, which the sorts of the objects carry; the section hypotheses `h`, `hf`, `hf'`, `h1` are written as hypotheses.
 
-pred leanHeckeFunMemLevelSpaceHolds()
+macro leanHeckeFunMemLevelSpaceHolds =
+  forall pi: HeckeRepresentation; forall k, k2: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector; forall chi: SubgroupCharacter;
+    isHeckeContext(pi, k, f, v) ->
+    isCharacterOfSubgroup(chi, k2) ->
+    hasFiniteCosets(k, f) ->
+    isRightInvariantUnder(k, f) ->
+    (forall g: GroupElement; forall kk: GroupElement;
+       isInDomain(g, f) ->
+       isInSubgroup(kk, k2) ->
+       mulScalar(characterValue(chi, kk), applyFunction(f, mulElement(kk, g))) =
+         applyFunction(f, g)) ->
+    isInLevelSpace(pi, k, v) ->
+    isInCharacterLevelSpace(pi, k2, chi, heckeFun(pi, k, f, v))
 
 intheory leanHeckeFunMemLevelSpace
 
@@ -77,9 +220,11 @@ proof
 qed
 
 // `permGL_mem_intGL` (`Lib/Adelic/Unitary/CongruenceLevel.lean`): [Lean: lemma permGL_mem_intGL σ {O : Subring R} : permGL σ ∈ intGL n O]
-// opaque: permGL, intGL
+// Not expressed: the ring R and the index type n are read off the permutation and the subring.
 
-pred leanPermGLMemIntGLHolds()
+macro leanPermGLMemIntGLHolds =
+  forall sigma: Equivalence; forall o: Subring;
+    equivSource(sigma) = equivTarget(sigma) -> isInIntGL(o, permGL(sigma))
 
 intheory leanPermGLMemIntGL
 
@@ -93,9 +238,15 @@ proof
 qed
 
 // `diagGL_mul_permGL` (`Lib/Adelic/Unitary/CongruenceLevel.lean`): [Lean: lemma diagGL_mul_permGL (t : n → Rˣ) σ : diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ)]
-// opaque: diagGL, permGL
+// Not expressed: the ring R of `Rˣ` and the index type n are read off the family t; `t ∘ σ` is `composeFamily`.
 
-pred leanDiagGLMulPermGLHolds()
+macro leanDiagGLMulPermGLHolds =
+  forall t: ValueFamily; forall sigma: Equivalence;
+    equivSource(sigma) = equivTarget(sigma) ->
+    equivSource(sigma) = familyIndex(t) ->
+    (forall i: Position; hasPosition(familyIndex(t), i) -> isUnitValue(valueAt(t, i))) ->
+    mulRingMatrix(diagGL(t), permGL(sigma)) =
+      mulRingMatrix(permGL(sigma), diagGL(composeFamily(t, sigma)))
 
 intheory leanDiagGLMulPermGL
 
@@ -109,9 +260,21 @@ proof
 qed
 
 // `diagGL_conj_mem_proIwahori` (`Lib/Adelic/Unitary/CongruenceLevel.lean`): [Lean: lemma diagGL_conj_mem_proIwahori (k : g ∈ proIwahori) (h : g.1.BlockTriangular (v <| t · |>.1)) : diagGL t * g * (diagGL t)⁻¹ ∈ proIwahori]
-// opaque: diagGL, proIwahori, Matrix.BlockTriangular
+// Not expressed: `g.1.BlockTriangular (v <| t · |>.1)` is written as the vanishing of the entries `g i j` with `v (t j) < v (t i)`.
 
-pred leanDiagGLConjMemProIwahoriHolds()
+macro leanDiagGLConjMemProIwahoriHolds =
+  forall f: StarRing; forall g: RingMatrix; forall t: ValueFamily;
+    isValuedField(f) ->
+    isGLMatrixOver(g, f) ->
+    isInProIwahori(f, g) ->
+    familyIndex(t) = rowIndex(g) ->
+    (forall i: Position; hasPosition(familyIndex(t), i) -> isUnitValue(valueAt(t, i))) ->
+    (forall i, j: Position;
+       hasPosition(rowIndex(g), i) ->
+       hasPosition(rowIndex(g), j) ->
+       lessThanValue(valueOf(f, valueAt(t, j)), valueOf(f, valueAt(t, i))) ->
+       ringEntry(g, i, j) = zeroOfRing(f)) ->
+    isInProIwahori(f, mulRingMatrix(mulRingMatrix(diagGL(t), g), inverseRingMatrix(diagGL(t))))
 
 intheory leanDiagGLConjMemProIwahori
 

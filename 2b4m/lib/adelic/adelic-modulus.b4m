@@ -144,11 +144,36 @@ proof
       a-uniformiser-of-a-finite-place-has-valuation-exp-of-minus-one]
 qed
 
+theory real <<< "std/real.b4m"
+
+sort Real = real.Real
+sort Idele = adelic_abs.Idele
+
+oper ideleAbs = adelic_abs.ideleAbs
+
+// `GL n (𝔸 E)`, its determinant `a.det` in the ideles, the Haar measure `volume` on the adelic n-vectors
+// on which `a` acts, the pushforward `volume.map (a.1 *ᵥ ·)`, and the scalar multiple `ENNReal.ofReal r • μ`
+// lost: the index type n is the dimension of `a`; the adelic matrices and the measures are one sort each
+// for all fields and dimensions; `ENNReal` is read in ℝ; the inverse `(ideleAbs a.det)⁻¹` is the real r
+// with `r * ideleAbs a.det = 1`
+
+sort AdeleMatrixGroupElement
+
+oper adeleMatrixDeterminant(a: AdeleMatrixGroupElement) => Idele
+
+sort Measure
+
+oper adelicVectorVolume(a: AdeleMatrixGroupElement) => Measure
+oper adelicVectorImageVolume(a: AdeleMatrixGroupElement) => Measure
+oper scaleMeasure(r: Real, mu: Measure) => Measure
+
 // `ideleAbs_det_mkAdelicGL`, `lintegral_encard_rat_points`.
 // `volume_map_mulVec_adele`: for a in GL_n of the adeles of E, the pushforward of volume under x ↦ a x is ofReal (ideleAbs (det a))⁻¹ times volume
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theHaarMeasureOfAnAdelicMatrixImageIsScaledByTheIdeleAbsoluteValueOfTheDeterminantHolds()
+macro theHaarMeasureOfAnAdelicMatrixImageIsScaledByTheIdeleAbsoluteValueOfTheDeterminantHolds =
+  forall a: AdeleMatrixGroupElement; forall r: Real;
+    real.mul(r, ideleAbs(adeleMatrixDeterminant(a))) = real.ONE ->
+    adelicVectorImageVolume(a) = scaleMeasure(r, adelicVectorVolume(a))
 
 // `map_haar_eq_smul_of_semiconj` (`Lib.General.Measure.HaarModulus`): lemma map_haar_eq_smul_of_semiconj (e : B ≃ₜ+ A) {ψ φ} (h : ∀ x, e (φ x) = ψ (e x)) {c : ℝ≥0∞} (hc : ν.map ψ = c • ν) (hψ : Measurable ψ
 // opaque: the vocabulary of the quoted Lean statement
@@ -302,10 +327,47 @@ proof
       a-finite-product-supported-at-one-place-is-that-factor-and-finite-products-reindex-and-multiply]
 qed
 
-// `map_mulVec_haar_finAdele`: lemma map_mulVec_haar_finAdele μ [IsAddHaarMeasure μ] (a : GL n (𝔸f E)) : μ.map (a.1 *ᵥ ·) = ENNReal.ofReal (finIdeleAbs a.det)⁻¹ • μ
-// opaque: Measure, Real, adeles, finite adeles 𝔸f E, ENNReal.ofReal, a.det, instance [IsAddHaarMeasure μ]
+// `GL n (𝔸f E)`, its determinant in the finite ideles, `finIdeleAbs`, the Haar measures μ on the finite
+// adelic n-vectors, `IsAddHaarMeasure μ`, and the pushforward `μ.map (a.1 *ᵥ ·)`
+// lost: the index type n is the dimension; `measureDimension` and `finAdeleMatrixDimension` record it;
+// the inverse is the real r with `r * finIdeleAbs a.det = 1`
 
-pred theMapMulVecHaarFinAdeleFactHolds()
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+sort FiniteIdele
+
+oper finIdeleAbs(x: FiniteIdele) => Real
+
+sort FiniteAdeleMatrixGroupElement
+
+oper finAdeleMatrixField(a: FiniteAdeleMatrixGroupElement) => NumberField
+oper finAdeleMatrixDimension(a: FiniteAdeleMatrixGroupElement) => Nat
+oper finAdeleMatrixDeterminant(a: FiniteAdeleMatrixGroupElement) => FiniteIdele
+
+sort FiniteAdeleVectorMeasure
+
+oper measureField(mu: FiniteAdeleVectorMeasure) => NumberField
+oper measureDimension(mu: FiniteAdeleVectorMeasure) => Nat
+
+pred isAddHaarMeasure(mu: FiniteAdeleVectorMeasure)
+
+oper pushforwardByMulVec(
+  a: FiniteAdeleMatrixGroupElement,
+  mu: FiniteAdeleVectorMeasure) => FiniteAdeleVectorMeasure
+oper scaleVectorMeasure(r: Real, mu: FiniteAdeleVectorMeasure) => FiniteAdeleVectorMeasure
+
+// `map_mulVec_haar_finAdele`: lemma map_mulVec_haar_finAdele μ [IsAddHaarMeasure μ] (a : GL n (𝔸f E)) : μ.map (a.1 *ᵥ ·) = ENNReal.ofReal (finIdeleAbs a.det)⁻¹ • μ
+
+macro theMapMulVecHaarFinAdeleFactHolds =
+  forall mu: FiniteAdeleVectorMeasure;
+    isAddHaarMeasure(mu) ->
+    forall a: FiniteAdeleMatrixGroupElement;
+      measureField(mu) = finAdeleMatrixField(a) ->
+      measureDimension(mu) = finAdeleMatrixDimension(a) ->
+      forall r: Real;
+        real.mul(r, finIdeleAbs(finAdeleMatrixDeterminant(a))) = real.ONE ->
+        pushforwardByMulVec(a, mu) = scaleVectorMeasure(r, mu)
 
 hole theMapMulVecHaarFinAdeleFactInternals:
   (forall w: FinitePlace; theIdemApplyLemmaStatement(w)) ->
@@ -435,10 +497,20 @@ proof
       an-element-is-in-the-principal-ideal-exactly-when-it-is-a-multiple]
 qed
 
-// `isValuationPair_Ohat`: lemma isValuationPair_Ohat : IsValuationPair (Ô E)
-// opaque: Valuation
+// `Ô E` as a subring of `𝔸f E`, and `IsValuationPair O`
+// to relocate to lib/general/measure.b4m: isValuationPair
 
-pred theIsValuationPairOhatFactHolds()
+sort FiniteAdeleSubring
+
+oper integralFiniteAdeleSubring(E: NumberField) => FiniteAdeleSubring
+
+pred isValuationPair(O: FiniteAdeleSubring)
+
+// `isValuationPair_Ohat`: lemma isValuationPair_Ohat : IsValuationPair (Ô E)
+// lost: `E` is the variable of the enclosing section
+
+macro theIsValuationPairOhatFactHolds =
+  forall E: NumberField; isValuationPair(integralFiniteAdeleSubring(E))
 
 hole theIsValuationPairOhatFactInternals:
   (forall w: FinitePlace; theIdemApplyLemmaStatement(w)) ->
@@ -474,10 +546,20 @@ proof
       the-conjugate-of-an-integral-finite-adele-is-integral]
 qed
 
-// `finIdeleAbs_locIdele`: @[simp] lemma finIdeleAbs_locIdele x : finIdeleAbs (locIdele w x) = âx.1â
-// opaque: the vocabulary of the quoted Lean statement
+// a unit `x` of the local field at w, its image `locIdele w x` in the finite ideles, and its norm `‖x.1‖`
+// lost: the local units are one sort `LocalUnit` for all places
 
-pred theFinIdeleAbsLocIdeleFactHolds()
+sort LocalUnit
+
+oper localUnitPlace(x: LocalUnit) => FinitePlace
+oper locIdele(w: FinitePlace, x: LocalUnit) => FiniteIdele
+oper localUnitNorm(x: LocalUnit) => Real
+
+// `finIdeleAbs_locIdele`: @[simp] lemma finIdeleAbs_locIdele x : finIdeleAbs (locIdele w x) = âx.1â
+
+macro theFinIdeleAbsLocIdeleFactHolds =
+  forall w: FinitePlace; forall x: LocalUnit;
+    localUnitPlace(x) = w -> finIdeleAbs(locIdele(w, x)) = localUnitNorm(x)
 
 hole theFinIdeleAbsLocIdeleFactInternals:
   mathlib_g4.aFiniteProductSupportedAtOnePlaceIsThatFactorAndFiniteProductsReindexAndMultiplyHolds() ->
@@ -496,10 +578,19 @@ proof
       a-finite-product-supported-at-one-place-is-that-factor-and-finite-products-reindex-and-multiply]
 qed
 
-// `finIdeleAbs_principalIdele`: finIdeleAbs (principalIdele (x : Eˣ)) = |Algebra.norm ℚ x.1|⁻¹
-// opaque: finIdeleAbs, principalIdele
+// a unit `x : Eˣ`, its principal finite idele, and `|Algebra.norm ℚ x.1|`
+// lost: the inverse is the real r with `r * |norm x| = 1`; the units are one sort for all fields
 
-pred theModuleOfAPrincipalFiniteIdeleIsTheInverseOfTheAbsoluteNormOfTheElementHolds()
+sort FieldUnit
+
+oper principalFiniteIdele(x: FieldUnit) => FiniteIdele
+oper absoluteNormOfUnit(x: FieldUnit) => Real
+
+// `finIdeleAbs_principalIdele`: finIdeleAbs (principalIdele (x : Eˣ)) = |Algebra.norm ℚ x.1|⁻¹
+
+macro theModuleOfAPrincipalFiniteIdeleIsTheInverseOfTheAbsoluteNormOfTheElementHolds =
+  forall x: FieldUnit; forall r: Real;
+    real.mul(r, absoluteNormOfUnit(x)) = real.ONE -> finIdeleAbs(principalFiniteIdele(x)) = r
 
 hole theModuleOfAPrincipalFiniteIdeleIsTheInverseOfTheAbsoluteNormOfTheElementInternals:
   mathlib_g4.aFiniteProductSupportedAtOnePlaceIsThatFactorAndFiniteProductsReindexAndMultiplyHolds() ->

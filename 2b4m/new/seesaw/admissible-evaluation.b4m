@@ -139,7 +139,24 @@ pred hasTheHypothesesOfTheFiniteEvaluation(s: EvaluationSetting, r: ArrowPair)
 // `mul_le_one'`: in an ordered monoid a product of elements at most one is at most one
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aProductOfAnElementOfAtMostOneAndAnElementOfAtMostOneIsAtMostOneHolds()
+// an element of an ordered monoid, with its product, order and unit (`mul_le_one'`; the `IsOrderedMonoid` instance is carried by the sort)
+// to relocate to mathlib.b4m
+
+sort OrderedMonoidElement
+
+oper mulOrderedMonoid(a: OrderedMonoidElement, b: OrderedMonoidElement) => OrderedMonoidElement
+
+pred lessOrEqualOrderedMonoid(a: OrderedMonoidElement, b: OrderedMonoidElement)
+
+const ONE_ORDERED_MONOID: OrderedMonoidElement
+
+// Lean: `lemma mul_le_one' [Mul α] [One α] [Preorder α] [MulLeftMono α] {a b : α} (ha : a ≤ 1) (hb : b ≤ 1) : a * b ≤ 1`
+
+macro aProductOfAnElementOfAtMostOneAndAnElementOfAtMostOneIsAtMostOneHolds =
+  forall a, b: OrderedMonoidElement;
+    lessOrEqualOrderedMonoid(a, ONE_ORDERED_MONOID) ->
+    lessOrEqualOrderedMonoid(b, ONE_ORDERED_MONOID) ->
+    lessOrEqualOrderedMonoid(mulOrderedMonoid(a, b), ONE_ORDERED_MONOID)
 
 hole aProductOfAnElementOfAtMostOneAndAnElementOfAtMostOneIsAtMostOne cites "std/monoid/ordering.b4m:aProductOfAnElementOfAtMostOneAndAnElementOfAtMostOneIsAtMostOne":
   aProductOfAnElementOfAtMostOneAndAnElementOfAtMostOneIsAtMostOneHolds()
@@ -188,7 +205,19 @@ qed
 // `mulVec_eq_sum`: matrix-vector product is a sum of scaled columns
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aMatrixVectorProductIsTheSumOfItsColumnsHolds()
+// a matrix `A : Matrix m n R` and a vector `x : n → R` over a commutative semiring R, with `A *ᵥ x` and `∑ i, op (x i) • Aᵀ i`
+// to relocate to mathlib.b4m
+
+sort SemiringMatrix
+sort SemiringVector
+
+oper mulVecSemiring(a: SemiringMatrix, x: SemiringVector) => SemiringVector
+oper columnSumSemiring(a: SemiringMatrix, x: SemiringVector) => SemiringVector
+
+// Lean: `lemma Matrix.mulVec_eq_sum [Fintype n] [NonUnitalNonAssocSemiring R] (A : Matrix m n R) (x : n → R) : A *ᵥ x = ∑ i, op (x i) • Aᵀ i`. Not expressed: the index types m, n.
+
+macro aMatrixVectorProductIsTheSumOfItsColumnsHolds =
+  forall a: SemiringMatrix; forall x: SemiringVector; mulVecSemiring(a, x) = columnSumSemiring(a, x)
 
 hole aMatrixVectorProductIsTheSumOfItsColumns cites "std/matrix.b4m:aMatrixVectorProductIsTheSumOfItsColumns":
   aMatrixVectorProductIsTheSumOfItsColumnsHolds()
@@ -196,7 +225,25 @@ hole aMatrixVectorProductIsTheSumOfItsColumns cites "std/matrix.b4m:aMatrixVecto
 // `sum_mem`: an additive subgroup is closed under finite sums
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aSubgroupIsClosedUnderFiniteSumsHolds()
+// an additive subgroup `s`, a finite family `f : ι → G` and its sum `∑ i, f i`
+// to relocate to mathlib.b4m
+
+sort AdditiveSubgroup
+sort AdditiveGroupElement
+sort AdditiveFamily
+sort FamilyIndex
+
+pred isInAdditiveSubgroup(s: AdditiveSubgroup, x: AdditiveGroupElement)
+
+oper familyAt(f: AdditiveFamily, i: FamilyIndex) => AdditiveGroupElement
+oper familySum(f: AdditiveFamily) => AdditiveGroupElement
+
+// Lean: `lemma sum_mem [AddCommMonoid B] [SetLike S B] [AddSubmonoidClass S B] {s : S} {f : ι → B} {t : Finset ι} (h : ∀ c ∈ t, f c ∈ s) : ∑ i ∈ t, f i ∈ s`. The finset t is the whole finite index sort.
+
+macro aSubgroupIsClosedUnderFiniteSumsHolds =
+  forall s: AdditiveSubgroup; forall f: AdditiveFamily;
+    (forall i: FamilyIndex; isInAdditiveSubgroup(s, familyAt(f, i))) ->
+    isInAdditiveSubgroup(s, familySum(f))
 
 hole aSubgroupIsClosedUnderFiniteSums cites "std/group/subgroup.b4m:aSubgroupIsClosedUnderFiniteSums":
   aSubgroupIsClosedUnderFiniteSumsHolds()

@@ -1,6 +1,12 @@
 // examples/grh-lean/2b4m/lib/shimura/theta-space-api.b4m — the reference's `Lib/Shimura/Uniformisation/LieExponential` and `Lib/Shimura/ComplexTheta/ThetaDimension`: the theta-function API lemmas the sigma and theta functions of a CM lattice use.
 // mirrors Lib.Shimura.Uniformisation.LieExponential, Lib.Shimura.ComplexTheta.ThetaDimension
 
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+
 theory theta_orthogonality <<< "theta-orthogonality.b4m"
 theory mathlib_p3 <<< "../../mathlib-p3.b4m"
 
@@ -11,7 +17,21 @@ pred theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds = theta_orthogo
 // `thetaShift_pow` (`Lib/Shimura/Uniformisation/LieExponential`): [Lean: @[simp] lemma thetaShift_pow (n : ℕ) : (n • B).thetaShift u (f ^ n) = B.thetaShift u f ^ n]
 // opaque: thetaShift, n • B for a lattice form B, pointwise powers
 
-pred leanThetaShiftPowHolds()
+// not expressed: B is a `RealComplexForm V` on a complex space V (sort LatticeForm); `f ^ n` is the pointwise power
+
+sort SpacePoint
+sort SpaceLattice
+sort LatticeForm
+sort LatticeCharacter
+sort SpaceFunction
+
+oper scaleForm(n: Nat, b: LatticeForm) => LatticeForm
+oper powerFunction(f: SpaceFunction, n: Nat) => SpaceFunction
+oper thetaShift(b: LatticeForm, u: SpacePoint, f: SpaceFunction) => SpaceFunction
+
+macro leanThetaShiftPowHolds =
+  forall n: Nat; forall b: LatticeForm; forall u: SpacePoint; forall f: SpaceFunction;
+    thetaShift(scaleForm(n, b), u, powerFunction(f, n)) = powerFunction(thetaShift(b, u, f), n)
 
 intheory leanThetaShiftPow
 
@@ -32,7 +52,25 @@ qed
 // `thetaSpace.mul` (`Lib/Shimura/Uniformisation/LieExponential`): [Lean: lemma thetaSpace.mul : g ∈ B'.thetaSpace χ' → f * g ∈ (B + B').thetaSpace (χ * χ')]
 // opaque: thetaSpace, sums of lattice forms, products of multipliers
 
-pred leanThetaSpaceMulHolds()
+// not expressed: the instance [IsAppellHumbert B χ] of the Lean context (omitted from the statement); `f * g` is the pointwise product and `χ * χ'` the pointwise product of multipliers
+
+pred inThetaSpace(f: SpaceFunction, b: LatticeForm, chi: LatticeCharacter)
+pred isFormOnLattice(b: LatticeForm, l: SpaceLattice)
+
+oper addForm(b: LatticeForm, b2: LatticeForm) => LatticeForm
+oper mulFunction(f: SpaceFunction, g: SpaceFunction) => SpaceFunction
+oper mulCharacter(chi: LatticeCharacter, chi2: LatticeCharacter) => LatticeCharacter
+
+macro leanThetaSpaceMulHolds =
+  forall l: SpaceLattice; forall b: LatticeForm; forall b2: LatticeForm;
+  forall chi: LatticeCharacter; forall chi2: LatticeCharacter;
+    isFormOnLattice(b, l) ->
+    isFormOnLattice(b2, l) ->
+    forall f: SpaceFunction;
+      inThetaSpace(f, b, chi) ->
+      forall g: SpaceFunction;
+        inThetaSpace(g, b2, chi2) ->
+        inThetaSpace(mulFunction(f, g), addForm(b, b2), mulCharacter(chi, chi2))
 
 intheory leanThetaSpaceMul
 
@@ -50,7 +88,16 @@ qed
 // `thetaSpace.pow` (`Lib/Shimura/Uniformisation/LieExponential`): [Lean: lemma thetaSpace.pow (n : ℕ) : f ^ n ∈ (n • B).thetaSpace (χ ^ n)]  (hypothesis f ∈ B.thetaSpace χ)
 // opaque: thetaSpace, n • B, powers of multipliers
 
-pred leanThetaSpacePowHolds()
+// not expressed: `f ^ n` is the pointwise power and `χ ^ n` the pointwise power of the multiplier
+
+oper powerCharacter(chi: LatticeCharacter, n: Nat) => LatticeCharacter
+
+macro leanThetaSpacePowHolds =
+  forall l: SpaceLattice; forall b: LatticeForm; forall chi: LatticeCharacter;
+    isFormOnLattice(b, l) ->
+    forall f: SpaceFunction;
+      inThetaSpace(f, b, chi) ->
+      forall n: Nat; inThetaSpace(powerFunction(f, n), scaleForm(n, b), powerCharacter(chi, n))
 
 intheory leanThetaSpacePow
 
@@ -71,7 +118,15 @@ qed
 // `IsAppellHumbert.nsmul` (`Lib/Shimura/Uniformisation/LieExponential`): [Lean: instance IsAppellHumbert.nsmul (n : ℕ) [IsAppellHumbert B χ] : IsAppellHumbert (n • B) (χ ^ n)]
 // opaque: IsAppellHumbert, n • B, riemannForm
 
-pred leanIsAppellHumbertNsmulHolds()
+// not expressed: the space V and the lattice L as sorts (the form carries L through `isFormOnLattice`)
+
+pred isAppellHumbert(b: LatticeForm, chi: LatticeCharacter)
+
+macro leanIsAppellHumbertNsmulHolds =
+  forall l: SpaceLattice; forall b: LatticeForm; forall chi: LatticeCharacter;
+    isFormOnLattice(b, l) ->
+    isAppellHumbert(b, chi) ->
+    forall n: Nat; isAppellHumbert(scaleForm(n, b), powerCharacter(chi, n))
 
 intheory leanIsAppellHumbertNsmul
 
@@ -93,7 +148,16 @@ qed
 // `IsAppellHumbert.shift` (`Lib/Shimura/Uniformisation/LieExponential`): [Lean: instance IsAppellHumbert.shift a (C : RealComplexForm V := B) [IsAppellHumbert B χ] : IsAppellHumbert B fun l ↦ χ l * C.riemannPhase l a]
 // opaque: IsAppellHumbert, riemannPhase
 
-pred leanIsAppellHumbertShiftHolds()
+// not expressed: the default argument `C := B` is the universal quantification over C; the multiplier `fun l ↦ χ l * C.riemannPhase l a` is the opaque `phaseTwistedCharacter`; `RealComplexForm V` is the sort LatticeForm
+
+oper phaseTwistedCharacter(chi: LatticeCharacter, c: LatticeForm, a: SpacePoint) => LatticeCharacter
+
+macro leanIsAppellHumbertShiftHolds =
+  forall l: SpaceLattice; forall b: LatticeForm; forall chi: LatticeCharacter;
+    isFormOnLattice(b, l) ->
+    isAppellHumbert(b, chi) ->
+    forall a: SpacePoint; forall c: LatticeForm;
+      isAppellHumbert(b, phaseTwistedCharacter(chi, c, a))
 
 intheory leanIsAppellHumbertShift
 
@@ -111,7 +175,17 @@ qed
 // `IsAppellHumbert.ne_zero` (`Lib/Shimura/Uniformisation/LieExponential`): [Lean: lemma IsAppellHumbert.ne_zero [IsAppellHumbert B χ] : l ∈ L → χ l ≠ 0]
 // opaque: IsAppellHumbert
 
-pred leanIsAppellHumbertNeZeroHolds()
+// not expressed: the space V (points are SpacePoint)
+
+pred inLattice(l: SpaceLattice, v: SpacePoint)
+
+oper characterValue(chi: LatticeCharacter, v: SpacePoint) => Complex
+
+macro leanIsAppellHumbertNeZeroHolds =
+  forall l: SpaceLattice; forall b: LatticeForm; forall chi: LatticeCharacter;
+    isFormOnLattice(b, l) ->
+    isAppellHumbert(b, chi) ->
+    forall v: SpacePoint; inLattice(l, v) -> complex.nonzero(characterValue(chi, v))
 
 intheory leanIsAppellHumbertNeZero
 
@@ -129,7 +203,17 @@ qed
 // `IsPosRiemann.nondegenerate` (`Lib/Shimura/ComplexTheta/ThetaDimension`): [Lean: lemma IsPosRiemann.nondegenerate [IsPosRiemann B] : B.riemannForm.Nondegenerate]
 // opaque: IsPosRiemann, riemannForm, Nondegenerate
 
-pred leanIsPosRiemannNondegenerateHolds()
+// not expressed: the space V; `B.riemannForm.Nondegenerate` is the predicate `isNondegenerateForm` of the opaque real bilinear form `riemannForm(b)`
+
+sort BilinearForm
+
+pred isPositiveRiemann(b: LatticeForm)
+pred isNondegenerateForm(r: BilinearForm)
+
+oper riemannForm(b: LatticeForm) => BilinearForm
+
+macro leanIsPosRiemannNondegenerateHolds =
+  forall b: LatticeForm; isPositiveRiemann(b) -> isNondegenerateForm(riemannForm(b))
 
 intheory leanIsPosRiemannNondegenerate
 
@@ -147,7 +231,20 @@ qed
 // `IsAppellHumbert.exists_theta_ne_zero` (`Lib/Shimura/ComplexTheta/ThetaDimension`): [Lean: lemma IsAppellHumbert.exists_theta_ne_zero {V} [FinComplexSpace V] {L : Submodule ℤ V} [IsFullRankLattice L] {B : LatticeForm L} {χ} [hB : IsAppellHumbert B χ] [IsPosRiemann B] : ∃ f ∈ B.thetaSpace χ, f ≠ 0]
 // opaque: IsAppellHumbert, IsPosRiemann, thetaSpace, IsFullRankLattice
 
-pred leanIsAppellHumbertExistsThetaNeZeroHolds()
+// not expressed: the instances [FinComplexSpace V], [IsFullRankLattice L] are carried by the sorts; `∃ f ∈ B.thetaSpace χ, f ≠ 0`
+
+pred isFullRankLattice(l: SpaceLattice)
+
+const zeroFunction: SpaceFunction
+
+macro leanIsAppellHumbertExistsThetaNeZeroHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall b: LatticeForm; forall chi: LatticeCharacter;
+      isFormOnLattice(b, l) ->
+      isAppellHumbert(b, chi) ->
+      isPositiveRiemann(b) ->
+      exists f: SpaceFunction; inThetaSpace(f, b, chi) and (f != zeroFunction)
 
 intheory leanIsAppellHumbertExistsThetaNeZero
 

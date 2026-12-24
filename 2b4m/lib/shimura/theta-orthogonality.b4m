@@ -1,5 +1,11 @@
 // examples/grh-lean/2b4m/lib/shimura/theta-orthogonality.b4m — the reference's Lib module of the same name: mirrored lemmas.
 
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+
 theory mathlib_f3 <<< "../../mathlib-f3.b4m"
 theory lie_exponential <<< "lie-exponential.b4m"
 theory mathlib_m4 <<< "../../mathlib-m4.b4m"
@@ -28,14 +34,103 @@ pred aValuationRingCarriesAValuationOnItsFractionFieldHolds = mathlib_e2.aValuat
 // lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ] [IsFractionRing O ℂ] {ι κ : Type} [Finite ι] [Finite κ] (f : ι → B.thetaSpace χ) (g : κ → B.thetaSpace χ) (i : ι) (k : κ) (c : V → ℂ) {N : ℕ} (hN : IsUnit (N : O)) (hN_kills : ∀ a ∈ B.dualLattice, N • a ∈ L) (hf : f i ≠ 0) (hg : g k ≠ 0) (hc : ∀ a ∈ B.dualLattice, ∃ e : Oˣ, algebraMap O ℂ e = c a * c (-a)) : ∃ γ ≠ (0 : ℂ), ∀ M : Submodule O (V → ℂ), (∀ a ∈ B.dualLattice, ∀ x ∈ M, c a • B.thetaShift a x ∈ M) → ((∀ k : κ, (g k).val ∈ M) ↔ ∀ i : ι, γ • (f i).val ∈ M)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred thetaFunctionsOfAFullLatticeAreProportionalAlongTheOrbitOfTheLatticeHolds()
+// not expressed: the complex space V (points are SpacePoint, functions `V → ℂ` are SpaceFunction); the finite index types ι, κ are FamilyIndex with `isIndexOf`; the valuation ring O with fraction field ℂ is the opaque sort ValuationRingData with `algebraMap` read through `unitImage`; `Submodule O (V → ℂ)` is the opaque sort FunctionSubmodule; instances [CommRing O], [IsDomain O], [ValuationRing O], [Algebra O ℂ], [IsFractionRing O ℂ], [Finite ι], [Finite κ]
+
+sort SpaceLattice
+sort SpacePoint
+sort LatticeForm
+sort LatticeCharacter
+sort SpaceFunction
+sort FunctionSubmodule
+sort FunctionFamily
+sort FamilyIndex
+sort ValuationRingData
+sort RingUnit
+
+pred isFullRankLattice(l: SpaceLattice)
+pred isFormOnLattice(b: LatticeForm, l: SpaceLattice)
+pred isAppellHumbert(b: LatticeForm, chi: LatticeCharacter)
+pred inLattice(l: SpaceLattice, v: SpacePoint)
+pred inDualLattice(b: LatticeForm, v: SpacePoint)
+pred inThetaSpace(f: SpaceFunction, b: LatticeForm, chi: LatticeCharacter)
+pred isIndexOf(fam: FunctionFamily, i: FamilyIndex)
+pred isUnitOfRing(o: ValuationRingData, n: Nat)
+pred inSubmodule(m: FunctionSubmodule, f: SpaceFunction)
+
+oper nsmulPoint(n: Nat, v: SpacePoint) => SpacePoint
+oper negPoint(v: SpacePoint) => SpacePoint
+oper familyMember(fam: FunctionFamily, i: FamilyIndex) => SpaceFunction
+oper applySpaceFunction(f: SpaceFunction, z: SpacePoint) => Complex
+
+const zeroFunction: SpaceFunction
+
+oper scaleFunction(c: Complex, f: SpaceFunction) => SpaceFunction
+oper thetaShift(b: LatticeForm, a: SpacePoint, f: SpaceFunction) => SpaceFunction
+oper unitImage(o: ValuationRingData, e: RingUnit) => Complex
+
+macro thetaFunctionsOfAFullLatticeAreProportionalAlongTheOrbitOfTheLatticeHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall b: LatticeForm;
+      isFormOnLattice(b, l) ->
+      forall chi: LatticeCharacter;
+        isAppellHumbert(b, chi) ->
+        isPositiveRiemann(b) ->
+        forall o: ValuationRingData; forall f: FunctionFamily; forall g: FunctionFamily;
+        forall i: FamilyIndex; forall k: FamilyIndex; forall c: SpaceFunction; forall n: Nat;
+          isIndexOf(f, i) ->
+          isIndexOf(g, k) ->
+          (forall j: FamilyIndex; isIndexOf(f, j) -> inThetaSpace(familyMember(f, j), b, chi)) ->
+          (forall j: FamilyIndex; isIndexOf(g, j) -> inThetaSpace(familyMember(g, j), b, chi)) ->
+          isUnitOfRing(o, n) ->
+          (forall a: SpacePoint; inDualLattice(b, a) -> inLattice(l, nsmulPoint(n, a))) ->
+          familyMember(f, i) != zeroFunction ->
+          familyMember(g, k) != zeroFunction ->
+          (forall a: SpacePoint;
+             inDualLattice(b, a) ->
+             exists e: RingUnit;
+               unitImage(o, e) =
+                 complex.mul(applySpaceFunction(c, a), applySpaceFunction(c, negPoint(a)))) ->
+          exists gamma: Complex;
+            (gamma != complex.ZERO) and
+            (forall m: FunctionSubmodule;
+               (forall a: SpacePoint;
+                  inDualLattice(b, a) ->
+                  forall x: SpaceFunction;
+                    inSubmodule(m, x) ->
+                    inSubmodule(m, scaleFunction(applySpaceFunction(c, a), thetaShift(b, a, x)))) ->
+               ((forall j: FamilyIndex; isIndexOf(g, j) -> inSubmodule(m, familyMember(g, j))) iff
+                (forall j: FamilyIndex;
+                   isIndexOf(f, j) -> inSubmodule(m, scaleFunction(gamma, familyMember(f, j))))))
 
 intheory thetaFunctionsOfAFullLatticeAreProportionalAlongTheOrbitOfTheLattice
 
 // lemma IsAppellHumbert.finrank_sq_eq_relIndex : span ℂ (Set.range hB.thetaShiftEnd) = ⊤ ∧ finrank ℂ (B.thetaSpace χ) ^ 2 = L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup ∧ 0 < finrank ℂ (B.thetaSpace χ)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds()
+// not expressed: the complex space V and the instances [FinComplexSpace V], [IsFullRankLattice L], [IsAppellHumbert B χ], [IsPosRiemann B] (hypotheses below); `span ℂ (Set.range hB.thetaShiftEnd) = ⊤` compares the opaque span of the twisted translation endomorphisms with the whole endomorphism algebra
+
+sort EndomorphismSubspace
+
+pred isPositiveRiemann(b: LatticeForm)
+
+oper thetaShiftEndSpan(b: LatticeForm, chi: LatticeCharacter) => EndomorphismSubspace
+oper thetaEndomorphismAlgebra(b: LatticeForm, chi: LatticeCharacter) => EndomorphismSubspace
+oper thetaSpaceDimension(b: LatticeForm, chi: LatticeCharacter) => Nat
+oper latticeIndexInDual(b: LatticeForm, l: SpaceLattice) => Nat
+
+macro theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDualHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall b: LatticeForm;
+      isFormOnLattice(b, l) ->
+      forall chi: LatticeCharacter;
+        isAppellHumbert(b, chi) ->
+        isPositiveRiemann(b) ->
+        ((thetaShiftEndSpan(b, chi) = thetaEndomorphismAlgebra(b, chi)) and
+         (peano.mul(thetaSpaceDimension(b, chi), thetaSpaceDimension(b, chi)) =
+            latticeIndexInDual(b, l)) and
+         peano.lessThan(peano.ZERO, thetaSpaceDimension(b, chi)))
 
 intheory theSquareOfTheDimensionIsTheIndexOfTheLatticeInItsDual
 
@@ -218,7 +313,28 @@ qed
 // `IsAppellHumbert.schur_lemma`: [Lean: lemma IsAppellHumbert.schur_lemma {Q : End ℂ (B.thetaSpace χ)} (h : ∀ a, Commute (thetaShiftEnd a) Q) : ∃ c : ℂ, Q = c • 1]
 // opaque: the endomorphism algebra of the theta space, the twisted translation endomorphisms thetaShiftEnd; instance context: B : LatticeForm L, χ, [IsAppellHumbert B χ], [IsPosRiemann B], Q, a : B.dualLattice
 
-pred leanSchurLemmaHolds()
+// not expressed: the instances [IsAppellHumbert B χ], [IsPosRiemann B] are hypotheses; `End ℂ (B.thetaSpace χ)` is the opaque sort ThetaEndomorphism; `Q = c • 1` is `scalarEndomorphism`
+
+sort ThetaEndomorphism
+
+oper thetaShiftEnd(b: LatticeForm, chi: LatticeCharacter, a: SpacePoint) => ThetaEndomorphism
+oper composeEndomorphism(p: ThetaEndomorphism, q: ThetaEndomorphism) => ThetaEndomorphism
+oper scalarEndomorphism(b: LatticeForm, chi: LatticeCharacter, c: Complex) => ThetaEndomorphism
+
+macro leanSchurLemmaHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall b: LatticeForm;
+      isFormOnLattice(b, l) ->
+      forall chi: LatticeCharacter;
+        isAppellHumbert(b, chi) ->
+        isPositiveRiemann(b) ->
+        forall q: ThetaEndomorphism;
+          (forall a: SpacePoint;
+             inDualLattice(b, a) ->
+             composeEndomorphism(thetaShiftEnd(b, chi, a), q) =
+               composeEndomorphism(q, thetaShiftEnd(b, chi, a))) ->
+          exists c: Complex; q = scalarEndomorphism(b, chi, c)
 
 intheory leanSchurLemma
 
@@ -247,7 +363,26 @@ qed
 // `IsAppellHumbert.thetaSpace_le_of_thetaShift_mem`: [Lean: lemma IsAppellHumbert.thetaSpace_le_of_thetaShift_mem (hf : f ∈ B.thetaSpace χ) (h : f ≠ 0) S (H : ∀ a ∈ B.dualLattice, B.thetaShift a f ∈ S) : B.thetaSpace χ ≤ S]
 // opaque: the theta space, the twisted translation thetaShift, the dual lattice; instance context: B : LatticeForm L, χ, [IsAppellHumbert B χ], [IsPosRiemann B], f, S a complex space of functions
 
-pred leanThetaSpaceLeOfThetaShiftMemHolds()
+// not expressed: the instances [IsAppellHumbert B χ], [IsPosRiemann B] are hypotheses; `S` is a complex subspace of functions (FunctionSubmodule) and `thetaSpace ≤ S` is `submoduleLe`
+
+pred submoduleLe(s: FunctionSubmodule, t: FunctionSubmodule)
+
+oper thetaSpaceOf(b: LatticeForm, chi: LatticeCharacter) => FunctionSubmodule
+
+macro leanThetaSpaceLeOfThetaShiftMemHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall b: LatticeForm;
+      isFormOnLattice(b, l) ->
+      forall chi: LatticeCharacter;
+        isAppellHumbert(b, chi) ->
+        isPositiveRiemann(b) ->
+        forall f: SpaceFunction;
+          inThetaSpace(f, b, chi) ->
+          f != zeroFunction ->
+          forall s: FunctionSubmodule;
+            (forall a: SpacePoint; inDualLattice(b, a) -> inSubmodule(s, thetaShift(b, a, f))) ->
+            submoduleLe(thetaSpaceOf(b, chi), s)
 
 intheory leanThetaSpaceLeOfThetaShiftMem
 
@@ -276,7 +411,55 @@ qed
 // `IsAppellHumbert.sum_shift_mul_shift`: [Lean: lemma IsAppellHumbert.sum_shift_mul_shift T [Fintype T] (a : T → B.dualLattice) (ha : ∀ t, ∃ e : T ≃ T, ∀ s, (t + a s - a (e s)).1 ∈ L) (f g : B.thetaSpace χ) z w : (L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup).sqrt * ∑ s, B.thetaShift (-a s) g z * B.thetaShift (a s) f w = Fintype.card T * f.1 z * g.1 w]
 // opaque: the theta space, the twisted translation thetaShift, the relative index of the lattice in its dual; instance context: B : LatticeForm L, χ, [IsAppellHumbert B χ], [IsPosRiemann B], T a finite type, a, f, g, z, w
 
-pred leanSumShiftMulShiftHolds()
+// not expressed: the finite type T is the opaque sort FamilyIndex with the family a : T → B.dualLattice the opaque sort PointFamily; the sum ∑ s, B.thetaShift (-a s) g z * B.thetaShift (a s) f w is the opaque operator `shiftProductSum`; `.sqrt` is `sqrtNat`; the instances [IsAppellHumbert B χ], [IsPosRiemann B], [Fintype T] are hypotheses or carried by the sorts
+
+sort PointFamily
+sort FamilyPermutation
+
+pred isPermutationOfFamily(e: FamilyPermutation, a: PointFamily)
+pred isFamilyIndexOf(a: PointFamily, t: FamilyIndex)
+
+oper familyPoint(a: PointFamily, s: FamilyIndex) => SpacePoint
+oper permutedIndex(e: FamilyPermutation, s: FamilyIndex) => FamilyIndex
+oper addPoint(u: SpacePoint, v: SpacePoint) => SpacePoint
+oper subPoint(u: SpacePoint, v: SpacePoint) => SpacePoint
+oper shiftProductSum(
+  b: LatticeForm,
+  a: PointFamily,
+  f: SpaceFunction,
+  g: SpaceFunction,
+  z: SpacePoint,
+  w: SpacePoint) => Complex
+oper sqrtNat(n: Nat) => Complex
+oper natCast(n: Nat) => Complex
+oper familyCardinality(a: PointFamily) => Nat
+
+macro leanSumShiftMulShiftHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall b: LatticeForm;
+      isFormOnLattice(b, l) ->
+      forall chi: LatticeCharacter;
+        isAppellHumbert(b, chi) ->
+        isPositiveRiemann(b) ->
+        forall a: PointFamily;
+          (forall s: FamilyIndex; isFamilyIndexOf(a, s) -> inDualLattice(b, familyPoint(a, s))) ->
+          (forall t: SpacePoint;
+             inDualLattice(b, t) ->
+             exists e: FamilyPermutation;
+               isPermutationOfFamily(e, a) and
+               (forall s: FamilyIndex;
+                  isFamilyIndexOf(a, s) ->
+                  inLattice(l,
+                    subPoint(addPoint(t, familyPoint(a, s)),
+                      familyPoint(a, permutedIndex(e, s)))))) ->
+          forall f: SpaceFunction; forall g: SpaceFunction;
+            inThetaSpace(f, b, chi) ->
+            inThetaSpace(g, b, chi) ->
+            forall z: SpacePoint; forall w: SpacePoint;
+              complex.mul(sqrtNat(latticeIndexInDual(b, l)), shiftProductSum(b, a, f, g, z, w)) =
+                complex.mul(complex.mul(natCast(familyCardinality(a)), applySpaceFunction(f, z)),
+                  applySpaceFunction(g, w))
 
 intheory leanSumShiftMulShift
 

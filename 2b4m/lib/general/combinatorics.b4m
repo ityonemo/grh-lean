@@ -4,6 +4,9 @@
 theory mathlib_l2 <<< "../../mathlib-l2.b4m"
 theory mathlib_d4 <<< "../../mathlib-d4.b4m"
 theory mathlib_k3 <<< "../../mathlib-k3.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Complex = complex.Complex
 
 // What this file proves:
 
@@ -97,10 +100,34 @@ proof
       a-constant-factor-or-divisor-moves-through-a-finite-sum]
 qed
 
-// `finMean_prod` (`Lib/General/Combinatorics/Average`): Lean signature: lemma finMean_prod f : @finMean (α × β) f = finMean fun x ↦ finMean (f ⟨x, ·⟩)
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of finite types and complex functions on them (`Lib/General/Combinatorics/Average`). A
+// finite type is a bundled sort; a function `f : α → ℂ` is one sort with its domain as a projection, and
+// `finMean f` is the sum of the values of f divided by the cardinality of α.
+// to relocate to mathlib.b4m
 
-pred leanFinMeanProdHolds()
+sort FiniteType
+sort FiniteFunction
+sort FiniteGroupHomomorphism
+
+oper domainOfFiniteFunction(f: FiniteFunction) => FiniteType
+oper productType(A: FiniteType, B: FiniteType) => FiniteType
+oper finMean(f: FiniteFunction) => Complex
+oper meanOfSlices(f: FiniteFunction, A: FiniteType, B: FiniteType) => FiniteFunction
+oper sourceOfFiniteHomomorphism(p: FiniteGroupHomomorphism) => FiniteType
+oper targetOfFiniteHomomorphism(p: FiniteGroupHomomorphism) => FiniteType
+oper composeWithFiniteHomomorphism(f: FiniteFunction, p: FiniteGroupHomomorphism) => FiniteFunction
+
+pred isFiniteAdditiveGroup(A: FiniteType)
+pred isSurjectiveFiniteHomomorphism(p: FiniteGroupHomomorphism)
+
+// `finMean_prod` (`Lib/General/Combinatorics/Average`):
+//   variable {α β} [Finite α] [Finite β] {f : α → ℂ}
+//   lemma finMean_prod f : @finMean (α × β) f = finMean fun x ↦ finMean (f ⟨x, ·⟩)
+// The function `fun x ↦ finMean (f ⟨x, ·⟩)` on α is meanOfSlices(f, α, β).
+
+macro leanFinMeanProdHolds =
+  forall A: FiniteType; forall B: FiniteType; forall f: FiniteFunction;
+    domainOfFiniteFunction(f) = productType(A, B) -> finMean(f) = finMean(meanOfSlices(f, A, B))
 
 hole leanFinMeanProdInternals:
   mathlib_k3.aFiniteSumOverAProductTypeIsTheIteratedSumAndTheCardinalityOfAProductIsTheProductOfTheCardinalitiesHolds() ->
@@ -119,10 +146,18 @@ proof
       a-finite-sum-over-aproduct-type-is-the-iterated-sum-and-the-cardinality-of-aproduct-is-the-product-of-the-cardinalities]
 qed
 
-// `finMean_comp_surjective` (`Lib/General/Combinatorics/Average`): Lean signature: lemma finMean_comp_surjective [AddGroup α] [AddGroup β] (p : α →+ β) (hp : (⇑p).Surjective) f : finMean (f <| p ·) = finMean f
-// opaque: the vocabulary of the quoted Lean statement
+// `finMean_comp_surjective` (`Lib/General/Combinatorics/Average`):
+//   variable {α β} [Finite α] [Finite β]
+//   lemma finMean_comp_surjective [AddGroup α] [AddGroup β] (p : α →+ β) (hp : (⇑p).Surjective) f :
+//     finMean (f <| p ·) = finMean f
 
-pred leanFinMeanCompSurjectiveHolds()
+macro leanFinMeanCompSurjectiveHolds =
+  forall p: FiniteGroupHomomorphism; forall f: FiniteFunction;
+    isFiniteAdditiveGroup(sourceOfFiniteHomomorphism(p)) ->
+    isFiniteAdditiveGroup(targetOfFiniteHomomorphism(p)) ->
+    isSurjectiveFiniteHomomorphism(p) ->
+    domainOfFiniteFunction(f) = targetOfFiniteHomomorphism(p) ->
+    finMean(composeWithFiniteHomomorphism(f, p)) = finMean(f)
 
 hole leanFinMeanCompSurjectiveInternals:
   theMeanOfAFunctionIsUnchangedByAnEquivalenceOfTheIndexSetsStatement() ->

@@ -14,6 +14,335 @@ sort Nat = peano.Nat
 
 const ZERO_NAT = peano.ZERO
 
+sort Complex = green.Complex
+sort BaseField = green.BaseField
+sort ExtensionField = green.ExtensionField
+sort BaseElement = green.BaseElement
+sort ExtensionElement = green.ExtensionElement
+sort Polynomial = green.Polynomial
+sort Multiset = green.Multiset
+sort ExtensionCharacter = green.ExtensionCharacter
+sort SimClass = green.SimClass
+sort HallFunction = green.HallFunction
+
+const ONE_NAT = green.ONE_NAT
+const ZERO = green.ZERO
+const ONE = green.ONE
+
+oper addNat = green.addNat
+oper mulNat = green.mulNat
+oper powerNat = green.powerNat
+oper add = green.add
+oper mul = green.mul
+oper conj = green.conj
+oper neg = green.neg
+oper powerComplex = green.powerComplex
+oper cardinality = green.cardinality
+oper zeroOf = green.zeroOf
+oper oneOf = green.oneOf
+oper powerElement = green.powerElement
+oper natDegree = green.natDegree
+oper aeval = green.aeval
+oper aroots = green.aroots
+oper frobeniusOrbit = green.frobeniusOrbit
+oper thetaChar = green.thetaChar
+oper hallValue = green.hallValue
+oper hallAdd = green.hallAdd
+oper hallSmul = green.hallSmul
+oper hallOne = green.hallOne
+oper dimClass = green.dimClass
+
+pred lessThanNat = green.lessThanNat
+pred isFiniteField = green.isFiniteField
+pred isAlgebraOver = green.isAlgebraOver
+pred isPolynomialOver = green.isPolynomialOver
+pred isElementOfExtension = green.isElementOfExtension
+pred isIrreducible = green.isIrreducible
+pred isSimClassOver = green.isSimClassOver
+pred isHallOver = green.isHallOver
+pred isFaithfulMulChar = green.isFaithfulMulChar
+
+// Vocabulary of `Lib/LocalGL/Green/MackeyFormula` and the files after it, declared as undefined
+// symbols. The Lean types `V` (a finite-dimensional k-vector space), `End k V`, `StableSubspace g`
+// and the linear maps between them are single opaque sorts; their dependence on k and V is carried
+// by the predicates `isEndomorphismOver`, `isStableSubspaceOf` and `intertwines`.
+
+// `V`, a finite-dimensional k-vector space, and its vectors
+
+sort Space
+sort Vector
+
+pred isVectorOf(x: Vector, v: Space)
+
+// `End k V`
+
+sort Endomorphism
+
+pred isEndomorphismOver(g: Endomorphism, k: BaseField)
+
+// the space V of `g : End k V`
+
+oper spaceOf(g: Endomorphism) => Space
+
+// `g x`
+
+oper applyEndomorphism(g: Endomorphism, x: Vector) => Vector
+
+// `g : End k (Fin n → k)`
+
+pred isEndomorphismOfCoordinateSpace(g: Endomorphism, k: BaseField, n: Nat)
+
+// `(0 : Module.End k (Fin 0 → k))`
+
+oper zeroEndomorphismOfDimensionZero(k: BaseField) => Endomorphism
+
+// `V →ₗ[k] V'`
+
+sort LinearMap
+
+// `p (g x) = g' (p x)` for all x
+
+pred intertwines(p: LinearMap, g: Endomorphism, g2: Endomorphism)
+
+// `V ≃ₗ[k] V'` and its action on vectors
+
+sort LinearEquivalence
+
+pred isEquivalenceBetween(e: LinearEquivalence, v: Space, v2: Space)
+
+oper applyEquivalence(e: LinearEquivalence, x: Vector) => Vector
+
+// `simClassOf g`
+
+oper simClassOf(g: Endomorphism) => SimClass
+
+// `c.out.2`
+
+oper outEndomorphism(c: SimClass) => Endomorphism
+
+// `Module.finrank k V`
+
+oper finrank(v: Space) => Nat
+
+// `g.charpoly` and `c.charpoly`
+
+oper charpoly(g: Endomorphism) => Polynomial
+oper charpolyOfClass(c: SimClass) => Polynomial
+
+// `P * Q`, `P ^ n` in `k[X]`
+
+oper mulPolynomial(p: Polynomial, q: Polynomial) => Polynomial
+oper powerPolynomial(p: Polynomial, n: Nat) => Polynomial
+
+// `g.dualMap`
+
+oper dualMap(g: Endomorphism) => Endomorphism
+
+// `StableSubspace g`: the g-stable subspaces, as a sort, with the set of all of them
+
+sort StableSubspace
+
+pred isStableSubspaceOf(w: StableSubspace, g: Endomorphism)
+
+// `W.endOnSub` and `W.endOnQuot`
+
+oper endOnSub(w: StableSubspace) => Endomorphism
+oper endOnQuot(w: StableSubspace) => Endomorphism
+
+// `StableSubspace.comap p hp U`
+
+oper comapSubspace(p: LinearMap, u: StableSubspace) => StableSubspace
+
+// `W = p.ker`, `p.range = U`, `p.ker = ⊥`, `p.range = ⊤`, `U ≤ p.range`, `Surjective p`, `Injective p`
+
+pred isKernelOf(w: StableSubspace, p: LinearMap)
+pred isRangeOf(u: StableSubspace, p: LinearMap)
+pred hasTrivialKernel(p: LinearMap)
+pred hasFullRange(p: LinearMap)
+pred isContainedInRange(u: StableSubspace, p: LinearMap)
+pred isSurjective(p: LinearMap)
+pred isInjective(p: LinearMap)
+
+// a finite set of stable subspaces of g (`Finset (StableSubspace g)`) and functions `StableSubspace g → ℂ`
+
+sort StableSubspaceSet
+sort StableSubspaceFunction
+
+// the set of all stable subspaces of g, the set `{W | p.ker ≤ W.1}`, the set `{W | W.1 ≤ p.range}` of g'
+
+oper stableSubspaces(g: Endomorphism) => StableSubspaceSet
+oper stableSubspacesAboveKernel(g: Endomorphism, p: LinearMap) => StableSubspaceSet
+oper stableSubspacesInRange(g2: Endomorphism, p: LinearMap) => StableSubspaceSet
+
+// `∑ W ∈ s, F W`
+
+oper sumOverStableSubspaces(s: StableSubspaceSet, f: StableSubspaceFunction) => Complex
+
+// `fun W ↦ F (comap p hp W)`
+
+oper comapFunction(p: LinearMap, f: StableSubspaceFunction) => StableSubspaceFunction
+
+// `Finite (StableSubspace g)`
+
+pred isFiniteSubspaceSet(s: StableSubspaceSet)
+
+// `fun W ↦ f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot)`
+
+oper productOnSubAndQuot(f: HallFunction, h: HallFunction) => StableSubspaceFunction
+
+// `fun W ↦ moebius (simClassOf W.endOnSub)`
+
+oper moebiusOnSub(k: BaseField) => StableSubspaceFunction
+
+// `fun A ↦ (F.blockAverage (simClassOf A.endOnSub) * H.blockAverage (simClassOf A.endOnQuot)) (simClassOf b)`
+
+oper blockAverageProductOnSubAndQuot(
+  f: HallFunction,
+  h: HallFunction,
+  b: SimClass) => StableSubspaceFunction
+
+// `f * h`, `f - h`, `f ^ n` in `Hall k`
+
+oper hallMul(f: HallFunction, h: HallFunction) => HallFunction
+oper hallSub(f: HallFunction, h: HallFunction) => HallFunction
+oper hallPower(f: HallFunction, n: Nat) => HallFunction
+
+// `Hall.constOne`, `Hall.moebius`, `Hall.mulMu F`, `Hall.rankPart n F`
+
+oper hallConstOne(k: BaseField) => HallFunction
+oper hallMoebius(k: BaseField) => HallFunction
+oper hallMulMu(f: HallFunction) => HallFunction
+oper hallRankPart(n: Nat, f: HallFunction) => HallFunction
+
+// `Hall.blockAverage F a : Hall k`, so that `F.blockAverage a b = hallValue (blockAverageAt F a) b`
+
+oper blockAverageAt(f: HallFunction, a: SimClass) => HallFunction
+
+// `finMean (F <| simClassOf <| blockTriangularEnd a b ·)`, the mean over the linear maps x
+
+oper meanOverBlockTriangular(f: HallFunction, a: Endomorphism, b: Endomorphism) => Complex
+
+// `a.prodMap b`
+
+oper prodMapEndomorphism(a: Endomorphism, b: Endomorphism) => Endomorphism
+
+// `Hall.IsCuspidal F`
+
+pred isCuspidal(f: HallFunction)
+
+// `g.IsSemisimple`, `IsNilpotent (aeval g P)`, `Polynomial.Monic P`
+
+pred isSemisimpleEndomorphism(g: Endomorphism)
+pred isNilpotentEndomorphism(g: Endomorphism)
+pred isMonic(p: Polynomial)
+
+// `aeval g P : End k V`
+
+oper aevalEndomorphism(g: Endomorphism, p: Polynomial) => Endomorphism
+
+// `a / b` in ℕ (truncated)
+
+oper quotientNat(a: Nat, b: Nat) => Nat
+
+// `η : K → ℂ`
+
+sort ExtensionFunction
+
+oper applyExtensionFunction(eta: ExtensionFunction, z: ExtensionElement) => Complex
+
+// `⇑(thetaChar T Q x)`, the character read as a function K → ℂ
+
+oper characterAsFunction(chi: ExtensionCharacter) => ExtensionFunction
+
+// `fun z ↦ η (z ^ a)`
+
+oper composePower(eta: ExtensionFunction, a: Nat) => ExtensionFunction
+
+// `Hall.greenCuspidal k η`
+
+oper greenCuspidal(k: BaseField, l: ExtensionField, eta: ExtensionFunction) => HallFunction
+
+// `greenTau T P`
+
+oper greenTau(t: ExtensionCharacter, p: Polynomial) => HallFunction
+
+// `P.coeff 0`
+
+oper constantCoefficient(p: Polynomial) => BaseElement
+oper zeroOfBase(k: BaseField) => BaseElement
+
+// `Hall.rankInner n F H`
+
+oper rankInner(n: Nat, f: HallFunction, h: HallFunction) => Complex
+
+// `Hall.skew n F H`
+
+oper skew(n: Nat, f: HallFunction, h: HallFunction) => HallFunction
+
+// `fun p ↦ rankInner p.1 A (skew p.2 B X)` on `antidiagonal n`, and its sum
+
+sort NatPairFunction
+
+oper rankInnerSkewFamily(a: HallFunction, b: HallFunction, x: HallFunction) => NatPairFunction
+oper sumOverAntidiagonal(n: Nat, fam: NatPairFunction) => Complex
+
+// `L`, a finite field extension of k, `φ : L →ₐ[k] K`, `finrank k L`
+
+sort FiniteExtension
+sort AlgebraHom
+
+pred isFiniteExtensionOf(m: FiniteExtension, k: BaseField)
+pred isAlgebraHomFromTo(phi: AlgebraHom, m: FiniteExtension, l: ExtensionField)
+
+oper finrankOfExtension(m: FiniteExtension) => Nat
+
+// `fun z : Lˣ ↦ conj (η (φ z)) * B (simClassOf (LinearMap.mulLeft k z.1))` and its mean over `Lˣ`
+
+sort UnitFunction
+
+oper conjugateEtaTimesBAtMultiplication(
+  phi: AlgebraHom,
+  eta: ExtensionFunction,
+  b: HallFunction) => UnitFunction
+oper meanOverUnits(m: FiniteExtension, fn: UnitFunction) => Complex
+
+// finite modular lattices (`[Lattice L] [BoundedOrder L] [IsModularLattice L] [Fintype L]`), `μ : L → ℂ`,
+// `∑ U with U ≤ X, μ U`, `IsComplemented W`
+
+sort FiniteModularLattice
+sort LatticeElement
+sort LatticeFunction
+
+pred isLatticeElementOf(u: LatticeElement, l: FiniteModularLattice)
+pred isLatticeFunctionOn(mu: LatticeFunction, l: FiniteModularLattice)
+
+oper bottomOf(l: FiniteModularLattice) => LatticeElement
+oper topOf(l: FiniteModularLattice) => LatticeElement
+oper latticeFunctionValue(mu: LatticeFunction, u: LatticeElement) => Complex
+oper sumBelow(l: FiniteModularLattice, mu: LatticeFunction, x: LatticeElement) => Complex
+
+pred isComplemented(l: FiniteModularLattice, w: LatticeElement)
+
+// `L[X]` for a field `L` with `Algebra L K`, `σ : L →+* L`, `P.map σ`, `(P.aroots K).map (· ^ n)`
+
+sort CoefficientField
+sort CoefficientPolynomial
+sort CoefficientEndomorphism
+
+pred isAlgebraicallyClosed(l: ExtensionField)
+pred isElementOfCoefficientField(y: ExtensionElement, m: CoefficientField)
+pred isAlgebraOverCoefficients(l: ExtensionField, m: CoefficientField)
+pred isPolynomialOverCoefficients(p: CoefficientPolynomial, m: CoefficientField)
+
+oper applyCoefficientEndomorphism(
+  sigma: CoefficientEndomorphism,
+  y: ExtensionElement) => ExtensionElement
+oper mapCoefficients(
+  sigma: CoefficientEndomorphism,
+  p: CoefficientPolynomial) => CoefficientPolynomial
+oper arootsOfCoefficients(l: ExtensionField, p: CoefficientPolynomial) => Multiset
+oper mapPowers(m: Multiset, e: Nat) => Multiset
+
 pred theMeanOfAFunctionIsUnchangedByAnEquivalenceOfTheIndexSetsStatement = combinatorics.theMeanOfAFunctionIsUnchangedByAnEquivalenceOfTheIndexSetsStatement
 
 // What this file proves:
@@ -34,9 +363,19 @@ intheory theCuspidalFunctionAtMultiplicationByAGeneratorIsTheSumOfItsValuesOverT
 pred similarEndomorphismsHaveTheSameSimilarityClass()
 
 // `simClassOf_eq_iff` (`Lib/LocalGL/Green/MackeyFormula`): for endomorphisms g, g' of finite-dimensional k-spaces V, V', simClassOf g = simClassOf g' exactly when some linear equivalence e : V ≃ V' has e (g x) = g' (e x) for all x.
-// opaque: isomorphisms
+// Not expressed: the finite-dimensionality of V, V' and the instance `[Field k]` beyond the predicates `isEndomorphismOver`; the types V, V' are read through `spaceOf`.
 
-pred twoEndomorphismsHaveTheSameSimilarityClassExactlyWhenTheyAreConjugateByAnEquivalenceHolds()
+macro twoEndomorphismsHaveTheSameSimilarityClassExactlyWhenTheyAreConjugateByAnEquivalenceHolds =
+  forall k: BaseField; forall g, g2: Endomorphism;
+    isEndomorphismOver(g, k) ->
+    isEndomorphismOver(g2, k) ->
+    (simClassOf(g) = simClassOf(g2) iff
+     (exists e: LinearEquivalence;
+        (isEquivalenceBetween(e, spaceOf(g), spaceOf(g2)) and
+         (forall x: Vector;
+            isVectorOf(x, spaceOf(g)) ->
+            applyEquivalence(e, applyEndomorphism(g, x)) =
+              applyEndomorphism(g2, applyEquivalence(e, x))))))
 
 hole twoEndomorphismsHaveTheSameSimilarityClassExactlyWhenTheyAreConjugateByAnEquivalenceInternals:
   mathlib_l2.aQuotientByAnEquivalenceRelationIdentifiesTwoClassesExactlyWhenTheyAreRelatedStatement() ->
@@ -249,9 +588,18 @@ proof
 qed
 
 // `aroots_pow_eq_frobenius_orbit`: [Lean: lemma aroots_pow_eq_frobenius_orbit {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) {j : ℕ} : (P ^ j).aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range (P ^ j).natDegree) ∧ x ^ Nat.card k ^ (P ^ j).natDegree = x]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the types and instances as for `aroots_eq_frobenius_orbit`; `(P ^ j).natDegree` is `natDegree(powerPolynomial(P, j))`.
 
-pred theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds(j: Nat)
+macro theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitHolds(j) =
+  forall k: BaseField; forall l: ExtensionField; forall p: Polynomial; forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    aeval(x, p) = zeroOf(l) ->
+    (aroots(l, powerPolynomial(p, j)) = frobeniusOrbit(k, x, natDegree(powerPolynomial(p, j))) and
+     powerElement(x, powerNat(cardinality(k), natDegree(powerPolynomial(p, j)))) = x)
 
 hole theRootsOfAnIrreduciblePolynomialPowerAreTheFrobeniusOrbitInternals:
   green.theLemmaArootsEqFrobeniusOrbitHolds() ->
@@ -275,9 +623,21 @@ proof
 qed
 
 // `root_pow_card_pow_pred_eq_one` (`lib/local-gl/green-functions.b4m`): `lemma root_pow_card_pow_pred_eq_one (hP : Irreducible P) (hP_coeff : P.coeff 0 ≠ 0) {x : K} (hx : P.aeval x = 0) : x ^ (Nat.card k ^ P.natDegree - 1) = 1 ∧ 2 ≤ Nat.card k ^ P.natDegree
-// opaque: P.natDegree
+// Not expressed: the types and instances as for `aroots_eq_frobenius_orbit`; `Nat.card k ^ P.natDegree - 1` is the natural number q with q + 1 = Nat.card k ^ P.natDegree; `P.coeff 0` is `constantCoefficient`.
 
-pred theRootPowCardPowPredEqOneResultHolds()
+macro theRootPowCardPowPredEqOneResultHolds =
+  forall k: BaseField; forall l: ExtensionField; forall p: Polynomial; forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    constantCoefficient(p) != zeroOfBase(k) ->
+    aeval(x, p) = zeroOf(l) ->
+    ((forall q: Nat;
+        addNat(q, ONE_NAT) = powerNat(cardinality(k), natDegree(p)) ->
+        powerElement(x, q) = oneOf(l)) and
+     lessThanNat(ONE_NAT, powerNat(cardinality(k), natDegree(p))))
 
 hole theRootPowCardPowPredEqOneResultInternals:
   green.theLemmaRootPowCardPowEqSelfIffHolds() -> theRootPowCardPowPredEqOneResultHolds()
@@ -295,9 +655,11 @@ proof
 qed
 
 // `simClassOf_out` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[simp] lemma simClassOf_out : simClassOf c.out.2 = c]
-// opaque: similarity classes SimClass, simClassOf, Quot.out, Quot.sound
+// Not expressed: the instance `[Field k]` beyond `isSimClassOver`.
 
-pred leanSimClassOfOutHolds()
+macro leanSimClassOfOutHolds =
+  forall k: BaseField; forall c: SimClass;
+    isSimClassOver(c, k) -> simClassOf(outEndomorphism(c)) = c
 
 intheory leanSimClassOfOut
 
@@ -311,9 +673,12 @@ proof
 qed
 
 // `Hall.simClassOf_eq_of_dim_zero` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma Hall.simClassOf_eq_of_dim_zero (h : o.dim = 0) : o = simClassOf (0 : Module.End k (Fin 0 → k))]
-// opaque: similarity classes of endomorphisms (SimClass), simClassOf, SimClass.dim
 
-pred leanHallSimClassOfEqOfDimZeroHolds()
+macro leanHallSimClassOfEqOfDimZeroHolds =
+  forall k: BaseField; forall o: SimClass;
+    isSimClassOver(o, k) ->
+    dimClass(o) = ZERO_NAT ->
+    o = simClassOf(zeroEndomorphismOfDimensionZero(k))
 
 intheory leanHallSimClassOfEqOfDimZero
 
@@ -336,9 +701,10 @@ proof
 qed
 
 // `charpoly_simClassOf` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[simp] lemma charpoly_simClassOf : (simClassOf g).charpoly = g.charpoly]
-// opaque: simClassOf, SimClass.charpoly (Quot.lift), LinearMap.charpoly
 
-pred leanCharpolySimClassOfHolds()
+macro leanCharpolySimClassOfHolds =
+  forall k: BaseField; forall g: Endomorphism;
+    isEndomorphismOver(g, k) -> charpolyOfClass(simClassOf(g)) = charpoly(g)
 
 intheory leanCharpolySimClassOf
 
@@ -357,9 +723,15 @@ proof
 qed
 
 // `Hall.ext` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[ext] lemma Hall.ext (H : ∀ n (g : End _ (Fin n → k)), f (simClassOf g) = h (simClassOf g)) : f = h]
-// opaque: the Hall algebra Hall k (functions on similarity classes), simClassOf, funext
 
-pred leanHallExtHolds()
+macro leanHallExtHolds =
+  forall k: BaseField; forall f, h: HallFunction;
+    isHallOver(f, k) ->
+    isHallOver(h, k) ->
+    (forall n: Nat; forall g: Endomorphism;
+       isEndomorphismOfCoordinateSpace(g, k, n) ->
+       hallValue(f, simClassOf(g)) = hallValue(h, simClassOf(g))) ->
+    f = h
 
 intheory leanHallExt
 
@@ -376,9 +748,16 @@ proof
 qed
 
 // `exists_equiv_simClassOf_out` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma exists_equiv_simClassOf_out : ∃ e : _ ≃ₗ[k] V, ∀ x, e ((simClassOf g₁).out.2 x) = g₁ (e x)]
-// opaque: simClassOf, Quot.out, linear equivalences
 
-pred leanExistsEquivSimClassOfOutHolds()
+macro leanExistsEquivSimClassOfOutHolds =
+  forall k: BaseField; forall g1: Endomorphism;
+    isEndomorphismOver(g1, k) ->
+    exists e: LinearEquivalence;
+      (isEquivalenceBetween(e, spaceOf(outEndomorphism(simClassOf(g1))), spaceOf(g1)) and
+       (forall x: Vector;
+          isVectorOf(x, spaceOf(outEndomorphism(simClassOf(g1)))) ->
+          applyEquivalence(e, applyEndomorphism(outEndomorphism(simClassOf(g1)), x)) =
+            applyEndomorphism(g1, applyEquivalence(e, x))))
 
 intheory leanExistsEquivSimClassOfOut
 
@@ -401,9 +780,17 @@ proof
 qed
 
 // `StableSubspace.sum_comap` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma StableSubspace.sum_comap (F : _ → ℂ) : ∑ W with p.ker ≤ W.1, F W = ∑ W with W.1 ≤ p.range, F (comap p hp W)]
-// opaque: StableSubspace, StableSubspace.comap, finite sums over stable subspaces
+// Not expressed: the filtered sums over `Finset.filter` are the sums over the sets `stableSubspacesAboveKernel` and `stableSubspacesInRange`; `F (comap p hp W)` is `comapFunction`; the hypothesis `hp` is `intertwines`.
 
-pred leanStableSubspaceSumComapHolds()
+macro leanStableSubspaceSumComapHolds =
+  forall k: BaseField; forall g, g2: Endomorphism; forall p: LinearMap;
+  forall f: StableSubspaceFunction;
+    isFiniteField(k) ->
+    isEndomorphismOver(g, k) ->
+    isEndomorphismOver(g2, k) ->
+    intertwines(p, g, g2) ->
+    sumOverStableSubspaces(stableSubspacesAboveKernel(g, p), f) =
+      sumOverStableSubspaces(stableSubspacesInRange(g2, p), comapFunction(p, f))
 
 intheory leanStableSubspaceSumComap
 
@@ -422,9 +809,11 @@ proof
 qed
 
 // `fintypeStableSubspace` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: instance fintypeStableSubspace [Finite k] : Fintype (StableSubspace g)]
-// opaque: StableSubspace, Fintype instance
+// Not expressed: the `Fintype` structure is data; the statement keeps the finiteness of the set of stable subspaces.
 
-pred leanFintypeStableSubspaceHolds()
+macro leanFintypeStableSubspaceHolds =
+  forall k: BaseField; forall g: Endomorphism;
+    isFiniteField(k) -> isEndomorphismOver(g, k) -> isFiniteSubspaceSet(stableSubspaces(g))
 
 intheory leanFintypeStableSubspace
 
@@ -443,9 +832,16 @@ proof
 qed
 
 // `Hall.mul_simClassOf` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[local simp] lemma Hall.mul_simClassOf : (f * h) (simClassOf g) = ∑ᶠ W : StableSubspace g, f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot)]
-// opaque: Hall algebra product (induction), StableSubspace, endOnSub, endOnQuot, finsum
+// Not expressed: the `∑ᶠ` is the finite sum `sumOverStableSubspaces` over all stable subspaces (finite for a finite k); the summand is the opaque `productOnSubAndQuot`.
 
-pred leanHallMulSimClassOfHolds()
+macro leanHallMulSimClassOfHolds =
+  forall k: BaseField; forall g: Endomorphism; forall f, h: HallFunction;
+    isFiniteField(k) ->
+    isEndomorphismOver(g, k) ->
+    isHallOver(f, k) ->
+    isHallOver(h, k) ->
+    hallValue(hallMul(f, h), simClassOf(g)) =
+      sumOverStableSubspaces(stableSubspaces(g), productOnSubAndQuot(f, h))
 
 intheory leanHallMulSimClassOf
 
@@ -476,9 +872,12 @@ proof
 qed
 
 // `Hall.charpoly_endOnSub_mul_endOnQuot` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.charpoly_endOnSub_mul_endOnQuot (U : StableSubspace a) : U.endOnSub.charpoly * U.endOnQuot.charpoly = a.charpoly]
-// opaque: StableSubspace, endOnSub, endOnQuot, LinearMap.charpoly
 
-pred leanHallCharpolyEndOnSubMulEndOnQuotHolds()
+macro leanHallCharpolyEndOnSubMulEndOnQuotHolds =
+  forall k: BaseField; forall a: Endomorphism; forall u: StableSubspace;
+    isEndomorphismOver(a, k) ->
+    isStableSubspaceOf(u, a) ->
+    mulPolynomial(charpoly(endOnSub(u)), charpoly(endOnQuot(u))) = charpoly(a)
 
 intheory leanHallCharpolyEndOnSubMulEndOnQuot
 
@@ -497,9 +896,16 @@ proof
 qed
 
 // `simClassOf_endOnQuot` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma simClassOf_endOnQuot (hp : ∀ x, p (g x) = g' (p x)) (W : StableSubspace g) (s : Surjective p) (h : W = p.ker) : simClassOf W.endOnQuot = simClassOf g']
-// opaque: StableSubspace.endOnQuot, simClassOf
 
-pred leanSimClassOfEndOnQuotHolds()
+macro leanSimClassOfEndOnQuotHolds =
+  forall k: BaseField; forall g, g2: Endomorphism; forall p: LinearMap; forall w: StableSubspace;
+    isEndomorphismOver(g, k) ->
+    isEndomorphismOver(g2, k) ->
+    intertwines(p, g, g2) ->
+    isStableSubspaceOf(w, g) ->
+    isSurjective(p) ->
+    isKernelOf(w, p) ->
+    simClassOf(endOnQuot(w)) = simClassOf(g2)
 
 intheory leanSimClassOfEndOnQuot
 
@@ -522,9 +928,16 @@ proof
 qed
 
 // `simClassOf_endOnSub` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma simClassOf_endOnSub (hp : ∀ x, p (g x) = g' (p x)) {U : StableSubspace g'} (i : Injective p) (h : p.range = U) : simClassOf U.endOnSub = simClassOf g]
-// opaque: StableSubspace.endOnSub, simClassOf
 
-pred leanSimClassOfEndOnSubHolds()
+macro leanSimClassOfEndOnSubHolds =
+  forall k: BaseField; forall g, g2: Endomorphism; forall p: LinearMap; forall u: StableSubspace;
+    isEndomorphismOver(g, k) ->
+    isEndomorphismOver(g2, k) ->
+    intertwines(p, g, g2) ->
+    isStableSubspaceOf(u, g2) ->
+    isInjective(p) ->
+    isRangeOf(u, p) ->
+    simClassOf(endOnSub(u)) = simClassOf(g)
 
 intheory leanSimClassOfEndOnSub
 
@@ -547,9 +960,16 @@ proof
 qed
 
 // `simClassOf_endOnSub_comap` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[simp] lemma simClassOf_endOnSub_comap (i : p.ker = ⊥) (U : StableSubspace g') (h : U ≤ p.range) : simClassOf (StableSubspace.comap p hp U).endOnSub = simClassOf U.endOnSub]
-// opaque: StableSubspace.comap, endOnSub, simClassOf
 
-pred leanSimClassOfEndOnSubComapHolds()
+macro leanSimClassOfEndOnSubComapHolds =
+  forall k: BaseField; forall g, g2: Endomorphism; forall p: LinearMap; forall u: StableSubspace;
+    isEndomorphismOver(g, k) ->
+    isEndomorphismOver(g2, k) ->
+    intertwines(p, g, g2) ->
+    hasTrivialKernel(p) ->
+    isStableSubspaceOf(u, g2) ->
+    isContainedInRange(u, p) ->
+    simClassOf(endOnSub(comapSubspace(p, u))) = simClassOf(endOnSub(u))
 
 intheory leanSimClassOfEndOnSubComap
 
@@ -572,9 +992,15 @@ proof
 qed
 
 // `simClassOf_endOnQuot_comap` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[simp] lemma simClassOf_endOnQuot_comap (s : p.range = ⊤) U : simClassOf (StableSubspace.comap p hp U).endOnQuot = simClassOf U.endOnQuot]
-// opaque: StableSubspace.comap, endOnQuot, simClassOf
 
-pred leanSimClassOfEndOnQuotComapHolds()
+macro leanSimClassOfEndOnQuotComapHolds =
+  forall k: BaseField; forall g, g2: Endomorphism; forall p: LinearMap; forall u: StableSubspace;
+    isEndomorphismOver(g, k) ->
+    isEndomorphismOver(g2, k) ->
+    intertwines(p, g, g2) ->
+    hasFullRange(p) ->
+    isStableSubspaceOf(u, g2) ->
+    simClassOf(endOnQuot(comapSubspace(p, u))) = simClassOf(endOnQuot(u))
 
 intheory leanSimClassOfEndOnQuotComap
 
@@ -592,9 +1018,15 @@ proof
 qed
 
 // `Hall.blockAverage_simClassOf` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.blockAverage_simClassOf : F.blockAverage (simClassOf a) (simClassOf b) = finMean (F <| simClassOf <| blockTriangularEnd a b ·)]
-// opaque: Hall.blockAverage, blockTriangularEnd, finMean
+// Not expressed: the mean `finMean (F <| simClassOf <| blockTriangularEnd a b ·)` over the linear maps x : W → V is the opaque `meanOverBlockTriangular`.
 
-pred leanHallBlockAverageSimClassOfHolds()
+macro leanHallBlockAverageSimClassOfHolds =
+  forall k: BaseField; forall f: HallFunction; forall a, b: Endomorphism;
+    isFiniteField(k) ->
+    isHallOver(f, k) ->
+    isEndomorphismOver(a, k) ->
+    isEndomorphismOver(b, k) ->
+    hallValue(blockAverageAt(f, simClassOf(a)), simClassOf(b)) = meanOverBlockTriangular(f, a, b)
 
 intheory leanHallBlockAverageSimClassOf
 
@@ -621,9 +1053,18 @@ proof
 qed
 
 // `Hall.blockAverage_mul` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.blockAverage_mul (H : Hall k) (a : End k V) (b : End k W) : (F * H).blockAverage (simClassOf a) (simClassOf b) = ∑ A : StableSubspace a, (F.blockAverage (simClassOf A.endOnSub) * H.blockAverage (simClassOf A.endOnQuot)) (simClassOf b)]
-// opaque: Hall.blockAverage, blockTriangularEnd, StableSubspace, finMean, compatible maps
+// Not expressed: the sum over `StableSubspace a` is `sumOverStableSubspaces` of the opaque `blockAverageProductOnSubAndQuot`.
 
-pred leanHallBlockAverageMulHolds()
+macro leanHallBlockAverageMulHolds =
+  forall k: BaseField; forall f, h: HallFunction; forall a, b: Endomorphism;
+    isFiniteField(k) ->
+    isHallOver(f, k) ->
+    isHallOver(h, k) ->
+    isEndomorphismOver(a, k) ->
+    isEndomorphismOver(b, k) ->
+    hallValue(blockAverageAt(hallMul(f, h), simClassOf(a)), simClassOf(b)) =
+      sumOverStableSubspaces(stableSubspaces(a),
+        blockAverageProductOnSubAndQuot(f, h, simClassOf(b)))
 
 intheory leanHallBlockAverageMul
 
@@ -674,9 +1115,16 @@ proof
 qed
 
 // `Hall.blockAverage_of_dim_eq_zero` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.blockAverage_of_dim_eq_zero {o} (h : o.dim = 0) a : F.blockAverage o a = F a ∧ F.blockAverage a o = F a]
-// opaque: Hall.blockAverage, SimClass.dim, finMean
 
-pred leanHallBlockAverageOfDimEqZeroHolds()
+macro leanHallBlockAverageOfDimEqZeroHolds =
+  forall k: BaseField; forall f: HallFunction; forall o, a: SimClass;
+    isFiniteField(k) ->
+    isHallOver(f, k) ->
+    isSimClassOver(o, k) ->
+    isSimClassOver(a, k) ->
+    dimClass(o) = ZERO_NAT ->
+    (hallValue(blockAverageAt(f, o), a) = hallValue(f, a) and
+     hallValue(blockAverageAt(f, a), o) = hallValue(f, a))
 
 intheory leanHallBlockAverageOfDimEqZero
 
@@ -703,9 +1151,10 @@ proof
 qed
 
 // `dim_simClassOf` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: @[simp] lemma dim_simClassOf : (simClassOf g).dim = finrank k V]
-// opaque: SimClass.dim, simClassOf, finrank
 
-pred leanDimSimClassOfHolds()
+macro leanDimSimClassOfHolds =
+  forall k: BaseField; forall g: Endomorphism;
+    isEndomorphismOver(g, k) -> dimClass(simClassOf(g)) = finrank(spaceOf(g))
 
 intheory leanDimSimClassOf
 
@@ -728,9 +1177,19 @@ proof
 qed
 
 // `Hall.mul_apply_eq_zero_of_dim_lt` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.mul_apply_eq_zero_of_dim_lt {m n} (F : ∀ c, c.dim < m → f c = 0) (H : ∀ c, c.dim < n → h c = 0) c (e : c.dim < m + n) : (f * h) c = 0]
-// opaque: Hall algebra product, SimClass.dim, finsum
+// The parameters m, n are the implicit arguments of the Lean lemma.
 
-pred leanHallMulApplyEqZeroOfDimLtHolds(m: Nat, n: Nat)
+macro leanHallMulApplyEqZeroOfDimLtHolds(m, n) =
+  forall k: BaseField; forall f, h: HallFunction; forall c: SimClass;
+    isHallOver(f, k) ->
+    isHallOver(h, k) ->
+    isSimClassOver(c, k) ->
+    (forall c1: SimClass;
+       isSimClassOver(c1, k) -> lessThanNat(dimClass(c1), m) -> hallValue(f, c1) = ZERO) ->
+    (forall c2: SimClass;
+       isSimClassOver(c2, k) -> lessThanNat(dimClass(c2), n) -> hallValue(h, c2) = ZERO) ->
+    lessThanNat(dimClass(c), addNat(m, n)) ->
+    hallValue(hallMul(f, h), c) = ZERO
 
 intheory leanHallMulApplyEqZeroOfDimLt
 
@@ -758,9 +1217,13 @@ proof
 qed
 
 // `Hall.one_sub_constOne_pow_eq_zero` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.one_sub_constOne_pow_eq_zero m : ∀ c, c.dim < m → ((1 - constOne : Hall k) ^ m) c = 0]
-// opaque: Hall.constOne, powers in the Hall algebra
 
-pred leanHallOneSubConstOnePowEqZeroHolds(m: Nat)
+macro leanHallOneSubConstOnePowEqZeroHolds(m) =
+  forall k: BaseField; forall c: SimClass;
+    isFiniteField(k) ->
+    isSimClassOver(c, k) ->
+    lessThanNat(dimClass(c), m) ->
+    hallValue(hallPower(hallSub(hallOne(k), hallConstOne(k)), m), c) = ZERO
 
 intheory leanHallOneSubConstOnePowEqZero
 
@@ -779,9 +1242,10 @@ proof
 qed
 
 // `simClassOf_eq_dualMap` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma simClassOf_eq_dualMap : simClassOf g = simClassOf g.dualMap]
-// opaque: simClassOf, LinearMap.dualMap
 
-pred leanSimClassOfEqDualMapHolds()
+macro leanSimClassOfEqDualMapHolds =
+  forall k: BaseField; forall g: Endomorphism;
+    isFiniteField(k) -> isEndomorphismOver(g, k) -> simClassOf(g) = simClassOf(dualMap(g))
 
 intheory leanSimClassOfEqDualMap
 
@@ -804,9 +1268,19 @@ proof
 qed
 
 // `instance : CommRing (Hall k)` (`Lib/LocalGL/Green/MackeyFormula`): [Lean: instance : CommRing (Hall k) := by refine' { mul_assoc := _, .. } <;> intros <;> ext _ g ...] (the induction product is associative, commutative, with unit 1)
-// opaque: the Hall algebra Hall k with the induction product as a CommRing
+// Not expressed: the `CommRing` structure is data; the statement lists the laws of the induction product that the proof establishes (associativity, commutativity, the unit `1`, distributivity over `+`) for the additive group structure of `Hall k`.
 
-pred leanHallCommRingInstanceHolds()
+macro leanHallCommRingInstanceHolds =
+  forall k: BaseField;
+    isFiniteField(k) ->
+    (forall f, h, t: HallFunction;
+       isHallOver(f, k) ->
+       isHallOver(h, k) ->
+       isHallOver(t, k) ->
+       (hallMul(hallMul(f, h), t) = hallMul(f, hallMul(h, t)) and
+        hallMul(f, h) = hallMul(h, f) and
+        hallMul(hallOne(k), f) = f and
+        hallMul(f, hallAdd(h, t)) = hallAdd(hallMul(f, h), hallMul(f, t))))
 
 intheory leanHallCommRingInstance
 
@@ -849,9 +1323,12 @@ proof
 qed
 
 // `Hall.isUnit_constOne` (`Lib/LocalGL/Green/MackeyFormula.lean`): [Lean: lemma Hall.isUnit_constOne : IsUnit (constOne : Hall k)]
-// opaque: Hall.constOne, IsUnit in the Hall algebra, topology on Hall k, tsum
+// Not expressed: `IsUnit` in the commutative ring `Hall k` is the existence of an inverse for the induction product.
 
-pred leanHallIsUnitConstOneHolds()
+macro leanHallIsUnitConstOneHolds =
+  forall k: BaseField;
+    isFiniteField(k) ->
+    (exists g: HallFunction; (isHallOver(g, k) and hallMul(hallConstOne(k), g) = hallOne(k)))
 
 intheory leanHallIsUnitConstOne
 
@@ -882,9 +1359,9 @@ proof
 qed
 
 // `mu_mul_constOne` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma mu_mul_constOne : moebius * constOne = (1 : Hall k)]
-// opaque: Hall.moebius, Hall.constOne
 
-pred leanHallMuMulConstOneHolds()
+macro leanHallMuMulConstOneHolds =
+  forall k: BaseField; isFiniteField(k) -> hallMul(hallMoebius(k), hallConstOne(k)) = hallOne(k)
 
 intheory leanHallMuMulConstOne
 
@@ -901,9 +1378,13 @@ proof
 qed
 
 // `sum_inverse_constOne` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma sum_inverse_constOne : ∑ W : StableSubspace g, moebius (simClassOf W.endOnSub) = (1 : Hall k) (simClassOf g)]
-// opaque: Hall.moebius, StableSubspace, endOnSub
 
-pred leanHallSumInverseConstOneHolds()
+macro leanHallSumInverseConstOneHolds =
+  forall k: BaseField; forall g: Endomorphism;
+    isFiniteField(k) ->
+    isEndomorphismOver(g, k) ->
+    sumOverStableSubspaces(stableSubspaces(g), moebiusOnSub(k)) =
+      hallValue(hallOne(k), simClassOf(g))
 
 intheory leanHallSumInverseConstOne
 
@@ -924,9 +1405,16 @@ proof
 qed
 
 // `crapo_complementation` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma crapo_complementation {L} [Lattice L] [BoundedOrder L] [IsModularLattice L] [Fintype L] {μ : L → ℂ} (M : ∀ X ≠ ⊥, ∑ U with U ≤ X, μ U = 0) (h : μ ⊤ ≠ 0) (W : L) : IsComplemented W]
-// opaque: finite modular lattices, IsComplemented
+// Not expressed: the instances `[Lattice L] [BoundedOrder L] [IsModularLattice L] [Fintype L]` are the sort `FiniteModularLattice`; `∑ U with U ≤ X, μ U` is `sumBelow`.
 
-pred leanCrapoComplementationHolds()
+macro leanCrapoComplementationHolds =
+  forall l: FiniteModularLattice; forall mu: LatticeFunction; forall w: LatticeElement;
+    isLatticeFunctionOn(mu, l) ->
+    isLatticeElementOf(w, l) ->
+    (forall x: LatticeElement;
+       isLatticeElementOf(x, l) -> x != bottomOf(l) -> sumBelow(l, mu, x) = ZERO) ->
+    latticeFunctionValue(mu, topOf(l)) != ZERO ->
+    isComplemented(l, w)
 
 intheory leanCrapoComplementation
 
@@ -945,9 +1433,13 @@ proof
 qed
 
 // `isSemisimple_of_mu_ne_zero` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma isSemisimple_of_mu_ne_zero (h : moebius (simClassOf g) ≠ 0) : g.IsSemisimple]
-// opaque: Hall.moebius, Module.End.IsSemisimple, the lattice of stable subspaces
 
-pred leanHallIsSemisimpleOfMuNeZeroHolds()
+macro leanHallIsSemisimpleOfMuNeZeroHolds =
+  forall k: BaseField; forall g: Endomorphism;
+    isFiniteField(k) ->
+    isEndomorphismOver(g, k) ->
+    hallValue(hallMoebius(k), simClassOf(g)) != ZERO ->
+    isSemisimpleEndomorphism(g)
 
 intheory leanHallIsSemisimpleOfMuNeZero
 
@@ -986,9 +1478,16 @@ proof
 qed
 
 // `blockAverage_mulMu` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: @[simp ↓] lemma blockAverage_mulMu a b : B.mulMu.blockAverage a b = moebius a * moebius b * B (simClassOf (b.out.2.prodMap a.out.2))]
-// opaque: Hall.mulMu, Hall.moebius, Hall.blockAverage, blockTriangularEnd
 
-pred leanHallBlockAverageMulMuHolds()
+macro leanHallBlockAverageMulMuHolds =
+  forall k: BaseField; forall b0: HallFunction; forall a, b: SimClass;
+    isFiniteField(k) ->
+    isHallOver(b0, k) ->
+    isSimClassOver(a, k) ->
+    isSimClassOver(b, k) ->
+    hallValue(blockAverageAt(hallMulMu(b0), a), b) =
+      mul(mul(hallValue(hallMoebius(k), a), hallValue(hallMoebius(k), b)),
+        hallValue(b0, simClassOf(prodMapEndomorphism(outEndomorphism(b), outEndomorphism(a)))))
 
 intheory leanHallBlockAverageMulMu
 
@@ -1039,9 +1538,10 @@ proof
 qed
 
 // `isCuspidal_greenCuspidal` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma isCuspidal_greenCuspidal : (greenCuspidal k η).IsCuspidal]
-// opaque: Hall.greenCuspidal, Hall.IsCuspidal, Hall.brauerLift
 
-pred leanHallIsCuspidalGreenCuspidalHolds()
+macro leanHallIsCuspidalGreenCuspidalHolds =
+  forall k: BaseField; forall l: ExtensionField; forall eta: ExtensionFunction;
+    isFiniteField(k) -> isAlgebraOver(l, k) -> isCuspidal(greenCuspidal(k, l, eta))
 
 intheory leanHallIsCuspidalGreenCuspidal
 
@@ -1072,9 +1572,16 @@ proof
 qed
 
 // `charpoly_eq_pow_of_isNilpotent` (`Lib/LocalGL/Green/CuspidalSupport.lean`): [Lean: lemma charpoly_eq_pow_of_isNilpotent {P} (hP : Irreducible P) (hm : Monic P) (h : IsNilpotent (aeval g P)) : charpoly g = P ^ (finrank k V / P.natDegree)]
-// opaque: LinearMap.charpoly, IsNilpotent (aeval g P)
+// Not expressed: `P.aeval g` is `aevalEndomorphism`; `finrank k V / P.natDegree` is the truncated natural division `quotientNat`.
 
-pred leanCharpolyEqPowOfIsNilpotentHolds()
+macro leanCharpolyEqPowOfIsNilpotentHolds =
+  forall k: BaseField; forall g: Endomorphism; forall p: Polynomial;
+    isEndomorphismOver(g, k) ->
+    isPolynomialOver(p, k) ->
+    isIrreducible(p) ->
+    isMonic(p) ->
+    isNilpotentEndomorphism(aevalEndomorphism(g, p)) ->
+    charpoly(g) = powerPolynomial(p, quotientNat(finrank(spaceOf(g)), natDegree(p)))
 
 intheory leanCharpolyEqPowOfIsNilpotent
 
@@ -1093,9 +1600,16 @@ proof
 qed
 
 // `Hall.IsCuspidal.exists_charpoly_eq_pow` (`Lib/LocalGL/Green/CuspidalSupport.lean`): [Lean: lemma Hall.IsCuspidal.exists_charpoly_eq_pow {F} (h : IsCuspidal F) (hF : F (simClassOf g) ≠ 0) : ∃ P j, Irreducible P ∧ charpoly g = P ^ j]
-// opaque: Hall.IsCuspidal, blockTriangularEnd, charpoly
 
-pred leanHallIsCuspidalExistsCharpolyEqPowHolds()
+macro leanHallIsCuspidalExistsCharpolyEqPowHolds =
+  forall k: BaseField; forall g: Endomorphism; forall f: HallFunction;
+    isFiniteField(k) ->
+    isEndomorphismOver(g, k) ->
+    isHallOver(f, k) ->
+    isCuspidal(f) ->
+    hallValue(f, simClassOf(g)) != ZERO ->
+    exists p: Polynomial; exists j: Nat;
+      (isPolynomialOver(p, k) and isIrreducible(p) and charpoly(g) = powerPolynomial(p, j))
 
 intheory leanHallIsCuspidalExistsCharpolyEqPow
 
@@ -1126,9 +1640,21 @@ proof
 qed
 
 // `greenCuspidal_congr` (`Lib/LocalGL/Green/CuspidalSupport.lean`): [Lean: lemma greenCuspidal_congr {K} [Field K] [Algebra k K] η η' {a} (h : ∀ z, g.charpoly.aroots K = .map (z ^ .card k ^ ·) (.range (finrank k V)) ∧ z ^ .card k ^ finrank k V = z → a * η z = η' z) : greenCuspidal k η' (simClassOf g) = a * greenCuspidal k η (simClassOf g)]
-// opaque: Hall.greenCuspidal, simClassOf, Multiset.aroots
+// Not expressed: `Multiset.map (z ^ .card k ^ ·) (.range (finrank k V))` is `frobeniusOrbit`.
 
-pred leanHallGreenCuspidalCongrHolds()
+macro leanHallGreenCuspidalCongrHolds =
+  forall k: BaseField; forall l: ExtensionField; forall g: Endomorphism;
+  forall eta, eta2: ExtensionFunction; forall a: Complex;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isEndomorphismOver(g, k) ->
+    (forall z: ExtensionElement;
+       isElementOfExtension(z, l) ->
+       (aroots(l, charpoly(g)) = frobeniusOrbit(k, z, finrank(spaceOf(g))) and
+        powerElement(z, powerNat(cardinality(k), finrank(spaceOf(g)))) = z) ->
+       mul(a, applyExtensionFunction(eta, z)) = applyExtensionFunction(eta2, z)) ->
+    hallValue(greenCuspidal(k, l, eta2), simClassOf(g)) =
+      mul(a, hallValue(greenCuspidal(k, l, eta), simClassOf(g)))
 
 intheory leanHallGreenCuspidalCongr
 
@@ -1171,9 +1697,21 @@ proof
 qed
 
 // `exists_pow_card_pow_eq_of_root` (`Lib/LocalGL/Green/FrobeniusOrbits.lean`): [Lean: lemma exists_pow_card_pow_eq_of_root {y} : aeval y P = 0 → ∃ i < P.natDegree, x ^ .card k ^ i = y]
-// opaque: roots in an extension field, Polynomial.aeval, Frobenius orbits
+// Not expressed: the types and instances as for `aroots_eq_frobenius_orbit`.
 
-pred leanExistsPowCardPowEqOfRootHolds()
+macro leanExistsPowCardPowEqOfRootHolds =
+  forall k: BaseField; forall l: ExtensionField; forall p: Polynomial;
+  forall x, y: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isElementOfExtension(y, l) ->
+    isIrreducible(p) ->
+    aeval(x, p) = zeroOf(l) ->
+    aeval(y, p) = zeroOf(l) ->
+    exists i: Nat;
+      (lessThanNat(i, natDegree(p)) and powerElement(x, powerNat(cardinality(k), i)) = y)
 
 intheory leanExistsPowCardPowEqOfRoot
 
@@ -1196,9 +1734,21 @@ proof
 qed
 
 // `aroots_map_frobenius_pow` (`Lib/LocalGL/Green/GreenTau.lean`): [Lean: lemma aroots_map_frobenius_pow [IsAlgClosed K] {L} [Field L] [Algebra L K] {i} (σ : L →+* L) (h : ∀ y, σ y = y ^ .card k ^ i) (P : L[X]) : (P.map σ).aroots K = (P.aroots K).map (· ^ .card k ^ i)]
-// opaque: Polynomial.aroots, Polynomial.map, Frobenius powers
+// Not expressed: the instances `[Field L] [Algebra L K]` are the sort `CoefficientField` with `isAlgebraOverCoefficients`; the sort `CoefficientPolynomial` is `L[X]` and `CoefficientEndomorphism` is `L →+* L`; `(P.aroots K).map (· ^ .card k ^ i)` is `mapPowers`.
 
-pred leanArootsMapFrobeniusPowHolds()
+macro leanArootsMapFrobeniusPowHolds =
+  forall k: BaseField; forall l: ExtensionField; forall m: CoefficientField; forall i: Nat;
+  forall sigma: CoefficientEndomorphism; forall p: CoefficientPolynomial;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isAlgebraicallyClosed(l) ->
+    isAlgebraOverCoefficients(l, m) ->
+    isPolynomialOverCoefficients(p, m) ->
+    (forall y: ExtensionElement;
+       isElementOfCoefficientField(y, m) ->
+       applyCoefficientEndomorphism(sigma, y) = powerElement(y, powerNat(cardinality(k), i))) ->
+    arootsOfCoefficients(l, mapCoefficients(sigma, p)) =
+      mapPowers(arootsOfCoefficients(l, p), powerNat(cardinality(k), i))
 
 intheory leanArootsMapFrobeniusPow
 
@@ -1216,10 +1766,28 @@ proof
     [using specialize leanArootsMapFrobeniusPowInternals s1]
 qed
 
-// `rankPart_greenCuspidal_pow` (`Lib/LocalGL/Green/GreenTau.lean`): [Lean: lemma rankPart_greenCuspidal_pow {a} [NeZero a] : let d]
-// opaque: Hall.greenCuspidal, thetaChar, Hall.rankPart, MulChar
+// `rankPart_greenCuspidal_pow` (`Lib/LocalGL/Green/GreenTau.lean`): [Lean: lemma rankPart_greenCuspidal_pow {a} [NeZero a] : let d := P.natDegree; (greenCuspidal k (thetaChar T (.card k ^ d) (x ^ a))).rankPart d = (greenCuspidal k (thetaChar T (.card k ^ d) x <| · ^ a)).rankPart d]
+// Not expressed: the instance `[NeZero a]` is the hypothesis `a != ZERO_NAT`; `let d := P.natDegree`; the character `thetaChar T Q x` is read as a function K → ℂ by `characterAsFunction`, and `thetaChar T Q x <| · ^ a` is `composePower`.
 
-pred leanRankPartGreenCuspidalPowHolds(a: Nat)
+macro leanRankPartGreenCuspidalPowHolds(a) =
+  forall k: BaseField; forall l: ExtensionField; forall t: ExtensionCharacter; forall p: Polynomial;
+  forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    constantCoefficient(p) != zeroOfBase(k) ->
+    aeval(x, p) = zeroOf(l) ->
+    a != ZERO_NAT ->
+    hallRankPart(natDegree(p),
+      greenCuspidal(k, l,
+        characterAsFunction(
+          thetaChar(t, powerNat(cardinality(k), natDegree(p)), powerElement(x, a))))) =
+      hallRankPart(natDegree(p),
+        greenCuspidal(k, l,
+          composePower(characterAsFunction(thetaChar(t, powerNat(cardinality(k), natDegree(p)), x)),
+            a)))
 
 intheory leanRankPartGreenCuspidalPow
 
@@ -1250,10 +1818,25 @@ proof
     [using specialize leanRankPartGreenCuspidalPowInternals s1 s2 s3 s4]
 qed
 
-// `greenTau_eq` (`Lib/LocalGL/Green/GreenTau.lean`): [Lean: lemma greenTau_eq : let d]
-// opaque: greenTau, greenCuspidal, thetaChar, Hall.rankPart, Classical.epsilon
+// `greenTau_eq` (`Lib/LocalGL/Green/GreenTau.lean`): [Lean: lemma greenTau_eq : let d := P.natDegree; greenTau T P = (-1 : ℂ) ^ d • (greenCuspidal k (thetaChar T (.card k ^ d) x)).rankPart d]
+// Not expressed: `let d := P.natDegree`; `(-1 : ℂ) ^ d • F` is `hallSmul` of `powerComplex(neg(ONE), d)`.
 
-pred leanGreenTauEqHolds()
+macro leanGreenTauEqHolds =
+  forall k: BaseField; forall l: ExtensionField; forall t: ExtensionCharacter; forall p: Polynomial;
+  forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isFaithfulMulChar(l, t) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    constantCoefficient(p) != zeroOfBase(k) ->
+    aeval(x, p) = zeroOf(l) ->
+    greenTau(t, p) =
+      hallSmul(powerComplex(neg(ONE), natDegree(p)),
+        hallRankPart(natDegree(p),
+          greenCuspidal(k, l,
+            characterAsFunction(thetaChar(t, powerNat(cardinality(k), natDegree(p)), x)))))
 
 intheory leanGreenTauEq
 
@@ -1284,9 +1867,15 @@ proof
 qed
 
 // `Hall.rankInner_mul_eq_sum_skew` (`Lib/LocalGL/Green/InductionMean.lean`): [Lean: lemma Hall.rankInner_mul_eq_sum_skew (X A B : Hall k) : rankInner n (A * B) X = ∑ p ∈ antidiagonal n, rankInner p.1 A (skew p.2 B X)]
-// opaque: rankInner, Hall.skew, induction product, antidiagonal sums, orbit-stabiliser counts
+// Not expressed: the sum over `antidiagonal n` is `sumOverAntidiagonal` of the opaque family `rankInnerSkewFamily`.
 
-pred leanHallRankInnerMulEqSumSkewHolds(n: Nat)
+macro leanHallRankInnerMulEqSumSkewHolds(n) =
+  forall k: BaseField; forall x, a, b: HallFunction;
+    isFiniteField(k) ->
+    isHallOver(x, k) ->
+    isHallOver(a, k) ->
+    isHallOver(b, k) ->
+    rankInner(n, hallMul(a, b), x) = sumOverAntidiagonal(n, rankInnerSkewFamily(a, b, x))
 
 intheory leanHallRankInnerMulEqSumSkew
 
@@ -1337,9 +1926,15 @@ proof
 qed
 
 // `Hall.mul_apply_of_dim_zero` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: @[simp] lemma Hall.mul_apply_of_dim_zero (h : o.dim = 0) : (F * H) o = F o * H o]
-// opaque: induction product at a zero-dimensional class
 
-pred leanHallMulApplyOfDimZeroHolds()
+macro leanHallMulApplyOfDimZeroHolds =
+  forall k: BaseField; forall f, h: HallFunction; forall o: SimClass;
+    isFiniteField(k) ->
+    isHallOver(f, k) ->
+    isHallOver(h, k) ->
+    isSimClassOver(o, k) ->
+    dimClass(o) = ZERO_NAT ->
+    hallValue(hallMul(f, h), o) = mul(hallValue(f, o), hallValue(h, o))
 
 intheory leanHallMulApplyOfDimZero
 
@@ -1362,9 +1957,13 @@ proof
 qed
 
 // `mu_apply_of_dim_zero` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: @[simp] lemma mu_apply_of_dim_zero (h : o.dim = 0) : moebius o = 1]
-// opaque: Hall.moebius at a zero-dimensional class
 
-pred leanHallMuApplyOfDimZeroHolds()
+macro leanHallMuApplyOfDimZeroHolds =
+  forall k: BaseField; forall o: SimClass;
+    isFiniteField(k) ->
+    isSimClassOver(o, k) ->
+    dimClass(o) = ZERO_NAT ->
+    hallValue(hallMoebius(k), o) = ONE
 
 intheory leanHallMuApplyOfDimZero
 
@@ -1391,9 +1990,14 @@ proof
 qed
 
 // `greenCuspidal_eq_zero_of_dim_lt_one` (`Lib/LocalGL/Green/CuspidalFunction.lean`): [Lean: lemma greenCuspidal_eq_zero_of_dim_lt_one c : c.dim < 1 → greenCuspidal k η c = 0]
-// opaque: Hall.greenCuspidal at classes of dimension below one
 
-pred leanGreenCuspidalEqZeroOfDimLtOneHolds()
+macro leanGreenCuspidalEqZeroOfDimLtOneHolds =
+  forall k: BaseField; forall l: ExtensionField; forall eta: ExtensionFunction; forall c: SimClass;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isSimClassOver(c, k) ->
+    lessThanNat(dimClass(c), ONE_NAT) ->
+    hallValue(greenCuspidal(k, l, eta), c) = ZERO
 
 intheory leanGreenCuspidalEqZeroOfDimLtOne
 
@@ -1424,9 +2028,18 @@ proof
 qed
 
 // `rankInner_greenCuspidal_mulMu` (`Lib/LocalGL/Green/CuspidalInnerProduct.lean`): [Lean: lemma rankInner_greenCuspidal_mulMu {L} [Field L] [Finite L] [Algebra k L] (φ : L →ₐ[k] K) (B : Hall k) : rankInner (finrank k L) (greenCuspidal k η) B.mulMu = finMean fun z : Lˣ ↦ conj (η (φ z)) * B (simClassOf (LinearMap.mulLeft k z.1))]
-// opaque: Hall.greenCuspidal, Hall.mulMu, rankInner, algebra maps from a finite field extension
+// Not expressed: `L` is the sort `FiniteExtension` of k; the mean over `Lˣ` of `conj (η (φ z)) * B (simClassOf (LinearMap.mulLeft k z.1))` is `meanOverUnits` of the opaque `conjugateEtaTimesBAtMultiplication`.
 
-pred leanRankInnerGreenCuspidalMulMuHolds()
+macro leanRankInnerGreenCuspidalMulMuHolds =
+  forall k: BaseField; forall l: ExtensionField; forall m: FiniteExtension; forall phi: AlgebraHom;
+  forall eta: ExtensionFunction; forall b: HallFunction;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isFiniteExtensionOf(m, k) ->
+    isAlgebraHomFromTo(phi, m, l) ->
+    isHallOver(b, k) ->
+    rankInner(finrankOfExtension(m), greenCuspidal(k, l, eta), hallMulMu(b)) =
+      meanOverUnits(m, conjugateEtaTimesBAtMultiplication(phi, eta, b))
 
 intheory leanRankInnerGreenCuspidalMulMu
 

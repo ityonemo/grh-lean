@@ -14,6 +14,131 @@ sort FinitePlace = mathlib_dataexist.FinitePlace
 sort NumberField = mathlib_dataexist.NumberField
 
 pred isCMField = mathlib_lib.isCMField
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper starPlace = mathlib_dataexist.starPlace
+
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
+// -- the finite adelic unitary group and its local components ------------------------------------
+// `Gf E n`: the carrier E and the index type n are carried by the elements; a cardinality k stands for n
+// where no element is at hand.
+// to relocate to lib/adelic/unitary.b4m
+
+// `g : Gf E n`
+
+sort GfElement
+
+// `H : Subgroup (Gf E n)`
+
+sort GfSubgroup
+
+// `g : GL n (LocField w)`
+
+sort LocalGLElement
+
+// `g : GL n (𝔸f E)`
+
+sort FiniteAdeleGLElement
+
+// `g : ∀ w : S, GL n (LocField w)`
+
+sort LocalGLFamily
+
+// `S : Set (FinPlace E)` or `S : Finset (FinPlace E)`
+
+sort PlaceSet
+
+// `g.atPlace w`
+
+oper atPlaceOf(g: GfElement, w: FinitePlace) => LocalGLElement
+
+// `1 : GL n (LocField w)`
+
+oper oneLocalAt(w: FinitePlace) => LocalGLElement
+
+// `g.map (evalAt w)`
+
+oper evalAtGL(g: FiniteAdeleGLElement, w: FinitePlace) => LocalGLElement
+
+// `(cutGL (idem_mul_self S) g).map (evalAt w)`
+
+oper cutGLEvalAt(s: PlaceSet, g: FiniteAdeleGLElement, w: FinitePlace) => LocalGLElement
+
+// `((g.atPlace u)⁻¹.1.map (conjLoc h))ᵀ`
+
+oper transposeOfConjugatedInverse(
+  m: LocalGLElement,
+  u: FinitePlace,
+  w: FinitePlace) => LocalGLElement
+
+// `atSplit hw g`
+
+oper atSplit(w: FinitePlace, g: LocalGLElement) => GfElement
+
+// `atSplits hS g`
+
+oper atSplits(s: PlaceSet, g: LocalGLFamily) => GfElement
+
+// `g w`
+
+oper familyAt(g: LocalGLFamily, w: FinitePlace) => LocalGLElement
+
+// `componentOn n S g`
+
+oper componentOn(s: PlaceSet, g: GfElement) => GfElement
+
+// `(atSplit hw).range`, `supportedOn n S` and `{w}`, for an index type of cardinality k
+
+oper atSplitRange(k: Nat, w: FinitePlace) => GfSubgroup
+oper supportedOnSubgroup(k: Nat, s: PlaceSet) => GfSubgroup
+oper singletonPlaceSet(w: FinitePlace) => PlaceSet
+
+// `g * k`
+
+oper mulGf(g: GfElement, h: GfElement) => GfElement
+
+// `g ∈ supportedOn n S` and `k ∈ trivialOn n S`
+
+pred isSupportedOn(g: GfElement, s: PlaceSet)
+
+// `w ∈ S`
+
+pred isPlaceIn(w: FinitePlace, s: PlaceSet)
+
+// `S.Finite` for a finset
+
+pred isFinitePlaceSet(s: PlaceSet)
+
+// `g ∈ Kf ..`, `g ∈ Kw ..`, `g ∈ intGL n (Ô E)`
+
+pred isInKf(g: GfElement)
+pred isInKw(m: LocalGLElement)
+pred isInIntegralGL(g: FiniteAdeleGLElement)
+
+// `(Kw n w).IsOpen`, for an index type of cardinality k
+
+pred isOpenKw(k: Nat, w: FinitePlace)
+
+// `w` is a place of the number field of g
+
+pred isPlaceOfGf(w: FinitePlace, g: GfElement)
+pred isPlaceOfAdeleGL(w: FinitePlace, g: FiniteAdeleGLElement)
+
+// `m : GL n (LocField w)`
+
+pred isLocalGLAt(m: LocalGLElement, w: FinitePlace)
+
+// `g` is a family of local matrices indexed by the places of S
+
+pred isFamilyOn(g: LocalGLFamily, s: PlaceSet)
+
+// `S ∪ star ⁻¹' S`
+
+macro isInConjugateClosure(w, s) = isPlaceIn(w, s) or isPlaceIn(starPlace(w), s)
+
 pred aMonoidHomomorphismSendsInversesToInversesHolds = mathlib_d2.aMonoidHomomorphismSendsInversesToInversesHolds
 pred anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds = coprime_valuation.anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds
 pred leanAdeleMapApplyHolds = coprime_valuation.leanAdeleMapApplyHolds
@@ -62,9 +187,18 @@ proof
 qed
 
 // @[local simp] lemma atPlace_atSplit_of_ne : u ≠ w → star u ≠ w → (atSplit hw g).atPlace u = 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLocalComponentOfASplitPlaceElementAtAnotherPlaceIsOneHolds()
+macro theLocalComponentOfASplitPlaceElementAtAnotherPlaceIsOneHolds =
+  forall w: FinitePlace;
+    isCMField(fieldOfPlace(w)) ->
+    (not (starPlace(w) = w)) ->
+    forall g: LocalGLElement;
+      isLocalGLAt(g, w) ->
+      forall u: FinitePlace;
+        fieldOfPlace(u) = fieldOfPlace(w) ->
+        (not (u = w)) ->
+        (not (starPlace(u) = w)) ->
+        atPlaceOf(atSplit(w, g), u) = oneLocalAt(u)
 
 intheory theLocalComponentOfASplitPlaceElementAtAnotherPlaceIsOne
 
@@ -116,9 +250,13 @@ proof
 qed
 
 // `atPlace_star`: lemma Gf.atPlace_star {u} {w : FinPlace E} (h : star u = w) : g.atPlace w = ((g.atPlace u)⁻¹.1.map (conjLoc h))ᵀ
-// opaque: g.atPlace, Gf.atPlace_star
 
-pred theAtPlaceStarFactHolds()
+macro theAtPlaceStarFactHolds =
+  forall g: GfElement; forall u: FinitePlace; forall w: FinitePlace;
+    isPlaceOfGf(u, g) ->
+    isPlaceOfGf(w, g) ->
+    starPlace(u) = w ->
+    atPlaceOf(g, w) = transposeOfConjugatedInverse(atPlaceOf(g, u), u, w)
 
 // `inv_val_eq_conjTranspose` (`Lib.General.Groups.ValuationPair`): lemma inv_val_eq_conjTranspose (g : U (1 : Matrix n n R)) : g⁻¹.1.1 = gᴴ
 // opaque: the vocabulary of the quoted Lean statement
@@ -154,9 +292,12 @@ proof
 qed
 
 // `map_evalAt_cutGL`: lemma map_evalAt_cutGL S [Decidable (w ∈ S)] (g : GL n _) : (cutGL (idem_mul_self S) g).map (evalAt w) = ite (w ∈ S) (g.map (evalAt w)) 1
-// opaque: g.map, instance [Decidable (w ∈ S)]
 
-pred theMapEvalAtCutGLFactHolds()
+macro theMapEvalAtCutGLFactHolds =
+  forall s: PlaceSet; forall g: FiniteAdeleGLElement; forall w: FinitePlace;
+    isPlaceOfAdeleGL(w, g) ->
+    ((isPlaceIn(w, s) -> cutGLEvalAt(s, g, w) = evalAtGL(g, w)) and
+     ((not isPlaceIn(w, s)) -> cutGLEvalAt(s, g, w) = oneLocalAt(w)))
 
 hole theMapEvalAtCutGLFactInternals:
   (forall E: NumberField; theIdemMulSelfFactHolds(E)) -> theMapEvalAtCutGLFactHolds()
@@ -174,9 +315,12 @@ proof
 qed
 
 // `atPlace_star_mem_iff`: @[simp] lemma Gf.atPlace_star_mem_iff : g.atPlace (star w') ∈ Kw .. ↔ g.atPlace w' ∈ Kw ..
-// opaque: g.atPlace, Gf.atPlace_star_mem_iff
 
-pred theAtPlaceStarMemIffFactHolds()
+macro theAtPlaceStarMemIffFactHolds =
+  forall g: GfElement; forall w: FinitePlace;
+    isPlaceOfGf(w, g) ->
+    isCMField(fieldOfPlace(w)) ->
+    (isInKw(atPlaceOf(g, starPlace(w))) iff isInKw(atPlaceOf(g, w)))
 
 hole theAtPlaceStarMemIffFactInternals:
   (forall w: FinitePlace; leanMemLocIntHolds(w)) ->
@@ -204,9 +348,12 @@ proof
 qed
 
 // `range_atSplit`: lemma range_atSplit : (atSplit hw).range = supportedOn n {w}
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theRangeAtSplitFactHolds()
+macro theRangeAtSplitFactHolds =
+  forall k: Nat; forall w: FinitePlace;
+    isCMField(fieldOfPlace(w)) ->
+    (not (starPlace(w) = w)) ->
+    atSplitRange(k, w) = supportedOnSubgroup(k, singletonPlaceSet(w))
 
 hole theRangeAtSplitFactInternals:
   theEvalAtStarGLFactHolds() -> leanInvValEqConjTransposeNeedHolds() -> theRangeAtSplitFactHolds()
@@ -228,9 +375,8 @@ proof
 qed
 
 // `isOpen_Kw`: lemma isOpen_Kw : (Kw n w).IsOpen
-// opaque: Kw, GL n (LocField w), topology
 
-pred theIsOpenKwFactHolds()
+macro theIsOpenKwFactHolds = forall k: Nat; forall w: FinitePlace; isOpenKw(k, w)
 
 hole theIsOpenKwFactInternals:
   theIntegralGeneralLinearGroupIsOpenOverAnOpenRingHolds() ->
@@ -255,9 +401,14 @@ proof
 qed
 
 // `commute_supportedOn_trivialOn`: lemma Gf.commute_supportedOn_trivialOn (hg : g ∈ supportedOn n S) (hk : k ∈ trivialOn n S) : Commute g k
-// opaque: Gf, supportedOn, trivialOn, Commute
 
-pred theCommuteSupportedOnTrivialOnFactHolds()
+// Not expressed: `trivialOn n S` is stated through its characterisation, g.atPlace w = 1 at every w in S.
+
+macro theCommuteSupportedOnTrivialOnFactHolds =
+  forall s: PlaceSet; forall g: GfElement; forall k: GfElement;
+    isSupportedOn(g, s) ->
+    (forall w: FinitePlace; isPlaceIn(w, s) -> atPlaceOf(k, w) = oneLocalAt(w)) ->
+    mulGf(g, k) = mulGf(k, g)
 
 hole theCommuteSupportedOnTrivialOnFactInternals: theCommuteSupportedOnTrivialOnFactHolds()
 
@@ -271,9 +422,10 @@ proof
 qed
 
 // `mem_intGL_Ô`: Lean signature: lemma mem_intGL_Ô {g} : g ∈ intGL n (Ô E) ↔ ∀ w, g.map (evalAt w) ∈ Kw ..
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemIntGLHolds()
+macro leanMemIntGLHolds =
+  forall g: FiniteAdeleGLElement;
+    isInIntegralGL(g) iff (forall w: FinitePlace; isPlaceOfAdeleGL(w, g) -> isInKw(evalAtGL(g, w)))
 
 hole leanMemIntGLInternals: leanMemIntGLHolds()
 
@@ -287,9 +439,14 @@ proof
 qed
 
 // `atPlace_atSplits` (`Lib/Adelic/Adeles/LocalComponents`): Lean signature: @[simp] lemma atPlace_atSplits g (w : S) : (atSplits (n
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAtPlaceAtSplitsHolds()
+macro leanAtPlaceAtSplitsHolds =
+  forall s: PlaceSet;
+    isFinitePlaceSet(s) ->
+    (forall w: FinitePlace; isPlaceIn(w, s) -> (not isPlaceIn(starPlace(w), s))) ->
+    forall g: LocalGLFamily;
+      isFamilyOn(g, s) ->
+      forall w: FinitePlace; isPlaceIn(w, s) -> atPlaceOf(atSplits(s, g), w) = familyAt(g, w)
 
 hole leanAtPlaceAtSplitsInternals:
   theEvalAtStarLocGLFactHolds() ->
@@ -313,9 +470,11 @@ proof
 qed
 
 // `mem_Kf_iff_of_supportedOn`: Lean signature: lemma Gf.mem_Kf_iff_of_supportedOn : g ∈ supportedOn n S → (g ∈ Kf .. ↔ ∀ w ∈ S, g.atPlace w ∈ Kw ..)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemKfIffOfSupportedOnHolds()
+macro leanMemKfIffOfSupportedOnHolds =
+  forall s: PlaceSet; forall g: GfElement;
+    isSupportedOn(g, s) ->
+    (isInKf(g) iff (forall w: FinitePlace; isPlaceIn(w, s) -> isInKw(atPlaceOf(g, w))))
 
 hole leanMemKfIffOfSupportedOnInternals:
   (forall w: FinitePlace; leanMemLocIntHolds(w)) ->
@@ -343,9 +502,12 @@ proof
 qed
 
 // `atSplits_mem_supportedOn`: Lean signature: lemma atSplits_mem_supportedOn g : atSplits hS g ∈ supportedOn n S
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAtSplitsMemSupportedOnHolds()
+macro leanAtSplitsMemSupportedOnHolds =
+  forall s: PlaceSet;
+    isFinitePlaceSet(s) ->
+    (forall w: FinitePlace; isPlaceIn(w, s) -> (not isPlaceIn(starPlace(w), s))) ->
+    forall g: LocalGLFamily; isFamilyOn(g, s) -> isSupportedOn(atSplits(s, g), s)
 
 hole leanAtSplitsMemSupportedOnInternals:
   theEvalAtStarGLFactHolds() ->
@@ -374,9 +536,12 @@ proof
 qed
 
 // `atPlace_componentOn` (`Lib/Adelic/Adeles/LocalComponents`): Lean signature: lemma Gf.atPlace_componentOn : (componentOn n S g).atPlace w' = ite (w' ∈ S.conjClosure) (g.atPlace w') 1
-// opaque: Gf.atPlace_componentOn, S.conjClosure, g.atPlace
 
-pred leanAtPlaceComponentOnHolds()
+macro leanAtPlaceComponentOnHolds =
+  forall s: PlaceSet; forall g: GfElement; forall w: FinitePlace;
+    isPlaceOfGf(w, g) ->
+    ((isInConjugateClosure(w, s) -> atPlaceOf(componentOn(s, g), w) = atPlaceOf(g, w)) and
+     ((not isInConjugateClosure(w, s)) -> atPlaceOf(componentOn(s, g), w) = oneLocalAt(w)))
 
 hole leanAtPlaceComponentOnInternals:
   (forall E: NumberField; theIdemMulSelfFactHolds(E)) ->
@@ -399,9 +564,9 @@ proof
 qed
 
 // `componentOn_mem_supportedOn` (`Lib/Adelic/Adeles/LocalComponents`): Lean signature: lemma Gf.componentOn_mem_supportedOn : componentOn n S g ∈ supportedOn n S
-// opaque: Gf.componentOn_mem_supportedOn
 
-pred leanComponentOnMemSupportedOnHolds()
+macro leanComponentOnMemSupportedOnHolds =
+  forall s: PlaceSet; forall g: GfElement; isSupportedOn(componentOn(s, g), s)
 
 hole leanComponentOnMemSupportedOnInternals:
   (forall E: NumberField; theIdemMulSelfFactHolds(E)) ->

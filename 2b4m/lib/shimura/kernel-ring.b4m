@@ -1,9 +1,57 @@
 // examples/grh-lean/2b4m/lib/shimura/kernel-ring.b4m — the reference's Lib module of the same name: mirrored lemmas.
 
-// lemma IsAbelianScheme.nsmul_surjective : ∀ m ≠ 0, Surjective (m • 𝟙 A).left
-// opaque: the vocabulary of the quoted Lean statement
+theory peano <<< "std/peano.b4m"
 
-pred multiplicationByANonzeroIntegerOnAnAbelianSchemeIsSurjectiveHolds()
+sort Nat = peano.Nat
+
+const ZERO_NAT = peano.ZERO
+
+// Vocabulary of the quoted statements; the base scheme `S` is not tracked as a type parameter.
+// A commutative group scheme `A : Over S`.
+
+sort GroupScheme
+
+// An abelian scheme `A : Over S`, that is a commutative group scheme smooth and proper over `S`.
+
+sort AbelianScheme
+
+// A morphism of schemes over `S`.
+
+sort SchemeMorphism
+
+// `f ≫ g`.
+
+oper compose(f: SchemeMorphism, g: SchemeMorphism) => SchemeMorphism
+
+// `fst A A`.
+
+oper firstProjection(a: GroupScheme) => SchemeMorphism
+
+// `snd A A`.
+
+oper secondProjection(a: GroupScheme) => SchemeMorphism
+
+// The sum of two morphisms into a group scheme.
+
+oper addMorphisms(f: SchemeMorphism, g: SchemeMorphism) => SchemeMorphism
+
+// `m • 𝟙 A`, with underlying morphism `(m • 𝟙 A).left`.
+
+oper nsmulIdentity(m: Nat, a: AbelianScheme) => SchemeMorphism
+
+// `Surjective f.left`.
+
+pred isSurjectiveMorphism(f: SchemeMorphism)
+
+// `IsAdditive f`.
+
+pred isAdditive(f: SchemeMorphism)
+
+// lemma IsAbelianScheme.nsmul_surjective : ∀ m ≠ 0, Surjective (m • 𝟙 A).left
+// lost: the base scheme `S` is not tracked.
+
+macro multiplicationByANonzeroIntegerOnAnAbelianSchemeIsSurjectiveHolds =
+  forall a: AbelianScheme; forall m: Nat; m != ZERO_NAT -> isSurjectiveMorphism(nsmulIdentity(m, a))
 
 intheory multiplicationByANonzeroIntegerOnAnAbelianSchemeIsSurjective
 
@@ -21,9 +69,13 @@ proof
 qed
 
 // lemma isAdditive_of_universal (h_univ : (fst A A + snd A A) ≫ f = fst A A ≫ f + snd A A ≫ f) : IsAdditive f
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the base scheme `S` and the typing of `f : A ⟶ B` between commutative group schemes over `S` are not tracked.
 
-pred aMorphismThatIsAdditiveOnAUniversalFamilyOfPointsIsAdditiveHolds()
+macro aMorphismThatIsAdditiveOnAUniversalFamilyOfPointsIsAdditiveHolds =
+  forall a: GroupScheme; forall f: SchemeMorphism;
+    compose(addMorphisms(firstProjection(a), secondProjection(a)), f) =
+      addMorphisms(compose(firstProjection(a), f), compose(secondProjection(a), f)) ->
+    isAdditive(f)
 
 intheory aMorphismThatIsAdditiveOnAUniversalFamilyOfPointsIsAdditive
 

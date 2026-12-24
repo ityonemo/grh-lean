@@ -2,6 +2,48 @@
 
 theory mathlib_h3 <<< "../../mathlib-h3.b4m"
 
+// Total Ext groups `TotalH M N` between functors `M N : AbFunctor C`, their classes, their morphisms and the
+// operations on them (`Lib/Cohomology/Hodge/CupProduct`). The category index data C is not recorded.
+// to relocate to lib/cohomology/cup-product.b4m
+
+sort AbFunctor
+sort AbMorphism
+sort TotalH
+sort ExactFunctor
+sort CoeffRing
+sort CoeffElement
+
+pred isMorphism(f: AbMorphism, m: AbFunctor, n: AbFunctor)
+pred isTotalH(x: TotalH, m: AbFunctor, n: AbFunctor)
+pred hasCoeffAction(rr: CoeffRing, f: AbFunctor)
+pred isCoeffElement(r: CoeffElement, rr: CoeffRing)
+
+oper idMorphism(m: AbFunctor) => AbMorphism
+oper homClass(f: AbMorphism) => TotalH
+oper totalHComp(x: TotalH, y: TotalH) => TotalH
+oper pullbackAlong(f: AbMorphism, x: TotalH) => TotalH
+oper totalHMap(phi: ExactFunctor, x: TotalH) => TotalH
+oper totalHSmul(r: CoeffElement, y: TotalH) => TotalH
+oper functorObject(phi: ExactFunctor, m: AbFunctor) => AbFunctor
+
+// The reproducing space `Model H` of a vacuum datum, its points, `heisOp` and `vacElem`
+// (`Lib/Weil/Construction/Model`), and bounded linear maps `Model H →L[ℂ] Y` into a complex Banach space.
+// to relocate to lib/weil/fock.b4m
+
+sort VacuumSetup
+sort ModelVector
+sort ModelPoint
+sort BanachSpace
+sort BanachVector
+sort ModelMap
+
+pred isBoundedLinearMapInto(l: ModelMap, he: VacuumSetup, y: BanachSpace)
+pred isPointOf(x: ModelPoint, he: VacuumSetup)
+
+oper modelVacElem(he: VacuumSetup) => ModelVector
+oper modelHeisOp(he: VacuumSetup, x: ModelPoint, v: ModelVector) => ModelVector
+oper applyModelMap(l: ModelMap, v: ModelVector) => BanachVector
+
 // `vonMangoldt.map_zero`: [Lean: @[simp] lemma HodgeH.map_zero {N} : ξ.map (N']
 // opaque: the vocabulary of the quoted Lean statement
 
@@ -21,9 +63,11 @@ proof
 qed
 
 // `id_comp`: lemma id_comp : pullbackAlong (ð M) x = x
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the category C and the functor index data; x : TotalH M G is `isTotalH(x, m, g)`.
 
-pred theIdCompFactHolds()
+macro theIdCompFactHolds =
+  forall m: AbFunctor; forall g: AbFunctor; forall x: TotalH;
+    isTotalH(x, m, g) -> pullbackAlong(idMorphism(m), x) = x
 
 hole theIdCompFactInternals: theIdCompFactHolds()
 
@@ -36,10 +80,12 @@ proof
     [by cite theIdCompFactInternals]
 qed
 
-// `comp_id`: @[simp] lemma comp_id : comp x (homClass (ð N)) = x
-// opaque: the vocabulary of the quoted Lean statement
+// `comp_id`: @[simp] lemma comp_id : comp x (homClass (𝟙 N)) = x
+// Not expressed: the category C; x : TotalH M N is `isTotalH(x, m, n)`.
 
-pred theCompIdFactHolds()
+macro theCompIdFactHolds =
+  forall m: AbFunctor; forall n: AbFunctor; forall x: TotalH;
+    isTotalH(x, m, n) -> totalHComp(x, homClass(idMorphism(n))) = x
 
 hole theCompIdFactInternals: theCompIdFactHolds()
 
@@ -53,9 +99,17 @@ proof
 qed
 
 // `hom_ext`: lemma hom_ext {L L' : Model H →L[ℂ] Y} (h : ∀ y, L (heisOp y vacElem) = L' (heisOp y vacElem)) : L = L'
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the vacuum datum H, its group W, measure and vacuum function are recorded only through the setup `he`.
 
-pred theHomExtFactHolds()
+macro theHomExtFactHolds =
+  forall he: VacuumSetup; forall y: BanachSpace; forall l: ModelMap; forall l2: ModelMap;
+    isBoundedLinearMapInto(l, he, y) ->
+    isBoundedLinearMapInto(l2, he, y) ->
+    (forall p: ModelPoint;
+       isPointOf(p, he) ->
+       applyModelMap(l, modelHeisOp(he, p, modelVacElem(he))) =
+         applyModelMap(l2, modelHeisOp(he, p, modelVacElem(he)))) ->
+    l = l2
 
 hole theHomExtFactInternals: mathlib_h3.leanMapEqIntegralHolds() -> theHomExtFactHolds()
 
@@ -72,9 +126,16 @@ proof
 qed
 
 // `map_comp_assoc`: lemma map_comp_assoc {K} (u : TotalH _ K) : TotalH.comp (TotalH.map Φ (TotalH.comp x y)) u = TotalH.comp (TotalH.map Φ x) (TotalH.comp (TotalH.map Φ y) u)
-// opaque: TotalH.comp, TotalH.map
+// Not expressed: the categories C, C' and the instance IsExactFunctor Φ beyond the sort ExactFunctor.
 
-pred theMapCompAssocFactHolds()
+macro theMapCompAssocFactHolds =
+  forall phi: ExactFunctor; forall m: AbFunctor; forall n: AbFunctor; forall f: AbFunctor;
+  forall k: AbFunctor; forall x: TotalH; forall y: TotalH; forall u: TotalH;
+    isTotalH(x, m, n) ->
+    isTotalH(y, n, f) ->
+    isTotalH(u, functorObject(phi, f), k) ->
+    totalHComp(totalHMap(phi, totalHComp(x, y)), u) =
+      totalHComp(totalHMap(phi, x), totalHComp(totalHMap(phi, y), u))
 
 hole theMapCompAssocFactInternals: theMapCompAssocFactHolds()
 
@@ -88,9 +149,16 @@ proof
 qed
 
 // `comp_smul` (`Lib/Cohomology/Hodge/CupProduct`): Lean signature: lemma comp_smul : comp x (r • y) = r • comp x y
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the category C; the instances Ring R and CoeffAction R F are `isCoeffElement` and `hasCoeffAction`.
 
-pred leanCompSmulHolds()
+macro leanCompSmulHolds =
+  forall m: AbFunctor; forall n: AbFunctor; forall f: AbFunctor; forall rr: CoeffRing;
+    hasCoeffAction(rr, f) ->
+    forall x: TotalH; forall y: TotalH; forall r: CoeffElement;
+      isTotalH(x, m, n) ->
+      isTotalH(y, n, f) ->
+      isCoeffElement(r, rr) ->
+      totalHComp(x, totalHSmul(r, y)) = totalHSmul(r, totalHComp(x, y))
 
 hole leanCompSmulInternals: leanCompSmulHolds()
 

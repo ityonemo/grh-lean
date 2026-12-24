@@ -40,6 +40,7 @@ sort Nat = peano.Nat
 sort Complex = complex.Complex
 
 const ZERO_COMPLEX = complex.ZERO
+const ONE_COMPLEX = complex.ONE
 
 pred lessThanNat = peano.lessThan
 
@@ -905,9 +906,73 @@ proof
 qed
 
 // `exists_primitive_residue_addChar` (`lib/weil/gauss-sum.b4m`): `lemma exists_primitive_residue_addChar {R F} [CommRing R] [CommRing F] {O : Subring F} {π : O →+* R} {g} {ψ : AddChar F ℂ} (h : Surjective π ∧ ∀ x, π x = 0 ↔ g * x.1 ∈ O) (hψ : ∀ t, (∀ s ∈ O, ψ (t * s) = 1) ↔ t ∈ O) : ∃ φ : AddChar R ℂ, φ.IsPrimitive ∧ ∀ x, φ (π x) = ψ (g * x)`
-// opaque: RingHom, instance [CommRing R], instance [CommRing F]
+// Not expressed: the instance arguments `[CommRing R]`, `[CommRing F]` are the sort CommRingObject; `O →+* R` is a RingMap whose source
+// is the subring O, read off by `mapSubring`, and `AddChar F ℂ` is a RingAddChar on the ring read off by `addCharRing`.
 
-pred theExistsPrimitiveResidueAddCharResultHolds()
+// A commutative ring `R`, an element of it, a subring `O : Subring F`, a ring homomorphism `π : O →+* R`, an additive character
+// `AddChar R ℂ`
+// to relocate to lib/general/groups.b4m
+
+sort CommRingObject
+sort CommRingElement
+sort SubringObject
+sort SubringMap
+sort RingAddChar
+
+oper elementRing(x: CommRingElement) => CommRingObject
+oper subringAmbient(O: SubringObject) => CommRingObject
+oper mapSubring(pi: SubringMap) => SubringObject
+oper mapTarget(pi: SubringMap) => CommRingObject
+oper addCharRing(psi: RingAddChar) => CommRingObject
+
+// `x ∈ O` for an element x of the ambient ring
+
+pred inSubring(x: CommRingElement, O: SubringObject)
+
+// `π x` for `x : O` given as an element of F, `g * x.1`, `0`
+
+oper applySubringMap(pi: SubringMap, x: CommRingElement) => CommRingElement
+oper mulRingElement(x: CommRingElement, y: CommRingElement) => CommRingElement
+oper zeroRingElement(R: CommRingObject) => CommRingElement
+
+// `Surjective π`
+
+pred isSurjectiveSubringMap(pi: SubringMap)
+
+// `ψ x` and `φ.IsPrimitive`
+
+oper applyRingAddChar(psi: RingAddChar, x: CommRingElement) => Complex
+
+pred isPrimitiveRingAddChar(psi: RingAddChar)
+
+macro theExistsPrimitiveResidueAddCharResultHolds =
+  forall r: CommRingObject; forall ff: CommRingObject; forall o: SubringObject;
+  forall pi: SubringMap; forall g: CommRingElement; forall psi: RingAddChar;
+    subringAmbient(o) = ff ->
+    mapSubring(pi) = o ->
+    mapTarget(pi) = r ->
+    elementRing(g) = ff ->
+    addCharRing(psi) = ff ->
+    (isSurjectiveSubringMap(pi) and
+     (forall x: CommRingElement;
+        elementRing(x) = ff ->
+        inSubring(x, o) ->
+        (applySubringMap(pi, x) = zeroRingElement(r) iff inSubring(mulRingElement(g, x), o)))) ->
+    (forall t: CommRingElement;
+       elementRing(t) = ff ->
+       ((forall s: CommRingElement;
+           elementRing(s) = ff ->
+           inSubring(s, o) ->
+           applyRingAddChar(psi, mulRingElement(t, s)) = ONE_COMPLEX) iff
+        inSubring(t, o))) ->
+    exists phi: RingAddChar;
+      addCharRing(phi) = r and
+      isPrimitiveRingAddChar(phi) and
+      (forall x: CommRingElement;
+         elementRing(x) = ff ->
+         inSubring(x, o) ->
+         applyRingAddChar(phi, applySubringMap(pi, x)) =
+           applyRingAddChar(psi, mulRingElement(g, x)))
 
 hole theExistsPrimitiveResidueAddCharResultInternals:
   mathlib_g5.aFunctionThatFactorsThroughASurjectionIsDeterminedByItsExtensionHolds() ->
@@ -956,10 +1021,70 @@ proof
       the-is-primitive-matrix-iff-is-integral-unit-det-result]
 qed
 
-// `shear_invariant` (`lib/weil/gauss-sum.b4m`): `lemma shear_invariant {F b n} [V : SemilocalField F] [Fintype b] [Fintype n] {χ M U} {s : Matrix b n F} (hs : IsIntMatrix O s) {u : Matrix n Unit F} {r : Matrix Unit n F} (h₁ : s * u = 0 ∧ r * u = 0) {Λ : _ →ₗ[ℂ] ℂ} (hM : M ≤ schwartzBruhat U) (h : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F, (Λ fun y ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ) : let Ψ y`
-// opaque: Fintype, LinearMap, Matrix, instance [V : SemilocalField F], instance [Fintype b], instance [Fintype n]
+// `shear_invariant` (`lib/weil/gauss-sum.b4m`): `lemma shear_invariant {F b n} [V : SemilocalField F] [Fintype b] [Fintype n] {χ M U} {s : Matrix b n F} (hs : IsIntMatrix O s) {u : Matrix n Unit F} {r : Matrix Unit n F} (h₁ : s * u = 0 ∧ r * u = 0) {Λ : _ →ₗ[ℂ] ℂ} (hM : M ≤ schwartzBruhat U) (h : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F, (Λ fun y ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ) : let Ψ y := stdColDatum χ s (y + u * (r * y)); stdColDatum χ s ∈ M → Ψ ∈ M → Λ Ψ = Λ (stdColDatum χ s)`
+// Not expressed: the instance arguments are the sorts SemilocalField and FiniteType; `_ →ₗ[ℂ] ℂ` is a LinearFunctional and the submodule M a LocalFunctionSubmodule.
 
-pred theShearInvariantResultHolds()
+// A ℂ-submodule `M` of the functions `Matrix n b F → ℂ`, a ℂ-linear form `Λ` on them, the set `U` of matrices a Schwartz-Bruhat
+// function is supported on
+
+sort LocalFunctionSubmodule
+sort LinearFunctional
+sort MatrixSupportSet
+
+pred inLocalFunctionSubmodule(f: LocalMatrixFunction, m: LocalFunctionSubmodule)
+
+// `M ≤ schwartzBruhat U`
+
+pred submoduleLeSchwartzBruhat(m: LocalFunctionSubmodule, u: MatrixSupportSet)
+
+// `Λ f`
+
+oper applyFunctional(lam: LinearFunctional, f: LocalMatrixFunction) => Complex
+
+// `A + B`, and the type `Unit` as an index type
+
+oper addLocalMatrix(a: LocalMatrix, b: LocalMatrix) => LocalMatrix
+
+const UNIT_TYPE: FiniteType
+
+// `fun y ↦ f (y + u * (z * (s * y)))` and `fun y ↦ f (y + u * (r * y))`
+
+oper shearedFunction(
+  f: LocalMatrixFunction,
+  u: LocalMatrix,
+  z: LocalMatrix,
+  s: LocalMatrix) => LocalMatrixFunction
+oper shearedFunctionByRow(
+  f: LocalMatrixFunction,
+  u: LocalMatrix,
+  r: LocalMatrix) => LocalMatrixFunction
+
+macro theShearInvariantResultHolds =
+  forall chi: MultiplicativeCharacter; forall m: LocalFunctionSubmodule;
+  forall un: MatrixSupportSet; forall s: LocalMatrix; forall u: LocalMatrix; forall r: LocalMatrix;
+  forall lam: LinearFunctional;
+    multiplicativeCharacterField(chi) = localField(s) ->
+    isIntMatrix(s) ->
+    localRows(u) = localColumns(s) ->
+    localColumns(u) = UNIT_TYPE ->
+    localField(u) = localField(s) ->
+    localRows(r) = UNIT_TYPE ->
+    localColumns(r) = localColumns(s) ->
+    localField(r) = localField(s) ->
+    (mulLocalMatrix(s, u) = zeroLocalMatrix(localRows(s), UNIT_TYPE, localField(s)) and
+     mulLocalMatrix(r, u) = zeroLocalMatrix(UNIT_TYPE, UNIT_TYPE, localField(s))) ->
+    submoduleLeSchwartzBruhat(m, un) ->
+    (forall psi: LocalMatrixFunction;
+       inLocalFunctionSubmodule(psi, m) ->
+       forall z: LocalMatrix;
+         localRows(z) = UNIT_TYPE ->
+         localColumns(z) = localRows(s) ->
+         localField(z) = localField(s) ->
+         applyFunctional(lam, shearedFunction(psi, u, z, s)) = applyFunctional(lam, psi)) ->
+    inLocalFunctionSubmodule(stdColDatum(chi, s), m) ->
+    inLocalFunctionSubmodule(shearedFunctionByRow(stdColDatum(chi, s), u, r), m) ->
+    applyFunctional(lam, shearedFunctionByRow(stdColDatum(chi, s), u, r)) =
+      applyFunctional(lam, stdColDatum(chi, s))
 
 hole theShearInvariantResultInternals:
   mathlib_g5.leanIntegralMemOfIsLocallyConstantHolds() ->

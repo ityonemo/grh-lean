@@ -9,6 +9,11 @@ theory rigidity <<< "../../lib/discrete-series/rigidity.b4m"
 theory mathlib_f2 <<< "../../mathlib-f2.b4m"
 theory holomorphic <<< "../../lib/discrete-series/holomorphic.b4m"
 theory minor_expansion <<< "minor-expansion.b4m"
+theory haar <<< "../../lib/discrete-series/haar.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory peano <<< "std/peano.b4m"
 
 pred leanExistsPrincipalMinorEqExpHolds = minor_expansion.leanExistsPrincipalMinorEqExpHolds
 pred theMeasureOfABallIsBoundedByTheIntegralOfTheCoefficientHolds = flensted_jensen.theMeasureOfABallIsBoundedByTheIntegralOfTheCoefficientHolds
@@ -78,10 +83,94 @@ proof
     [using theory(flensted_jensen) leanParamAddRhoLtIff]
 qed
 
-// `sum_norm_lie_coordProj_sq` (same file): sums over thresholds of squared commutator norms and traces give the gap-weighted norm and the weighted trace
-// opaque: gapWeightedNormSq, coordProj
+// Vocabulary of `New/DiscreteSeries/GaussianShape`: `gapWeightedNormSq`, the threshold sums over `Ioc (-a) a` with
+// `a = ∑ j, |w j|`, `intDiagonal`.
+// to relocate to new/discreteseries/gaussian-shape.b4m (its Lean mirror)
 
-pred leanSumNormLieCoordProjSqHolds()
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+sort ComplexMatrix = haar.ComplexMatrix
+sort IntVector = flensted_jensen.IntVector
+sort SignFamily = flensted_jensen.SignFamily
+sort UElem = haar.UElem
+
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper addReal = real.add
+oper powerReal = real.power
+oper expReal = real.exp
+oper logReal = real.log
+oper negReal = real.neg
+oper absComplex = complex.abs
+oper fromReal = complex.fromReal
+oper subComplex = complex.sub
+oper mulNat = peano.mul
+oper addNat = peano.add
+oper powerNat = peano.power
+oper matrixMul = haar.matrixMul
+oper matrixOfU = haar.matrixOfU
+oper dsCoeff = flensted_jensen.dsCoeff
+oper lowestKType = flensted_jensen.lowestKType
+oper weightMinors = flensted_jensen.weightMinors
+oper divideComplex = flensted_jensen.divideComplex
+oper normMatrix = haar.normMatrix
+oper shiftOf = minor_expansion.shiftOf
+oper traceOf = minor_expansion.traceOf
+oper logOneAdd = minor_expansion.logOneAdd
+oper inverseReal = minor_expansion.inverseReal
+
+pred lessOrEqualReal = real.lessOrEqual
+pred isUOf = haar.isUOf
+pred isParamOf = flensted_jensen.isParamOf
+pred isInMaxCompactU = flensted_jensen.isInMaxCompactU
+pred hasBoundedEntries = flensted_jensen.hasBoundedEntries
+
+macro hasLargeGap(eps, l, a) = flensted_jensen.hasLargeGap(eps, l, a)
+macro sizeOfSigns(eps) = flensted_jensen.sizeOfSigns(eps)
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+const ONE_REAL = real.ONE
+const ZERO_REAL = real.ZERO
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const TEN_NAT = numerals.TEN_NAT
+const TWELVE_NAT = numerals.TWELVE_NAT
+const HUNDRED_NAT = numerals.HUNDRED_NAT
+
+// `∑ i, ∑ j, |w i - w j| * ‖X i j‖ ^ 2`
+
+oper gapWeightedNormSq(w: IntVector, x: ComplexMatrix) => Real
+
+// `∑ t ∈ Ioc (-a) a, ‖⁅coordProj (t ≤ w ·), X⁆‖ ^ 2`, `a = ∑ j, |w j|`
+
+oper thresholdLieNormSqSum(w: IntVector, x: ComplexMatrix) => Real
+
+// `∑ t ∈ Ioc (-a) a, (coordProj (t ≤ w ·) * X).trace`
+
+oper thresholdTraceSum(w: IntVector, x: ComplexMatrix) => Complex
+
+// `∑ i, (w i + a) * X i i`
+
+oper shiftedDiagonalSum(w: IntVector, x: ComplexMatrix) => Complex
+
+// `intDiagonal w`, the diagonal matrix of `w`
+
+oper intDiagonal(w: IntVector) => ComplexMatrix
+
+// the Frobenius norm `‖X‖` of a matrix
+
+oper frobeniusNorm = minor_expansion.frobeniusNorm
+
+// `sum_norm_lie_coordProj_sq` (same file): sums over thresholds of squared commutator norms and traces give the gap-weighted norm and the weighted trace
+// Lost: the sums over the thresholds `t ∈ Ioc (-a) a` are the opaque `thresholdLieNormSqSum`, `thresholdTraceSum`,
+// `shiftedDiagonalSum`; the index type `n` is not tracked.
+
+macro leanSumNormLieCoordProjSqHolds =
+  forall w: IntVector; forall x: ComplexMatrix;
+    thresholdLieNormSqSum(w, x) = gapWeightedNormSq(w, x) and
+    thresholdTraceSum(w, x) = shiftedDiagonalSum(w, x)
 
 intheory leanSumNormLieCoordProjSq
 
@@ -106,9 +195,13 @@ proof
 qed
 
 // `norm_weightMinors_sq_le_exp` (same file): the squared norm of a weight minor of a maximal compact element is at most the exponential of minus half the gap-weighted norm
-// opaque: weightMinors, gapWeightedNormSq
+// Lost: the index type `n` is not tracked.
 
-pred leanNormWeightMinorsSqLeExpHolds()
+macro leanNormWeightMinorsSqLeExpHolds =
+  forall eps: SignFamily; forall w: IntVector; forall k: UElem;
+    isInMaxCompactU(k, eps) ->
+    lessOrEqualReal(powerReal(absComplex(weightMinors(w, matrixOfU(k))), TWO_NAT),
+      expReal(negReal(mulReal(inverseReal(toReal(TWO_NAT)), gapWeightedNormSq(w, matrixOfU(k))))))
 
 intheory leanNormWeightMinorsSqLeExp
 
@@ -153,9 +246,36 @@ proof
 qed
 
 // `dsCoeff_gaussian_shape`: Lean signature: lemma dsCoeff_gaussian_shape [Nonempty n] (hg : l.HasLargeGap A) (hL : ∀ a, |l a| ≤ L) {g : USign ε} (hZ : ‖g.1.1 - 1‖ ≤ δ) (hT : 1 ≤ T) (a : card n ^ 2 ≤ T) (b : card n ^ 2 * Real.log (card n + L + 1) ≤ T) (hδ : δ * T ≤ 1e-12) : ∃ κ ∈ Set.Icc (0 : ℝ) 1, ‖l.dsCoeff g / (intDiagonal l.lowestKType * logOneAdd (g.1.1 - 1)).trace.exp - κ‖ ≤ κ / 10 + (-100 * T).exp
-// opaque: HCParam.HasLargeGap, HCParam.dsCoeff, HCParam.lowestKType, logOneAdd, intDiagonal
+// Lost: the index type `n` is `sizeOfSigns(eps)`, and its cardinality is cast into ℝ; the matrix norm is the Frobenius norm; `1e-12`
+// is `10 ^ (-12)`; `κ ∈ Set.Icc 0 1` is the conjunction of two inequalities; `ite` does not occur.
 
-pred leanDsCoeffGaussianShapeHolds()
+macro leanDsCoeffGaussianShapeHolds =
+  forall eps: SignFamily; forall l: IntVector; forall delta: Real; forall t: Real; forall bigL: Nat;
+  forall bigA: Nat; forall g: UElem;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    isParamOf(l, eps) ->
+    hasLargeGap(eps, l, bigA) ->
+    hasBoundedEntries(l, bigL) ->
+    isUOf(g, flensted_jensen.signMatrix(eps)) ->
+    lessOrEqualReal(frobeniusNorm(shiftOf(g)), delta) ->
+    lessOrEqualReal(ONE_REAL, t) ->
+    lessOrEqualReal(toReal(powerNat(sizeOfSigns(eps), TWO_NAT)), t) ->
+    lessOrEqualReal(
+      mulReal(toReal(powerNat(sizeOfSigns(eps), TWO_NAT)),
+        logReal(toReal(addNat(addNat(sizeOfSigns(eps), bigL), ONE_NAT)))), t) ->
+    lessOrEqualReal(mulReal(delta, t), inverseReal(powerReal(toReal(TEN_NAT), TWELVE_NAT))) ->
+    exists kappa: Real;
+      lessOrEqualReal(ZERO_REAL, kappa) and
+      lessOrEqualReal(kappa, ONE_REAL) and
+      lessOrEqualReal(
+        absComplex(
+          subComplex(
+            divideComplex(dsCoeff(eps, l, matrixOfU(g)),
+              complex.exp(
+                traceOf(matrixMul(intDiagonal(lowestKType(eps, l)), logOneAdd(shiftOf(g)))))),
+            fromReal(kappa))),
+        addReal(mulReal(inverseReal(toReal(TEN_NAT)), kappa),
+          expReal(mulReal(negReal(toReal(HUNDRED_NAT)), t))))
 
 intheory leanDsCoeffGaussianShape
 

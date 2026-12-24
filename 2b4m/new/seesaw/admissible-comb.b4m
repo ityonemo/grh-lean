@@ -11,6 +11,9 @@ theory gauss_sum <<< "../../lib/weil/gauss-sum.b4m"
 theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
+oper primeOfPadicPlace = mathlib_lib.primeOfPadicPlace
+oper gcd = peano.gcd
+
 sort PadicPlace = mathlib_lib.PadicPlace
 
 pred aMonoidMapCarriesAnElementOfFiniteOrderToOneOfFiniteOrderHolds = mathlib_l5.aMonoidMapCarriesAnElementOfFiniteOrderToOneOfFiniteOrderHolds
@@ -765,7 +768,27 @@ qed
 // `smul_mem`: Lean signature: lemma smul_mem {l} [Fact l.Prime] [PadicPlace l] (hq : l.Coprime n) {M : Submodule embValRing Z} (hv : ∀ x ∈ A, v x ∈ M) : (d : ℂ) • z ∈ M
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanSmulMemHolds(iota: PadicPlace, n: Nat, d: Nat)
+// a submodule `M` of the ambient space over `embValRing`, the preimage of the valuation ring of `ℂ_l`
+// to relocate to mathlib-lib.b4m
+
+sort EmbeddedSubmodule
+
+pred isInEmbeddedSubmodule(m: EmbeddedSubmodule, z: Vector)
+pred isSubmoduleOverPlace(iota: PadicPlace, m: EmbeddedSubmodule)
+
+// `(d : ℂ) • z`
+
+oper scaleNatVector(d: Nat, z: Vector) => Vector
+
+macro leanSmulMemHolds(iota, n, d) =
+  forall v: Family; forall a: IndexSet; forall p: Condition; forall b: Real; forall z: Vector;
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    gcd(primeOfPadicPlace(iota), n) = ONE_NAT ->
+    forall m: EmbeddedSubmodule;
+      isSubmoduleOverPlace(iota, m) ->
+      (forall x: Index; isInIndexSet(x, a) -> isInEmbeddedSubmodule(m, valueAt(v, x))) ->
+      isInEmbeddedSubmodule(m, scaleNatVector(d, z))
+
 pred aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds = mathlib_f5.aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds
 
 // `smul_mem`.

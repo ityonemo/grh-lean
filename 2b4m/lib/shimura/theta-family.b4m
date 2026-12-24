@@ -1,5 +1,13 @@
 // examples/grh-lean/2b4m/lib/shimura/theta-family.b4m — the reference's `Lib/Shimura/AbelianScheme/ThetaFamily`'s directory: mirrored lemmas.
 
+theory frames <<< "frames.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort CMBase = frames.CMBase
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+
 theory integral_model <<< "integral-model.b4m"
 theory mathlib_d1 <<< "../../mathlib-d1.b4m"
 
@@ -23,7 +31,30 @@ pred aFlatDescentAlongAFaithfullyFlatMapOfRingsHolds = mathlib_e2.aFlatDescentAl
 // lemma levelPoints_comp_toFamily (l : ↥D.levelTorsion) : (x.levelPoints l).left ≫ x.toFamily.left = x ≫ (X.levelPoints l).left
 // opaque: x.levelPoints, x.toFamily.left
 
-pred theLevelPointsCompToFamilyFactHolds()
+// not expressed: the schemes S, Z and the structure map τ (the opaque sorts below carry them); the level torsion `D.levelTorsion` is the opaque sort LevelTorsionPoint; `.left` is dropped since morphisms in `Over` are the opaque sort SchemeMorphism
+
+sort PelDatum
+sort ThetaFamily
+sort ThetaObject
+sort SchemeMorphism
+sort LevelTorsionPoint
+
+pred isThetaFamilyOf(b: CMBase, d: PelDatum, x: ThetaFamily)
+pred isLevelTorsionOf(d: PelDatum, l: LevelTorsionPoint)
+
+oper composeMorphism(f: SchemeMorphism, g: SchemeMorphism) => SchemeMorphism
+oper objectLevelPoint(y: ThetaObject, l: LevelTorsionPoint) => SchemeMorphism
+oper objectToFamily(y: ThetaObject) => SchemeMorphism
+oper objectMorphism(y: ThetaObject) => SchemeMorphism
+oper familyLevelPoint(x: ThetaFamily, l: LevelTorsionPoint) => SchemeMorphism
+
+macro theLevelPointsCompToFamilyFactHolds =
+  forall b: CMBase; forall d: PelDatum; forall x: ThetaFamily;
+    isThetaFamilyOf(b, d, x) ->
+    forall y: ThetaObject; forall l: LevelTorsionPoint;
+      isLevelTorsionOf(d, l) ->
+      composeMorphism(objectLevelPoint(y, l), objectToFamily(y)) =
+        composeMorphism(objectMorphism(y), familyLevelPoint(x, l))
 
 intheory theLevelPointsCompToFamilyFact
 
@@ -52,7 +83,28 @@ qed
 // lemma finite_flat_of_quasiFinite {R} [CommRing R] [IsLocalRing R] {A B} [@IsAbelianScheme (Spec ⟨R⟩) A] [IsAbelianScheme B] (f : A ⟶ B) [IsAdditive f] (h : LocallyQuasiFinite f.left) (hf : Surjective f.left) : IsIsogeny f
 // opaque: f.left, instance [CommRing R], instance [IsLocalRing R], instance [IsAbelianScheme B], instance [IsAdditive f]
 
-pred theFiniteFlatOfQuasiFiniteFactHolds()
+// not expressed: the local ring R of the base `Spec ⟨R⟩` (carried by `isAbelianSchemeOverLocalRing`); the instance [IsAdditive f]
+
+sort AbelianObject
+
+pred isAbelianSchemeOverLocalRing(a: AbelianObject)
+pred isAbelianScheme(a: AbelianObject)
+pred isAdditiveMorphism(f: SchemeMorphism)
+pred isAbelianMorphismBetween(f: SchemeMorphism, a: AbelianObject, b: AbelianObject)
+pred isLocallyQuasiFinite(f: SchemeMorphism)
+pred isSurjective(f: SchemeMorphism)
+pred isIsogeny(f: SchemeMorphism)
+
+macro theFiniteFlatOfQuasiFiniteFactHolds =
+  forall a: AbelianObject; forall b: AbelianObject;
+    isAbelianSchemeOverLocalRing(a) ->
+    isAbelianScheme(b) ->
+    forall f: SchemeMorphism;
+      isAbelianMorphismBetween(f, a, b) ->
+      isAdditiveMorphism(f) ->
+      isLocallyQuasiFinite(f) ->
+      isSurjective(f) ->
+      isIsogeny(f)
 
 intheory theFiniteFlatOfQuasiFiniteFact
 
@@ -91,7 +143,20 @@ qed
 // lemma Uniformisation.linear_ext {F G : V' →L[ℂ] V} (h : ∀ z : V', u.expMap (F z) = u.expMap (G z)) : F = G
 // opaque: u.expMap, Uniformisation.linear_ext
 
-pred theLinearExtFactHolds()
+// not expressed: the valuation ring O and the group scheme A (carried by the opaque sort Uniformisation); the spaces V, V' (points are the opaque sort SpacePoint); `F : V' →L[ℂ] V` is the opaque sort ContinuousLinearMap
+
+sort Uniformisation
+sort SpacePoint
+sort ContinuousLinearMap
+
+oper expMap(u: Uniformisation, z: SpacePoint) => UniformisedPoint
+oper applyLinear(f: ContinuousLinearMap, z: SpacePoint) => SpacePoint
+
+sort UniformisedPoint
+
+macro theLinearExtFactHolds =
+  forall u: Uniformisation; forall f: ContinuousLinearMap; forall g: ContinuousLinearMap;
+    (forall z: SpacePoint; expMap(u, applyLinear(f, z)) = expMap(u, applyLinear(g, z))) -> f = g
 
 intheory theLinearExtFact
 
@@ -115,14 +180,43 @@ qed
 // lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (hm : m ≠ 0) : Nat.card {y : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of O))) ⟶ A // m • y = 0} = m ^ (finrank ℂ V * 2)
 // opaque: Uniformisation.card_torsion
 
-pred theCardTorsionFactHolds()
+// not expressed: the valuation ring O with fraction field ℂ and the group scheme A (carried by Uniformisation); `Nat.card {y : 𝟙_ _ ⟶ A // m • y = 0}` is `torsionCardinality`; `finrank ℂ V` is `complexDimension`
+
+oper torsionCardinality(u: Uniformisation, m: Nat) => Nat
+oper complexDimension(u: Uniformisation) => Nat
+
+macro theCardTorsionFactHolds =
+  forall u: Uniformisation; forall m: Nat;
+    m != peano.ZERO ->
+    torsionCardinality(u, m) = peano.power(m, peano.mul(complexDimension(u), peano.succ(peano.ONE)))
 
 intheory theCardTorsionFact
 
 // lemma relIndex_comap_lattice {L} [IsFullRankLattice L] {F : V →ₗ[ℂ] V} (h : ∀ z ∈ L, F z ∈ L) (hb : (⇑F).Injective) : relIndex L.toAddSubgroup (L.toAddSubgroup.comap F) = F.det * conj F.det
 // opaque: det F|²
 
-pred theIndexOfALatticeInThePreimageOfItUnderAnInjectiveEndomorphismIsTheSquaredAbsoluteDeterminantHolds()
+// not expressed: the complex space V (points are SpacePoint); `relIndex` is read in ℂ through the cast `natCast`; instance [IsFullRankLattice L]
+
+sort SpaceLattice
+sort SpaceEndomorphism
+
+pred isFullRankLattice(l: SpaceLattice)
+pred inLattice(l: SpaceLattice, z: SpacePoint)
+pred isInjectiveEndomorphism(f: SpaceEndomorphism)
+
+oper applyEndomorphism(f: SpaceEndomorphism, z: SpacePoint) => SpacePoint
+oper relativeIndexOfPreimage(l: SpaceLattice, f: SpaceEndomorphism) => Nat
+oper natCast(n: Nat) => Complex
+oper endomorphismDeterminant(f: SpaceEndomorphism) => Complex
+
+macro theIndexOfALatticeInThePreimageOfItUnderAnInjectiveEndomorphismIsTheSquaredAbsoluteDeterminantHolds =
+  forall l: SpaceLattice;
+    isFullRankLattice(l) ->
+    forall f: SpaceEndomorphism;
+      (forall z: SpacePoint; inLattice(l, z) -> inLattice(l, applyEndomorphism(f, z))) ->
+      isInjectiveEndomorphism(f) ->
+      natCast(relativeIndexOfPreimage(l, f)) =
+        complex.mul(endomorphismDeterminant(f), complex.conj(endomorphismDeterminant(f)))
 
 intheory theIndexOfALatticeInThePreimageOfItUnderAnInjectiveEndomorphismIsTheSquaredAbsoluteDeterminant
 
@@ -206,7 +300,22 @@ qed
 // lemma lineBundle_eq_pull : x'.lineBundle = x.lineBundle.pull h.schemeMap.left
 // opaque: h.schemeMap.left, x'.lineBundle, x.lineBundle.pull
 
-pred theLineBundleEqPullFactHolds()
+// not expressed: the schemes S, S', Z and the structure map τ; `h.schemeMap.left` is `pullbackSchemeMap`
+
+sort LineBundle
+
+oper objectLineBundle(y: ThetaObject) => LineBundle
+oper pullBundle(l: LineBundle, f: SchemeMorphism) => LineBundle
+oper pullbackSchemeMap(b: SchemeMorphism, x2: ThetaObject, x: ThetaObject) => SchemeMorphism
+
+// `b ≫ x` for a base morphism b and a theta object x (`IsPullbackAlong b x' x` is `b ≫ x = x'`)
+
+oper pullbackObject(b: SchemeMorphism, x: ThetaObject) => ThetaObject
+
+macro theLineBundleEqPullFactHolds =
+  forall b: SchemeMorphism; forall x: ThetaObject; forall x2: ThetaObject;
+    pullbackObject(b, x) = x2 ->
+    objectLineBundle(x2) = pullBundle(objectLineBundle(x), pullbackSchemeMap(b, x2, x))
 
 intheory theLineBundleEqPullFact
 
@@ -229,7 +338,16 @@ qed
 // lemma lineBundle_pow_eq_pull (m : ℕ) : x'.lineBundle.pow m = (x.lineBundle.pow m).pull h.schemeMap.left
 // opaque: h.schemeMap.left, x'.lineBundle.pow, x.lineBundle.pow
 
-pred theLineBundlePowEqPullFactHolds()
+// not expressed: the schemes S, S', Z and the structure map τ; `h.schemeMap.left` is `pullbackSchemeMap`
+
+oper powerBundle(l: LineBundle, m: Nat) => LineBundle
+
+macro theLineBundlePowEqPullFactHolds =
+  forall b: SchemeMorphism; forall x: ThetaObject; forall x2: ThetaObject;
+    pullbackObject(b, x) = x2 ->
+    forall m: Nat;
+      powerBundle(objectLineBundle(x2), m) =
+        pullBundle(powerBundle(objectLineBundle(x), m), pullbackSchemeMap(b, x2, x))
 
 intheory theLineBundlePowEqPullFact
 

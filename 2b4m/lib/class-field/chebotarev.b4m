@@ -14,6 +14,56 @@ theory places <<< "places.b4m"
 theory local <<< "local.b4m"
 theory places2 <<< "places.b4m"
 theory coprime_valuation <<< "../adelic/coprime-valuation.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+
+sort Nat = mathlib.Nat
+
+oper fieldOfPlace = coprime_valuation.fieldOfPlace
+
+sort FinitePlace = coprime_valuation.FinitePlace
+
+// `Gal(Ω/K)`: an element of the absolute Galois group, related to its field by `isGaloisElementOf`
+// to relocate to lib/class-field/places.b4m
+
+sort GaloisElement
+
+pred isGaloisElementOf(g: GaloisElement, k: NumberField)
+
+// `Set Gal(Ω/K)`, with `IsOpen`
+// to relocate to lib/class-field/places.b4m
+
+sort GaloisSubset
+
+pred inGaloisSubset(g: GaloisElement, w: GaloisSubset)
+pred isOpenGaloisSubset(w: GaloisSubset, k: NumberField)
+
+// `Set (FinPlace K)`, with `Set.Finite`
+// to relocate to lib/class-field/places.b4m
+
+sort FinitePlaceSet
+
+pred inFinitePlaceSet(v: FinitePlace, s: FinitePlaceSet)
+pred isFiniteFinitePlaceSet(s: FinitePlaceSet)
+
+// `v.q`: the rational prime below the finite place `v`
+// to relocate to lib/class-field/places.b4m
+
+oper placePrime(v: FinitePlace) => Nat
+
+// `ClosurePlace`: a place of the algebraic closure Ω
+// to relocate to lib/class-field/places.b4m
+
+sort ClosurePlace
+
+// `IsPlaceOver A v`
+// to relocate to lib/class-field/places.b4m
+
+pred isPlaceOver(a: ClosurePlace, v: FinitePlace)
+
+// `IsFrob A q σ`
+// to relocate to lib/class-field/places.b4m
+
+pred isFrobenius(a: ClosurePlace, q: Nat, g: GaloisElement)
 
 // `eventually_mostFrobenii`: [Lean: lemma eventually_mostFrobenii {p q : _ → _} (h : cofinite.Eventually p) (H : ∀ x : FrobeniusDatum E, p x.w → q x]
 // opaque: the vocabulary of the quoted Lean statement
@@ -130,10 +180,29 @@ proof
       the-chebotarev-density-theorem-for-an-open-set-of-the-galois-group]
 qed
 
-// `chebotarev`: Chebotarev: for a non-empty open W ⊂ Γ = Gal(K̄/K) and a finite set S of primes, there is v ∉ S of prime norm with a place above it all of whose arithmetic Frobenius elements lie in W. Known result: Chebotarev's density theorem, existence form. [Lean: lemma chebotarev {K : Type} [Field K] [NumberField K] [Algebra K Ω] {W : Set Gal(Ω/K)} (hW : IsOpen W) (h : W.Nonempty) {S} (hS : @Set.Finite (FinPlace K) S) : ∃ v ∉ S, v.q.Prime ∧ ∃ A : ClosurePlace, IsPlaceOver A v ∧ ∃ σ ∈ W, IsFrob A v.q σ ∧ ∀ τ, IsFrob A v.q τ → τ ∈ W]
-// opaque: topology, Set, v.q, Set.Finite, W.Nonempty, v.q.Prime, instance [Field K], instance [NumberField K], instance [Algebra K Ω]
+// `Lib/ClassField/Chebotarev/FrobeniusFilter`: Lean signature: lemma chebotarev {K : Type} [Field K] [NumberField K] [Algebra K Ω] {W : Set Gal(Ω/K)} (hW : IsOpen W) (h : W.Nonempty) {S} (hS : @Set.Finite (FinPlace K) S) : ∃ v ∉ S, v.q.Prime ∧ ∃ A : ClosurePlace, IsPlaceOver A v ∧ ∃ σ ∈ W, IsFrob A v.q σ ∧ ∀ τ, IsFrob A v.q τ → τ ∈ W
+// Subsets of Gal(Ω/K) and sets of finite places are opaque sorts with membership predicates; `Gal(Ω/K)` is the elements `g` with `isGaloisElementOf(g, K)`. Not expressed: the topology on Gal(Ω/K) beyond the predicate `isOpenGaloisSubset`, and the instance structure [Field K], [Algebra K Ω].
 
-pred theLemmaChebotarevHolds(K: NumberField)
+macro theLemmaChebotarevHolds(K) =
+  forall w: GaloisSubset;
+    isOpenGaloisSubset(w, K) ->
+    (exists g: GaloisElement; isGaloisElementOf(g, K) and inGaloisSubset(g, w)) ->
+    forall s: FinitePlaceSet;
+      isFiniteFinitePlaceSet(s) ->
+      exists v: FinitePlace;
+        fieldOfPlace(v) = K and
+        (not inFinitePlaceSet(v, s)) and
+        mathlib.isPrime(placePrime(v)) and
+        (exists a: ClosurePlace;
+           isPlaceOver(a, v) and
+           (exists sigma: GaloisElement;
+              isGaloisElementOf(sigma, K) and
+              inGaloisSubset(sigma, w) and
+              isFrobenius(a, placePrime(v), sigma)) and
+           (forall tau: GaloisElement;
+              isGaloisElementOf(tau, K) ->
+              isFrobenius(a, placePrime(v), tau) ->
+              inGaloisSubset(tau, w)))
 
 hole theLemmaChebotarevInternals:
   mathlib_g6.anOpenNeighbourhoodOfTheIdentityInAProfiniteGroupContainsAnOpenNormalSubgroupHolds() ->

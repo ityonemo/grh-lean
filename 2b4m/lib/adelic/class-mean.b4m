@@ -69,10 +69,72 @@ proof
       a-conjugation-by-a-group-element-is-a-bijection-of-subgroups]
 qed
 
-// for L ≤ K, a with K'.comap (conj a) = L, and F with F g = f (mk Γ K (g * a)).out for all g, classSum Γ K' F = (L.relIndex K : ℚ) • classSum Γ K f
-// opaque: K'.comap, L.relIndex
+theory real <<< "std/real.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
-pred theClassSumAtASmallerLevelIsTheRelativeIndexTimesTheClassSumAtTheLevelHolds()
+sort Real = real.Real
+sort Nat = mathlib_lib.Nat
+
+// A topological group `G`, its elements, product and subgroups `Γ`, `K`, `K'`, `L`; the functions `f : G → W`
+// to a ℚ-module `W` and their values; `HasFiniteType Γ K`; the double coset class `mk Γ K g` and the
+// representative `(mk Γ K g).out`; `K'.comap (conj a)`; the sum `classSum Γ K f`; the scalar multiple
+// `(L.relIndex K : ℚ) • w`
+// lost: the groups, subgroups, functions and module elements are one sort each for all groups and
+// modules; `subgroupGroup`, `elementGroup`, `functionGroup` and `functionModule` record the group and
+// the module; the scalar `(L.relIndex K : ℚ)` acts through `relIndexScale`
+// to relocate to lib/general/measure.b4m: classSum, classIntegral, HasFiniteType, rightStab
+
+sort TopologicalGroup
+sort GroupElement
+
+oper elementGroup(g: GroupElement) => TopologicalGroup
+oper mulGroup(g: GroupElement, h: GroupElement) => GroupElement
+
+sort Subgroup
+
+oper subgroupGroup(H: Subgroup) => TopologicalGroup
+
+pred isSubgroupLessOrEqual(H: Subgroup, K: Subgroup)
+
+oper comapConjugation(Kp: Subgroup, a: GroupElement) => Subgroup
+
+pred hasFiniteType(Gam: Subgroup, K: Subgroup)
+
+sort RationalModule
+sort ModuleElement
+sort GroupFunction
+
+oper functionGroup(f: GroupFunction) => TopologicalGroup
+oper functionModule(f: GroupFunction) => RationalModule
+oper applyFunction(f: GroupFunction, g: GroupElement) => ModuleElement
+oper doubleCosetRepresentative(Gam: Subgroup, K: Subgroup, g: GroupElement) => GroupElement
+oper classSum(Gam: Subgroup, K: Subgroup, f: GroupFunction) => ModuleElement
+oper relIndexScale(L: Subgroup, K: Subgroup, w: ModuleElement) => ModuleElement
+
+// for L ≤ K, a with K'.comap (conj a) = L, and F with F g = f (mk Γ K (g * a)).out for all g, classSum Γ K' F = (L.relIndex K : ℚ) • classSum Γ K f
+
+macro theClassSumAtASmallerLevelIsTheRelativeIndexTimesTheClassSumAtTheLevelHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup; forall Kp: Subgroup;
+  forall L: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    subgroupGroup(Kp) = G ->
+    subgroupGroup(L) = G ->
+    hasFiniteType(Gam, K) ->
+    hasFiniteType(Gam, Kp) ->
+    isSubgroupLessOrEqual(L, K) ->
+    forall a: GroupElement;
+      elementGroup(a) = G ->
+      comapConjugation(Kp, a) = L ->
+      forall f: GroupFunction; forall F: GroupFunction;
+        functionGroup(f) = G ->
+        functionGroup(F) = G ->
+        functionModule(F) = functionModule(f) ->
+        (forall g: GroupElement;
+           elementGroup(g) = G ->
+           applyFunction(F, g) =
+             applyFunction(f, doubleCosetRepresentative(Gam, K, mulGroup(g, a)))) ->
+        classSum(Gam, Kp, F) = relIndexScale(L, K, classSum(Gam, K, f))
 
 // `classSum_eq_relIndex_smul`.
 hole theClassSumAtASmallerLevelIsTheRelativeIndexTimesTheClassSumAtTheLevelInternals:
@@ -107,10 +169,22 @@ proof
       a-sum-of-scalar-multiples-is-the-sum-of-the-scalars-acting-on-the-vector]
 qed
 
-// K' ≤ K → classSum Γ K' 1 = (K'.relIndex K : ℝ) * classSum Γ K 1
-// opaque: K'.relIndex
+// the real class sum `classSum Γ K 1` of the constant function 1, and the real `(K'.relIndex K : ℝ)`
 
-pred theClassSumOfOneAtASmallerLevelIsTheRelativeIndexTimesTheClassSumOfOneAtTheLevelHolds()
+oper classSumOfOne(Gam: Subgroup, K: Subgroup) => Real
+oper relIndexReal(Kp: Subgroup, K: Subgroup) => Real
+
+// K' ≤ K → classSum Γ K' 1 = (K'.relIndex K : ℝ) * classSum Γ K 1
+
+macro theClassSumOfOneAtASmallerLevelIsTheRelativeIndexTimesTheClassSumOfOneAtTheLevelHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup; forall Kp: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    subgroupGroup(Kp) = G ->
+    hasFiniteType(Gam, K) ->
+    hasFiniteType(Gam, Kp) ->
+    isSubgroupLessOrEqual(Kp, K) ->
+    classSumOfOne(Gam, Kp) = real.mul(relIndexReal(Kp, K), classSumOfOne(Gam, K))
 
 // `classSum_one_of_le`.
 hole theClassSumOfOneAtASmallerLevelIsTheRelativeIndexTimesTheClassSumOfOneAtTheLevelInternals:
@@ -131,9 +205,13 @@ proof
 qed
 
 // (0 : ℝ) < classSum Γ K 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theClassSumOfOneIsPositiveHolds()
+macro theClassSumOfOneIsPositiveHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    hasFiniteType(Gam, K) ->
+    real.lessThan(real.ZERO, classSumOfOne(Gam, K))
 
 // `classSum_one_pos`.
 hole theClassSumOfOneIsPositiveInternals: theClassSumOfOneIsPositiveHolds()
@@ -146,10 +224,21 @@ proof
     [by cite theClassSumOfOneIsPositiveInternals]
 qed
 
-// for an open subgroup K' ≤ K, HasFiniteType Γ K' follows from HasFiniteType Γ K
-// opaque: the vocabulary of the quoted Lean statement
+// `IsOpen K'` for a subgroup of the topological group G
 
-pred aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds()
+pred isOpenSubgroup(K: Subgroup)
+
+// for an open subgroup K' ≤ K, HasFiniteType Γ K' follows from HasFiniteType Γ K
+
+macro aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup; forall Kp: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    subgroupGroup(Kp) = G ->
+    hasFiniteType(Gam, K) ->
+    isSubgroupLessOrEqual(Kp, K) ->
+    isOpenSubgroup(Kp) ->
+    hasFiniteType(Gam, Kp)
 
 // `HasFiniteType.of_le`.
 hole aSubgroupOfFiniteTypeContainsOpenSubgroupsBelowItOfFiniteTypeInternals:
@@ -184,10 +273,35 @@ proof
       an-open-subgroup-of-a-compact-subgroup-has-nonzero-index]
 qed
 
-// for a left-invariant f, K'.comap (conj a) ≤ rightStab f ⊓ K and K' ≤ K, classIntegral Γ K f = (K'.relIndex K : ℚ)⁻¹ • classSum Γ K' (f ∘ (· * a))
-// opaque: K'.comap, K'.relIndex
+// `Γ.FixesLeft f`, `rightStab f`, `K ⊓ K'`, `f ∘ (· * a)`, `classIntegral Γ K f`, and the scalar
+// multiple `(K'.relIndex K : ℚ)⁻¹ • w`
 
-pred theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumHolds()
+pred fixesLeft(Gam: Subgroup, f: GroupFunction)
+
+oper rightStabilizer(f: GroupFunction) => Subgroup
+oper meetSubgroup(H: Subgroup, K: Subgroup) => Subgroup
+oper rightTranslate(f: GroupFunction, a: GroupElement) => GroupFunction
+oper classIntegral(Gam: Subgroup, K: Subgroup, f: GroupFunction) => ModuleElement
+oper inverseRelIndexScale(Kp: Subgroup, K: Subgroup, w: ModuleElement) => ModuleElement
+
+// for a left-invariant f, K'.comap (conj a) ≤ rightStab f ⊓ K and K' ≤ K, classIntegral Γ K f = (K'.relIndex K : ℚ)⁻¹ • classSum Γ K' (f ∘ (· * a))
+// lost: the scalar `(K'.relIndex K : ℚ)⁻¹` acts through `inverseRelIndexScale`
+
+macro theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup; forall Kp: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    subgroupGroup(Kp) = G ->
+    hasFiniteType(Gam, K) ->
+    hasFiniteType(Gam, Kp) ->
+    forall f: GroupFunction; forall a: GroupElement;
+      functionGroup(f) = G ->
+      elementGroup(a) = G ->
+      fixesLeft(Gam, f) ->
+      isSubgroupLessOrEqual(comapConjugation(Kp, a), meetSubgroup(rightStabilizer(f), K)) ->
+      isSubgroupLessOrEqual(Kp, K) ->
+      classIntegral(Gam, K, f) =
+        inverseRelIndexScale(Kp, K, classSum(Gam, Kp, rightTranslate(f, a)))
 
 // `classIntegral_eq_classSum_mul`.
 hole theClassIntegralAtAConjugateOfASmallerLevelIsTheScaledClassSumInternals:
@@ -232,10 +346,33 @@ proof
       a-rational-scalar-acts-by-multiplication-by-its-image]
 qed
 
-// for f ≥ 0 on the double cosets with f positive at the representative of a class c, classSum Γ K f is positive
-// opaque: the vocabulary of the quoted Lean statement
+// the order of the ℚ-module W: `0 ≤ w` and `0 < w`, and a double coset `c : DoubleCosets Γ K` with its representative
+// lost: the double cosets are one sort for all pairs of subgroups
 
-pred aClassSumOfANonnegativeFunctionWithAPositiveValueIsPositiveHolds()
+pred isNonnegative(w: ModuleElement)
+pred isPositive(w: ModuleElement)
+
+sort DoubleCoset
+
+oper doubleCosetLeft(c: DoubleCoset) => Subgroup
+oper doubleCosetRight(c: DoubleCoset) => Subgroup
+oper doubleCosetOut(c: DoubleCoset) => GroupElement
+
+// for f ≥ 0 on the double cosets with f positive at the representative of a class c, classSum Γ K f is positive
+
+macro aClassSumOfANonnegativeFunctionWithAPositiveValueIsPositiveHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    hasFiniteType(Gam, K) ->
+    forall f: GroupFunction;
+      functionGroup(f) = G ->
+      (forall g: GroupElement; elementGroup(g) = G -> isNonnegative(applyFunction(f, g))) ->
+      forall c: DoubleCoset;
+        doubleCosetLeft(c) = Gam ->
+        doubleCosetRight(c) = K ->
+        isPositive(applyFunction(f, doubleCosetOut(c))) ->
+        isPositive(classSum(Gam, K, f))
 
 intheory aClassSumOfANonnegativeFunctionWithAPositiveValueIsPositive
 
@@ -258,9 +395,19 @@ proof
 qed
 
 // f (mk Γ K g).out = f g for a function f invariant on both sides under the groups
-// opaque: the vocabulary of the quoted Lean statement
+// lost: invariance under both groups is `fixesLeft(Γ, f)` and `K ≤ rightStab f`
 
-pred aFunctionOnDoubleCosetsTakesTheSameValueAtTheRepresentativeHolds()
+macro aFunctionOnDoubleCosetsTakesTheSameValueAtTheRepresentativeHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    forall f: GroupFunction;
+      functionGroup(f) = G ->
+      fixesLeft(Gam, f) ->
+      isSubgroupLessOrEqual(K, rightStabilizer(f)) ->
+      forall g: GroupElement;
+        elementGroup(g) = G ->
+        applyFunction(f, doubleCosetRepresentative(Gam, K, g)) = applyFunction(f, g)
 
 intheory aFunctionOnDoubleCosetsTakesTheSameValueAtTheRepresentative
 
@@ -282,10 +429,37 @@ proof
       a-representative-of-a-double-coset-differs-from-the-element-by-elements-of-the-subgroups]
 qed
 
-// for a smooth invariant f, a linear map L and F g = L (f (g * a)), classIntegral Γ K F = L (classIntegral Γ K f)
-// opaque: the vocabulary of the quoted Lean statement
+// the additive maps `L : W →+ W'` with their source and target modules, their value `L w`, and
+// `f ∈ smoothInvariants Γ`
 
-pred theClassIntegralCommutesWithALinearMapAndATranslationHolds()
+sort AdditiveMap
+
+oper additiveMapSource(L: AdditiveMap) => RationalModule
+oper additiveMapTarget(L: AdditiveMap) => RationalModule
+oper applyAdditiveMap(L: AdditiveMap, w: ModuleElement) => ModuleElement
+oper functionTarget(f: GroupFunction) => RationalModule
+
+pred isSmoothInvariant(Gam: Subgroup, f: GroupFunction)
+
+// for a smooth invariant f, a linear map L and F g = L (f (g * a)), classIntegral Γ K F = L (classIntegral Γ K f)
+// Hypotheses of the Lean statement: [HasFiniteType Γ K] [IsTopologicalGroup G], (h : f ∈ smoothInvariants Γ).
+
+macro theClassIntegralCommutesWithALinearMapAndATranslationHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    hasFiniteType(Gam, K) ->
+    forall L: AdditiveMap; forall f: GroupFunction; forall F: GroupFunction; forall a: GroupElement;
+      functionGroup(f) = G ->
+      functionGroup(F) = G ->
+      elementGroup(a) = G ->
+      functionModule(f) = additiveMapSource(L) ->
+      functionModule(F) = additiveMapTarget(L) ->
+      isSmoothInvariant(Gam, f) ->
+      (forall g: GroupElement;
+         elementGroup(g) = G ->
+         applyFunction(F, g) = applyAdditiveMap(L, applyFunction(f, mulGroup(g, a)))) ->
+      classIntegral(Gam, K, F) = applyAdditiveMap(L, classIntegral(Gam, K, f))
 
 intheory theClassIntegralCommutesWithALinearMapAndATranslation
 
@@ -455,11 +629,36 @@ proof
     [by cite theExistsTransporterLemmaInternals]
 qed
 
-// `classIntegral_mem_nsmul` (`Lib/Adelic/Hecke/ClassMean`): Lean signature: lemma classIntegral_mem_nsmul {A : Set W} (h : ∀ g, f g ∈ A) : classIntegral Γ K f ∈ Nat.card (DoubleCosets Γ K) • A
-// Hypotheses of the Lean statement not quoted above: [HasFiniteType Γ K] ; (h_free : ∀ g : G, classAut Γ K g = ⊥) ; (hK : K ≤ rightStabilizer f) ; (hA : ∀ g : G, f g ∈ A).
-// opaque: the vocabulary of the quoted Lean statement
+// subsets `A` of W with membership, the set `Nat.card (DoubleCosets Γ K) • A` of sums of that many members,
+// the number of double cosets, and `classAut Γ K g = ⊥` for every g
+// lost: the subsets of the modules are one sort `ModuleSubset` for all modules
 
-pred leanClassIntegralMemNsmulHolds()
+sort ModuleSubset
+
+pred isInModuleSubset(w: ModuleElement, A: ModuleSubset)
+
+oper moduleSubsetModule(A: ModuleSubset) => RationalModule
+oper numberOfDoubleCosets(Gam: Subgroup, K: Subgroup) => Nat
+oper natMultipleOfSubset(n: Nat, A: ModuleSubset) => ModuleSubset
+
+pred hasTrivialClassAutomorphisms(Gam: Subgroup, K: Subgroup)
+
+// `classIntegral_mem_nsmul` (`Lib/Adelic/Hecke/ClassMean`): Lean signature: lemma classIntegral_mem_nsmul {A : Set W} (h : ∀ g, f g ∈ A) : classIntegral Γ K f ∈ Nat.card (DoubleCosets Γ K) • A
+// Hypotheses of the Lean statement: [HasFiniteType Γ K] ; (h_free : ∀ g : G, classAut Γ K g = ⊥) ; (hK : K ≤ rightStabilizer f) ; (hA : ∀ g : G, f g ∈ A).
+
+macro leanClassIntegralMemNsmulHolds =
+  forall G: TopologicalGroup; forall Gam: Subgroup; forall K: Subgroup;
+    subgroupGroup(Gam) = G ->
+    subgroupGroup(K) = G ->
+    hasFiniteType(Gam, K) ->
+    hasTrivialClassAutomorphisms(Gam, K) ->
+    forall f: GroupFunction; forall A: ModuleSubset;
+      functionGroup(f) = G ->
+      moduleSubsetModule(A) = functionModule(f) ->
+      isSubgroupLessOrEqual(K, rightStabilizer(f)) ->
+      (forall g: GroupElement; elementGroup(g) = G -> isInModuleSubset(applyFunction(f, g), A)) ->
+      isInModuleSubset(classIntegral(Gam, K, f),
+        natMultipleOfSubset(numberOfDoubleCosets(Gam, K), A))
 
 hole leanClassIntegralMemNsmulInternals:
   theLemmaMemClassAutHolds() ->

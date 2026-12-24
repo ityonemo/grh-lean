@@ -6,6 +6,13 @@ theory mathlib_k7 <<< "../../mathlib-k7.b4m"
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory mathlib_f2 <<< "../../mathlib-f2.b4m"
+theory haar <<< "../../lib/discrete-series/haar.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory peano <<< "std/peano.b4m"
+theory gaussian_shape <<< "gaussian-shape.b4m"
+theory minor_expansion <<< "minor-expansion.b4m"
 
 pred theSquaredCoefficientTimesThePowerOfTheDeterminantIsAtMostOneHolds = flensted_jensen.theSquaredCoefficientTimesThePowerOfTheDeterminantIsAtMostOneHolds
 pred thePrincipalMinorOfAProductIsTheProductOfThePrincipalMinorsUnderAVanishingConditionHolds = linear_algebra.thePrincipalMinorOfAProductIsTheProductOfThePrincipalMinorsUnderAVanishingConditionHolds
@@ -61,10 +68,144 @@ proof
     [using theory(linear_algebra) theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNorm]
 qed
 
-// `exists_unitary_sub_one_eq_inclMatrix`: Lean signature: lemma exists_unitary_sub_one_eq_inclMatrix {Y} [Fintype Y] (e : X ⊕ Y ≃ n) (h : ∀ x, ε (e (.inl x)) = 1) (k : uᴴ * u = 1) : ∃ s : USign ε, s.1.1 - 1 = inclMatrix ℂ (e ∘ .inl) * (u - 1) * (inclMatrix ℂ (e ∘ .inl))ᴴ
-// opaque: USign, inclMatrix, signMatrix, U.of, reindex_equiv, the Hermitian involution ε
+// Vocabulary of `New/DiscreteSeries/TwoFactorSetup`: `HCParam.phase`, `IsSteep`, `IsTwoFactor`, `subOnePair`, `inclMatrix`,
+// `HCParam.laplaceIntegrand`, over a group `S` with a homomorphism `j : S →* USign ε × USign η`.
+// to relocate to new/discreteseries/two-factor-setup.b4m (its Lean mirror)
 
-pred leanExistsUnitarySubOneEqInclMatrixHolds()
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+sort ComplexMatrix = haar.ComplexMatrix
+sort IntVector = flensted_jensen.IntVector
+sort SignFamily = flensted_jensen.SignFamily
+sort UElem = haar.UElem
+
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper addReal = real.add
+oper powerReal = real.power
+oper absComplex = complex.abs
+oper subComplex = complex.sub
+oper mulNat = peano.mul
+oper powerNat = peano.power
+oper matrixMul = haar.matrixMul
+oper matrixSub = haar.matrixSub
+oper conjugateTranspose = haar.conjugateTranspose
+oper matrixOfU = haar.matrixOfU
+oper dsCoeff = flensted_jensen.dsCoeff
+oper lowestKType = flensted_jensen.lowestKType
+oper blockDiagPart = flensted_jensen.blockDiagPart
+oper traceOf = minor_expansion.traceOf
+oper logOneAdd = minor_expansion.logOneAdd
+oper inverseReal = minor_expansion.inverseReal
+oper intDiagonal = gaussian_shape.intDiagonal
+oper frobeniusNorm = gaussian_shape.frobeniusNorm
+
+pred lessOrEqualReal = real.lessOrEqual
+pred lessThanReal = real.lessThan
+pred isUOf = haar.isUOf
+pred isParamOf = flensted_jensen.isParamOf
+
+macro hasLargeGap(eps, l, a) = flensted_jensen.hasLargeGap(eps, l, a)
+
+const ONE_MATRIX = minor_expansion.ONE_MATRIX
+const ONE_REAL = real.ONE
+const ZERO_REAL = real.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const TEN_NAT = numerals.TEN_NAT
+const HUNDRED_NAT = numerals.HUNDRED_NAT
+
+// a group `S`, its elements, a homomorphism `j : S →* USign ε × USign η`, a phase `φ : S → ℂ`, `τ : X → m`, `e : X ⊕ Fin M ≃ n`
+
+sort TopGroup
+sort GroupElement
+sort PairHom
+sort PhaseFunction
+sort IndexEmbedding
+sort SumEquiv
+
+pred isElementOfGroup(s: GroupElement, group: TopGroup)
+pred isPairHomOf(j: PairHom, group: TopGroup, eps: SignFamily, eta: SignFamily)
+
+// `IsTwoFactor l k j τ B e φ`
+
+pred isTwoFactor(
+  eps: SignFamily,
+  l: IntVector,
+  eta: SignFamily,
+  k: IntVector,
+  j: PairHom,
+  tau: IndexEmbedding,
+  bigB: Real,
+  e: SumEquiv,
+  phi: PhaseFunction)
+
+// `(j s).1.1.1` and `(j s).2.1.1`, the matrices of the two components of `j s`
+
+oper firstMatrix(j: PairHom, s: GroupElement) => ComplexMatrix
+oper secondMatrix(j: PairHom, s: GroupElement) => ComplexMatrix
+
+// `(j s).1`, `(j s).2` as elements of `USign ε`, `USign η`
+
+oper firstElement(j: PairHom, s: GroupElement) => UElem
+oper secondElement(j: PairHom, s: GroupElement) => UElem
+
+// `subOnePair j s = ((j s).1.1.1 - 1, (j s).2.1.1 - 1)`
+
+oper subOneFirst(j: PairHom, s: GroupElement) => ComplexMatrix =
+  matrixSub(firstMatrix(j, s), ONE_MATRIX)
+oper subOneSecond(j: PairHom, s: GroupElement) => ComplexMatrix =
+  matrixSub(secondMatrix(j, s), ONE_MATRIX)
+
+// `l.phase k (x₁, x₂) = (intDiagonal l.lowestKType * x₁).trace - (intDiagonal k.lowestKType * x₂).trace`
+
+oper phase(
+  eps: SignFamily,
+  l: IntVector,
+  eta: SignFamily,
+  k: IntVector,
+  x1: ComplexMatrix,
+  x2: ComplexMatrix) => Complex =
+  subComplex(traceOf(matrixMul(intDiagonal(lowestKType(eps, l)), x1)),
+    traceOf(matrixMul(intDiagonal(lowestKType(eta, k)), x2)))
+
+// `φ s`
+
+oper phaseAt(phi: PhaseFunction, s: GroupElement) => Complex
+
+// `l.laplaceIntegrand k j φ s`
+
+oper laplaceIntegrandAt(
+  eps: SignFamily,
+  l: IntVector,
+  eta: SignFamily,
+  k: IntVector,
+  j: PairHom,
+  phi: PhaseFunction,
+  s: GroupElement) => Complex
+
+// `inclMatrix ℂ (e ∘ .inl)`, the inclusion of the indices `X` into the indices `n` along `e`
+
+oper inclMatrixLeft(e: SumEquiv) => ComplexMatrix
+
+// `∀ x, ε (e (.inl x)) = 1`
+
+pred isOneOnLeft(eps: SignFamily, e: SumEquiv)
+
+// `exists_unitary_sub_one_eq_inclMatrix`: Lean signature: lemma exists_unitary_sub_one_eq_inclMatrix {Y} [Fintype Y] (e : X ⊕ Y ≃ n) (h : ∀ x, ε (e (.inl x)) = 1) (k : uᴴ * u = 1) : ∃ s : USign ε, s.1.1 - 1 = inclMatrix ℂ (e ∘ .inl) * (u - 1) * (inclMatrix ℂ (e ∘ .inl))ᴴ
+// Lost: the index types `X`, `Y`, `n` are recorded only by the equivalence `e`; `u` is a matrix over `X`.
+
+macro leanExistsUnitarySubOneEqInclMatrixHolds =
+  forall eps: SignFamily; forall e: SumEquiv; forall u: ComplexMatrix;
+    isOneOnLeft(eps, e) ->
+    matrixMul(conjugateTranspose(u), u) = ONE_MATRIX ->
+    exists s: UElem;
+      isUOf(s, flensted_jensen.signMatrix(eps)) and
+      matrixSub(matrixOfU(s), ONE_MATRIX) =
+        matrixMul(matrixMul(inclMatrixLeft(e), matrixSub(u, ONE_MATRIX)),
+          conjugateTranspose(inclMatrixLeft(e)))
 
 intheory leanExistsUnitarySubOneEqInclMatrix
 
@@ -80,9 +221,19 @@ proof
 qed
 
 // `IsTwoFactor.phase_logOneAdd`: Lean signature: lemma IsTwoFactor.phase_logOneAdd (H : IsTwoFactor l k j τ B e φ) s (a : ‖(subOnePair j s).1‖ ≤ 2⁻¹) (b : ‖(subOnePair j s).2‖ ≤ 2⁻¹) : l.phase k ((subOnePair j s).map logOneAdd logOneAdd) = φ s
-// opaque: IsTwoFactor, HCParam.phase, subOnePair, logOneAdd
+// Lost: the index types `n`, `m`, `X` and the group topology are not tracked; `logOneAdd` is applied to both components of `subOnePair`.
 
-pred leanPhaseLogOneAddHolds()
+macro leanPhaseLogOneAddHolds =
+  forall group: TopGroup; forall eps: SignFamily; forall eta: SignFamily; forall l: IntVector;
+  forall k: IntVector; forall tau: IndexEmbedding; forall bigB: Real; forall e: SumEquiv;
+  forall j: PairHom; forall phi: PhaseFunction; forall s: GroupElement;
+    isPairHomOf(j, group, eps, eta) ->
+    isTwoFactor(eps, l, eta, k, j, tau, bigB, e, phi) ->
+    isElementOfGroup(s, group) ->
+    lessOrEqualReal(frobeniusNorm(subOneFirst(j, s)), inverseReal(toReal(TWO_NAT))) ->
+    lessOrEqualReal(frobeniusNorm(subOneSecond(j, s)), inverseReal(toReal(TWO_NAT))) ->
+    phase(eps, l, eta, k, logOneAdd(subOneFirst(j, s)), logOneAdd(subOneSecond(j, s))) =
+      phaseAt(phi, s)
 
 intheory leanPhaseLogOneAdd
 
@@ -111,9 +262,19 @@ proof
 qed
 
 // `norm_dsCoeff_pow_four_le`: Lean signature: lemma norm_dsCoeff_pow_four_le {h} [hg : l.HasLargeGap h] (g : USign ε) : ‖l.dsCoeff g‖ ^ 4 ≤ (1 + ‖g.1.1 - blockDiagPart ε g‖ ^ 2)⁻¹ ^ h
-// opaque: HCParam.HasLargeGap, HCParam.dsCoeff, blockDiagPart
+// Lost: the index type `n` is not tracked; `(1 + x)⁻¹ ^ h` is the real inverse raised to the natural power `h`.
 
-pred leanNormDsCoeffPowFourLeHolds()
+macro leanNormDsCoeffPowFourLeHolds =
+  forall eps: SignFamily; forall l: IntVector; forall bigH: Nat; forall g: UElem;
+    isParamOf(l, eps) ->
+    hasLargeGap(eps, l, bigH) ->
+    isUOf(g, flensted_jensen.signMatrix(eps)) ->
+    lessOrEqualReal(powerReal(absComplex(dsCoeff(eps, l, matrixOfU(g))), FOUR_NAT),
+      powerReal(
+        inverseReal(
+          addReal(ONE_REAL,
+            powerReal(frobeniusNorm(matrixSub(matrixOfU(g), blockDiagPart(eps, matrixOfU(g)))),
+              TWO_NAT))), bigH))
 
 intheory leanNormDsCoeffPowFourLe
 
@@ -139,9 +300,32 @@ proof
 qed
 
 // `IsTwoFactor.exists_near_one`: Lean signature: lemma IsTwoFactor.exists_near_one (H : IsTwoFactor l k j τ B e φ) r (hB : 1 ≤ B) (e0 : 0 < r) (he : r ≤ 100⁻¹) s (h : ‖(j s).1.1.1 - blockDiagPart ε (j s).1‖ ^ 2 + ‖(j s).2.1.1 - blockDiagPart η (j s).2‖ ^ 2 ≤ r ^ 2) : ∃ t, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧ ‖(subOnePair j t).1‖ ≤ 10 * r ∧ ‖(subOnePair j t).2‖ ≤ 10 * r
-// opaque: IsTwoFactor, HCParam.laplaceIntegrand, subOnePair, blockDiagPart
+// Lost: the index types `n`, `m`, `X` and the group topology are not tracked; `∃ t` ranges over the group `S`.
 
-pred leanExistsNearOneHolds()
+macro leanExistsNearOneHolds =
+  forall group: TopGroup; forall eps: SignFamily; forall eta: SignFamily; forall l: IntVector;
+  forall k: IntVector; forall tau: IndexEmbedding; forall bigB: Real; forall e: SumEquiv;
+  forall j: PairHom; forall phi: PhaseFunction; forall r: Real; forall s: GroupElement;
+    isPairHomOf(j, group, eps, eta) ->
+    isTwoFactor(eps, l, eta, k, j, tau, bigB, e, phi) ->
+    isElementOfGroup(s, group) ->
+    lessOrEqualReal(ONE_REAL, bigB) ->
+    lessThanReal(ZERO_REAL, r) ->
+    lessOrEqualReal(r, inverseReal(toReal(HUNDRED_NAT))) ->
+    lessOrEqualReal(
+      addReal(
+        powerReal(
+          frobeniusNorm(matrixSub(firstMatrix(j, s), blockDiagPart(eps, firstMatrix(j, s)))),
+          TWO_NAT),
+        powerReal(
+          frobeniusNorm(matrixSub(secondMatrix(j, s), blockDiagPart(eta, secondMatrix(j, s)))),
+          TWO_NAT)), powerReal(r, TWO_NAT)) ->
+    exists t: GroupElement;
+      isElementOfGroup(t, group) and
+      laplaceIntegrandAt(eps, l, eta, k, j, phi, s) =
+        laplaceIntegrandAt(eps, l, eta, k, j, phi, t) and
+      lessOrEqualReal(frobeniusNorm(subOneFirst(j, t)), mulReal(toReal(TEN_NAT), r)) and
+      lessOrEqualReal(frobeniusNorm(subOneSecond(j, t)), mulReal(toReal(TEN_NAT), r))
 
 intheory leanExistsNearOne
 

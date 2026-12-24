@@ -14,11 +14,53 @@ theory mathlib_g5 <<< "../../mathlib-g5.b4m"
 theory places_galois_defs <<< "../class-field/places-galois-defs.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+
+// Vocabulary of the quoted statements; the prime `p` is a parameter of `isWeilPair`.
+// to relocate to lib/padic-hodge/kummer-chart-exists.b4m
+// A group `Γ` element `s`.
+
+sort GroupElement
+
+// A homomorphism `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])`.
+
+sort GaloisHomomorphism
+
+// An element of the absolute Galois group of `ℚ_[p]`.
+
+sort GaloisElement
+
+// `j s`.
+
+oper applyGaloisHomomorphism(j: GaloisHomomorphism, s: GroupElement) => GaloisElement
+
+// `s * t` in `Γ`.
+
+oper mulGroupElement(s: GroupElement, t: GroupElement) => GroupElement
+
+// `s ^ n` in `Γ`.
+
+oper powGroupElement(s: GroupElement, n: Nat) => GroupElement
+
+// `IsWeilPair g m`: `g` acts on the valuation ring of `PadicAlgCl p` as the `p ^ m`-th power Frobenius modulo the maximal ideal.
+
+pred isWeilPair(p: Nat, g: GaloisElement, m: Nat)
 
 // `IsWeilPair.mul` (`Lib/PadicHodge/WachKisin/KummerChartExists.lean`): [Lean: lemma IsWeilPair.mul (h : IsWeilPair (j s) m) : IsWeilPair (j t) m' → IsWeilPair (j (s * t)) (m + m')]
-// opaque: IsWeilPair, IsFrob, intQpBar
+// lost: the group `Γ` carries no further structure than the sort `GroupElement`; the instance `[ThePrime p]` is the hypothesis `isPrime(p)`.
 
-pred leanIsWeilPairMulHolds()
+macro leanIsWeilPairMulHolds =
+  forall p: Nat; forall j: GaloisHomomorphism; forall s: GroupElement; forall t: GroupElement;
+  forall m: Nat; forall m1: Nat;
+    mathlib_lib.isPrime(p) ->
+    isWeilPair(p, applyGaloisHomomorphism(j, s), m) ->
+    isWeilPair(p, applyGaloisHomomorphism(j, t), m1) ->
+    isWeilPair(p, applyGaloisHomomorphism(j, mulGroupElement(s, t)), addNat(m, m1))
 
 intheory leanIsWeilPairMul
 
@@ -36,9 +78,13 @@ proof
 qed
 
 // `IsWeilPair.pow` (`Lib/PadicHodge/WachKisin/KummerChartExists.lean`): [Lean: lemma IsWeilPair.pow (h : IsWeilPair (j s) m) n : IsWeilPair (j (s ^ n)) (n * m)]
-// opaque: IsWeilPair, IsFrob, intQpBar
+// lost: the group `Γ` carries no further structure than the sort `GroupElement`; the instance `[ThePrime p]` is the hypothesis `isPrime(p)`.
 
-pred leanIsWeilPairPowHolds()
+macro leanIsWeilPairPowHolds =
+  forall p: Nat; forall j: GaloisHomomorphism; forall s: GroupElement; forall m: Nat; forall n: Nat;
+    mathlib_lib.isPrime(p) ->
+    isWeilPair(p, applyGaloisHomomorphism(j, s), m) ->
+    isWeilPair(p, applyGaloisHomomorphism(j, powGroupElement(s, n)), mulNat(n, m))
 
 intheory leanIsWeilPairPow
 

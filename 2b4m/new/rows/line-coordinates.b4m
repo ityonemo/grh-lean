@@ -13,6 +13,25 @@ theory groups <<< "../../lib/general/groups.b4m"
 theory branching <<< "../../lib/gln/branching.b4m"
 theory crude_modular_data <<< "../exchange/crude-modular-data.b4m"
 theory index_types <<< "../seesaw/index-types.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+
+sort Real = real.Real
+
+pred lessOrEqualReal = analytic.lessOrEqual
+
+sort Nat = peano.Nat
+sort Place = admissible_data.Place
+
+oper addNat = peano.add
+
+pred lessOrEqualNat = peano.lessOrEqual
+
+const ONE_NAT = peano.ONE
+
+oper liftCount = admissible_data.liftCount
+oper liftWeight = admissible_data.liftWeight
 
 sort Data = admissible_data.Data
 
@@ -82,7 +101,21 @@ qed
 // `card_detIndex_add_bigCharExp`: [Lean: lemma card_detIndex_add_bigCharExp τ : Fintype.card (DetIndex j τ) + bigCharExp j = D.w j τ]
 // opaque: Fintype, D.w, Fintype.card
 
-pred theLemmaCardDetIndexAddBigCharExpHolds(D: Data)
+// `Fintype.card (DetIndex j τ)`
+
+oper detIndexCard(d: Data, j: Nat, tau: Place) => Nat
+
+// `bigCharExp j = j + (D.t + D.k - 1) / 2`
+
+oper bigCharExp(d: Data, j: Nat) => Nat
+
+// `j : D.LiftIndex` is 1 ≤ j ≤ m.
+
+macro theLemmaCardDetIndexAddBigCharExpHolds(D) =
+  forall j: Nat;
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    forall tau: Place; addNat(detIndexCard(D, j, tau), bigCharExp(D, j)) = liftWeight(D, j, tau)
 
 intheory theLemmaCardDetIndexAddBigCharExp
 
@@ -106,7 +139,27 @@ qed
 // `carrierChar_hasWeight`: [Lean: lemma carrierChar_hasWeight : (carrierChar j).HasWeight (↑(D.m + bigCharExp j) - D.w j ·) 1]
 // opaque: D.m, D.w
 
-pred theLemmaCarrierCharHasWeightHolds(D: Data)
+// the carrier character `carrierChar j = D.muFlat * υ^(m + bigCharExp j - j h)` of `[U(1)]`, the weight `(m + bigCharExp j) - D.w j ·` and the trivial tame part
+
+sort CarrierCharacter
+sort CharacterWeightFunction
+sort CarrierTamePart
+
+const TRIVIAL_CARRIER_TAME_PART: CarrierTamePart
+
+oper carrierChar(d: Data, j: Nat) => CarrierCharacter
+oper carrierWeight(d: Data, j: Nat) => CharacterWeightFunction
+
+pred carrierHasWeight(c: CarrierCharacter, w: CharacterWeightFunction, t: CarrierTamePart)
+
+// Lean: `lemma carrierChar_hasWeight : (carrierChar j).HasWeight (↑(D.m + bigCharExp j) - D.w j ·) 1`.
+// Not expressed: the weight function `(m + bigCharExp j) - D.w j ·` is the opaque `carrierWeight`; `j : D.LiftIndex` is 1 ≤ j ≤ m.
+
+macro theLemmaCarrierCharHasWeightHolds(D) =
+  forall j: Nat;
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    carrierHasWeight(carrierChar(D, j), carrierWeight(D, j), TRIVIAL_CARRIER_TAME_PART)
 
 intheory theLemmaCarrierCharHasWeight
 
@@ -141,7 +194,24 @@ qed
 // `toPoly_linePolyCoords` (`new/rows/line-coordinates.b4m`): `lemma toPoly_linePolyCoords : toPoly _ _ (linePolyCoords j i Y) = …`
 // opaque: toPoly, linePolyCoords
 
-pred theToPolyLinePolyCoordsResultHolds(D: Data)
+// the coordinate vector `linePolyCoords j i Y`, its polynomial `toPoly`, and `inFirstCols (stackedDetProd (posEquiv j) (detRows j i Y))`
+
+sort LineCoordinateVector
+sort CoordinatePolynomial
+sort LineChoiceIndex
+
+oper linePolyCoords(d: Data, j: Nat, i: LineChoiceIndex) => LineCoordinateVector
+oper toPoly(v: LineCoordinateVector) => CoordinatePolynomial
+oper stackedDetProdInFirstCols(d: Data, j: Nat, i: LineChoiceIndex) => CoordinatePolynomial
+
+// Lean: `lemma toPoly_linePolyCoords : toPoly _ _ (linePolyCoords j i Y) = inFirstCols (stackedDetProd (posEquiv j) (detRows j i Y))`.
+// Not expressed: the matrix `Y` of the chosen entries (a parameter of the coordinates).
+
+macro theToPolyLinePolyCoordsResultHolds(D) =
+  forall j: Nat;
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    forall i: LineChoiceIndex; toPoly(linePolyCoords(D, j, i)) = stackedDetProdInFirstCols(D, j, i)
 
 hole theToPolyLinePolyCoordsResultInternals:
   (forall D: Data; theLemmaWeylNormSqLinePolyCoordsLeHolds(D)) ->
@@ -162,7 +232,48 @@ qed
 // `weylNormSq_linePolyCoords_le`: [Lean: lemma weylNormSq_linePolyCoords_le z : let y]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylNormSqLinePolyCoordsLeHolds(D: Data)
+// the specialisation `y := φ ∘ eval z ∘ linePolyCoords j i Y` at a point `z` and a map `φ : ℂ → ℂ`, its Weyl norm, and the bound `(g⁹)^(31 m Σ_τ #DetIndex j τ)` with `g = D.gProd`
+
+sort SpecialisationPoint
+sort ComplexSelfMap
+
+oper specialisedLineVector(
+  d: Data,
+  j: Nat,
+  i: LineChoiceIndex,
+  z: SpecialisationPoint,
+  phi: ComplexSelfMap) => LineCoordinateVector
+oper specialisedStackedDetProd(
+  d: Data,
+  j: Nat,
+  i: LineChoiceIndex,
+  z: SpecialisationPoint,
+  phi: ComplexSelfMap) => CoordinatePolynomial
+oper weylNormSq(v: LineCoordinateVector) => Real
+oper detIndexGrowthBound(d: Data, j: Nat) => Real
+
+// `∀ τ a b, ‖φ (Φ τ (Y a b))‖ ≤ g⁴` and `∀ x, ‖φ (z x)‖ ≤ g⁴`
+
+pred hasEntriesAtMostGProdFourth(
+  d: Data,
+  j: Nat,
+  i: LineChoiceIndex,
+  z: SpecialisationPoint,
+  phi: ComplexSelfMap)
+
+// Lean: `lemma weylNormSq_linePolyCoords_le z : let y := φ ∘ eval z ∘ linePolyCoords j i Y; toPoly _ _ y = .map (φ.comp (eval z)) (inFirstCols (stackedDetProd (posEquiv j) (detRows j i Y))) ∧ (((∀ τ a b, ‖φ (Φ τ (Y a b))‖ ≤ D.gProd ^ 4) ∧ ∀ x, ‖φ (z x)‖ ≤ D.gProd ^ 4) → weylNormSq y ≤ ↑(D.gProd ^ 9) ^ (31 * D.m * ∑ τ, card (DetIndex j τ)))`.
+// Not expressed: the matrix `Y`; the bound `detIndexGrowthBound` is an opaque real standing for `(g⁹)^(31 m Σ_τ card (DetIndex j τ))`.
+
+macro theLemmaWeylNormSqLinePolyCoordsLeHolds(D) =
+  forall j: Nat;
+    lessOrEqualNat(ONE_NAT, j) ->
+    lessOrEqualNat(j, liftCount(D)) ->
+    forall i: LineChoiceIndex; forall z: SpecialisationPoint; forall phi: ComplexSelfMap;
+      toPoly(specialisedLineVector(D, j, i, z, phi)) =
+        specialisedStackedDetProd(D, j, i, z, phi) and
+      (hasEntriesAtMostGProdFourth(D, j, i, z, phi) ->
+       lessOrEqualReal(weylNormSq(specialisedLineVector(D, j, i, z, phi)),
+         detIndexGrowthBound(D, j)))
 
 hole theLemmaWeylNormSqLinePolyCoordsLeInternals:
   stacked_determinants.theLemmaExistsDetFromColsHolds() ->

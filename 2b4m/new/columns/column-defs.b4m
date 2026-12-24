@@ -16,6 +16,8 @@ theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory mathlib_g62 <<< "../../mathlib-g6.b4m"
 theory weil_data_of_e2 <<< "../data/weil-data-of-e.b4m"
 theory weights <<< "../data/weights.b4m"
+theory different <<< "../data/different.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 
 pred theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor = index_types.theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor
 
@@ -258,9 +260,37 @@ proof
 qed
 
 // `mem_piPlaces`: [Lean: lemma mem_piPlaces : w ∈ D.piPlaces ↔ D.π ∈ w.1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: `FinPlace D.E` is the finite places w whose field is `D.E`.
 
-pred theLemmaMemPiPlacesHolds(D: Data)
+// `D.π`, an element of `𝓞 D.E` with ππ̄ = N
+// to relocate to new/seesaw/index-types.b4m
+
+oper piOf(D: Data) => mathlib_dataexist.RingInteger
+
+// A finite set of finite places of `D.E`
+// to relocate to new/seesaw/names-at-split-level.b4m
+
+sort FinitePlaceSet
+
+pred inFinitePlaceSet(w: mathlib_dataexist.FinitePlace, S: FinitePlaceSet)
+
+// `IsSplitLevel S N`
+// to relocate to new/seesaw/names-at-split-level.b4m
+
+pred isSplitLevel(S: FinitePlaceSet, n: Nat)
+
+// `D.piPlaces`, the finite places of `D.E` dividing π
+
+oper piPlaces(D: Data) => FinitePlaceSet
+
+// `D.E`
+
+macro fieldOfData(D) =
+  different.cyclotomicField(admissible_data.parametersOf(D), admissible_data.towerExponent(D))
+macro theLemmaMemPiPlacesHolds(D) =
+  forall w: mathlib_dataexist.FinitePlace;
+    mathlib_dataexist.fieldOfPlace(w) = fieldOfData(D) ->
+    (inFinitePlaceSet(w, piPlaces(D)) iff mathlib_dataexist.placeContainsInteger(w, piOf(D)))
 
 hole theLemmaMemPiPlacesInternals: forall D: Data; theLemmaMemPiPlacesHolds(D)
 
@@ -274,9 +304,8 @@ proof
 qed
 
 // `isSplitLevel_piPlaces`: [Lean: protected lemma isSplitLevel_piPlaces : IsSplitLevel D.piPlaces D.N]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsSplitLevelPiPlacesHolds(D: Data)
+macro theLemmaIsSplitLevelPiPlacesHolds(D) = isSplitLevel(piPlaces(D), index_types.levelPrime(D))
 
 hole theLemmaIsSplitLevelPiPlacesInternals:
   (forall D: Data; mathlib_g6.theLemmaNModEqOneHolds(D)) ->

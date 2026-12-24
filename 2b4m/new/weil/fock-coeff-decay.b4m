@@ -7,6 +7,38 @@ theory mathlib_g7 <<< "../../mathlib-g7.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory fock <<< "../../lib/weil/fock.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Real = real.Real
+sort SignFamily = fock.SignFamily
+sort UnitaryElement = fock.UnitaryElement
+sort MvPoly = fock.MvPoly
+sort CoordVector = fock.CoordVector
+
+oper polyVector = fock.polyVector
+oper realInner = fock.realInner
+oper realHeisOp = fock.realHeisOp
+oper realWeil = fock.realWeil
+oper cardinality = fock.cardinality
+oper mulReal = real.mul
+oper powerReal = real.power
+oper toReal = real.toReal
+oper recipReal = real.recip
+
+pred lessThanReal = real.lessThan
+pred nonzeroReal = real.nonzero
+pred lessOrEqualReal = analytic.lessOrEqual
+
+oper normComplex = complex.abs
+oper re = complex.re
+oper mulNat = peano.mul
+
+const ZERO_REAL = real.ZERO
+const TWO_NAT = numerals.TWO_NAT
+const FOUR = numerals.FOUR
 
 sort Nat = peano.Nat
 
@@ -20,7 +52,41 @@ macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 // opaque: the polynomial P, the Weil representation of U(ε), the vector v_P, y, σ, the Euclidean and operator norms, realInner, realHeisOp
 // The index type ι is its cardinality m (`[Fintype ι] [Nonempty ι]`: m != ZERO); d, A, n are the natural numbers (`hA : d + card ι ≤ A`, `h0 : A ≠ 0`).
 
-pred theLemmaNormRealInnerRealHeisOpLeHolds(m: Nat, d: Nat, A: Nat, n: Nat)
+// `P` homogeneous of degree `d`: `eval (c • x) P = c ^ d * eval x P`
+
+pred isHomogeneousOfDegree(p: MvPoly, d: Nat)
+
+// `σ : USign ε`, a unitary element of `U(ε)`
+
+pred isUnitaryOfSigns(sigma: UnitaryElement, eps: SignFamily)
+
+// `‖toLp 2 y‖`, the Euclidean norm, and `‖σ.1.1‖`, the `ℓ²` operator norm
+
+oper euclideanNorm(y: CoordVector) => Real
+oper operatorNormOf(sigma: UnitaryElement) => Real
+
+// Lean: `lemma norm_realInner_realHeisOp_le {ι : Type} [Fintype ι] [Nonempty ι] {ε P v y} (σ : USign ε) (hv : v = polyVector ε P) {d A n} (hP : ∀ (c : ℝ) x, eval (c • x) P = c ^ d * eval x P) (hA : d + card ι ≤ A) (h0 : A ≠ 0) (hy : 0 < ‖toLp 2 y‖) : ‖realInner v (realHeisOp y (realWeil σ v))‖ ≤ ‖σ.1.1‖ ^ (card ι + 2 * n) * (realInner v v).re * (4 * (A + n)) ^ n * ‖toLp 2 y‖⁻¹ ^ (2 * n)`. The cardinality of `ι` is m (`Nonempty ι`: m != ZERO); the hypothesis `0 < ‖y‖` is written with `‖y‖ != 0`, which it implies.
+
+macro theLemmaNormRealInnerRealHeisOpLeHolds(m, d, A, n) =
+  forall eps: SignFamily; forall p: MvPoly; forall y: CoordVector; forall sigma: UnitaryElement;
+    m != ZERO_NAT ->
+    cardinality(eps) = m ->
+    isUnitaryOfSigns(sigma, eps) ->
+    isHomogeneousOfDegree(p, d) ->
+    lessOrEqualNat(addNat(d, m), A) ->
+    A != ZERO_NAT ->
+    lessThanReal(ZERO_REAL, euclideanNorm(y)) ->
+    nonzeroReal(euclideanNorm(y)) ->
+    lessOrEqualReal(
+      normComplex(
+        realInner(polyVector(eps, p), realHeisOp(y, realWeil(sigma, polyVector(eps, p))))),
+      mulReal(
+        mulReal(
+          mulReal(powerReal(operatorNormOf(sigma), addNat(m, mulNat(TWO_NAT, n))),
+            re(realInner(polyVector(eps, p), polyVector(eps, p)))),
+          powerReal(mulReal(FOUR, toReal(addNat(A, n))), n)),
+        powerReal(recipReal(euclideanNorm(y)), mulNat(TWO_NAT, n))))
+
 pred theIntegrableNormSqFactHolds = construction.theIntegrableNormSqFactHolds
 pred leanCompSmulHolds = mathlib_g7.leanCompSmulHolds
 pred theMapIntegratedEqIntegralFactHolds = construction.theMapIntegratedEqIntegralFactHolds

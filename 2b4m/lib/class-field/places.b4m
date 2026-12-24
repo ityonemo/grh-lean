@@ -44,6 +44,62 @@ oper fieldOfPlace = coprime_valuation.fieldOfPlace
 
 pred isCMField = coprime_valuation.isCMField
 
+// The Galois setting of `Lib/ClassField/Places/GaloisDefs`: a group Γ acting on a field Ω over a
+// subfield K, read as one object. Group elements, elements of Ω, valuation subrings of Ω,
+// subgroups and intermediate fields are separate sorts, each tied to its setting by a membership
+// predicate; the base field K is the subfield of Ω of the elements `isBaseElementOf`.
+// to relocate to lib/class-field/places.b4m (a lower mirror: `Lib/ClassField/Places/GaloisDefs`)
+
+sort GaloisSetting
+sort GroupElement
+sort FieldElement
+sort ClosurePlace
+sort GroupSubgroup
+sort IntermediateFieldOfSetting
+sort ValuationValue
+sort FieldPredicate
+sort GroupSet
+
+const ONE_VALUATION: ValuationValue
+const ZERO_FIELD_ELEMENT: FieldElement
+
+pred isGroupElementOf(g: GroupElement, s: GaloisSetting)
+pred isFieldElementOf(x: FieldElement, s: GaloisSetting)
+pred isBaseElementOf(x: FieldElement, s: GaloisSetting)
+pred isRingIntegerOf(x: FieldElement, s: GaloisSetting)
+pred isPlaceOf(a: ClosurePlace, s: GaloisSetting)
+pred isSubgroupOf(h: GroupSubgroup, s: GaloisSetting)
+pred isIntermediateFieldOf(l: IntermediateFieldOfSetting, s: GaloisSetting)
+pred isNumberFieldSetting(s: GaloisSetting)
+pred isProGalois(s: GaloisSetting)
+pred isLocalGalois(s: GaloisSetting, a: ClosurePlace)
+pred isClosedSubgroup(s: GaloisSetting, h: GroupSubgroup)
+pred isProGaloisOver(s: GaloisSetting, h: GroupSubgroup, l: IntermediateFieldOfSetting)
+pred isClosedGroupSet(s: GaloisSetting, t: GroupSet)
+pred isInDecompositionGroup(s: GaloisSetting, g: GroupElement, a: ClosurePlace)
+pred isInPlace(a: ClosurePlace, x: FieldElement)
+pred hasValuationBelowOne(a: ClosurePlace, x: FieldElement)
+pred isUniformiser(s: GaloisSetting, a: ClosurePlace, pi: FieldElement)
+pred isFrobenius(s: GaloisSetting, a: ClosurePlace, q: Nat, g: GroupElement)
+pred isPlaceOverPlace(s: GaloisSetting, a: ClosurePlace, v: FinitePlace)
+pred isInCentrePrime(s: GaloisSetting, a: ClosurePlace, x: FieldElement)
+pred ringIntegerCastInPlace(v: FinitePlace, n: Nat)
+pred valuationValueLess(u: ValuationValue, w: ValuationValue)
+
+oper baseFieldOf(s: GaloisSetting) => NumberField
+oper actOnField(s: GaloisSetting, g: GroupElement, x: FieldElement) => FieldElement
+oper actOnPlace(s: GaloisSetting, g: GroupElement, a: ClosurePlace) => ClosurePlace
+oper comapPlaceByInverse(s: GaloisSetting, a: ClosurePlace, g: GroupElement) => ClosurePlace
+oper valuationOf(a: ClosurePlace, x: FieldElement) => ValuationValue
+oper natCastIntoField(s: GaloisSetting, n: Nat) => FieldElement
+oper fixingSubgroup(s: GaloisSetting, l: IntermediateFieldOfSetting) => GroupSubgroup
+oper fixedFieldOf(s: GaloisSetting, h: GroupSubgroup) => IntermediateFieldOfSetting
+oper subgroupIndex(s: GaloisSetting, h: GroupSubgroup) => Nat
+oper fieldDegreeOverBase(s: GaloisSetting, l: IntermediateFieldOfSetting) => Nat
+oper groupSetOfAction(s: GaloisSetting, x: FieldElement, p: FieldPredicate) => GroupSet
+oper placeOver(s: GaloisSetting, v: FinitePlace) => ClosurePlace
+oper residueOrderOfPlace(v: FinitePlace) => Nat
+
 // What this file proves:
 
 intheory theCyclotomicCharacterModuloNIsSurjectiveOnTheAbsoluteGaloisGroupOfTheRationals
@@ -3054,9 +3110,16 @@ proof
 qed
 
 // `mem_decompGroup_iff`: [Lean: lemma mem_decompGroup_iff : σ ∈ decompGroup Γ A ↔ ∀ x, σ • x ∈ A ↔ x ∈ A]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMemDecompGroupIffHolds()
+// Lean: `Γ` acts on `Ω` and `A` is a valuation subring; `σ ∈ decompGroup Γ A` is `isInDecompositionGroup`.
+
+macro theLemmaMemDecompGroupIffHolds =
+  forall s: GaloisSetting; forall g: GroupElement; forall a: ClosurePlace;
+    isGroupElementOf(g, s) ->
+    isPlaceOf(a, s) ->
+    (isInDecompositionGroup(s, g, a) iff
+     (forall x: FieldElement;
+        isFieldElementOf(x, s) -> (isInPlace(a, actOnField(s, g, x)) iff isInPlace(a, x))))
 
 hole theLemmaMemDecompGroupIffInternals: theLemmaMemDecompGroupIffHolds()
 
@@ -3292,9 +3355,15 @@ proof
 qed
 
 // `fixingSubgroup_fixedFieldOf`: [Lean: lemma fixingSubgroup_fixedFieldOf : fixingSubgroup Γ (SetLike.coe (fixedFieldOf H)) = H]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaFixingSubgroupFixedFieldOfHolds()
+// Lean: `H` is a closed subgroup of the profinite Galois group `Γ` of `Ω/K`.
+
+macro theLemmaFixingSubgroupFixedFieldOfHolds =
+  forall s: GaloisSetting; forall h: GroupSubgroup;
+    isProGalois(s) ->
+    isSubgroupOf(h, s) ->
+    isClosedSubgroup(s, h) ->
+    fixingSubgroup(s, fixedFieldOf(s, h)) = h
 
 hole theLemmaFixingSubgroupFixedFieldOfInternals:
   theLemmaEqFixingSubgroupOfIsProGaloisHolds() -> theLemmaFixingSubgroupFixedFieldOfHolds()
@@ -3509,9 +3578,12 @@ proof
 qed
 
 // `isClosed_setOf_smul`: [Lean: lemma isClosed_setOf_smul x (P : Ω → _) : IsClosed {g : Γ | P (g • x)}]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsClosedSetOfSmulHolds()
+// Lean: the property `P : Ω → Prop` is a `FieldPredicate`; `{g : Γ | P (g • x)}` is `groupSetOfAction`.
+
+macro theLemmaIsClosedSetOfSmulHolds =
+  forall s: GaloisSetting; forall x: FieldElement; forall p: FieldPredicate;
+    isProGalois(s) -> isFieldElementOf(x, s) -> isClosedGroupSet(s, groupSetOfAction(s, x, p))
 
 hole theLemmaIsClosedSetOfSmulInternals:
   theLemmaIsLocallyConstantSmulHolds() -> theLemmaIsClosedSetOfSmulHolds()
@@ -3581,9 +3653,19 @@ proof
 qed
 
 // `exists_smul`: [Lean: lemma IsPlaceOver.exists_smul (h' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A']
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsSmulHolds(K: NumberField, v: FinitePlace)
+// Lean: `K` is a number field, `Γ` the Galois group of `Ω/K`; `A, A'` are valuation subrings of `Ω`.
+
+macro theLemmaExistsSmulHolds(K, v) =
+  forall s: GaloisSetting; forall v: FinitePlace; forall a: ClosurePlace; forall a2: ClosurePlace;
+    baseFieldOf(s) = K ->
+    fieldOfPlace(v) = K ->
+    isProGalois(s) ->
+    isPlaceOf(a, s) ->
+    isPlaceOf(a2, s) ->
+    isPlaceOverPlace(s, a, v) ->
+    isPlaceOverPlace(s, a2, v) ->
+    exists g: GroupElement; isGroupElementOf(g, s) and actOnPlace(s, g, a) = a2
 
 hole theLemmaExistsSmulInternals:
   (forall K: NumberField; forall v: FinitePlace;
@@ -3622,9 +3704,14 @@ proof
 qed
 
 // `isPlaceOver_placeOver`: [Lean: lemma FinPlace.isPlaceOver_placeOver [Algebra K _root_.Ω] (v : FinPlace K) : IsPlaceOver (placeOver v) v]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsPlaceOverPlaceOverHolds(K: NumberField, v: FinitePlace)
+// Lean: `placeOver v` is a chosen valuation subring of `Ω` over `v`.
+
+macro theLemmaIsPlaceOverPlaceOverHolds(K, v) =
+  forall s: GaloisSetting;
+    baseFieldOf(s) = K ->
+    fieldOfPlace(v) = K ->
+    (isPlaceOf(placeOver(s, v), s) and isPlaceOverPlace(s, placeOver(s, v), v))
 
 hole theLemmaIsPlaceOverPlaceOverInternals:
   (forall K: NumberField; forall v: FinitePlace;
@@ -3651,9 +3738,12 @@ proof
 qed
 
 // `smul_eq_comap`: [Lean: lemma smul_eq_comap : g • A = A.comap (toRingHom _ _ g⁻¹)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSmulEqComapHolds()
+// Lean: `g • A` is `actOnPlace`; `A.comap (toRingHom _ _ g⁻¹)` is `comapPlaceByInverse`.
+
+macro theLemmaSmulEqComapHolds =
+  forall s: GaloisSetting; forall g: GroupElement; forall a: ClosurePlace;
+    isGroupElementOf(g, s) -> isPlaceOf(a, s) -> actOnPlace(s, g, a) = comapPlaceByInverse(s, a, g)
 
 hole theLemmaSmulEqComapInternals: theLemmaSmulEqComapHolds()
 
@@ -3819,9 +3909,15 @@ proof
 qed
 
 // `finrank_fixedFieldOf`: [Lean: lemma finrank_fixedFieldOf : finrank K (fixedFieldOf H) = H.index]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaFinrankFixedFieldOfHolds()
+// Lean: both sides are natural numbers, read as 0 when infinite.
+
+macro theLemmaFinrankFixedFieldOfHolds =
+  forall s: GaloisSetting; forall h: GroupSubgroup;
+    isProGalois(s) ->
+    isSubgroupOf(h, s) ->
+    isClosedSubgroup(s, h) ->
+    fieldDegreeOverBase(s, fixedFieldOf(s, h)) = subgroupIndex(s, h)
 
 hole theLemmaFinrankFixedFieldOfInternals:
   theLemmaEqFixingSubgroupOfIsProGaloisHolds() -> theLemmaFinrankFixedFieldOfHolds()
@@ -4023,9 +4119,17 @@ proof
 qed
 
 // `exists_isFrob`: [Lean: lemma exists_isFrob : ∃ φ : Γ, IsFrob A v.q φ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsIsFrobHolds(K: NumberField, v: FinitePlace)
+// Lean: `v.q` is `residueOrderOfPlace v`; `Γ` is the Galois group of `Ω/K`.
+
+macro theLemmaExistsIsFrobHolds(K, v) =
+  forall s: GaloisSetting; forall a: ClosurePlace;
+    baseFieldOf(s) = K ->
+    fieldOfPlace(v) = K ->
+    isProGalois(s) ->
+    isPlaceOf(a, s) ->
+    isPlaceOverPlace(s, a, v) ->
+    exists g: GroupElement; isGroupElementOf(g, s) and isFrobenius(s, a, residueOrderOfPlace(v), g)
 
 hole theLemmaExistsIsFrobInternals:
   (forall K: NumberField; forall v: FinitePlace;
@@ -4072,9 +4176,16 @@ proof
 qed
 
 // `valuation_natCast_eq_one_iff`: [Lean: lemma valuation_natCast_eq_one_iff {n : ℕ} : A n = 1 ↔ ↑n ∉ v.1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaValuationNatCastEqOneIffHolds(K: NumberField, v: FinitePlace, n: Nat)
+// Lean: `↑n ∈ v.1` is `ringIntegerCastInPlace`.
+
+macro theLemmaValuationNatCastEqOneIffHolds(K, v, n) =
+  forall s: GaloisSetting; forall a: ClosurePlace;
+    baseFieldOf(s) = K ->
+    fieldOfPlace(v) = K ->
+    isPlaceOf(a, s) ->
+    isPlaceOverPlace(s, a, v) ->
+    (valuationOf(a, natCastIntoField(s, n)) = ONE_VALUATION iff (not ringIntegerCastInPlace(v, n)))
 
 hole theLemmaValuationNatCastEqOneIffInternals:
   forall K: NumberField; forall v: FinitePlace; forall n: Nat;
@@ -4196,9 +4307,15 @@ proof
 qed
 
 // `val_smul_lt_one`: [Lean: lemma val_smul_lt_one (g : Γ) {x} : (g • A) (g • x) < 1 ↔ A x < 1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaValSmulLtOneHolds()
+// Lean: `(g • A) (g • x) < 1 ↔ A x < 1`.
+
+macro theLemmaValSmulLtOneHolds =
+  forall s: GaloisSetting; forall g: GroupElement; forall a: ClosurePlace; forall x: FieldElement;
+    isGroupElementOf(g, s) ->
+    isPlaceOf(a, s) ->
+    isFieldElementOf(x, s) ->
+    (hasValuationBelowOne(actOnPlace(s, g, a), actOnField(s, g, x)) iff hasValuationBelowOne(a, x))
 
 hole theLemmaValSmulLtOneInternals: theLemmaSmulEqComapHolds() -> theLemmaValSmulLtOneHolds()
 
@@ -4277,9 +4394,12 @@ proof
 qed
 
 // `fixedFieldOf_fixingSubgroup`: [Lean: lemma fixedFieldOf_fixingSubgroup L : fixedFieldOf (fixingSubgroup Γ (SetLike.coe L)) = L]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaFixedFieldOfFixingSubgroupHolds()
+// Lean: `L` is an intermediate field of `Ω/K`; `K` is a subfield of `Ω`.
+
+macro theLemmaFixedFieldOfFixingSubgroupHolds =
+  forall s: GaloisSetting; forall l: IntermediateFieldOfSetting;
+    isProGalois(s) -> isIntermediateFieldOf(l, s) -> fixedFieldOf(s, fixingSubgroup(s, l)) = l
 
 hole theLemmaFixedFieldOfFixingSubgroupInternals:
   theLemmaToAlgAutSurjectiveHolds() -> theLemmaFixedFieldOfFixingSubgroupHolds()
@@ -4413,9 +4533,16 @@ proof
 qed
 
 // `eq_fixingSubgroup_of_isProGalois`: [Lean: lemma eq_fixingSubgroup_of_isProGalois {V : Subgroup Γ} [J : IsProGalois V L Ω] : V = fixingSubgroup Γ (.range (algebraMap L Ω)) ∧ V.index = finrank K L]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaEqFixingSubgroupOfIsProGaloisHolds()
+// Lean: `L` is a field with `K ⊆ L ⊆ Ω`, read as an intermediate field; `IsProGalois V L Ω` is `isProGaloisOver`.
+
+macro theLemmaEqFixingSubgroupOfIsProGaloisHolds =
+  forall s: GaloisSetting; forall v: GroupSubgroup; forall l: IntermediateFieldOfSetting;
+    isProGalois(s) ->
+    isSubgroupOf(v, s) ->
+    isIntermediateFieldOf(l, s) ->
+    isProGaloisOver(s, v, l) ->
+    (v = fixingSubgroup(s, l) and subgroupIndex(s, v) = fieldDegreeOverBase(s, l))
 
 hole theLemmaEqFixingSubgroupOfIsProGaloisInternals:
   theLemmaIsClosedEmbeddingGaloisRestrictHolds() -> theLemmaEqFixingSubgroupOfIsProGaloisHolds()
@@ -4433,9 +4560,15 @@ proof
 qed
 
 // `exists_isUniformiser`: [Lean: lemma exists_isUniformiser (L : IsLocalGalois Γ k A) : ∃ π : kˣ, IsUniformiser A π.1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsIsUniformiserHolds()
+// Lean: `π : kˣ`, a nonzero element of the base field `k`.
+
+macro theLemmaExistsIsUniformiserHolds =
+  forall s: GaloisSetting; forall a: ClosurePlace;
+    isPlaceOf(a, s) ->
+    isLocalGalois(s, a) ->
+    exists pi: FieldElement;
+      isBaseElementOf(pi, s) and (not (pi = ZERO_FIELD_ELEMENT)) and isUniformiser(s, a, pi)
 
 hole theLemmaExistsIsUniformiserInternals:
   theLemmaIsUniformiserIffIrreducibleHolds() -> theLemmaExistsIsUniformiserHolds()
@@ -4473,9 +4606,15 @@ proof
 qed
 
 // `val_lt_one`: [Lean: lemma IsUniformiser.val_lt_one {π} : IsUniformiser A π → valuationVia k A π < 1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaValLtOneHolds()
+// Lean: `IsUniformiser A π → valuationVia k A π < 1`, with `π` in `k`; `valuationVia k A π` is `A π`.
+
+macro theLemmaValLtOneHolds =
+  forall s: GaloisSetting; forall a: ClosurePlace; forall pi: FieldElement;
+    isPlaceOf(a, s) ->
+    isBaseElementOf(pi, s) ->
+    isUniformiser(s, a, pi) ->
+    valuationValueLess(valuationOf(a, pi), ONE_VALUATION)
 
 hole theLemmaValLtOneInternals: theLemmaValLtOneHolds()
 
@@ -4555,9 +4694,15 @@ proof
 qed
 
 // `mem_centrePrime`: [Lean: lemma mem_centrePrime {x} : x ∈ centrePrime K A ↔ valuationVia K A x < 1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMemCentrePrimeHolds(K: NumberField)
+// Lean: `x : 𝓞 K`; `x ∈ centrePrime K A` is `isInCentrePrime`.
+
+macro theLemmaMemCentrePrimeHolds(K) =
+  forall s: GaloisSetting; forall a: ClosurePlace; forall x: FieldElement;
+    baseFieldOf(s) = K ->
+    isPlaceOf(a, s) ->
+    isRingIntegerOf(x, s) ->
+    (isInCentrePrime(s, a, x) iff hasValuationBelowOne(a, x))
 
 hole theLemmaMemCentrePrimeInternals: forall K: NumberField; theLemmaMemCentrePrimeHolds(K)
 
@@ -4959,9 +5104,16 @@ proof
 qed
 
 // `val_smul`: [Lean: lemma decompGroup.val_smul (h : σ ∈ decompGroup Γ A) x : A (σ • x) = A x]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaValSmulHolds()
+// Lean: `σ ∈ decompGroup Γ A → A (σ • x) = A x`.
+
+macro theLemmaValSmulHolds =
+  forall s: GaloisSetting; forall g: GroupElement; forall a: ClosurePlace; forall x: FieldElement;
+    isGroupElementOf(g, s) ->
+    isPlaceOf(a, s) ->
+    isFieldElementOf(x, s) ->
+    isInDecompositionGroup(s, g, a) ->
+    valuationOf(a, actOnField(s, g, x)) = valuationOf(a, x)
 
 hole theLemmaValSmulInternals: theLemmaIsLocallyConstantSmulHolds() -> theLemmaValSmulHolds()
 
@@ -5084,9 +5236,16 @@ proof
 qed
 
 // `valuation_natCast_lt_one_iff`: [Lean: lemma valuation_natCast_lt_one_iff {n : ℕ} : A n < 1 ↔ ↑n ∈ v.1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaValuationNatCastLtOneIffHolds(K: NumberField, v: FinitePlace, n: Nat)
+// Lean: `↑n ∈ v.1` is `ringIntegerCastInPlace`.
+
+macro theLemmaValuationNatCastLtOneIffHolds(K, v, n) =
+  forall s: GaloisSetting; forall a: ClosurePlace;
+    baseFieldOf(s) = K ->
+    fieldOfPlace(v) = K ->
+    isPlaceOf(a, s) ->
+    isPlaceOverPlace(s, a, v) ->
+    (hasValuationBelowOne(a, natCastIntoField(s, n)) iff ringIntegerCastInPlace(v, n))
 
 hole theLemmaValuationNatCastLtOneIffInternals:
   forall K: NumberField; forall v: FinitePlace; forall n: Nat;

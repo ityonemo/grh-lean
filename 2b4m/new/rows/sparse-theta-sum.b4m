@@ -19,6 +19,47 @@ theory mass_basic <<< "../../lib/adelic/mass-basic.b4m"
 theory reduction <<< "../../lib/adelic/reduction.b4m"
 theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
 theory fock_coeff_decay <<< "../weil/fock-coeff-decay.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+
+oper powerReal = real.power
+oper mulNat = peano.mul
+
+pred lessOrEqualNat = peano.lessOrEqual
+pred lessThanReal = real.lessThan
+
+const ZERO_REAL = real.ZERO
+
+theory numerals <<< "../../numerals.b4m"
+
+sort Complex = complex.Complex
+
+theory complex <<< "std/complex.b4m"
+
+oper mulComplex = complex.mul
+
+const TWO_NAT = numerals.TWO_NAT
+const THREE_NAT = numerals.THREE_NAT
+
+oper powerNat = peano.power
+
+// `numInfPlaces E`: the number of infinite places of E.
+// to relocate to lib/general/algebra.b4m
+
+oper numInfPlaces(e: NumberField) => Nat
+
+const SIX_NAT = numerals.SIX_NAT
+const SEVEN_NAT = numerals.SEVEN_NAT
+const HUNDRED_NAT = numerals.HUNDRED_NAT
+const THREE_HUNDRED_NAT: Nat
+const TEN_TO_THIRTEEN: Real
+
+oper mulReal = real.mul
+oper recipReal = real.recip
+oper toRealNat = real.toReal
+
+pred lessOrEqualReal = analytic.lessOrEqual
+
+const ONE_REAL = real.ONE
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -41,7 +82,51 @@ intheory theLemmaIsolation
 // `integral_mul_holMinorsPi_le`: Let w, k be dominant with gap 300m, |k| ≤ B, 2f|n|³ ≤ m ≤ B, B ≥ 10¹³ (f infinite places). Then ∫|mh_k|² > 0 (`holMinorsPi`); if A is continuous, |A(h)| ≤ C‖h‖^N, N ≤ 6m, then A·mh_w is integrable and |∫A·mh_w| ≤ C·B^{7m}∫|mh_k|². [Lean: lemma integral_mul_holMinorsPi_le : 0 < ∫ h, ‖holMinorsPi s k h‖ ^ 2 ∧ ∀ A, Continuous A → ∀ᵉ (C) (N ≤ 6 * m), (∀ h, ‖A h‖ ≤ C * maxOpNorm h ^ N) → Integrable (A * holMinorsPi s w) ∧ ‖∫ h, A h * holMinorsPi s w h‖ ≤ C * B ^ (7 * m) * ∫ h, ‖holMinorsPi s k h‖ ^ 2]
 // opaque: continuity, integrability, the Bochner integral
 
-pred theLemmaIntegralMulHolMinorsPiLeHolds(E: NumberField, n: Nat, m: Nat, B: Real)
+// continuous functions `A` on the infinite-place group, `holMinorsPi s k h`, the Haar integral, and integrability
+
+sort InfiniteGroupFunction
+sort DominantWeight
+
+oper mulFunction(a: InfiniteGroupFunction, b: InfiniteGroupFunction) => InfiniteGroupFunction
+oper holMinorsPi(w: DominantWeight) => InfiniteGroupFunction
+oper valueAt(a: InfiniteGroupFunction, h: InfiniteGroupElement) => Real
+oper normSqIntegral(a: InfiniteGroupFunction) => Real
+oper integralNorm(a: InfiniteGroupFunction) => Real
+
+pred isContinuousFunction(a: InfiniteGroupFunction)
+pred isIntegrableFunction(a: InfiniteGroupFunction)
+pred isDominantWithGap(w: DominantWeight, gap: Nat)
+
+oper weightSizeBound(k: DominantWeight) => Real
+
+pred boundedByMaxOpNormPower(
+  e: NumberField,
+  n: Nat,
+  a: InfiniteGroupFunction,
+  c: Real,
+  exponent: Nat)
+
+// Lean: `lemma integral_mul_holMinorsPi_le : 0 < ∫ h, ‖holMinorsPi s k h‖ ^ 2 ∧ ∀ A, Continuous A → ∀ᵉ (C) (N ≤ 6 * m), (∀ h, ‖A h‖ ≤ C * maxOpNorm h ^ N) → Integrable (A * holMinorsPi s w) ∧ ‖∫ h, A h * holMinorsPi s w h‖ ≤ C * B ^ (7 * m) * ∫ h, ‖holMinorsPi s k h‖ ^ 2`, for `w`, `k` dominant with gap `300m`, `|k| ≤ B`, `2 f |n|³ ≤ m ≤ B`, `B ≥ 10¹³`.
+// Not expressed: the class `s` of weights, and the exact norm `‖∫ A · mh_w‖`, here the real `integralNorm`.
+
+macro theLemmaIntegralMulHolMinorsPiLeHolds(E, n, m, B) =
+  forall w, k: DominantWeight;
+    isDominantWithGap(w, mulNat(THREE_HUNDRED_NAT, m)) ->
+    isDominantWithGap(k, mulNat(THREE_HUNDRED_NAT, m)) ->
+    lessOrEqualReal(weightSizeBound(k), B) ->
+    lessOrEqualNat(mulNat(numInfPlaces(E), mulNat(TWO_NAT, powerNat(n, THREE_NAT))), m) ->
+    lessOrEqualReal(toRealNat(m), B) ->
+    lessOrEqualReal(TEN_TO_THIRTEEN, B) ->
+    (lessThanReal(ZERO_REAL, normSqIntegral(holMinorsPi(k))) and
+     (forall a: InfiniteGroupFunction;
+        isContinuousFunction(a) ->
+        forall c: Real; forall e: Nat;
+          lessOrEqualNat(e, mulNat(SIX_NAT, m)) ->
+          boundedByMaxOpNormPower(E, n, a, c, e) ->
+          (isIntegrableFunction(mulFunction(a, holMinorsPi(w))) and
+           lessOrEqualReal(integralNorm(mulFunction(a, holMinorsPi(w))),
+             mulReal(mulReal(c, powerReal(B, mulNat(SEVEN_NAT, m))),
+               normSqIntegral(holMinorsPi(k)))))))
 
 intheory theLemmaIntegralMulHolMinorsPiLe
 
@@ -153,7 +238,30 @@ qed
 // `firstMinimum_mul_le_hom`: For a nonzero integer N in the different of E, the shortest vector length of the lattice of Hom(S,T) is at least λ_S·λ_T/(6N(fn)²n′n), with n, n′ the ranks and f the number of infinite places. [Lean: lemma firstMinimum_mul_le_hom {N} [NeZero N] (hd : ↑N ∈ differentIdeal ℤ (𝓞 E)) : S.firstMinimum * T.firstMinimum / (shortBasisConst E n N * Fintype.card n' * Fintype.card n) ≤ (S.hom T).firstMinimum]
 // opaque: Fintype, Ideal, Fintype.card, S.firstMinimum, S.hom, T.firstMinimum, instance [NeZero N]
 
-pred theLemmaFirstMinimumMulLeHomHolds(E: CMField, n: Nat, n2: Nat, N: Nat)
+// lattices `S`, `T` of ranks `n`, `n'` over `E`, their `firstMinimum`, the lattice `S.hom T` of homomorphisms, `shortBasisConst E n N`, and the different ideal
+
+sort EmbeddedLattice
+
+oper firstMinimum(s: EmbeddedLattice) => Real
+oper homLattice(s: EmbeddedLattice, t: EmbeddedLattice) => EmbeddedLattice
+oper latticeRank(s: EmbeddedLattice) => Nat
+oper shortBasisConst(e: CMField, n: Nat, big_n: Nat) => Real
+
+pred inDifferentIdeal(e: CMField, big_n: Nat)
+
+// Lean: `lemma firstMinimum_mul_le_hom {N} [NeZero N] (hd : ↑N ∈ differentIdeal ℤ (𝓞 E)) : S.firstMinimum * T.firstMinimum / (shortBasisConst E n N * Fintype.card n' * Fintype.card n) ≤ (S.hom T).firstMinimum`.
+// Not expressed: the ranks as the cardinalities of index types n, n' (here the ranks of S, T are the parameters n, n2 through latticeRank).
+
+macro theLemmaFirstMinimumMulLeHomHolds(E, n, n2, N) =
+  N != ZERO_NAT ->
+  inDifferentIdeal(E, N) ->
+  forall s, t: EmbeddedLattice;
+    latticeRank(s) = n ->
+    latticeRank(t) = n2 ->
+    lessOrEqualReal(
+      mulReal(mulReal(firstMinimum(s), firstMinimum(t)),
+        recipReal(mulReal(mulReal(shortBasisConst(E, n, N), toRealNat(n2)), toRealNat(n)))),
+      firstMinimum(homLattice(s, t)))
 
 intheory theLemmaFirstMinimumMulLeHom
 
@@ -246,7 +354,30 @@ intheory theLemmaNormModKernelSubRealInnerLe
 // `dataInner_traceChar`: For Ψ_t(y) = ψ(tr(yt)) modulo 𝔪 and an adelic vector z, ⟨v ⊗ Ψ_t ⊗ vac, ϱ(z)(w ⊗ Ψ_t ⊗ vac)⟩ is Ψ_t read at α⁻¹z_f (`Modulus.liftFn`) times ⟨v, ρ(z_∞)w⟩ times the vacuum at the finite part z_f. [Lean: lemma dataInner_traceChar [WeilData E] {𝔪} t v w z : dataInner _ (modDatum S T 𝔪 (traceChar t) v) (ϱ _ z (modDatum S T 𝔪 (traceChar t) w)) = 𝔪.liftFn (traceChar t ∘ vecToMat) (finCoord z) * (realInner v (realHeisOp (realCoord z) w) * vacuumFn (0, z · |>.2))]
 // opaque: Modulus.liftFn, instance [WeilData E]
 
-pred theLemmaDataInnerTraceCharHolds(W: WeilData, n: Nat, n2: Nat)
+// data vectors `v`, `w`, adelic vectors `z`, the datum `modDatum S T 𝔪 (traceChar t) v`, the Weil action `ϱ z`, `dataInner`, the modulus lift `𝔪.liftFn (traceChar t ∘ vecToMat) (finCoord z)`, `realInner v (realHeisOp (realCoord z) w)` and `vacuumFn (0, z · |>.2)`
+
+sort TraceVector
+sort AdelicElement
+sort TraceParameter
+
+oper dataInnerOfTraceTranslate(
+  wd: WeilData,
+  t: TraceParameter,
+  v: TraceVector,
+  w: TraceVector,
+  z: AdelicElement) => Complex
+oper modulusLiftOfTraceChar(wd: WeilData, t: TraceParameter, z: AdelicElement) => Complex
+oper realInnerOfHeisenbergAction(v: TraceVector, w: TraceVector, z: AdelicElement) => Complex
+oper vacuumAtFinitePart(z: AdelicElement) => Complex
+
+// Lean: `lemma dataInner_traceChar [WeilData E] {𝔪} t v w z : dataInner _ (modDatum S T 𝔪 (traceChar t) v) (ϱ _ z (modDatum S T 𝔪 (traceChar t) w)) = 𝔪.liftFn (traceChar t ∘ vecToMat) (finCoord z) * (realInner v (realHeisOp (realCoord z) w) * vacuumFn (0, z · |>.2))`.
+// Not expressed: the lattices S, T of ranks n, n2 and the modulus 𝔪 (they only parametrize the datum, here collapsed into the operators).
+
+macro theLemmaDataInnerTraceCharHolds(W, n, n2) =
+  forall t: TraceParameter; forall v, w: TraceVector; forall z: AdelicElement;
+    dataInnerOfTraceTranslate(W, t, v, w, z) =
+      mulComplex(modulusLiftOfTraceChar(W, t, z),
+        mulComplex(realInnerOfHeisenbergAction(v, w, z), vacuumAtFinitePart(z)))
 
 intheory theLemmaDataInnerTraceChar
 
@@ -407,7 +538,16 @@ qed
 // `one_le_maxOpNorm`: [Lean: @[bound] lemma one_le_maxOpNorm (h : GInf E s) : 1 ≤ maxOpNorm h]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaOneLeMaxOpNormHolds(E: NumberField, n: Nat)
+// the infinite-place group `GInf E s` of the number field and `maxOpNorm h`, the largest operator norm of the blocks of `h`
+
+sort InfiniteGroupElement
+
+oper maxOpNorm(e: NumberField, n: Nat, h: InfiniteGroupElement) => Real
+
+// Lean: `@[bound] lemma one_le_maxOpNorm (h : GInf E s) : 1 ≤ maxOpNorm h`.
+
+macro theLemmaOneLeMaxOpNormHolds(E, n) =
+  forall h: InfiniteGroupElement; lessOrEqualReal(ONE_REAL, maxOpNorm(E, n, h))
 
 intheory theLemmaOneLeMaxOpNorm
 

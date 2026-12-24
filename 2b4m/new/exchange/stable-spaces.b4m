@@ -11,6 +11,8 @@ theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory space_operations <<< "../../lib/adelic/space-operations.b4m"
 theory topology <<< "../../lib/general/topology.b4m"
 theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
 theory mathlib_g5 <<< "../../mathlib-g5.b4m"
 
 sort Nat = peano.Nat
@@ -22,10 +24,112 @@ pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivale
 pred theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement = gauss_sum.theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement
 pred theSmulMemFactHolds = local_height.theSmulMemFactHolds
 
-// `partner_mem_of_stdColDatum` (`new/exchange/stable-spaces.b4m`): `lemma partner_mem_of_stdColDatum {p x s} (hp : p ∈ P) (hx : IsIntMatrix O x) (hs : IsIntMatrix O s) (e₁ : s * x = 1) (r : _ → ℕ) (H : ∀ y, p y = r y • stdColDatum χ s y) (h₁ : r x ≠ 0) : Ψ ∈ P`
-// opaque: Matrix
+// Vocabulary of `New/Exchange/StableSpaces`: a `GL n F`-stable space `P` of Schwartz-Bruhat functions, `IntegralFrame.stdDatum`,
+// `HasIntegralConductor`.
 
-pred thePartnerMemOfStdColDatumResultHolds(a: Nat, b: Nat, n: Nat)
+sort Complex = gauss_sum.Complex
+sort LocalMatrix = gauss_sum.LocalMatrix
+sort LocalMatrixFunction = gauss_sum.LocalMatrixFunction
+sort MultiplicativeCharacter = gauss_sum.MultiplicativeCharacter
+sort SplitEquivalence = gauss_sum.SplitEquivalence
+sort IntegralFrame = gauss_sum.IntegralFrame
+sort LocalFunctionSubmodule = gauss_sum.LocalFunctionSubmodule
+sort LinearFunctional = gauss_sum.LinearFunctional
+sort MatrixSupportSet = gauss_sum.MatrixSupportSet
+
+const ONE_REAL = real.ONE
+const ONE_COMPLEX = gauss_sum.ONE_COMPLEX
+const ZERO_COMPLEX = gauss_sum.ZERO_COMPLEX
+
+oper absComplex = complex.abs
+oper mulComplex = complex.mul
+oper localRows = gauss_sum.localRows
+oper localColumns = gauss_sum.localColumns
+oper localField = gauss_sum.localField
+oper mulLocalMatrix = gauss_sum.mulLocalMatrix
+oper identityLocalMatrix = gauss_sum.identityLocalMatrix
+oper applyLocalFunction = gauss_sum.applyLocalFunction
+oper stdColDatum = gauss_sum.stdColDatum
+oper stdRowDatum = gauss_sum.stdRowDatum
+oper frameKInverse = gauss_sum.frameKInverse
+oper frameLInverse = gauss_sum.frameLInverse
+oper frameL = gauss_sum.frameL
+oper frameOuter = gauss_sum.frameOuter
+oper frameField = gauss_sum.frameField
+oper shearedFunction = gauss_sum.shearedFunction
+oper applyFunctional = gauss_sum.applyFunctional
+oper leftTranslate = block_partners.leftTranslate
+
+pred isIntMatrix = gauss_sum.isIntMatrix
+pred isPrimitiveMatrix = gauss_sum.isPrimitiveMatrix
+pred isTameLocalChar = gauss_sum.isTameLocalChar
+pred isLocallyConstantLocalFunction = gauss_sum.isLocallyConstantLocalFunction
+pred isPartner = gauss_sum.isPartner
+pred inLocalFunctionSubmodule = gauss_sum.inLocalFunctionSubmodule
+pred submoduleLeSchwartzBruhat = gauss_sum.submoduleLeSchwartzBruhat
+
+// the space `P` of functions, `f ∈ P`, and `P ≤ schwartzBruhat U`; `P` is stable under `f ↦ f (g.1 * ·)` for every `g : GL n F`
+
+sort FunctionSpace
+
+pred inFunctionSpace(f: LocalMatrixFunction, p: FunctionSpace)
+pred functionSpaceLeSchwartzBruhat(p: FunctionSpace, u: MatrixSupportSet)
+pred isStableUnderGL(p: FunctionSpace)
+
+// `r : _ → ℕ`, `r y`, and the cast `(r y : ℂ)`
+
+sort NatFunction
+
+oper applyNatFunction(r: NatFunction, y: LocalMatrix) => Nat
+oper natToComplex(k: Nat) => Complex
+
+pred isZeroNat(k: Nat)
+
+// the functions `c * invOnUnits χ ·.det` of a matrix, and `IntegralFrame.stdDatum`
+
+sort DetFunction
+
+oper scaledInvOnUnitsDet(c: Complex, chi: MultiplicativeCharacter) => DetFunction
+oper frameStdDatum(A: IntegralFrame, g: DetFunction) => LocalMatrixFunction
+
+// `ψ : AddChar F ℂ`, `HasIntegralConductor ψ`, and `ψ (T * z).trace`
+
+sort FieldAdditiveCharacter
+
+pred hasIntegralConductor(psi: FieldAdditiveCharacter)
+
+oper characterOfTraceProduct(psi: FieldAdditiveCharacter, t: LocalMatrix, z: LocalMatrix) => Complex
+oper scaleFunctional(c: Complex, v: Complex) => Complex
+
+// `z : Matrix b b F` for the frame `A`
+
+macro isOuterSquare(z, A) =
+  localRows(z) = frameOuter(A) and localColumns(z) = frameOuter(A) and localField(z) = frameField(A)
+
+// `partner_mem_of_stdColDatum` (`new/exchange/stable-spaces.b4m`): `lemma partner_mem_of_stdColDatum {p x s} (hp : p ∈ P) (hx : IsIntMatrix O x) (hs : IsIntMatrix O s) (e₁ : s * x = 1) (r : _ → ℕ) (H : ∀ y, p y = r y • stdColDatum χ s y) (h₁ : r x ≠ 0) : Ψ ∈ P`
+// Lost: the index types `a`, `b`, `n`, `m` are read off `e` and the matrices; `r` is natural-valued and `r y • f` is the product
+// with `(r y : ℂ)`; the set `U` of matrices is a `MatrixSupportSet`.
+
+macro thePartnerMemOfStdColDatumResultHolds(a, b, n) =
+  forall chi: MultiplicativeCharacter; forall p: FunctionSpace; forall u: MatrixSupportSet;
+  forall e: SplitEquivalence; forall phi: LocalMatrixFunction; forall psi: LocalMatrixFunction;
+  forall f: LocalMatrixFunction; forall x: LocalMatrix; forall s: LocalMatrix;
+  forall r: NatFunction;
+    isTameLocalChar(chi) ->
+    isStableUnderGL(p) ->
+    functionSpaceLeSchwartzBruhat(p, u) ->
+    isLocallyConstantLocalFunction(psi) ->
+    isPartner(e, chi, phi, psi) ->
+    inFunctionSpace(f, p) ->
+    isIntMatrix(x) ->
+    isIntMatrix(s) ->
+    mulLocalMatrix(s, x) = identityLocalMatrix(localRows(s), localField(s)) ->
+    (forall y: LocalMatrix;
+       applyLocalFunction(f, y) =
+         mulComplex(natToComplex(applyNatFunction(r, y)),
+           applyLocalFunction(stdColDatum(chi, s), y))) ->
+    (not isZeroNat(applyNatFunction(r, x))) ->
+    inFunctionSpace(psi, p)
 
 intheory thePartnerMemOfStdColDatumResult
 
@@ -164,9 +268,14 @@ proof
 qed
 
 // `exists_stdRowDatum_eq_stdDatum` (`new/exchange/stable-spaces.b4m`): `lemma IntegralFrame.exists_stdRowDatum_eq_stdDatum σ : ∃ c, ‖c‖ = 1 ∧ stdRowDatum σ χ A.L' = A.stdDatum (c * invOnUnits χ ·.det)`
-// opaque: A.L, A.stdDatum
+// Lost: the index types `n`, `m`, `b` are read off the frame `A` and `σ`.
 
-pred theExistsStdRowDatumEqStdDatumResultHolds(n: Nat, m: Nat, b: Nat)
+macro theExistsStdRowDatumEqStdDatumResultHolds(n, m, b) =
+  forall chi: MultiplicativeCharacter; forall sigma: SplitEquivalence; forall A: IntegralFrame;
+    isTameLocalChar(chi) ->
+    exists c: Complex;
+      absComplex(c) = ONE_REAL and
+      stdRowDatum(sigma, chi, frameLInverse(A)) = frameStdDatum(A, scaledInvOnUnitsDet(c, chi))
 
 intheory theExistsStdRowDatumEqStdDatumResult
 
@@ -249,9 +358,41 @@ proof
 qed
 
 // `partner_mem_of_unimodular_vanishing` (`new/exchange/stable-spaces.b4m`): `lemma IntegralFrame.partner_mem_of_unimodular_vanishing {ψ} {M : Submodule ℂ _} (hψ : HasIntegralConductor ψ) : let S (z : Matrix b b F) y`
-// opaque: Matrix
+// Lost: the index types `a`, `b`, `m`, `n` are read off `e` and the frame `A`; the matrices `z`, `T` are `b × b` over `F`
+// (`isOuterSquare`); `S z y = stdColDatum χ K' (y + L z (K' y))`.
 
-pred thePartnerMemOfUnimodularVanishingResultHolds(a: Nat, b: Nat, m: Nat, n: Nat)
+macro thePartnerMemOfUnimodularVanishingResultHolds(a, b, m, n) =
+  forall chi: MultiplicativeCharacter; forall p: FunctionSpace; forall u: MatrixSupportSet;
+  forall e: SplitEquivalence; forall phi: LocalMatrixFunction; forall psi: LocalMatrixFunction;
+  forall A: IntegralFrame; forall character: FieldAdditiveCharacter;
+  forall bigM: LocalFunctionSubmodule;
+    isTameLocalChar(chi) ->
+    isStableUnderGL(p) ->
+    functionSpaceLeSchwartzBruhat(p, u) ->
+    isLocallyConstantLocalFunction(psi) ->
+    isPartner(e, chi, phi, psi) ->
+    hasIntegralConductor(character) ->
+    (forall z: LocalMatrix;
+       isOuterSquare(z, A) ->
+       inLocalFunctionSubmodule(
+         shearedFunction(stdColDatum(chi, frameKInverse(A)), frameL(A), z, frameKInverse(A)),
+         bigM)) ->
+    (forall psi2: LocalMatrixFunction;
+       inLocalFunctionSubmodule(psi2, bigM) ->
+       (forall t: LocalMatrix; forall lam: LinearFunctional;
+          isOuterSquare(t, A) ->
+          (forall z: LocalMatrix;
+             isOuterSquare(z, A) ->
+             applyFunctional(lam,
+               shearedFunction(stdColDatum(chi, frameKInverse(A)), frameL(A), z,
+                 frameKInverse(A))) =
+               mulComplex(characterOfTraceProduct(character, t, z),
+                 applyFunctional(lam, stdColDatum(chi, frameKInverse(A))))) ->
+          (isPrimitiveMatrix(t) ->
+           applyFunctional(lam, stdColDatum(chi, frameKInverse(A))) = ZERO_COMPLEX) ->
+          applyFunctional(lam, psi2) = ZERO_COMPLEX) ->
+       inFunctionSpace(psi2, p)) ->
+    inFunctionSpace(psi, p)
 
 intheory thePartnerMemOfUnimodularVanishingResult
 

@@ -1,11 +1,42 @@
 // new/rows/stacked-determinants.b4m — the reference's `New/Rows/StackedDeterminants`.
 
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Complex = complex.Complex
+
+oper mulComplex = complex.mul
+oper normComplex = complex.abs
+oper powerReal = real.power
+oper mulReal = real.mul
+
+pred lessOrEqualReal = analytic.lessOrEqual
+
+const TWO_NAT = numerals.TWO_NAT
 
 // `levelModulus_ideal_le`: [Lean: lemma levelModulus_ideal_le : (S.levelModulus 2).ideal ≤ S.chosenModulusSq.ideal]
 // opaque: S.chosenModulusSq.ideal, S.levelModulus
 
-pred theLemmaLevelModulusIdealLeHolds()
+// a setup `S` with its chosen places, with `S.levelModulus 2` and `S.chosenModulusSq` and the ideals of these moduli
+
+sort ChosenSetup
+sort ModulusIdeal
+
+oper levelModulusSquaredIdeal(s: ChosenSetup) => ModulusIdeal
+oper chosenModulusSquaredIdeal(s: ChosenSetup) => ModulusIdeal
+
+// `I ≤ J` for ideals
+
+pred isIdealContainedIn(i: ModulusIdeal, j: ModulusIdeal)
+
+// Lean: `lemma levelModulus_ideal_le : (S.levelModulus 2).ideal ≤ S.chosenModulusSq.ideal`.
+
+macro theLemmaLevelModulusIdealLeHolds =
+  forall s: ChosenSetup;
+    isIdealContainedIn(levelModulusSquaredIdeal(s), chosenModulusSquaredIdeal(s))
 
 intheory theLemmaLevelModulusIdealLe
 
@@ -24,7 +55,41 @@ qed
 // opaque: finite products over a Finset
 // opaque: Finset, finite products over a Finset
 
-pred theLemmaTwoSidedSubstStackedDetProdHolds()
+// complex polynomials in the entries of matrices `x_τ`
+
+sort MatrixPolynomial
+
+// families `M : ∀ τ k, Matrix ..`, `c g : ∀ τ, Matrix ..` of complex matrices
+
+sort MatrixFamily
+sort TransformFamily
+
+// `fun τ k ↦ M τ k * (g τ)ᵀ`
+
+oper rightTransposeFamily(m: MatrixFamily, g: TransformFamily) => MatrixFamily
+
+// `stackedDetProd e M`
+
+oper stackedDetProd(e: ColumnSplitting, m: MatrixFamily) => MatrixPolynomial
+
+// `twoSidedSubst c g F`
+
+oper twoSidedSubst(c: TransformFamily, g: TransformFamily, f: MatrixPolynomial) => MatrixPolynomial
+
+// `∏ τ, ((c τ).det * (g τ).det) ^ card (ι τ)` as a scalar multiple, applied by `•`
+
+oper scaleByDeterminants(
+  m: MatrixFamily,
+  c: TransformFamily,
+  g: TransformFamily,
+  f: MatrixPolynomial) => MatrixPolynomial
+
+// Lean: `lemma twoSidedSubst_stackedDetProd : twoSidedSubst c g (stackedDetProd e fun τ k ↦ M τ k * (g τ)ᵀ) = (∏ τ, ((c τ).det * (g τ).det) ^ card (ι τ)) • stackedDetProd e M`. Not expressed: the index types `ι τ`, whose cardinalities enter the scalar, are carried by the sort MatrixFamily.
+
+macro theLemmaTwoSidedSubstStackedDetProdHolds =
+  forall e: ColumnSplitting; forall m: MatrixFamily; forall c, g: TransformFamily;
+    twoSidedSubst(c, g, stackedDetProd(e, rightTransposeFamily(m, g))) =
+      scaleByDeterminants(m, c, g, stackedDetProd(e, m))
 
 intheory theLemmaTwoSidedSubstStackedDetProd
 
@@ -48,7 +113,31 @@ qed
 // `exists_det_fromCols`: [Lean: lemma exists_det_fromCols (e : L ≃ a ⊕ N) Z : ∃ (Y : Matrix a L ℂ) (γ : ℂ), (∀ X, ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det) ∧ ‖γ‖ ^ 2 * ‖(Y * Yᴴ).det‖ ≤ ‖(Zᴴ * Z).det‖]
 // opaque: Matrix, isomorphisms
 
-pred theLemmaExistsDetFromColsHolds()
+// a complex matrix and a column splitting `e : L ≃ a ⊕ N`
+
+sort ComplexMatrix
+sort ColumnSplitting
+
+// `((fromCols X Z).submatrix id e).det`
+
+oper detFromCols(e: ColumnSplitting, x: ComplexMatrix, z: ComplexMatrix) => Complex
+
+// `(Y * X)ᵀ.det`, `(Y * Yᴴ).det`, `(Zᴴ * Z).det`
+
+oper detTransposedProduct(y: ComplexMatrix, x: ComplexMatrix) => Complex
+oper detAdjointRight(y: ComplexMatrix) => Complex
+oper detAdjointLeft(z: ComplexMatrix) => Complex
+
+// Lean: `lemma exists_det_fromCols (e : L ≃ a ⊕ N) Z : ∃ (Y : Matrix a L ℂ) (γ : ℂ), (∀ X, ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det) ∧ ‖γ‖ ^ 2 * ‖(Y * Yᴴ).det‖ ≤ ‖(Zᴴ * Z).det‖`. Not expressed: the index types `a`, `L`, `N`.
+
+macro theLemmaExistsDetFromColsHolds =
+  forall e: ColumnSplitting; forall z: ComplexMatrix; exists y: ComplexMatrix;
+  exists gamma: Complex;
+    (forall x: ComplexMatrix;
+       detFromCols(e, x, z) = mulComplex(gamma, detTransposedProduct(y, x))) and
+    lessOrEqualReal(
+      mulReal(powerReal(normComplex(gamma), TWO_NAT), normComplex(detAdjointRight(y))),
+      normComplex(detAdjointLeft(z)))
 
 intheory theLemmaExistsDetFromCols
 

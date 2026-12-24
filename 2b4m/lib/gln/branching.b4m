@@ -12,6 +12,110 @@ theory mathlib_m2 <<< "../../mathlib-m2.b4m"
 theory mathlib_g2 <<< "../../mathlib-g2.b4m"
 theory branching_lemmas <<< "branching-lemmas.b4m"
 theory mathlib_j1 <<< "../../mathlib-j1.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+
+const ZERO = complex.ZERO
+
+oper mulReal = real.mul
+oper normComplex = complex.abs
+oper realPart = complex.re
+oper fromReal = complex.fromReal
+
+pred lessThanReal = real.lessThan
+
+macro lessEqualReal(a, b) = lessThanReal(a, b) or a = b
+
+// Vocabulary of the Weyl-module statements. The index data `Φ`, `n`, `κ` of a Weyl lattice is one sort WeightContext, read off an object
+// by the owner operations; a coordinate vector `ξ : WeylIndexFam n κ → ℂ` is a WeightVector, a matrix on those coordinates a
+// WeightMatrix, a tuple `g : ∀ τ, Matrix (n τ) (n τ) ℂ` a MatrixTuple, a tuple of `GL (n τ) K` a GLTuple.
+// to relocate to lib/gln/schur-module.b4m
+
+sort WeightContext
+sort WeightVector
+sort WeightMatrix
+sort MatrixTuple
+sort GLTuple
+sort PolyElement
+sort ComplexMulMap
+sort ScalarField
+sort ModuleObject
+sort ModuleElement
+sort LinearMapObject
+sort CoordinateVector
+sort RankEnumeration
+sort CommRingObject
+sort RingValue
+sort WeylPolynomial
+sort ArrayPoint
+sort SquareMatrix
+sort VectorOfComplex
+sort TupleFunction
+
+oper vectorContext(xi: WeightVector) => WeightContext
+oper matrixContext(T: WeightMatrix) => WeightContext
+oper tupleContext(g: MatrixTuple) => WeightContext
+oper glTupleContext(g: GLTuple) => WeightContext
+oper polyContext(P: PolyElement) => WeightContext
+oper enumerationContext(e: RankEnumeration) => WeightContext
+oper coordinateContext(v: CoordinateVector) => WeightContext
+oper coordinateField(v: CoordinateVector) => ScalarField
+oper glTupleField(g: GLTuple) => ScalarField
+oper linearMapContext(L: LinearMapObject) => WeightContext
+oper linearMapField(L: LinearMapObject) => ScalarField
+oper linearMapModule(L: LinearMapObject) => ModuleObject
+oper moduleField(M: ModuleObject) => ScalarField
+
+// `[CharZero K]` for a field `K`
+
+pred hasCharacteristicZeroField(K: ScalarField)
+
+// `weylNormSq ξ`, `t • ξ`, `σ ∘ ξ`, `σ t`, `weylGramOver`, `star ξ ⬝ᵥ A *ᵥ ξ`
+
+oper weylNormSq(xi: WeightVector) => Real
+oper scaleWeightVector(t: Complex, xi: WeightVector) => WeightVector
+oper composeWithMap(sigma: ComplexMulMap, xi: WeightVector) => WeightVector
+oper applyComplexMulMap(sigma: ComplexMulMap, t: Complex) => Complex
+oper weylGramOverComplex(xi: WeightVector) => WeightMatrix
+oper hermitianForm(xi: WeightVector, A: WeightMatrix) => Complex
+
+// `posDef M`, `star x ⬝ᵥ M *ᵥ y` for `M : Matrix ι ι ℂ`, `x y : ι → ℂ`
+
+pred isPositiveDefinite(M: SquareMatrix)
+
+oper matrixIndexSize(M: SquareMatrix) => Nat
+oper vectorIndexSize(x: VectorOfComplex) => Nat
+oper starDotMulVec(x: VectorOfComplex, M: SquareMatrix, y: VectorOfComplex) => Complex
+
+// `weylKernel n κ (permArray e)`, `.eval`, `(1 : R)` over a commutative ring `R`
+
+oper weylKernelOf(R: CommRingObject, e: RankEnumeration) => WeylPolynomial
+oper permArrayOf(R: CommRingObject, e: RankEnumeration) => ArrayPoint
+oper evalPolyAt(p: WeylPolynomial, a: ArrayPoint) => RingValue
+oper oneRingValue(R: CommRingObject) => RingValue
+
+// `∀ τ, (g τ)ᴴ * g τ = 1`, `evalMat g P`, `Commute T (schur κ g)`, `T ∈ Set.range (scalar _)`, `AnalyticOnNhd ℂ (evalMat · P) ⊤`
+
+pred isUnitaryTuple(g: MatrixTuple)
+
+oper evalMat(g: MatrixTuple, P: PolyElement) => Complex
+
+pred commutesWithSchur(T: WeightMatrix, g: MatrixTuple)
+pred isScalarMatrix(T: WeightMatrix)
+
+oper evalMatFunction(P: PolyElement) => TupleFunction
+
+pred isAnalyticOnWholeSpace(f: TupleFunction)
+
+// `schur κ (g · |>.1) *ᵥ weylEval n κ (permArray e)`, `L v`, `L = L'`
+
+oper schurWeylEvalVector(g: GLTuple, e: RankEnumeration) => CoordinateVector
+oper applyLinearMap(L: LinearMapObject, v: CoordinateVector) => ModuleElement
 
 pred theWeylGramMatrixIsPositiveDefiniteStatement = schur_module.theWeylGramMatrixIsPositiveDefiniteStatement
 
@@ -123,9 +227,12 @@ proof
 qed
 
 // `eval_weylKernel_permArray`: [Lean: lemma eval_weylKernel_permArray : (weylKernel n κ (permArray e)).eval (permArray e) = (1 : R)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theWeylKernelEvaluatedAtThePermutationArrayIsOneHolds()
+// lost: the index data `Φ`, `n`, `κ` is the context of `e`; `[CommRing R]` is the sort CommRingObject.
+
+macro theWeylKernelEvaluatedAtThePermutationArrayIsOneHolds =
+  forall R: CommRingObject; forall e: RankEnumeration;
+    evalPolyAt(weylKernelOf(R, e), permArrayOf(R, e)) = oneRingValue(R)
 
 hole theWeylKernelEvaluatedAtThePermutationArrayIsOneInternals:
   groups.theReindexEquivFactHolds() -> theWeylKernelEvaluatedAtThePermutationArrayIsOneHolds()
@@ -144,9 +251,16 @@ proof
 qed
 
 // `weylNormSq_comp_smul`: [Lean: lemma weylNormSq_comp_smul {F} [FunLike F ℂ ℂ] [MulHomClass F ℂ ℂ] (σ : F) t : weylNormSq (σ ∘ (t • ξ)) = ‖σ t‖ ^ 2 * weylNormSq (σ ∘ ξ)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylNormSqCompSmulHolds()
+// lost: the index data `Φ`, `n`, `κ` is the context of `ξ`; `[FunLike F ℂ ℂ] [MulHomClass F ℂ ℂ]` is the sort ComplexMulMap;
+// `‖σ t‖ ^ 2` is the product of the norm with itself.
+
+macro theLemmaWeylNormSqCompSmulHolds =
+  forall xi: WeightVector; forall sigma: ComplexMulMap; forall t: Complex;
+    weylNormSq(composeWithMap(sigma, scaleWeightVector(t, xi))) =
+      mulReal(
+        mulReal(normComplex(applyComplexMulMap(sigma, t)),
+          normComplex(applyComplexMulMap(sigma, t))), weylNormSq(composeWithMap(sigma, xi)))
 
 hole theLemmaWeylNormSqCompSmulInternals:
   theWeylNormSquaredOfAScalarMultipleIsTheSquaredNormTimesTheWeylNormSquaredStatement() ->
@@ -165,9 +279,19 @@ proof
 qed
 
 // `posDef_cauchy_schwarz`: [Lean: lemma posDef_cauchy_schwarz {ι} [Fintype ι] {M} (h : PosDef M) (x : ι → ℂ) y : ‖star x ⬝ᵥ M *ᵥ y‖ ^ 2 ≤ (star y ⬝ᵥ M *ᵥ y).re * (star x ⬝ᵥ M *ᵥ x).re]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaPosDefCauchySchwarzHolds()
+// lost: the index type `ι` is read off by `matrixIndexSize` and `vectorIndexSize`; `‖z‖ ^ 2` is the product of the norm with itself.
+
+macro theLemmaPosDefCauchySchwarzHolds =
+  forall M: SquareMatrix;
+    isPositiveDefinite(M) ->
+    forall x: VectorOfComplex;
+      vectorIndexSize(x) = matrixIndexSize(M) ->
+      forall y: VectorOfComplex;
+        vectorIndexSize(y) = matrixIndexSize(M) ->
+        lessEqualReal(
+          mulReal(normComplex(starDotMulVec(x, M, y)), normComplex(starDotMulVec(x, M, y))),
+          mulReal(realPart(starDotMulVec(y, M, y)), realPart(starDotMulVec(x, M, x))))
 
 hole theLemmaPosDefCauchySchwarzInternals:
   mathlib_g6.theCauchySchwarzInequalityForTheInnerProductOfAPositiveDefiniteFormHolds() ->
@@ -186,9 +310,12 @@ proof
 qed
 
 // `scalar_of_commute_schur` (`lib/gln/branching.b4m`): `lemma scalar_of_commute_schur {T} (h : ∀ g : ∀ τ, Matrix (n τ) _ ℂ, (∀ τ, (g τ)ᴴ * g τ = 1) → Commute T (schur κ g)) : T ∈ Set.range (scalar _)`
-// opaque: Matrix, Set, Set.range
 
-pred theScalarOfCommuteSchurResultHolds()
+macro theScalarOfCommuteSchurResultHolds =
+  forall S: WeightContext; forall T: WeightMatrix;
+    matrixContext(T) = S ->
+    (forall g: MatrixTuple; tupleContext(g) = S -> isUnitaryTuple(g) -> commutesWithSchur(T, g)) ->
+    isScalarMatrix(T)
 
 hole theScalarOfCommuteSchurResultInternals:
   theLemmaExtSchurWeylEvalHolds() ->
@@ -231,9 +358,14 @@ proof
 qed
 
 // `zariski_dense_unitary`: [Lean: lemma zariski_dense_unitary x P (h : ∀ g, (∀ τ, (g τ)ᴴ * g τ = 1) → @evalMat Φ ℂ _ n g P = 0) : evalMat x P = 0]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaZariskiDenseUnitaryHolds()
+macro theLemmaZariskiDenseUnitaryHolds =
+  forall S: WeightContext; forall x: MatrixTuple;
+    tupleContext(x) = S ->
+    forall P: PolyElement;
+      polyContext(P) = S ->
+      (forall g: MatrixTuple; tupleContext(g) = S -> isUnitaryTuple(g) -> evalMat(g, P) = ZERO) ->
+      evalMat(x, P) = ZERO
 
 hole theLemmaZariskiDenseUnitaryInternals:
   theLemmaAnalyticOnNhdEvalMatHolds() ->
@@ -256,9 +388,11 @@ proof
 qed
 
 // `coe_weylNormSq`: [Lean: lemma coe_weylNormSq : weylNormSq ξ = star ξ ⬝ᵥ weylGramOver *ᵥ ξ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCoeWeylNormSqHolds()
+// lost: `weylGramOver` is the Weyl Gram matrix over ℂ of the context of `ξ`, `weylGramOverComplex(ξ)`; the equation is in ℂ.
+
+macro theLemmaCoeWeylNormSqHolds =
+  forall xi: WeightVector; fromReal(weylNormSq(xi)) = hermitianForm(xi, weylGramOverComplex(xi))
 
 hole theLemmaCoeWeylNormSqInternals:
   schur_module.theLemmaWeylGramPosDefHolds() -> theLemmaCoeWeylNormSqHolds()
@@ -276,9 +410,28 @@ proof
 qed
 
 // `ext_schur_weylEval`: [Lean: lemma PolyRep.ext_schur_weylEval {M} [AddCommGroup M] [Module K M] {L L' : _ →ₗ[K] M} (h : ∀ (g : ∀ _, GL _ K) v, v = schur κ (g · |>.1) *ᵥ weylEval n κ (permArray e) → L v = L' v) : L = L']
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExtSchurWeylEvalHolds()
+// lost: the coordinate space of `L` and `L'` is the space of coordinate vectors over `K` of the context; `GL (n τ) K` is the sort GLTuple.
+
+macro theLemmaExtSchurWeylEvalHolds =
+  forall K: ScalarField;
+    hasCharacteristicZeroField(K) ->
+    forall e: RankEnumeration; forall L: LinearMapObject;
+      linearMapField(L) = K ->
+      linearMapContext(L) = enumerationContext(e) ->
+      forall L1: LinearMapObject;
+        linearMapField(L1) = K ->
+        linearMapContext(L1) = enumerationContext(e) ->
+        linearMapModule(L1) = linearMapModule(L) ->
+        (forall g: GLTuple;
+           glTupleField(g) = K ->
+           glTupleContext(g) = enumerationContext(e) ->
+           forall v: CoordinateVector;
+             coordinateField(v) = K ->
+             coordinateContext(v) = enumerationContext(e) ->
+             v = schurWeylEvalVector(g, e) ->
+             applyLinearMap(L, v) = applyLinearMap(L1, v)) ->
+        L = L1
 
 hole theLemmaExtSchurWeylEvalInternals:
   schur_module.twoLinearMapsAgreeWhenTheyAgreeOnTheWeylEvaluationsAtGenericPointsStatement() ->
@@ -301,9 +454,9 @@ proof
 qed
 
 // `analyticOnNhd_evalMat`: [Lean: lemma analyticOnNhd_evalMat {P} : AnalyticOnNhd ℂ (@evalMat Φ ℂ _ n · P) ⊤]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaAnalyticOnNhdEvalMatHolds()
+macro theLemmaAnalyticOnNhdEvalMatHolds =
+  forall P: PolyElement; isAnalyticOnWholeSpace(evalMatFunction(P))
 
 hole theLemmaAnalyticOnNhdEvalMatInternals: theLemmaAnalyticOnNhdEvalMatHolds()
 

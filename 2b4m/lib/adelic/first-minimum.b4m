@@ -10,12 +10,88 @@ theory space_basic <<< "space-basic.b4m"
 theory mathlib_f2 <<< "../../mathlib-f2.b4m"
 theory groups <<< "../general/groups.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
+theory std_complex <<< "std/complex.b4m"
 
 pred theStandardFormOfTheVectorsAtTwoPointsIsTheFormOfTheSpace = space_basic.theStandardFormOfTheVectorsAtTwoPointsIsTheFormOfTheSpace
 pred anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMemberHolds = mathlib_l1.anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMemberHolds
 
 sort CMField = mathlib_lib.CMField
 sort NumberField = mathlib_dataexist.NumberField
+sort Complex = std_complex.Complex
+
+// `V : Space E n s`; the index data E, n, s of the space is bundled in the sort.
+// to relocate to lib/adelic/space-basic.b4m
+
+sort Space
+
+// `g : G E s`, an element of the unitary group of a space.
+// to relocate to lib/adelic/unitary.b4m
+
+sort UnitaryElement
+
+// `ξ : n → E`, a rational vector
+
+sort RationalVector
+
+// `n → 𝔸 E`, a vector of adeles
+
+sort AdeleVector
+
+// `Matrix n n (𝔸 E)`
+
+sort AdeleMatrix
+
+// `s : n → ℤˣ`, the signs of a space
+
+sort SignFamily
+
+// `a : n → 𝔸 E` read at one infinite place
+
+sort ComplexVector
+
+// an adele
+
+sort Adele
+
+// an infinite place of E
+
+sort InfinitePlace
+
+// `V` is a space over the CM field E
+
+pred isSpaceOver(v: Space, e: CMField)
+
+// `V.move g`
+
+oper move(v: Space, g: UnitaryElement) => Space
+
+// `V.vecAtPoint ξ`
+
+oper vecAtPoint(v: Space, xi: RationalVector) => AdeleVector
+
+// `g⁻¹.mat`
+
+oper inverseMatrix(g: UnitaryElement) => AdeleMatrix
+
+// `M *ᵥ a`
+
+oper adeleMulVec(m: AdeleMatrix, a: AdeleVector) => AdeleVector
+
+// `star a ⬝ᵥ stdForm E s *ᵥ b`
+
+oper starDotStdForm(s: SignFamily, a: AdeleVector, b: AdeleVector) => Adele
+
+// `x.1 w`, the component of an adele at an infinite place
+
+oper infiniteComponent(x: Adele, w: InfinitePlace) => Complex
+
+// `(a · |>.1 w)`
+
+oper infiniteVector(a: AdeleVector, w: InfinitePlace) => ComplexVector
+
+// `star a ⬝ᵥ signMatrix s *ᵥ b` for complex vectors
+
+oper starDotSignMulVec(s: SignFamily, a: ComplexVector, b: ComplexVector) => Complex
 
 pred aNonzeroIntegerScalesEveryFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles = adele_topology.aNonzeroIntegerScalesEveryFiniteFamilyOfFiniteAdelesIntoTheIntegralAdeles
 pred anIntegerWithAllEmbeddingsOfNormBelowOneIsZero = minkowski_second.anIntegerWithAllEmbeddingsOfNormBelowOneIsZero
@@ -118,9 +194,12 @@ proof
 qed
 
 // `(V.move g).vecAtPoint ξ = g⁻¹.mat *ᵥ V.vecAtPoint ξ`: the vectors of the space moved by g are the vectors of V transformed by the inverse of g
-// opaque: V.move, V.vecAtPoint
 
-pred theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds(E: CMField)
+macro theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds(E) =
+  forall v: Space;
+    isSpaceOver(v, E) ->
+    forall g: UnitaryElement; forall xi: RationalVector;
+      vecAtPoint(move(v, g), xi) = adeleMulVec(inverseMatrix(g), vecAtPoint(v, xi))
 
 // `move_vecAtPoint`.
 hole theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementInternals:
@@ -255,9 +334,11 @@ proof
 qed
 
 // `stdForm_dotProduct_fst` (`Lib.Adelic.Reduction.FirstMinimum`): lemma stdForm_dotProduct_fst a b w : (star a ⬝ᵥ stdForm E s *ᵥ b).1 w = star (a · |>.1 w) ⬝ᵥ signMatrix s *ᵥ (b · |>.1 w)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanStdFormDotProductFstHolds()
+macro leanStdFormDotProductFstHolds =
+  forall s: SignFamily; forall a: AdeleVector; forall b: AdeleVector; forall w: InfinitePlace;
+    infiniteComponent(starDotStdForm(s, a, b), w) =
+      starDotSignMulVec(s, infiniteVector(a, w), infiniteVector(b, w))
 
 hole leanStdFormDotProductFstInternals: leanStdFormDotProductFstHolds()
 

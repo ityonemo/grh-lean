@@ -9,14 +9,105 @@ pred theExistsEqSmulFactHolds = section_lifts.theExistsEqSmulFactHolds
 // lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) [Finite H] (h_const : HasConstFunctions A.hom) (h_span : span R (range (coordSection hN)) = ⊤) {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')} {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R} (h' : IsThetaStructure Lg η' hN' c') (h_odd : Odd (card H)) (f : A ⟶ A') [IsAdditive f] (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) : N'.pull f.left = N
 // opaque: CommRingCat.of, f.left, A'.left, A.hom, IsThetaStructure.pull_eq_of_picClass_eq, instance [Finite H], instance [AddObj A'], instance [IsAdditive f]
 
-pred thePullEqOfPicClassEqFactHolds()
+// not expressed: the local-ring base `Spec R` and the ring R; the proofs `hN : N.IsLinearSystem`, `hN'` and the finiteness instance [Finite H] are carried by `isThetaStructureData`; `span R (range (coordSection hN)) = ⊤` is `coordinatesSpanAll`; `Odd (card H)` is `hasOddOrder`
+
+// the theta group data `Lg` (finite group H with its pairing), the points `η : H →+ (𝟙_ ⟶ A)`, line bundles N, characters `c : H → AddChar H R`
+
+sort ThetaGroupData
+sort SchemeObject
+sort SchemeMorphism
+sort SchemePoint
+sort PointHom
+sort LineBundle
+sort PicClass
+sort CharacterFamily
+sort GroupIndex
+
+pred isThetaStructureData(
+  lg: ThetaGroupData,
+  a: SchemeObject,
+  eta: PointHom,
+  n: LineBundle,
+  c: CharacterFamily)
+pred hasConstFunctions(a: SchemeObject)
+pred coordinatesSpanAll(n: LineBundle)
+pred isAdditiveObject(a: SchemeObject)
+pred isAdditiveMorphism(f: SchemeMorphism)
+pred isMorphismBetween(f: SchemeMorphism, source: SchemeObject, target: SchemeObject)
+pred hasOddOrder(lg: ThetaGroupData)
+pred isElementOf(lg: ThetaGroupData, s: GroupIndex)
+
+oper etaAt(eta: PointHom, s: GroupIndex) => SchemePoint
+oper composePoint(x: SchemePoint, f: SchemeMorphism) => SchemePoint
+oper linePicClass(n: LineBundle) => PicClass
+oper pullPicClass(c: PicClass, f: SchemeMorphism) => PicClass
+oper pullBundle(n: LineBundle, f: SchemeMorphism) => LineBundle
+
+macro thePullEqOfPicClassEqFactHolds =
+  forall lg: ThetaGroupData; forall a: SchemeObject; forall eta: PointHom; forall n: LineBundle;
+  forall c: CharacterFamily;
+    isAdditiveObject(a) ->
+    isThetaStructureData(lg, a, eta, n, c) ->
+    hasConstFunctions(a) ->
+    coordinatesSpanAll(n) ->
+    forall a2: SchemeObject; forall eta2: PointHom; forall n2: LineBundle;
+    forall c2: CharacterFamily;
+      isAdditiveObject(a2) ->
+      isThetaStructureData(lg, a2, eta2, n2, c2) ->
+      hasOddOrder(lg) ->
+      forall f: SchemeMorphism;
+        isMorphismBetween(f, a, a2) ->
+        isAdditiveMorphism(f) ->
+        (forall s: GroupIndex;
+           isElementOf(lg, s) -> composePoint(etaAt(eta, s), f) = etaAt(eta2, s)) ->
+        linePicClass(n) = pullPicClass(linePicClass(n2), f) ->
+        pullBundle(n2, f) = n
 
 intheory thePullEqOfPicClassEqFact
 
 // lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) [Finite H] (h_span : span R (range (coordSection hN)) = ⊤) {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')} {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R} (h' : IsThetaStructure Lg η' hN' c') {f : A.left ⟶ A'.left} {T : ↥(N'.H0 R) → ↥(N.H0 R)} {U : H → Module.End R (N.H0 R)} (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t)) (hT : IsSectionLift N N' f T) (h_intertwine : ∀ s : H, T (coordSection hN' s) = U s (T (coordSection hN' 0))) : N'.pull f = N
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds()
+// not expressed: the ring R and its module structure on global sections (the endomorphisms `U s` are the opaque sort SectionEndomorphismFamily); the proofs `hN`, `hN'` are carried by `isThetaStructureData`; `T` and `U` are universally quantified as in the Lean signature
+
+sort GlobalSection
+sort SectionMap
+sort SectionEndomorphismFamily
+sort RingElement
+
+pred isSectionLift(l2: LineBundle, l: LineBundle, f: SchemeMorphism, phi: SectionMap)
+
+oper coordSection(n: LineBundle, s: GroupIndex) => GlobalSection
+oper characterAt(c: CharacterFamily, s: GroupIndex, t: GroupIndex) => RingElement
+oper scaleSection(r: RingElement, g: GlobalSection) => GlobalSection
+oper addIndex(lg: ThetaGroupData, s: GroupIndex, t: GroupIndex) => GroupIndex
+oper zeroIndex(lg: ThetaGroupData) => GroupIndex
+oper endomorphismAt(u: SectionEndomorphismFamily, s: GroupIndex, g: GlobalSection) => GlobalSection
+oper applySectionMap(phi: SectionMap, g: GlobalSection) => GlobalSection
+
+macro aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundleHolds =
+  forall lg: ThetaGroupData; forall a: SchemeObject; forall eta: PointHom; forall n: LineBundle;
+  forall c: CharacterFamily;
+    isAdditiveObject(a) ->
+    isThetaStructureData(lg, a, eta, n, c) ->
+    hasConstFunctions(a) ->
+    coordinatesSpanAll(n) ->
+    forall a2: SchemeObject; forall eta2: PointHom; forall n2: LineBundle;
+    forall c2: CharacterFamily;
+      isAdditiveObject(a2) ->
+      isThetaStructureData(lg, a2, eta2, n2, c2) ->
+      forall f: SchemeMorphism; forall t: SectionMap; forall u: SectionEndomorphismFamily;
+        (forall s: GroupIndex; forall r: GroupIndex;
+           isElementOf(lg, s) ->
+           isElementOf(lg, r) ->
+           endomorphismAt(u, s, coordSection(n, r)) =
+             scaleSection(characterAt(c, s, r), coordSection(n, addIndex(lg, s, r)))) ->
+        isSectionLift(n, n2, f, t) ->
+        (forall s: GroupIndex;
+           isElementOf(lg, s) ->
+           applySectionMap(t, coordSection(n2, s)) =
+             endomorphismAt(u, s, applySectionMap(t, coordSection(n2, zeroIndex(lg))))) ->
+        pullBundle(n2, f) = n
 
 intheory aThetaStructureIsDeterminedByAnIntertwiningLiftOfTheLineBundle
 
@@ -84,7 +175,26 @@ qed
 // lemma exists_isTranslationLift_iff [IsLocalRing R] : (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔ L.picClass.pairing (toUnit A ≫ z) (𝟙 A) = 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds()
+// not expressed: the local ring R of `Spec R` (carried by `isOverLocalRing`); the index type ι of L; `toUnit A ≫ z` is `pointToUnit`; `IsTranslationLift L z Φ` is `isSectionLift(l, l, translationMorphism(z), phi)`
+
+sort SchemeValue
+
+const zeroValue: SchemeValue
+
+pred isOverLocalRing(a: SchemeObject)
+
+oper picPairing(c: PicClass, x: SchemePoint, y: SchemePoint) => SchemeValue
+oper pointToUnit(a: SchemeObject, z: SchemePoint) => SchemePoint
+oper identityPoint(a: SchemeObject) => SchemePoint
+oper translationMorphism(z: SchemePoint) => SchemeMorphism
+
+macro aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds =
+  forall a: SchemeObject;
+    isAdditiveObject(a) ->
+    isOverLocalRing(a) ->
+    forall l: LineBundle; forall z: SchemePoint;
+      (exists phi: SectionMap; isSectionLift(l, l, translationMorphism(z), phi)) iff
+      (picPairing(linePicClass(l), pointToUnit(a, z), identityPoint(a)) = zeroValue)
 
 intheory aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreserved
 

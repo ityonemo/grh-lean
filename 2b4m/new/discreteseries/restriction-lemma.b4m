@@ -10,15 +10,150 @@ theory mathlib_e5 <<< "../../mathlib-e5.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory top_floor <<< "../filling/top-floor.b4m"
 theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
 
 const ZERO_NAT = peano.ZERO
 
 sort Nat = peano.Nat
 
-// `laplace_method` (`new/discrete-series/restriction-lemma.b4m`): `lemma IsTwoFactor.laplace_method {n m X S} [Fintype n] [Fintype m] [Fintype X] [Group S] [TopologicalSpace S] [MeasurableSpace S] [MeasurableMul S] [BorelSpace S] (ν : Measure S) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] {ε l η k τ} {B β : ℝ} {L M h : ℕ} [Nonempty n] [Nonempty m] {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × _} {φ} (H : IsTwoFactor l k j τ B e φ) (hg : l.HasLargeGap h) (hg' : @HasLargeGap m _ η k h) (hB : 1 ≤ B) (hL : ∀ a, |l a| ≤ L) (hK : ∀ a, |k a| ≤ L) (hβ : 10 ^ 12 ≤ β) (hn : card n + card m + L ≤ β) (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h) (hj : IsProperMap (j · |>.1)) (hj' : Continuous (j · |>.2)) (lip`
-// opaque: continuity, Fin n, Fintype, Measure, isomorphisms, IsTwoFactor.laplace_method, l.HasLargeGap, instance [Group S], instance …
+// Vocabulary of `New/DiscreteSeries/RestrictionLemma`: a topological group `S` with a right-invariant measure `ν`, a homomorphism
+// `j : S →* USign ε × USign η`, `IsTwoFactor`, `subOnePair`, `HCParam.laplaceIntegrand`.
+// to relocate to new/discreteseries/restriction-lemma.b4m (its Lean mirror)
 
-pred theLaplaceMethodResultHolds(cardN: Nat, cardM: Nat, cardX: Nat, L: Nat, M: Nat, h: Nat)
+sort Real = real.Real
+sort Complex = complex.Complex
+sort IntVector = flensted_jensen.IntVector
+sort SignFamily = flensted_jensen.SignFamily
+
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper addReal = real.add
+oper powerReal = real.power
+oper logReal = real.log
+oper absComplex = complex.abs
+oper mulNat = peano.mul
+oper addNat = peano.add
+oper powerNat = peano.power
+
+pred lessOrEqualReal = real.lessOrEqual
+pred isParamOf = flensted_jensen.isParamOf
+pred hasBoundedEntries = flensted_jensen.hasBoundedEntries
+
+macro hasLargeGap(eps, l, a) = flensted_jensen.hasLargeGap(eps, l, a)
+macro sizeOfSigns(eps) = flensted_jensen.sizeOfSigns(eps)
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+const ONE_REAL = real.ONE
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const THREE_NAT = numerals.THREE_NAT
+const TEN_NAT = numerals.TEN_NAT
+const TWELVE_NAT = numerals.TWELVE_NAT
+const TWENTY_NAT: Nat = mulNat(TWO_NAT, TEN_NAT)
+const THIRTY_NAT: Nat = mulNat(THREE_NAT, TEN_NAT)
+
+// a group `S` with its topology and σ-algebra, its elements, and a measure `ν` on it
+
+sort TopGroup
+sort GroupElement
+sort GroupMeasure
+
+pred isElementOfGroup(s: GroupElement, group: TopGroup)
+pred isRightInvariantLocallyFiniteMeasure(nu: GroupMeasure, group: TopGroup)
+
+// `j : S →* USign ε × USign η`
+
+sort PairHom
+
+pred isPairHomOf(j: PairHom, group: TopGroup, eps: SignFamily, eta: SignFamily)
+
+// `e : X ⊕ Fin M ≃ n`, `τ : X → m` and the phase `φ : S → ℂ`
+
+sort SumEquiv
+sort IndexEmbedding
+sort PhaseFunction
+
+pred isSumEquivOf(e: SumEquiv, eps: SignFamily, cardX: Nat, bigM: Nat)
+
+// `IsTwoFactor l k j τ B e φ`
+
+pred isTwoFactor(
+  eps: SignFamily,
+  l: IntVector,
+  eta: SignFamily,
+  k: IntVector,
+  j: PairHom,
+  tau: IndexEmbedding,
+  bigB: Real,
+  e: SumEquiv,
+  phi: PhaseFunction)
+
+// `IsProperMap (j · |>.1)` and `Continuous (j · |>.2)`
+
+pred isProperFirstComponent(j: PairHom)
+pred isContinuousSecondComponent(j: PairHom)
+
+// `‖(subOnePair j s).1‖` and `‖(j s).2.1.1‖`
+
+oper normSubOneFirst(j: PairHom, s: GroupElement) => Real
+oper normSecondEntry(j: PairHom, s: GroupElement) => Real
+
+// `ν.real {s | ‖(subOnePair j s).1‖ ≤ 1}`
+
+oper ballMeasure(nu: GroupMeasure, j: PairHom) => Real
+
+// `∫ s, l.laplaceIntegrand k j φ s ∂ν`
+
+oper laplaceIntegral(
+  eps: SignFamily,
+  l: IntVector,
+  k: IntVector,
+  j: PairHom,
+  phi: PhaseFunction,
+  nu: GroupMeasure) => Complex
+
+// `laplace_method` (`new/discrete-series/restriction-lemma.b4m`): `lemma IsTwoFactor.laplace_method {n m X S} [Fintype n] [Fintype m] [Fintype X] [Group S] [TopologicalSpace S] [MeasurableSpace S] [MeasurableMul S] [BorelSpace S] (ν : Measure S) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] {ε l η k τ} {B β : ℝ} {L M h : ℕ} [Nonempty n] [Nonempty m] {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × _} {φ} (H : IsTwoFactor l k j τ B e φ) (hg : l.HasLargeGap h) (hg' : @HasLargeGap m _ η k h) (hB : 1 ≤ B) (hL : ∀ a, |l a| ≤ L) (hK : ∀ a, |k a| ≤ L) (hβ : 10 ^ 12 ≤ β) (hn : card n + card m + L ≤ β) (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h) (hj : IsProperMap (j · |>.1)) (hj' : Continuous (j · |>.2)) (lip`
+// Lost: the types `n`, `m`, `X` are the cardinalities `cardN`, `cardM`, `cardX`, with `card n = sizeOfSigns(ε)` and
+// `card m = sizeOfSigns(η)`; the topology and measurable structure of `S` are recorded by `isRightInvariantLocallyFiniteMeasure`;
+// the quantifier `∀ a, |l a| ≤ L` is `hasBoundedEntries`; `M`, `L`, `h`, `cardX` are natural numbers.
+
+macro theLaplaceMethodResultHolds(cardN, cardM, cardX, L, M, h) =
+  forall group: TopGroup; forall nu: GroupMeasure; forall eps: SignFamily; forall eta: SignFamily;
+  forall l: IntVector; forall k: IntVector; forall tau: IndexEmbedding; forall bigB: Real;
+  forall beta: Real; forall e: SumEquiv; forall j: PairHom; forall phi: PhaseFunction;
+    isRightInvariantLocallyFiniteMeasure(nu, group) ->
+    sizeOfSigns(eps) = cardN ->
+    sizeOfSigns(eta) = cardM ->
+    cardN != ZERO_NAT ->
+    cardM != ZERO_NAT ->
+    isParamOf(l, eps) ->
+    isParamOf(k, eta) ->
+    isSumEquivOf(e, eps, cardX, M) ->
+    isPairHomOf(j, group, eps, eta) ->
+    isTwoFactor(eps, l, eta, k, j, tau, bigB, e, phi) ->
+    hasLargeGap(eps, l, h) ->
+    hasLargeGap(eta, k, h) ->
+    lessOrEqualReal(ONE_REAL, bigB) ->
+    hasBoundedEntries(l, L) ->
+    hasBoundedEntries(k, L) ->
+    lessOrEqualReal(toReal(powerNat(TEN_NAT, TWELVE_NAT)), beta) ->
+    lessOrEqualReal(toReal(addNat(addNat(cardN, cardM), L)), beta) ->
+    lessOrEqualReal(
+      mulReal(toReal(powerNat(TEN_NAT, THIRTY_NAT)),
+        powerReal(mulReal(toReal(powerNat(addNat(cardN, cardM), TWO_NAT)), logReal(beta)),
+          THREE_NAT)), toReal(h)) ->
+    isProperFirstComponent(j) ->
+    isContinuousSecondComponent(j) ->
+    (forall s: GroupElement;
+       isElementOfGroup(s, group) ->
+       lessOrEqualReal(normSubOneFirst(j, s), ONE_REAL) ->
+       lessOrEqualReal(normSecondEntry(j, s), addReal(beta, ONE_REAL))) ->
+    lessOrEqualReal(ballMeasure(nu, j),
+      mulReal(powerReal(beta, mulNat(TWENTY_NAT, powerNat(addNat(cardN, cardM), TWO_NAT))),
+        absComplex(laplaceIntegral(eps, l, k, j, phi, nu))))
+
 pred leanOneLeCastCardHolds = flensted_jensen.leanOneLeCastCardHolds
 pred theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentHolds = haar.theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentHolds
 pred theSignMatrixSumResultHolds = space_operations.theSignMatrixSumResultHolds

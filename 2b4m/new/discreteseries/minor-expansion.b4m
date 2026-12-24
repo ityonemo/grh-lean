@@ -3,6 +3,11 @@
 // mirrors New.DiscreteSeries.MinorExpansion
 
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
+theory haar <<< "../../lib/discrete-series/haar.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory peano <<< "std/peano.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
 theory valuation_pair <<< "../../lib/general/valuation-pair.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
@@ -36,10 +41,120 @@ pred theSignMatrixMulSelfResultHolds = groups.theSignMatrixMulSelfResultHolds
 pred theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds = linear_algebra.theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds
 pred theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds = linear_algebra.theTraceOfAProductOfTwoComplexMatricesIsBoundedByTheProductOfTheirNormsHolds
 
-// `New/DiscreteSeries/MinorExpansion`: Lean signature: lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsStarProjection Q) (hδ : δ ≤ 2⁻¹) (hX : ‖X‖ ≤ δ) (h0 : (⁅P, Q⁆ * Y).trace = 0) (h1 : ‖⁅P, X⁆ - Y‖ ≤ δ * c) (hY : ‖Y‖ ≤ c) (hD : ‖Q - P‖ ≤ c) : ∃ r, (1 + P * X).det = cexp ((Q * logOneAdd X).trace - 4⁻¹ * (Y * Y).trace + r) ∧ ‖r‖ ≤ 100 * δ * c ^ 2
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of `New/DiscreteSeries/MinorExpansion`: matrices over one index type `n` are `ComplexMatrix`, `⁅A, B⁆ = A B - B A`,
+// `logOneAdd`, `IsStarProjection`, `coordProj`.
+// to relocate to lib/general/linear-algebra.b4m
 
-pred leanExistsDetCompressEqExpLogOneAddHolds()
+sort Real = real.Real
+sort Complex = complex.Complex
+sort ComplexMatrix = haar.ComplexMatrix
+sort SignFamily = flensted_jensen.SignFamily
+sort IntVector = flensted_jensen.IntVector
+sort IndexPoint = flensted_jensen.IndexPoint
+sort UElem = haar.UElem
+sort IndexSelector
+
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const ONE_COMPLEX = complex.ONE
+
+oper matrixMul = haar.matrixMul
+oper matrixSub = haar.matrixSub
+oper determinant = haar.determinant
+oper conjugateTranspose = haar.conjugateTranspose
+
+// the Frobenius (Hilbert-Schmidt) norm `‖X‖` of a matrix
+
+oper frobeniusNorm(x: ComplexMatrix) => Real
+oper signMatrix = flensted_jensen.signMatrix
+oper dsCoeff = flensted_jensen.dsCoeff
+oper flenstedJensen = flensted_jensen.flenstedJensen
+oper matrixOfU = haar.matrixOfU
+oper mulReal = real.mul
+oper mulNat = peano.mul
+oper toReal = real.toReal
+oper powerReal = real.power
+oper subComplex = complex.sub
+oper addComplex = complex.add
+oper mulComplex = complex.mul
+oper expComplex = complex.exp
+oper absComplex = complex.abs
+oper fromReal = complex.fromReal
+
+pred lessOrEqualReal = real.lessOrEqual
+pred lessThanReal = real.lessThan
+pred isUOf = haar.isUOf
+pred isInMaxCompactU = flensted_jensen.isInMaxCompactU
+pred entryLess = flensted_jensen.entryLess
+pred hasGap = flensted_jensen.hasGap
+pred isParamOf = flensted_jensen.isParamOf
+
+const HUNDRED_NAT = numerals.HUNDRED_NAT
+const THOUSAND_NAT = numerals.THOUSAND_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const TWO_NAT = numerals.TWO_NAT
+
+// `A + B` on matrices and `(A.trace)`
+
+oper addMatrix = haar.addMatrix
+
+const ONE_MATRIX: ComplexMatrix
+
+// `principalMinor A p` and `coordProj p`
+
+oper principalMinor(a: ComplexMatrix, p: IndexSelector) => Complex
+oper diagonalIndicator(p: IndexSelector) => ComplexMatrix
+oper traceOf(a: ComplexMatrix) => Complex
+
+// `logOneAdd X`
+
+oper logOneAdd(x: ComplexMatrix) => ComplexMatrix
+
+// `IsStarProjection P`: `P * P = P ∧ star P = P`
+
+pred isStarProjection(p: ComplexMatrix)
+
+// `x⁻¹` and `x / y` on `ℝ` and `ℂ`, total in Lean
+
+oper inverseReal(x: Real) => Real
+oper inverseComplex(x: Complex) => Complex
+
+// the bracket `⁅A, B⁆ = A * B - B * A`
+
+oper bracket(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix =
+  matrixSub(matrixMul(a, b), matrixMul(b, a))
+
+// `X := g.1.1 - 1` for `g : USign ε`
+
+oper shiftOf(g: UElem) => ComplexMatrix = matrixSub(matrixOfU(g), ONE_MATRIX)
+
+// `p i` for a decidable predicate `p` on the index type, as a selector of indices, and `coordProj p`
+
+pred isSelectedAt(p: IndexSelector, i: IndexPoint)
+
+// `New/DiscreteSeries/MinorExpansion`: Lean signature: lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsStarProjection Q) (hδ : δ ≤ 2⁻¹) (hX : ‖X‖ ≤ δ) (h0 : (⁅P, Q⁆ * Y).trace = 0) (h1 : ‖⁅P, X⁆ - Y‖ ≤ δ * c) (hY : ‖Y‖ ≤ c) (hD : ‖Q - P‖ ≤ c) : ∃ r, (1 + P * X).det = cexp ((Q * logOneAdd X).trace - 4⁻¹ * (Y * Y).trace + r) ∧ ‖r‖ ≤ 100 * δ * c ^ 2
+// Lost: the index type `n` of the matrices is not tracked; `δ`, `c` are real numbers.
+
+macro leanExistsDetCompressEqExpLogOneAddHolds =
+  forall p: ComplexMatrix; forall q: ComplexMatrix; forall x: ComplexMatrix;
+  forall y: ComplexMatrix; forall delta: Real; forall c: Real;
+    isStarProjection(p) ->
+    isStarProjection(q) ->
+    lessOrEqualReal(delta, inverseReal(TWO_REAL)) ->
+    lessOrEqualReal(frobeniusNorm(x), delta) ->
+    traceOf(matrixMul(bracket(p, q), y)) = complex.ZERO ->
+    lessOrEqualReal(frobeniusNorm(matrixSub(bracket(p, x), y)), mulReal(delta, c)) ->
+    lessOrEqualReal(frobeniusNorm(y), c) ->
+    lessOrEqualReal(frobeniusNorm(matrixSub(q, p)), c) ->
+    exists r: Complex;
+      determinant(addMatrix(ONE_MATRIX, matrixMul(p, x))) =
+        expComplex(
+          addComplex(
+            subComplex(traceOf(matrixMul(q, logOneAdd(x))),
+              mulComplex(inverseComplex(fromReal(toReal(FOUR_NAT))), traceOf(matrixMul(y, y)))),
+            r)) and
+      lessOrEqualReal(absComplex(r),
+        mulReal(mulReal(toReal(HUNDRED_NAT), delta), powerReal(c, TWO_NAT)))
 
 hole leanExistsDetCompressEqExpLogOneAddInternals:
   (forall rho: linear_algebra.Real; leanNormProjMulLeHolds(rho)) ->
@@ -97,9 +212,40 @@ proof
 qed
 
 // `New/DiscreteSeries/MinorExpansion`: Lean signature: lemma exists_principalMinor_eq_exp (hg : l.HasGap h) (g : USign ε) : let X := g.1.1 - 1; ‖X‖ < 1000⁻¹ → ∃ y, l.dsCoeff g = l.flenstedJensen 1 y ∧ ∀ p [DecidablePred p], (∀ i j, p i → ¬p j → l i < l j) → ∀ k : maxCompactU ε, let k := k.1.1.1; ∃ r, principalMinor (kᴴ * y * k) p = cexp ((coordProj p * logOneAdd X).trace + ‖⁅coordProj p, X⁆‖ ^ 2 / 4 + r) ∧ ‖r‖ ≤ 200000 * ‖X‖ * (‖⁅coordProj p, X⁆‖ ^ 2 + ‖⁅coordProj p, k⁆‖ ^ 2)
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type `n` of the matrices is not tracked; the decidable predicate `p` is a selector of indices, and
+// `coordProj p` is `diagonalIndicator(p)`; `l.HasGap h` has `h` a real number; `USign ε` is `isUOf(g, signMatrix(eps))`.
 
-pred leanExistsPrincipalMinorEqExpHolds()
+macro leanExistsPrincipalMinorEqExpHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real; forall g: UElem;
+    isParamOf(l, eps) ->
+    hasGap(eps, l, h) ->
+    isUOf(g, signMatrix(eps)) ->
+    lessThanReal(frobeniusNorm(shiftOf(g)), inverseReal(toReal(THOUSAND_NAT))) ->
+    exists y: ComplexMatrix;
+      dsCoeff(eps, l, matrixOfU(g)) = flenstedJensen(eps, l, ONE_MATRIX, y) and
+      (forall p: IndexSelector;
+         (forall i: IndexPoint; forall j: IndexPoint;
+            isSelectedAt(p, i) -> (not isSelectedAt(p, j)) -> entryLess(l, i, j)) ->
+         forall k: UElem;
+           isInMaxCompactU(k, eps) ->
+           exists r: Complex;
+             principalMinor(matrixMul(matrixMul(conjugateTranspose(matrixOfU(k)), y), matrixOfU(k)),
+               p) =
+               expComplex(
+                 addComplex(
+                   addComplex(traceOf(matrixMul(diagonalIndicator(p), logOneAdd(shiftOf(g)))),
+                     fromReal(
+                       mulReal(inverseReal(toReal(FOUR_NAT)),
+                         powerReal(frobeniusNorm(bracket(diagonalIndicator(p), shiftOf(g))),
+                           TWO_NAT)))), r)) and
+             lessOrEqualReal(absComplex(r),
+               mulReal(
+                 mulReal(toReal(mulNat(TWO_NAT, mulNat(HUNDRED_NAT, THOUSAND_NAT))),
+                   frobeniusNorm(shiftOf(g))),
+                 real.add(
+                   powerReal(frobeniusNorm(bracket(diagonalIndicator(p), shiftOf(g))), TWO_NAT),
+                   powerReal(frobeniusNorm(bracket(diagonalIndicator(p), matrixOfU(k))),
+                     TWO_NAT)))))
 
 hole leanExistsPrincipalMinorEqExpInternals:
   leanExistsDetCompressEqExpLogOneAddHolds() ->

@@ -52,6 +52,198 @@ pred leanDetEqOneOfUnitriangularHolds = linear_algebra.leanDetEqOneOfUnitriangul
 
 pred rightTranslatesOfFormsAreForms(E: CMField, n: Nat)
 
+theory integer <<< "std/integer.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Int = integer.Int
+sort Complex = mathlib_lib.Complex
+sort FieldElement = rational_points.FieldElement
+sort Adele = rational_points.Adele
+sort AdeleMatrix = rational_points.AdeleMatrix
+sort Space = rational_points.Space
+sort UnitaryElement = rational_points.UnitaryElement
+
+oper negInt = integer.neg
+oper addInt = integer.add
+
+pred lessThanInt = integer.lessThan
+pred lessThanNat = peano.lessThan
+
+oper mulNat = peano.mul
+
+const ZERO_NAT = peano.ZERO
+const TWO_NAT = numerals.TWO_NAT
+
+pred lessThanReal = real.lessThan
+
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+
+oper powerReal = real.power
+oper numInfinitePlaces = rational_points.numInfinitePlaces
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+// Vocabulary of the converted statements. Each symbol is undefined; its comment names the Lean
+// definition. The sorts do not record the field `E`, the rank `n` or the signs `s` of the Lean
+// type they stand for.
+
+// `V.IsAutomorphic`: a function `F : G E s → ℂ` on the adelic unitary group
+
+sort AdelicFunction
+
+pred isAutomorphic(V: Space, F: AdelicFunction)
+
+// `F <| · * a`
+
+oper rightTranslate(F: AdelicFunction, a: UnitaryElement) => AdelicFunction
+
+// `fun _ ↦ c`
+
+oper constantFunction(c: Complex) => AdelicFunction
+
+// `GL n (𝔸 E)` and `GL n E`, their underlying matrices, and sets of matrices
+
+sort AdeleGLElement
+sort RationalGLElement
+sort RationalMatrix
+sort AdeleMatrixSet
+sort AdeleGLSet
+sort AdeleSet
+
+pred isCompactAdeleMatrixSet(M: AdeleMatrixSet)
+pred isCompactAdeleSet(B: AdeleSet)
+pred inAdeleSet(a: Adele, B: AdeleSet)
+pred inAdeleMatrixSet(A: AdeleMatrix, M: AdeleMatrixSet)
+
+oper adeleGLMatrix(y: AdeleGLElement) => AdeleMatrix
+oper rationalGLMatrix(Y: RationalGLElement) => RationalMatrix
+oper rationalMatrixMul(A: RationalMatrix, B: RationalMatrix) => RationalMatrix
+oper rationalMatrixInverse(A: RationalMatrix) => RationalMatrix
+
+// `Aᴴ` over `E`
+
+oper rationalConjugateTranspose(A: RationalMatrix) => RationalMatrix
+
+// `A.map toAdele`
+
+oper embedRationalMatrix(A: RationalMatrix) => AdeleMatrix
+
+// `d : n → E`
+
+sort FieldVector
+
+// `Matrix.diagonal d`
+
+oper diagonalMatrix(d: FieldVector) => RationalMatrix
+oper rationalMatrixEntry(A: RationalMatrix, i: Nat, j: Nat) => FieldElement
+
+// `yᴴ` and `y⁻¹.1` over the adeles
+
+oper adeleConjugateTranspose(A: AdeleMatrix) => AdeleMatrix
+oper adeleMatrixMul = rational_points.adeleMatrixMul
+oper adeleMatrixInverse = rational_points.adeleMatrixInverse
+oper fieldZero(E: CMField) => FieldElement
+oper fieldOne(E: CMField) => FieldElement
+oper fieldVectorEntry(d: FieldVector, i: Nat) => FieldElement
+
+// `x : n → ℤ`
+
+sort IntegerVector
+
+oper integerVectorEntry(x: IntegerVector, i: Nat) => Int
+
+// `∑ i, x i`
+
+oper integerVectorSum(x: IntegerVector) => Int
+
+// `(twoAtInfinity E ^ k).1 * toAdele a`
+
+oper scaledAtInfinity(E: CMField, k: Int, a: FieldElement) => Adele
+
+// `ideleAbs y.det`
+
+oper ideleAbsDet(y: AdeleGLElement) => Real
+
+// `Y ∈ profileBases M x y`, that is `y⁻¹ * Y.map toAdele * (dyadicDiag x)⁻¹ ∈ M`
+
+pred inProfileBases(Y: RationalGLElement, M: AdeleGLSet, x: IntegerVector, y: AdeleGLElement)
+
+macro lessOrEqualReal(a, b) = (lessThanReal(a, b) or a = b)
+macro lessOrEqualInt(a, b) = (lessThanInt(a, b) or a = b)
+macro gramOf(Z, J) = rationalMatrixMul(rationalMatrixMul(rationalConjugateTranspose(Z), J), Z)
+
+pred isCompactAdeleGLSet(K: AdeleGLSet)
+pred inAdeleGLSet(y: AdeleGLElement, K: AdeleGLSet)
+
+// `star y * J.map toAdele * y`
+
+oper adeleGram(y: AdeleGLElement, J: RationalGLElement) => AdeleGLElement
+
+// `(W⁻¹.map toAdele * y).map (.snd ..)`, the finite part
+
+sort FinAdeleMatrix
+
+oper finitePartOfMatrix(A: AdeleMatrix) => FinAdeleMatrix
+
+// `F`, a set of pairs `(d, Zᴴ * J * Z)`
+
+sort GramPairSet
+
+pred isFiniteGramSet(F: GramPairSet)
+pred inGramSet(d: FieldVector, G: RationalMatrix, F: GramPairSet)
+
+// `C`, a set of pairs of a finite adelic matrix and an adelic matrix
+
+sort AdelePairSet
+
+pred isCompactAdelePairSet(C: AdelePairSet)
+pred inAdelePairSet(A: FinAdeleMatrix, B: AdeleMatrix, C: AdelePairSet)
+
+// `starTimes Y J` is `star Y * J`, and `W := (star Y * J)⁻¹`, `Z := W.1 * diagonal d`
+
+macro starTimes(Y, J) =
+  rationalMatrixMul(rationalConjugateTranspose(rationalGLMatrix(Y)), rationalGLMatrix(J))
+macro blockZ(Y, J, d) = rationalMatrixMul(rationalMatrixInverse(starTimes(Y, J)), diagonalMatrix(d))
+
+// `ℝ≥0∞`, `⊤`, `ENNReal.ofReal`, the product and the order
+
+sort ExtendedReal
+
+const INFINITY_EXTENDED: ExtendedReal
+
+oper ofRealExtended(r: Real) => ExtendedReal
+oper mulExtended(a: ExtendedReal, b: ExtendedReal) => ExtendedReal
+
+pred lessOrEqualExtended(a: ExtendedReal, b: ExtendedReal)
+
+// sets of rational matrices, and `Set.encard`
+
+sort RationalMatrixSet
+
+oper encardOfMatrixSet(S: RationalMatrixSet) => ExtendedReal
+
+// `{T | Tᴴ = T ∧ (of fun i j ↦ ↑(twoAtInfinity E ^ (-(x i + x j))) * toAdele (T i j)) ∈ B}`
+
+oper hermitianBoxMatrices(E: CMField, B: AdeleMatrixSet, x: IntegerVector) => RationalMatrixSet
+
+// `∑ i, ∑ j, (x i + x j).toNat`
+
+oper dyadicExponentSum(x: IntegerVector) => Nat
+
+// `{A : GL n (𝔸 E) | A.val ∈ M ∧ c ≤ ideleAbs A.det}`
+
+oper adeleGLSetOfBoundedDeterminant(M: AdeleMatrixSet, c: Real) => AdeleGLSet
+
+// `∫⁻ g, f g ∂V.quotMeasure`, and the function `g ↦ {ξ : Matrix n t E | (V.toRatCoords g).val⁻¹.val * ξ.map toAdele ∈ Ω}.encard`
+
+sort ExtendedFunction
+
+oper quotientLintegral(V: Space, f: ExtendedFunction) => ExtendedReal
+oper solutionCountFunction(V: Space, Omega: AdeleMatrixSet, t: Nat) => ExtendedFunction
+
 // What this file proves:
 
 intheory aRightTranslateOfAFormIsAForm
@@ -77,9 +269,11 @@ proof
 qed
 
 // for an automorphic function F on the group of the space V and an element a, F (· * a) is automorphic
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the field `E`, the rank `n` and the signs `s` of the space `V`
 
-pred aRightTranslateOfAnAutomorphicFunctionIsAutomorphicHolds(E: CMField, n: Nat)
+macro aRightTranslateOfAnAutomorphicFunctionIsAutomorphicHolds(E, n) =
+  forall V: Space; forall F: AdelicFunction; forall a: UnitaryElement;
+    isAutomorphic(V, F) -> isAutomorphic(V, rightTranslate(F, a))
 
 // `IsAutomorphic.comp_mul_right`.
 hole aRightTranslateOfAnAutomorphicFunctionIsAutomorphicInternals:
@@ -105,9 +299,10 @@ proof
 qed
 
 // `isAutomorphic_const`: c : V.IsAutomorphic fun _ ↦ c
-// opaque: V.IsAutomorphic
+// lost: the field `E`, the rank `n` and the signs `s` of the space `V`
 
-pred aConstantFunctionIsAutomorphicHolds(E: CMField, n: Nat)
+macro aConstantFunctionIsAutomorphicHolds(E, n) =
+  forall V: Space; forall c: Complex; isAutomorphic(V, constantFunction(c))
 
 intheory aConstantFunctionIsAutomorphic
 
@@ -459,10 +654,14 @@ proof
 qed
 
 // `exists_isCompact_profileBases`: lemma exists_isCompact_profileBases : ∃ M c, IsCompact M ∧ ∀ y : GL n (𝔸 E), ∃ x, ∃ Y ∈ profileBases M x y, 1 ≤ ideleAbs y.det → ∑ i, x i ≤ c
-// opaque: finite sums over a Finset, adeles, y.det
-// opaque: Finset, finite sums over a Finset, adeles, y.det
+// lost: the rank `n` of the matrices and of the vectors `x` is not recorded by the sorts
 
-pred theExistsIsCompactProfileBasesFactHolds(E: CMField, n: Nat)
+macro theExistsIsCompactProfileBasesFactHolds(E, n) =
+  exists M: AdeleGLSet; exists c: Int;
+    isCompactAdeleGLSet(M) and
+    (forall y: AdeleGLElement; exists x: IntegerVector; exists Y: RationalGLElement;
+       inProfileBases(Y, M, x, y) and
+       (lessOrEqualReal(ONE_REAL, ideleAbsDet(y)) -> lessOrEqualInt(integerVectorSum(x), c)))
 
 hole theExistsIsCompactProfileBasesFactInternals:
   aCompactSetMeetsALatticeImageInAFiniteSetStatement() ->
@@ -524,10 +723,14 @@ proof
 qed
 
 // `exists_eq_zero_of_zpow_mul_mem`: lemma exists_eq_zero_of_zpow_mul_mem {B} (hB : IsCompact B) : ∃ c : ℤ, ∀ e < c, ∀ {a : E}, (twoAtInfinity E ^ (-e)).1 * a ∈ B → a = 0
-// Hypotheses of the Lean statement not quoted above: [CMType E].
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the CM type `[CMType E]`, a choice of one embedding from each conjugate pair
 
-pred theExistsEqZeroOfZpowMulMemFactHolds(E: CMField)
+macro theExistsEqZeroOfZpowMulMemFactHolds(E) =
+  forall B: AdeleSet;
+    isCompactAdeleSet(B) ->
+    exists c: Int; forall e: Int;
+      lessThanInt(e, c) ->
+      forall a: FieldElement; inAdeleSet(scaledAtInfinity(E, negInt(e), a), B) -> a = fieldZero(E)
 
 hole theExistsEqZeroOfZpowMulMemFactInternals:
   aCompactSetMeetsALatticeImageInAFiniteSetStatement() ->
@@ -552,9 +755,30 @@ proof
 qed
 
 // `exists_finite_gram`: lemma exists_finite_gram {K} (hK : IsCompact K) : ∃ F C, Set.Finite F ∧ IsCompact C ∧ ∀ J y, star y * J.map toAdele * y ∈ K → ∃ (Y : GL n E) (d : n → E), let W := (star Y * J)⁻¹; let Z := W.1 * diagonal d; (∀ i j : {i // d i ≠ 1}, (Y.1ᴴ * J * Y.1) i j = 0) ∧ ((W⁻¹.map toAdele * y).map (.snd ..), y⁻¹.1 * Z.map toAdele) ∈ C ∧ (d, Zᴴ * J * Z) ∈ F
-// opaque: Set, J.map, Set.Finite, Z.map
+// lost: the CM type `[CMType E]`; the rank `n`, the type of the index set `{i // d i ≠ 1}` is the indices below `n` with `d i ≠ 1`
 
-pred theExistsFiniteGramFactHolds(E: CMField, n: Nat)
+macro theExistsFiniteGramFactHolds(E, n) =
+  forall K: AdeleGLSet;
+    isCompactAdeleGLSet(K) ->
+    exists F: GramPairSet; exists C: AdelePairSet;
+      isFiniteGramSet(F) and
+      isCompactAdelePairSet(C) and
+      (forall J: RationalGLElement; forall y: AdeleGLElement;
+         inAdeleGLSet(adeleGram(y, J), K) ->
+         exists Y: RationalGLElement; exists d: FieldVector;
+           ((forall i: Nat; forall j: Nat;
+               lessThanNat(i, n) ->
+               lessThanNat(j, n) ->
+               fieldVectorEntry(d, i) != fieldOne(E) ->
+               fieldVectorEntry(d, j) != fieldOne(E) ->
+               rationalMatrixEntry(gramOf(rationalGLMatrix(Y), rationalGLMatrix(J)), i, j) =
+                 fieldZero(E)) and
+            (inAdelePairSet(
+               finitePartOfMatrix(
+                 adeleMatrixMul(embedRationalMatrix(starTimes(Y, J)), adeleGLMatrix(y))),
+               adeleMatrixMul(adeleMatrixInverse(adeleGLMatrix(y)),
+                 embedRationalMatrix(blockZ(Y, J, d))), C) and
+             inGramSet(d, gramOf(blockZ(Y, J, d), rationalGLMatrix(J)), F))))
 
 hole theExistsFiniteGramFactInternals:
   aCompactSetMeetsALatticeImageInAFiniteSetStatement() ->
@@ -635,10 +859,19 @@ proof
 qed
 
 // `encard_hermitian_le`: lemma encard_hermitian_le {B : Set (Matrix n n (𝔸 E))} (hB : IsCompact B) : ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ x : n → ℤ, {T : Matrix n n E | Tᴴ = T ∧ (of fun i j : n ↦ ↑(twoAtInfinity E ^ (-(x i + x j))) * toAdele (T i j)) ∈ B}.encard ≤ C * ENNReal.ofReal ((2 ^ numInfPlaces E) ^ ∑ i : n, ∑ j : n, (x i + x j).toNat)
-// opaque: Matrix, Real, finite sums over a Finset, adeles, ENNReal.ofReal
-// opaque: Finset, Matrix, Real, finite sums over a Finset, adeles, ENNReal.ofReal
+// lost: the CM type `[CMType E]`; the set-builder of the hermitian matrices is the symbol `hermitianBoxMatrices`, and `∑ i, ∑ j, (x i + x j).toNat` is the symbol `dyadicExponentSum`
 
-pred theEncardHermitianLeFactHolds(E: CMField, n: Nat)
+macro theEncardHermitianLeFactHolds(E, n) =
+  forall B: AdeleMatrixSet;
+    isCompactAdeleMatrixSet(B) ->
+    exists C: ExtendedReal;
+      C != INFINITY_EXTENDED and
+      (forall x: IntegerVector;
+         lessOrEqualExtended(encardOfMatrixSet(hermitianBoxMatrices(E, B, x)),
+           mulExtended(C,
+             ofRealExtended(
+               powerReal(powerReal(TWO_REAL, numInfinitePlaces(numberFieldOf(E))),
+                 dyadicExponentSum(x))))))
 
 hole theEncardHermitianLeFactInternals:
   leanEncardLeOfDyadicBoxHolds() ->
@@ -668,9 +901,13 @@ proof
 qed
 
 // `isCompact_setOf_le_ideleAbs_det`: lemma isCompact_setOf_le_ideleAbs_det {M : Set (Matrix n n (𝔸 E))} (hM : IsCompact M) {c : ℝ} (hc : 0 < c) : IsCompact {A : GL n (𝔸 E) | A.val ∈ M ∧ c ≤ ideleAbs A.det}
-// opaque: Matrix, adeles, A.det, A.val
+// lost: the set `{A | A.val ∈ M ∧ c ≤ ideleAbs A.det}` is the symbol `adeleGLSetOfBoundedDeterminant`
 
-pred theIsCompactSetOfLeIdeleAbsDetFactHolds(E: CMField, n: Nat)
+macro theIsCompactSetOfLeIdeleAbsDetFactHolds(E, n) =
+  forall M: AdeleMatrixSet;
+    isCompactAdeleMatrixSet(M) ->
+    forall c: Real;
+      lessThanReal(ZERO_REAL, c) -> isCompactAdeleGLSet(adeleGLSetOfBoundedDeterminant(M, c))
 
 hole theIsCompactSetOfLeIdeleAbsDetFactInternals:
   aCompactSetMeetsALatticeImageInAFiniteSetStatement() ->
@@ -728,9 +965,13 @@ proof
 qed
 
 // `lintegral_encard_ne_top`: lemma lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n t (𝔸 E))} (hΩ : IsCompact Ω) (h_rank : Nonempty n → 2 * card t < card n) : ∫⁻ g : G E s, {ξ : Matrix n t E | (V.toRatCoords g).val⁻¹.val * ξ.map toAdele ∈ Ω}.encard ∂V.quotMeasure ≠ ⊤
-// opaque: Fintype, Matrix, Measure, the Bochner integral, adeles, V.quotMeasure, V.toRatCoords, instance [Fintype t]
+// lost: the field `E`, the signs `s`, the index sets `n` and `t` beyond their cardinalities; the integrand and the integral are the symbols `solutionCountFunction` and `quotientLintegral`
 
-pred theLintegralEncardNeTopFactHolds(E: CMField, n: Nat, t: Nat)
+macro theLintegralEncardNeTopFactHolds(E, n, t) =
+  forall V: Space; forall Omega: AdeleMatrixSet;
+    isCompactAdeleMatrixSet(Omega) ->
+    (n != ZERO_NAT -> lessThanNat(mulNat(TWO_NAT, t), n)) ->
+    quotientLintegral(V, solutionCountFunction(V, Omega, t)) != INFINITY_EXTENDED
 
 hole theLintegralEncardNeTopFactInternals:
   leanLintegralOrbitMeasureLintegralHolds() ->
@@ -833,9 +1074,27 @@ proof
 qed
 
 // `exists_compact_gram_entry` (`Lib.Adelic.Reduction.MahlerForms`): lemma exists_compact_gram_entry {M K} (hM : IsCompact M) (hK : IsCompact K) : ∃ B, IsCompact B ∧ ∀ {J : Matrix n n E} {y x Y}, y.1ᴴ * J.map toAdele * y.1 ∈ K → Y ∈ profileBases M x y → ∀ i j, (twoAtInfinity E ^ (-(x i + x j))).1 * (Y.1ᴴ * J * Y) i j ∈ B
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the CM type `[CMType E]`; the rank `n` is the indices below it
 
-pred leanExistsCompactGramEntryHolds(E: CMField, n: Nat)
+macro leanExistsCompactGramEntryHolds(E, n) =
+  forall M: AdeleGLSet; forall K: AdeleMatrixSet;
+    isCompactAdeleGLSet(M) ->
+    isCompactAdeleMatrixSet(K) ->
+    exists B: AdeleSet;
+      isCompactAdeleSet(B) and
+      (forall J: RationalMatrix; forall y: AdeleGLElement; forall x: IntegerVector;
+       forall Y: RationalGLElement;
+         inAdeleMatrixSet(
+           adeleMatrixMul(
+             adeleMatrixMul(adeleConjugateTranspose(adeleGLMatrix(y)), embedRationalMatrix(J)),
+             adeleGLMatrix(y)), K) ->
+         inProfileBases(Y, M, x, y) ->
+         forall i: Nat; forall j: Nat;
+           lessThanNat(i, n) ->
+           lessThanNat(j, n) ->
+           inAdeleSet(
+             scaledAtInfinity(E, negInt(addInt(integerVectorEntry(x, i), integerVectorEntry(x, j))),
+               rationalMatrixEntry(gramOf(rationalGLMatrix(Y), J), i, j)), B))
 
 hole leanExistsCompactGramEntryInternals:
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->

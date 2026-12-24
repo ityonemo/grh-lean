@@ -1,5 +1,6 @@
 // examples/grh-lean/2b4m/new/forms/auxiliary-pair.b4m — the reference's `New/Forms/AuxiliaryPair`: auxiliary pairs and their parameters.
 
+theory complex <<< "std/complex.b4m"
 theory mathlib_e5 <<< "../../mathlib-e5.b4m"
 theory cusp_forms <<< "../../lib/adelic/cusp-forms.b4m"
 theory dual_pair <<< "../../lib/weil/dual-pair.b4m"
@@ -48,11 +49,44 @@ proof
       lean-is-h-c-param-hc-parameter]
 qed
 
-// `realPairWeil_fockLetters`: If the first weight is the number of negative signs of s, then (1, y), y in ∏_w U(n), acts on the Fock vector of `fockLetters` of F for sign c by substituting yᵀ (c = 1) or y⁻¹ (c = −1) in F. [Lean: lemma realPairWeil_fockLetters (s : r → _) ord γ' (y : GInf E 1) c F : realPairWeil (n']
-// opaque: finite products over a Finset
-// opaque: Finset, finite products over a Finset
+// Vocabulary of `realPairWeil_fockLetters`: signs `s : r → _`, the Fock vector `fockLetters s ord c F`,
+// the real pair Weil operator at the weights `fun _ ↦ negCount s`, and the row substitution
+// `rowSubst` of the transposes or the inverses of the components of y.
 
-pred theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E: CMField, r: Nat, n: Nat)
+sort SignChoice
+sort SignData
+sort FockVector
+sort FockPolynomial
+sort OrderData
+sort InfUnitaryFamily
+sort MatrixFamily
+
+const PLUS_SIGN: SignChoice
+const MINUS_SIGN: SignChoice
+
+oper fockLetters(s: SignData, ord: OrderData, c: SignChoice, f: FockPolynomial) => FockVector
+oper realPairWeilAtNegCount(
+  e: CMField,
+  s: SignData,
+  g: StdRatElement,
+  y: InfUnitaryFamily,
+  v: FockVector) => FockVector
+oper transposeComponents(y: InfUnitaryFamily) => MatrixFamily
+oper inverseComponents(y: InfUnitaryFamily) => MatrixFamily
+oper rowSubst(z: MatrixFamily, f: FockPolynomial) => FockPolynomial
+
+// `realPairWeil_fockLetters`: If the first weight is the number of negative signs of s, then (1, y), y in ∏_w U(n), acts on the Fock vector of `fockLetters` of F for sign c by substituting yᵀ (c = 1) or y⁻¹ (c = −1) in F. [Lean: lemma realPairWeil_fockLetters (s : r → _) ord γ' (y : GInf E 1) c F : realPairWeil (n']
+// lost: the index types r, n and n' are carried by the sorts SignData and InfUnitaryFamily.
+
+macro theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLettersHolds(E, r, n) =
+  forall s: SignData; forall ord: OrderData; forall g: StdRatElement; forall y: InfUnitaryFamily;
+  forall c: SignChoice; forall f: FockPolynomial;
+    ((c = PLUS_SIGN ->
+      realPairWeilAtNegCount(E, s, g, y, fockLetters(s, ord, c, f)) =
+        fockLetters(s, ord, c, rowSubst(transposeComponents(y), f))) and
+     (c = MINUS_SIGN ->
+      realPairWeilAtNegCount(E, s, g, y, fockLetters(s, ord, c, f)) =
+        fockLetters(s, ord, c, rowSubst(inverseComponents(y), f))))
 
 intheory theRealPairWeilOperatorSubstitutesTheMatrixInTheFockLetters
 
@@ -180,17 +214,74 @@ proof
       lean-pair-weil-mod-datum-kf]
 qed
 
-// `theta_eq_smul_star_lift_swap`: For a form Ξ on V, the lift θΞ to W is dim V_λ' · [K₀ : level] times the complex conjugate of the descent of conj(F_Ξ) with datum P_{v⁺} ⊗ Υ, where F_Ξ and v⁺ are taken for the parameter `AuxPair.paramV`. [Lean: lemma AuxPair.theta_eq_smul_star_lift_swap Ξ : O.θ Ξ = (card (WeylIndex n O.κ) * stdLevelIndex O.levelGroup : ℂ) • star (Space.lift O.pairThetaKernel.swap (O.fockDatum (highestVector _ O.paramV)) (star (ofAlgForm O.paramV 1 Ξ.1)))]
-// opaque: O.paramV, AuxPair.paramV, AuxPair.theta_eq_smul_star_lift_swap, O.fockDatum, O.levelGroup
+// Vocabulary of `theta_eq_smul_star_lift_swap`: the lift `O.θ Ξ` of a form Ξ on V, the lift
+// `Space.lift O.pairThetaKernel.swap (O.fockDatum v) F`, `ofAlgForm O.paramV 1 Ξ.1`, the Weyl index
+// count `card (WeylIndex n O.κ)` and `stdLevelIndex O.levelGroup`; `star` is complex conjugation of forms.
 
-pred theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds(W: WeilData, r: Nat, n: Nat)
+oper thetaLift(o: AuxPair, xi: AlgForm) => AuxForm
+oper liftSwapOfHighestVector(o: AuxPair, f: AuxForm) => AuxForm
+oper formOfAlgForm(o: AuxPair, xi: AlgForm) => AuxForm
+oper starForm(f: AuxForm) => AuxForm
+oper smulForm(c: Complex, f: AuxForm) => AuxForm
+oper weylIndexCount(o: AuxPair) => Complex
+oper levelIndexOf(o: AuxPair) => Complex
+oper mulComplex = complex.mul
+
+// `theta_eq_smul_star_lift_swap`: For a form Ξ on V, the lift θΞ to W is dim V_λ' · [K₀ : level] times the complex conjugate of the descent of conj(F_Ξ) with datum P_{v⁺} ⊗ Υ, where F_Ξ and v⁺ are taken for the parameter `AuxPair.paramV`. [Lean: lemma AuxPair.theta_eq_smul_star_lift_swap Ξ : O.θ Ξ = (card (WeylIndex n O.κ) * stdLevelIndex O.levelGroup : ℂ) • star (Space.lift O.pairThetaKernel.swap (O.fockDatum (highestVector _ O.paramV)) (star (ofAlgForm O.paramV 1 Ξ.1)))]
+
+macro theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescentHolds(W, r, n) =
+  forall o: AuxPair;
+    isAuxPairOf(o, W, r, n) ->
+    forall xi: AlgForm;
+      thetaLift(o, xi) =
+        smulForm(mulComplex(weylIndexCount(o), levelIndexOf(o)),
+          starForm(liftSwapOfHighestVector(o, starForm(formOfAlgForm(o, xi)))))
 
 intheory theThetaLiftIsTheMultipleOfTheConjugateOfTheSwappedDescent
 
-// `conjKernel_equivariant` (`New/Forms/AuxiliaryPair`): Lean signature: lemma AuxPair.conjKernel_equivariant γ k v g x : O.conjKernel g (stdEmbFin γ * x * k.1) (O.levelChar k • (stdSpace ..).weightRep _ O.detExp γ v) = O.conjKernel g x v
-// opaque: the vocabulary of the quoted Lean statement
+sort Complex = complex.Complex
 
-pred leanConjKernelEquivariantHolds(W: WeilData, r: Nat, n: Nat)
+// Vocabulary of the auxiliary pair `O : AuxPair E n n'`: its Fock vectors, forms on V, the
+// kernel `O.conjKernel`, the character `O.levelChar` of the level group, and the weight representation.
+// lost: the index types n, n' and the field E of the pair are carried by the sort AuxPair.
+
+sort AuxPair
+sort StdRatElement
+sort LevelElement
+sort AuxVector
+sort InfAuxElement
+sort FinAdelicPoint
+sort AlgForm
+sort AuxForm
+
+pred isAuxPairOf(o: AuxPair, w: WeilData, r: Nat, n: Nat)
+
+// `stdEmbFin γ * x * k.1`
+
+oper embedFin(g: StdRatElement) => FinAdelicPoint
+oper levelPoint(k: LevelElement) => FinAdelicPoint
+oper mulFinAdelic(x: FinAdelicPoint, y: FinAdelicPoint) => FinAdelicPoint
+
+// `O.levelChar k • (stdSpace ..).weightRep _ O.detExp γ v`
+
+oper levelChar(o: AuxPair, k: LevelElement) => Complex
+oper weightRep(o: AuxPair, g: StdRatElement, v: AuxVector) => AuxVector
+oper smulVector(c: Complex, v: AuxVector) => AuxVector
+
+// `O.conjKernel g x v`
+
+oper conjKernel(o: AuxPair, g: InfAuxElement, x: FinAdelicPoint, v: AuxVector) => Complex
+
+// `conjKernel_equivariant` (`New/Forms/AuxiliaryPair`): Lean signature: lemma AuxPair.conjKernel_equivariant γ k v g x : O.conjKernel g (stdEmbFin γ * x * k.1) (O.levelChar k • (stdSpace ..).weightRep _ O.detExp γ v) = O.conjKernel g x v
+
+macro leanConjKernelEquivariantHolds(W, r, n) =
+  forall o: AuxPair;
+    isAuxPairOf(o, W, r, n) ->
+    forall gm: StdRatElement; forall k: LevelElement; forall v: AuxVector; forall g: InfAuxElement;
+    forall x: FinAdelicPoint;
+      conjKernel(o, g, mulFinAdelic(mulFinAdelic(embedFin(gm), x), levelPoint(k)),
+        smulVector(levelChar(o, k), weightRep(o, gm, v))) =
+        conjKernel(o, g, x, v)
 
 // `isOfFinOrder_level_char`: Lean signature: lemma isOfFinOrder_level_char k : IsOfFinOrder (χ.comp (levelOf.reduction ..) k)
 // opaque: the vocabulary of the quoted Lean statement

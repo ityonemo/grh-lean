@@ -62,6 +62,108 @@ oper numberFieldOf = mathlib_lib.numberFieldOf
 pred aFormOfLevelTrivialAtASplitPlaceIsSphericalThereHolds = unramified.aFormOfLevelTrivialAtASplitPlaceIsSphericalThereHolds
 pred aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds = cusp_forms.aUnitaryFormTranslationHasASpanningSetOfHeckeEigenvectorsHolds
 
+sort ClosurePlace = local.ClosurePlace
+sort GaloisElement = global.GaloisElement
+sort LocalUnit = unramified.LocalUnit
+
+pred isPlaceOver = local.isPlaceOver
+pred lessThanNat = peano.lessThan
+
+oper gcdNat = peano.gcd
+oper factorialNat = peano.factorial
+
+const ONE_NAT = peano.ONE
+
+// Lean: `IsTameExponent w A T f s a` (`Lib/GaloisRep/LocalGlobal/TameExponent`): A is over w, f ≠ 0, s lies in the inertia group of A, and
+// the residue in K of s z / z has T-value exp(2πi/(q_w^f − 1))^a for a z with z^(q_w^f − 1) a uniformiser of E.
+// to relocate to lib/galois-rep/tame-exponent.b4m
+
+sort FaithfulCharacter
+sort ResidueCharacter
+sort CharacterValue
+sort ArtinDatum
+
+pred isTameExponent(
+  w: FinitePlace,
+  A: ClosurePlace,
+  T: FaithfulCharacter,
+  f: Nat,
+  s: GaloisElement,
+  a: Nat)
+pred isFaithfulCharacter(T: FaithfulCharacter)
+pred inInertiaGroup(A: ClosurePlace, s: GaloisElement)
+
+oper tameGenerator(A: ClosurePlace) => GaloisElement
+
+// Lean: `Valued.v u.1 = 1` for a local unit, `localArtin _ A w u = ⟦⟨s, d⟩⟧`, `(T ^ a) (charName T χ)`, `χ (residue _ u)`.
+
+pred hasUnitValuation(u: LocalUnit)
+pred localArtinImageIs(
+  A: ClosurePlace,
+  w: FinitePlace,
+  u: LocalUnit,
+  s: GaloisElement,
+  d: ArtinDatum)
+
+oper powerAtCharName(T: FaithfulCharacter, a: Nat, chi: ResidueCharacter) => CharacterValue
+oper characterAtResidue(chi: ResidueCharacter, u: LocalUnit) => CharacterValue
+
+// Lean: `w.q ^ (f)! - 1`.
+
+oper tameModulus(w: FinitePlace, f: Nat) => Nat
+
+// Lean: `HasParahoricType f hw e b ψ χ F`, `HasProductLabel f hw T d c χ t` (`Lib/GaloisRep/LocalGlobal/ParahoricTypeLabel`) and the data they take.
+// to relocate to lib/galois-rep/parahoric-type-label.b4m
+
+sort FormFunction
+sort EmbeddingOfIndices
+sort BlockFunction
+sort ResidueNormalisedCharacter
+sort CharacterTuple
+sort ParahoricFunction
+sort ParahoricLinearMap
+sort ParahoricRepresentation
+sort ResidueVector
+sort LabelPolynomial
+
+pred hasParahoricType(
+  f: FormFunction,
+  w: FinitePlace,
+  e: EmbeddingOfIndices,
+  b: BlockFunction,
+  psi: ResidueNormalisedCharacter,
+  chi: CharacterTuple,
+  F: ParahoricFunction)
+pred hasProductLabel(
+  f: FormFunction,
+  w: FinitePlace,
+  T: FaithfulCharacter,
+  d: Nat,
+  c: LabelPolynomial,
+  chi: CharacterTuple,
+  blockSizes: BlockFunction)
+pred isLabelOfDegree(c: LabelPolynomial, d: Nat)
+pred isInjectiveLinearMap(L: ParahoricLinearMap)
+pred isInjectiveCharacterTuple(chi: CharacterTuple)
+pred labelIdempotentActionNonzero(
+  sigma: ParahoricRepresentation,
+  c: LabelPolynomial,
+  y: ResidueVector)
+
+oper imageOfVector(
+  L: ParahoricLinearMap,
+  sigma: ParahoricRepresentation,
+  y: ResidueVector) => ParahoricFunction
+oper faithfulCharacterOfResidueField(w: FinitePlace) => FaithfulCharacter
+oper scaleRootsByCharName(
+  c: LabelPolynomial,
+  T: FaithfulCharacter,
+  psi: ResidueNormalisedCharacter) => LabelPolynomial
+oper degreeOfIndexType(e: EmbeddingOfIndices) => Nat
+oper blockSizesOf(b: BlockFunction) => BlockFunction
+
+pred isRootOfCharName(a: LabelPolynomial, T: FaithfulCharacter, chi: CharacterTuple, l: Nat)
+
 intheory aFiniteDimensionalHeckeStableSpaceOfFormsIsSpannedByItsSphericalOffEigenvectors
 
 // `le_span_isSphericalOff` (`Lib/GaloisRep/LocalGlobal/LocalTranslates`): a finite-dimensional
@@ -299,9 +401,18 @@ proof
 qed
 
 // `pow_apply_charName`: Let `IsTameExponent` relate s to the exponent a at A above w, T injective, and let u be a local unit with local Artin image s. Then (T^a)(x_χ) = χ(residue of u) for every character χ of k_w^×, x_χ = `charName` T χ. [Lean: lemma IsTameExponent.pow_apply_charName {d} (h : IsTameExponent w A T f s a) {u} (hu : Valued.v u.1 = 1) (b : localArtin _ A w u = ⟦⟨s, d⟩⟧) χ : (T ^ a) ((charName T χ).1 : ResField w) = χ (residue _ ⟨u, hu.le⟩)]
-// opaque: IsTameExponent w A T f s a, ClosurePlace A, the faithful multiplicative character T, localArtin, Valued.v, charName, ResField w, residue; instances [EmbeddedNumberField E], [IsFaithfulMulChar K T]
+// Lost: `[EmbeddedNumberField E]` and the field `K` with `[Algebra (ResField w) K]` are not tracked; `[IsFaithfulMulChar K T]` is `isFaithfulCharacter(T)`;
+// `IsTameExponent` is the predicate `isTameExponent`; `⟦⟨s, d⟩⟧` is `localArtinImageIs`; the equation is an equation in the sort `CharacterValue`.
 
-pred theLemmaPowApplyCharNameHolds(E: NumberField, w: FinitePlace, f: Nat, a: Nat)
+macro theLemmaPowApplyCharNameHolds(E, w, f, a) =
+  forall A: ClosurePlace; forall T: FaithfulCharacter; forall s: GaloisElement;
+  forall d: ArtinDatum; forall u: LocalUnit; forall chi: ResidueCharacter;
+    fieldOfPlace(w) = E ->
+    isFaithfulCharacter(T) ->
+    isTameExponent(w, A, T, f, s, a) ->
+    hasUnitValuation(u) ->
+    localArtinImageIs(A, w, u, s, d) ->
+    powerAtCharName(T, a, chi) = characterAtResidue(chi, u)
 
 hole theLemmaPowApplyCharNameInternals:
   (forall w: adele_topology.FinitePlace;
@@ -376,9 +487,28 @@ proof
 qed
 
 // `hasProductLabel`: Type implies label (Frobenius reciprocity): let c be a label of degree |ρ|, c' its roots scaled by x_ψ, the χ_l distinct, c'(x_{χ_l}) ≠ 0, and Σ conj(Ξ_c(x))F(x) ≠ 0. Then `HasParahoricType` gives `HasProductLabel` for c', the χ_l and the block sizes. [Lean: lemma HasParahoricType.hasProductLabel {f hw e y b c ψ} {χ : Fin s → _} (L : V →ₗ[ℂ] Gf E n → M → ℂ) (hL : Injective L) (h₂ : σ.asAlgebraHom (labelIdem ρ c) y ≠ 0) (h : HasParahoricType f hw e b ψ χ (L <| σ · y)) (hχ : Injective χ) : let T]
-// opaque: HasParahoricType, HasProductLabel, labelIdem, the representation σ of GL ρ (ResField w) on V, linear maps L into Gf E n → M → ℂ, injectivity, characters χ : Fin s → _, Fin s; instances [Fintype n], [Fintype ρ], [Algebra (ResField w) K]
+// Lost: the index types `n`, `M`, `ρ`, `s` and the finiteness instances are not tracked; `V` and the representation `σ` of `GL ρ (ResField w)` on it are
+// the sorts `ParahoricLinearMap` (the map `L`) and `ParahoricRepresentation`; `h₂` is `labelIdempotentActionNonzero`, `h` is `hasParahoricType` for the form
+// `L (σ · y)` (`imageOfVector`); the `let`s `T` and `a` are the opers `faithfulCharacterOfResidueField` and `scaleRootsByCharName`;
+// `card ρ` is `degreeOfIndexType(e)` and `fun l ↦ card {i // b i = l.succ}` is `blockSizesOf(b)`; `∀ l, ¬a.IsRoot (charName T (χ l)).1` ranges over `l : Fin s`, a `Nat`.
 
-pred theLemmaHasProductLabelHolds(E: NumberField, n: Nat, rho: Nat, s: Nat, w: FinitePlace)
+macro theLemmaHasProductLabelHolds(E, n, rho, s, w) =
+  forall f: FormFunction; forall e: EmbeddingOfIndices; forall y: ResidueVector;
+  forall b: BlockFunction; forall c: LabelPolynomial; forall psi: ResidueNormalisedCharacter;
+  forall chi: CharacterTuple; forall L: ParahoricLinearMap; forall sigma: ParahoricRepresentation;
+    fieldOfPlace(w) = E ->
+    isCMField(E) ->
+    isInjectiveLinearMap(L) ->
+    labelIdempotentActionNonzero(sigma, c, y) ->
+    hasParahoricType(f, w, e, b, psi, chi, imageOfVector(L, sigma, y)) ->
+    isInjectiveCharacterTuple(chi) ->
+    isLabelOfDegree(c, degreeOfIndexType(e)) ->
+    (forall l: Nat;
+       lessThanNat(l, s) ->
+       (not isRootOfCharName(scaleRootsByCharName(c, faithfulCharacterOfResidueField(w), psi),
+          faithfulCharacterOfResidueField(w), chi, l))) ->
+    hasProductLabel(f, w, faithfulCharacterOfResidueField(w), degreeOfIndexType(e),
+      scaleRootsByCharName(c, faithfulCharacterOfResidueField(w), psi), chi, blockSizesOf(b))
 
 hole theLemmaHasProductLabelInternals:
   mathlib_h3.leanAsAlgebraHomEqSumHolds() ->
@@ -461,9 +591,22 @@ proof
 qed
 
 // `exists_isTameExponent`: For A above w, T injective and Q = q_w^{f!}: every s in the inertia group of A has a tame exponent a (`IsTameExponent`), which can be taken coprime to Q − 1 for the chosen tame generator, and some s has exponent 1. [Lean: lemma exists_isTameExponent (hA : IsPlaceOver A w) f : (∃ s : inertiaGroup _ A, IsTameExponent w A T (f)! s.1 1) ∧ ∀ s ∈ inertiaGroup _ A, ∃ a, IsTameExponent w A T (f)! s a ∧ (s = hA.tameGenerator → a.Coprime (w.q ^ (f)! - 1))]
-// opaque: IsPlaceOver A w, ClosurePlace A, IsTameExponent, inertiaGroup, the tame generator, a.Coprime, factorials, w.q; instances [EmbeddedNumberField E], [IsFaithfulMulChar K T]
+// Lost: `[EmbeddedNumberField E]` and the field `K` with `[Algebra (ResField w) K]` are not tracked; `[IsFaithfulMulChar K T]` is `isFaithfulCharacter(T)`;
+// `a.Coprime (w.q ^ (f)! - 1)` is `gcdNat(a, tameModulus(w, f)) = ONE_NAT`; `(f)!` in `IsTameExponent` is `factorialNat(f)`;
+// `s : inertiaGroup _ A` is a Galois element with `inInertiaGroup(A, s)`.
 
-pred theLemmaExistsIsTameExponentHolds(E: NumberField, w: FinitePlace, f: Nat)
+macro theLemmaExistsIsTameExponentHolds(E, w, f) =
+  forall A: ClosurePlace; forall T: FaithfulCharacter;
+    fieldOfPlace(w) = E ->
+    isFaithfulCharacter(T) ->
+    isPlaceOver(A, w) ->
+    ((exists s: GaloisElement;
+        inInertiaGroup(A, s) and isTameExponent(w, A, T, factorialNat(f), s, ONE_NAT)) and
+     (forall s: GaloisElement;
+        inInertiaGroup(A, s) ->
+        exists a: Nat;
+          isTameExponent(w, A, T, factorialNat(f), s, a) and
+          (s = tameGenerator(A) -> gcdNat(a, tameModulus(w, f)) = ONE_NAT)))
 
 hole theLemmaExistsIsTameExponentInternals:
   (forall w: adele_topology.FinitePlace;

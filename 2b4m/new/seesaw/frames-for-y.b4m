@@ -5,6 +5,17 @@
 theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
 theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+
+pred lessOrEqualNat = peano.lessOrEqual
+
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+
+pred lessThanNat = peano.lessThan
 
 sort Nat = peano.Nat
 
@@ -13,7 +24,43 @@ const ZERO_NAT = peano.ZERO
 // `exists_frame_gradedGram`: Lean signature: lemma exists_frame_gradedGram (φ : R →+* ℂ) (hN : 0 < N) {ε} (h : negCount ε = (s + 1) / 2) : ∃ y, yᴴ * (gradedGram e ↑N).map φ * y = signMatrix ε ∧ (N = 1 → yᴴ * y = 1)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsFrameGradedGramHolds(x: Nat, i: Nat, s: Nat, N: Nat)
+// a ring `R` with its ring homomorphisms `φ : R →+* ℂ`, to the complex numbers
+
+sort RingToComplex
+
+// a complex matrix, `Matrix ι ι ℂ`
+
+sort FrameMatrix
+
+// `gradedGram e ↑N`, `(M).map φ`, `signMatrix ε`, `1`
+
+oper gradedGram(x: Nat, i: Nat, s: Nat, n: Nat) => FrameMatrix
+oper mapGramMatrix(phi: RingToComplex, m: FrameMatrix) => FrameMatrix
+
+sort SignFamily
+
+oper signMatrix(eps: SignFamily) => FrameMatrix
+
+const IDENTITY_FRAME_MATRIX: FrameMatrix
+
+oper negCount(eps: SignFamily) => Nat
+
+// `yᴴ * M * y`, `yᴴ * y`
+
+oper conjugateWith(y: FrameMatrix, m: FrameMatrix) => FrameMatrix
+oper selfProduct(y: FrameMatrix) => FrameMatrix
+
+// Lean: `lemma exists_frame_gradedGram (φ : R →+* ℂ) (hN : 0 < N) {ε} (h : negCount ε = (s + 1) / 2) : ∃ y, yᴴ * (gradedGram e ↑N).map φ * y = signMatrix ε ∧ (N = 1 → yᴴ * y = 1)`. The parameters x, i are the cardinalities of X and ι; the equivalence e is not expressed.
+
+macro leanExistsFrameGradedGramHolds(x, i, s, N) =
+  forall phi: RingToComplex;
+    lessThanNat(ZERO_NAT, N) ->
+    forall eps: SignFamily;
+      (lessOrEqualNat(mulNat(TWO_NAT, negCount(eps)), addNat(s, ONE_NAT)) and
+       lessThanNat(addNat(s, ONE_NAT), addNat(mulNat(TWO_NAT, negCount(eps)), TWO_NAT))) ->
+      exists y: FrameMatrix;
+        conjugateWith(y, mapGramMatrix(phi, gradedGram(x, i, s, N))) = signMatrix(eps) and
+        (N = ONE_NAT -> selfProduct(y) = IDENTITY_FRAME_MATRIX)
 
 // `exists_equiv_of_card_neg`: Lean signature: lemma exists_equiv_of_card_neg {a} (h : card α = card β) (h' : negCount a = negCount b) : ∃ e : α ≃ β, b ∘ e = a
 // opaque: the vocabulary of the quoted Lean statement
@@ -74,7 +121,44 @@ intheory aFrameExistsWithTheGradedGramMatrixAsItsSignMatrix
 // `isUnimodular_gradedLatticeBasis_gram`: Lean signature: lemma isUnimodular_gradedLatticeBasis_gram {S O} [CommRing S] [StarRing R] {f : S →+* R} {a π : Rˣ} {u} (hN : f N = π * star ↑π) : IsUnimodular O ((gradedLatticeBasis e a π u)ᴴ * (gradedGram e ↑N).map f * gradedLatticeBasis e a π u)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsUnimodularGradedLatticeBasisGramHolds(x: Nat, i: Nat, s: Nat, N: Nat)
+// a commutative ring `S` with a star ring `R`, a ring homomorphism `f : S →+* R`, a subring `O` of `R`, units `a π : Rˣ` and the data `u` of the lattice basis
+
+sort StarRingMorphism
+sort RingUnitData
+sort RingMatrix
+sort SubringOfTarget
+
+// `gradedLatticeBasis e a π u`, `gradedGram e ↑N`, `.map f`
+
+oper gradedLatticeBasis(
+  x: Nat,
+  i: Nat,
+  s: Nat,
+  a: RingUnitData,
+  pi: RingUnitData,
+  u: RingUnitData) => RingMatrix
+oper gradedGramOver(x: Nat, i: Nat, s: Nat, n: Nat, f: StarRingMorphism) => RingMatrix
+
+// `Bᴴ * G * B`
+
+oper conjugateGram(b: RingMatrix, g: RingMatrix) => RingMatrix
+
+// `IsUnimodular O M`
+
+pred isUnimodularOver(o: SubringOfTarget, m: RingMatrix)
+
+// `f N = π * star ↑π` as a statement about the image of N and a unit π
+
+pred imageIsUnitNorm(f: StarRingMorphism, n: Nat, pi: RingUnitData)
+
+// Lean: `lemma isUnimodular_gradedLatticeBasis_gram {S O} [CommRing S] [StarRing R] {f : S →+* R} {a π : Rˣ} {u} (hN : f N = π * star ↑π) : IsUnimodular O ((gradedLatticeBasis e a π u)ᴴ * (gradedGram e ↑N).map f * gradedLatticeBasis e a π u)`. The parameters x, i are the cardinalities of X and ι; the equivalence e is not expressed.
+
+macro leanIsUnimodularGradedLatticeBasisGramHolds(x, i, s, N) =
+  forall f: StarRingMorphism; forall o: SubringOfTarget; forall a, pi, u: RingUnitData;
+    imageIsUnitNorm(f, N, pi) ->
+    isUnimodularOver(o,
+      conjugateGram(gradedLatticeBasis(x, i, s, a, pi, u), gradedGramOver(x, i, s, N, f)))
+
 pred theConjugateTransposeOfAProductIsTheReversedProductOfConjugateTransposesAndAMatrixWithAMultiplicativeInverseIsInvertibleHolds = mathlib_f5.theConjugateTransposeOfAProductIsTheReversedProductOfConjugateTransposesAndAMatrixWithAMultiplicativeInverseIsInvertibleHolds
 
 // `isUnimodular_gradedLatticeBasis_gram`.

@@ -7,6 +7,340 @@ theory analysis <<< "../general/analysis.b4m"
 theory mathlib_g3 <<< "../../mathlib-g3.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory mathlib_k3 <<< "../../mathlib-k3.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+
+// Vocabulary of `Lib/DiscreteSeries/Haar`. The sorts do not carry the index types (`n`, `V`, `W`, `S`) of the Lean
+// objects: a matrix, a vector, a map or a measure over any index is one sort here, and the relating predicates
+// (`isUOf`, `isHermInvolution`) tie an object to the data it depends on.
+
+sort Complex = complex.Complex
+sort Real = real.Real
+sort Nat = peano.Nat
+
+const ZERO_COMPLEX = complex.ZERO
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const ZERO_NAT = peano.ZERO
+const TWO_NAT = numerals.TWO_NAT
+const EIGHT_NAT = numerals.EIGHT_NAT
+const EIGHT = numerals.EIGHT
+
+oper normComplex = complex.abs
+oper absReal = real.abs
+oper mulReal = real.mul
+oper addReal = real.add
+oper subReal = real.sub
+oper powerReal = real.power
+oper mulNat = peano.mul
+oper toReal = real.toReal
+
+pred lessThanReal = real.lessThan
+pred lessThanNat = peano.lessThan
+
+macro lessEqualReal(a, b) = lessThanReal(a, b) or a = b
+
+// `16`
+
+const SIXTEEN: Real = mulReal(EIGHT, TWO_REAL)
+
+// Lean's total division on ℝ
+
+oper divideReal(a: Real, b: Real) => Real
+
+// `ℝ≥0∞`, its top, zero, order, product and `ENNReal.ofReal`
+
+sort ExtendedReal
+
+const ZERO_EXTENDED: ExtendedReal
+const TOP_EXTENDED: ExtendedReal
+
+pred lessThanExtended(a: ExtendedReal, b: ExtendedReal)
+
+oper ofReal(r: Real) => ExtendedReal
+oper mulExtended(a: ExtendedReal, b: ExtendedReal) => ExtendedReal
+
+macro lessEqualExtended(a, b) = lessThanExtended(a, b) or a = b
+
+// `Matrix n n ℂ`, `Matrix n n ℝ`
+
+sort ComplexMatrix
+sort RealMatrix
+
+const ONE_MATRIX: ComplexMatrix
+
+oper matrixMul(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper matrixSub(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper scaleMatrix(c: Real, a: ComplexMatrix) => ComplexMatrix
+oper conjugateTranspose(a: ComplexMatrix) => ComplexMatrix
+oper determinant(a: ComplexMatrix) => Complex
+
+// `‖A‖` for the L² operator norm on `Matrix n n ℂ`
+
+oper normMatrix(a: ComplexMatrix) => Real
+
+// `n`, the index type of a square matrix, and `Fintype.card n`
+
+sort IndexType
+
+oper indexOf(a: ComplexMatrix) => IndexType
+oper cardinalityOf(n: IndexType) => Nat
+
+macro sizeOf(a) = cardinalityOf(indexOf(a))
+
+// `Matrix.IsAccretive A`: `(A + Aᴴ).PosDef`
+
+pred isAccretive(a: ComplexMatrix)
+
+// `IsHermInvolution J`: J is hermitian and J * J = 1
+
+pred isHermInvolution(j: ComplexMatrix)
+
+// `J ∈ _root_.unitary (Matrix n n ℂ)`
+
+pred isUnitaryMatrix(a: ComplexMatrix)
+
+// `U J`: the group of g with gᴴ J g = J; `g.1.1` is its matrix
+
+sort UElem
+
+pred isUOf(g: UElem, j: ComplexMatrix)
+
+oper matrixOfU(g: UElem) => ComplexMatrix
+oper inverseU(g: UElem) => UElem
+oper mulU(g: UElem, h: UElem) => UElem
+
+// `circleScalar t`: the scalar matrix `exp(t I) • 1` as an element of `U J`
+
+oper circleScalar(j: ComplexMatrix, t: Real) => UElem
+
+// `(·.1.1 : U J → Matrix n n ℂ)` and `IsClosedEmbedding`
+
+sort MatrixMap
+
+oper inclusionOfU(j: ComplexMatrix) => MatrixMap
+
+pred isClosedEmbedding(f: MatrixMap)
+
+// `φ : U J ≃ U J'`
+
+sort UEquiv
+
+oper applyUEquiv(phi: UEquiv, g: UElem) => UElem
+
+pred isUEquivBetween(phi: UEquiv, j: ComplexMatrix, k: ComplexMatrix)
+
+// Measures, measurable sets and functions into `ℝ≥0∞`, over any space
+
+sort Measure
+sort SpaceSet
+sort ExtFunction
+
+oper lintegralOf(nu: Measure, f: ExtFunction) => ExtendedReal
+oper lintegralOnSet(nu: Measure, s: SpaceSet, f: ExtFunction) => ExtendedReal
+oper measureOfSet(nu: Measure, s: SpaceSet) => ExtendedReal
+
+// `volume` on `U J`: the measure `haarU J`
+
+oper haarU(j: ComplexMatrix) => Measure
+
+// `MeasurePreserving f mu nu`
+
+pred isMeasurePreservingU(phi: UEquiv, mu: Measure, nu: Measure)
+
+// `volU k`
+
+oper volU(k: Nat) => Real
+
+// `sphereDensity k r`
+
+oper sphereDensity(k: Nat, r: Real) => Real
+
+// `S →* U J`, with `S` a group carrying a topology and a σ-algebra
+
+sort UHom
+
+pred isUHomInto(h: UHom, j: ComplexMatrix)
+pred isProperMap(h: UHom)
+
+// `{s | ‖(j s * y).1.1‖ ≤ R}`, `{s | ‖(j s).1.1 - 1‖ ≤ R}` and the integrand `s ↦ ofReal ((2 / ‖(j s * y).1.1‖) ^ c)`
+
+oper translatedBall(h: UHom, y: UElem, r: Real) => SpaceSet
+oper normBallAtOne(h: UHom, r: Real) => SpaceSet
+oper decayFunction(h: UHom, y: UElem, c: Nat) => ExtFunction
+
+// `ν.IsMulRightInvariant`, `IsFiniteMeasureOnCompacts ν`, `ν.IsOpenPosMeasure`, `BorelSpace S` on the measure space S of `nu`
+
+pred isRightInvariantMeasure(nu: Measure)
+pred isFiniteOnCompacts(nu: Measure)
+pred isOpenPositive(nu: Measure)
+
+// `S → ℝ`, its value at the unit, its continuity, and `{s | f s ≤ r}`
+
+sort RealFunction
+
+oper valueAtOne(f: RealFunction) => Real
+
+pred isContinuousFunction(f: RealFunction)
+
+oper sublevelSet(f: RealFunction, r: Real) => SpaceSet
+
+const THREE = numerals.THREE
+
+// `ZERO` on `Matrix n n ℝ`, `A + B`, `-A` and `A⁻¹` on `Matrix n n ℂ`
+
+const ZERO_REAL_MATRIX: RealMatrix
+
+oper addMatrix(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper negMatrix(a: ComplexMatrix) => ComplexMatrix
+oper inverseMatrix(a: ComplexMatrix) => ComplexMatrix
+
+// `skewOfReal y`, `skewCoords x`, `cayleyDenom J y`, `cayleyChart J y` and `cayleyDensity J y`
+
+oper skewOfReal(y: RealMatrix) => ComplexMatrix
+oper skewCoords(x: ComplexMatrix) => RealMatrix
+oper cayleyDenom(j: ComplexMatrix, y: RealMatrix) => ComplexMatrix
+oper cayleyChart(j: ComplexMatrix, y: RealMatrix) => UElem
+oper cayleyDensity(j: ComplexMatrix, y: RealMatrix) => Real
+
+// `k₀ : n`; the sort of the coordinates `θ ∈ ℝ × ({i // i ≠ k₀} → ℂ)` of a column; `skewColumnEquiv k₀ (θ, η)`;
+// the column `A.col k₀`
+
+sort IndexPoint
+sort ColumnCoord
+sort ComplexVector
+
+oper indexOfPoint(k: IndexPoint) => IndexType
+oper skewColumnEquiv(k: IndexPoint, theta: ColumnCoord, eta: RealMatrix) => RealMatrix
+oper columnOfMatrix(a: ComplexMatrix, k: IndexPoint) => ComplexVector
+
+// real normed finite-dimensional spaces `V` with a Haar `volume`, their points, vectors, subsets, maps and equivalences
+
+sort RealSpace
+sort SpacePoint
+sort SpaceVector
+sort LinearEquiv
+sort LinearMap
+sort Endomorphism
+sort RealSet
+
+pred isFiniteDimensionalHaarSpace(v: RealSpace)
+pred isMemberOf(p: SpacePoint, s: SpaceSet)
+pred isMeasurableSet(s: SpaceSet)
+pred isNeighbourhoodOf(s: SpaceSet, p: SpacePoint)
+pred isCompactSet(s: SpaceSet)
+
+oper matrixSpace(n: IndexType) => RealSpace
+oper volumeOfSpace(v: RealSpace) => Measure
+oper finrankOf(v: RealSpace) => Nat
+
+// `e : V ≃ₗ[ℝ] W`, `MeasurePreserving e`, `∀ x, q' (e x) = q x`, `HasGaussianIntegral a q`
+
+pred isEquivBetween(e: LinearEquiv, v: RealSpace, w: RealSpace)
+pred isMeasurePreservingEquiv(e: LinearEquiv)
+pred transportsForm(e: LinearEquiv, q: RealFunction, qprime: RealFunction)
+pred hasGaussianIntegral(v: RealSpace, a: Real, q: RealFunction)
+
+// `f : Matrix n n ℝ →ₗ[ℝ] V`, the value `q (f y)`, `∑ a, ∑ b, y a b ^ 2`, and `⇑e.symm = f`
+
+pred isLinearMapFromMatrices(f: LinearMap, n: IndexType, v: RealSpace)
+pred inverseIsMap(e: LinearEquiv, f: LinearMap)
+
+oper formValueAt(q: RealFunction, f: LinearMap, y: RealMatrix) => Real
+oper sumOfSquares(y: RealMatrix) => Real
+
+// `Φ : V → U J`, its value, `DifferentiableAtU Φ p`, `logDerivU Φ p v`, the product map `fun p ↦ Φ p * Ψ p`
+
+sort UMap
+
+pred isUMapFrom(phi: UMap, v: RealSpace, j: ComplexMatrix)
+pred isDifferentiableAtU(phi: UMap, p: SpacePoint)
+
+oper applyUMap(phi: UMap, p: SpacePoint) => UElem
+oper logDerivU(phi: UMap, p: SpacePoint, x: SpaceVector) => ComplexMatrix
+oper mulUMap(phi: UMap, psi: UMap) => UMap
+
+// the chart `cayleyChart J` as a map on `Matrix n n ℝ`, and its points and vectors
+
+oper cayleyChartMap(j: ComplexMatrix) => UMap
+oper pointOfMatrix(y: RealMatrix) => SpacePoint
+oper vectorOfMatrix(y: RealMatrix) => SpaceVector
+
+// `(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det`, `(e.symm ∘ₗ L.1).det`, `(e ∘ₗ L).det`
+
+oper logDerivDeterminant(e: LinearEquiv, phi: UMap, p: SpacePoint) => Real
+oper derivativeDeterminant(e: LinearEquiv, l: LinearMap) => Real
+oper composedDeterminant(e: LinearEquiv, l: LinearMap) => Real
+
+// `y : V → Matrix n n ℝ`, its values, `HasFDerivAt y L p`
+
+sort MatrixValuedMap
+
+oper applyMatrixValued(y: MatrixValuedMap, p: SpacePoint) => RealMatrix
+
+pred hasFDerivAt(y: MatrixValuedMap, l: LinearMap, p: SpacePoint)
+
+// `(e.1 ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ L).det`
+
+oper congruenceDeterminant(e: LinearEquiv, c: ComplexMatrix, l: LinearMap) => Real
+
+// `(mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det`
+
+oper twoSidedDeterminant(p: ComplexMatrix, q: ComplexMatrix) => Real
+
+// `T.det` for an endomorphism of a finite-dimensional real space, `snd .. ∘ₗ T ∘ₗ inr ..`, and the hypothesis `∀ v, (T v).1 = A v.1`
+
+oper determinantOfEndo(t: Endomorphism) => Real
+oper lowerRightBlock(t: Endomorphism) => Endomorphism
+
+pred hasFirstComponentAction(t: Endomorphism, a: Endomorphism)
+
+// the integrands of the chart statements and the sets they integrate over
+
+oper cayleyDomain(j: ComplexMatrix) => SpaceSet
+oper cayleyIntegrand(j: ComplexMatrix, f: ExtFunction) => ExtFunction
+oper matrixVolume(j: ComplexMatrix) => Measure
+oper columnDensityFunction(k: IndexPoint, eta: RealMatrix, a: Real) => ExtFunction
+oper columnVolume(k: IndexPoint) => Measure
+oper rotatedIntegrand(
+  j: ComplexMatrix,
+  w: RealFunction,
+  phi: UMap,
+  f: ExtFunction,
+  t: Real) => ExtFunction
+oper boundedNormSet(j: ComplexMatrix, t: Real) => SpaceSet
+
+// `Integrable f ν`, the Bochner integral, `ν.real s`, and the real function `s ↦ (2 / ‖(j s * y).1.1‖) ^ c`
+
+pred isIntegrableFunction(nu: Measure, f: RealFunction)
+
+oper bochnerIntegralOf(nu: Measure, f: RealFunction) => Real
+oper realMeasureOfSet(nu: Measure, s: SpaceSet) => Real
+oper realDecayFunction(h: UHom, y: UElem, c: Nat) => RealFunction
+
+// `IsUnitaryRep k ρ (innerSL ℂ)` and `rightRegularL2 (ε := ε)`, on a sign family `ε : n → ℤˣ`
+
+sort SignFamily
+sort Representation
+
+pred isUnitaryRepWithL2Inner(k: Nat, rho: Representation)
+
+oper rightRegularL2(eps: SignFamily) => Representation
+
+// `x ∈ ℝ` lies in `s`, and `s` has Lebesgue measure zero
+
+pred isInRealSet(t: Real, s: RealSet)
+pred isLebesgueNull(s: RealSet)
+
+// `w p` for `w : V → ℝ`, the determinant `(fst .. ∘ₗ (skewColumnEquiv _).symm.1.1 ∘ₗ skewCoords ∘ₗ logDerivU (cayleyChart 1)
+// (skewColumnEquiv k₀ (θ, 0)) ∘ₗ (skewColumnEquiv k₀).1.1 ∘ₗ inl ..).det`, and `(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det`
+
+oper valueOfFunction(w: RealFunction, p: SpacePoint) => Real
+oper columnChartDeterminant(k: IndexPoint, theta: ColumnCoord) => Real
+oper chartDeterminant(j: ComplexMatrix, y: RealMatrix) => Real
 
 // `continuous_U_iff_matrix`: [Lean: lemma continuous_U_iff_matrix {X} [TopologicalSpace X] {f : X → U J} : Continuous f ↔ Continuous (f · |>.1.1)]
 // opaque: the vocabulary of the quoted Lean statement
@@ -63,9 +397,9 @@ proof
 qed
 
 // `det_ne_zero`: lemma Matrix.IsAccretive.det_ne_zero (h : A.IsAccretive) : A.det ≠ 0
-// opaque: Matrix, A.IsAccretive, A.det, Matrix.IsAccretive.det_ne_zero
 
-pred theDetNeZeroFactHolds()
+macro theDetNeZeroFactHolds =
+  forall a: ComplexMatrix; isAccretive(a) -> determinant(a) != ZERO_COMPLEX
 
 hole theDetNeZeroFactInternals:
   (forall theta, h: analysis.ComplexMatrix;
@@ -98,9 +432,12 @@ proof
 qed
 
 // `norm_det`: @[simp] lemma U.norm_det : ‖g.1.1.det‖ = 1
-// opaque: U.norm_det
+// Not expressed: the index type n of J.
 
-pred theNormDetFactHolds()
+macro theNormDetFactHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall g: UElem; isUOf(g, j) -> normComplex(determinant(matrixOfU(g))) = ONE_REAL
 
 hole theNormDetFactInternals:
   leanIsHermInvolutionMulSelfHolds() ->
@@ -124,9 +461,12 @@ proof
 qed
 
 // `norm_inv`: lemma U.norm_inv : ‖g⁻¹.1.1‖ = ‖g.1.1‖
-// opaque: U.norm_inv
+// Not expressed: the index type n of J.
 
-pred theNormInvFactHolds()
+macro theNormInvFactHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall g: UElem; isUOf(g, j) -> normMatrix(matrixOfU(inverseU(g))) = normMatrix(matrixOfU(g))
 
 hole theNormInvFactInternals:
   leanIsHermInvolutionMemUnitaryHolds() ->
@@ -155,9 +495,10 @@ proof
 qed
 
 // `isClosedEmbedding_U`: [Lean: lemma isClosedEmbedding_U : IsClosedEmbedding (·.1.1 : U J → _)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n of J.
 
-pred theInclusionOfTheUnitaryGroupIntoTheMatricesIsAClosedEmbeddingHolds()
+macro theInclusionOfTheUnitaryGroupIntoTheMatricesIsAClosedEmbeddingHolds =
+  forall j: ComplexMatrix; isHermInvolution(j) -> isClosedEmbedding(inclusionOfU(j))
 
 hole theInclusionOfTheUnitaryGroupIntoTheMatricesIsAClosedEmbeddingInternals:
   mathlib_g3.theGroupOfMatricesPreservingAFormIsAClosedSubsetAndItsInclusionIntoTheMatricesIsAClosedEmbeddingStatement() ->
@@ -178,9 +519,14 @@ proof
 qed
 
 // `exists_U_coe_eq` (`lib/discrete-series/haar.b4m`): `lemma exists_U_coe_eq : xᴴ * J * x = J → ∃ g : U J, g = x`
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n of J.
 
-pred theExistsUCoeEqResultHolds()
+macro theExistsUCoeEqResultHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall x: ComplexMatrix;
+      matrixMul(matrixMul(conjugateTranspose(x), j), x) = j ->
+      exists g: UElem; isUOf(g, j) and matrixOfU(g) = x
 
 hole theExistsUCoeEqResultInternals: theExistsUCoeEqResultHolds()
 
@@ -194,9 +540,23 @@ proof
 qed
 
 // `measurePreserving_haarU` (`lib/discrete-series/haar.b4m`): `lemma measurePreserving_haarU : MeasurePreserving φ`
-// opaque: Measure
+// The hypothesis `b.1ᴴ * ε • J * b = J'` is written with `scaleMatrix`; `a`, `b` in `GL n ℂ` are matrices of nonzero determinant. Not expressed: the index type n.
 
-pred theMeasurePreservingHaarUResultHolds()
+macro theMeasurePreservingHaarUResultHolds =
+  forall j, k: ComplexMatrix;
+    isHermInvolution(j) ->
+    isHermInvolution(k) ->
+    forall a, b: ComplexMatrix; forall eps: Real;
+      determinant(a) != ZERO_COMPLEX ->
+      determinant(b) != ZERO_COMPLEX ->
+      eps != ZERO_REAL ->
+      forall phi: UEquiv;
+        isUEquivBetween(phi, j, k) ->
+        matrixMul(matrixMul(conjugateTranspose(b), scaleMatrix(eps, j)), b) = k ->
+        (forall g: UElem;
+           isUOf(g, j) ->
+           matrixOfU(applyUEquiv(phi, g)) = matrixMul(matrixMul(a, matrixOfU(g)), b)) ->
+        isMeasurePreservingU(phi, haarU(j), haarU(k))
 
 hole theMeasurePreservingHaarUResultInternals:
   leanLintegralChartRotateLeHolds() ->
@@ -230,9 +590,24 @@ proof
 qed
 
 // `lintegral_decay_le`: Lean signature: lemma lintegral_decay_le y : ∫⁻ s, .ofReal ((2 / ‖(j s * y).1.1‖) ^ c) ∂ν ≤ .ofReal (16 ^ c) * ν {s | ‖(j s).1.1 - 1‖ ≤ 1}
-// opaque: the vocabulary of the quoted Lean statement
+// The group S, its topology and its σ-algebra are carried by the measure `nu` and the homomorphism `h`; the instance hypotheses on S (`MeasurableMul`, `BorelSpace`, the topology) are not separately expressed. `Nonempty n` is `sizeOf(j) != ZERO_NAT`. The integrand is `decayFunction`, the right-invariant, compact-finite measure is `nu`.
 
-pred leanLintegralDecayLeHolds()
+macro leanLintegralDecayLeHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    sizeOf(j) != ZERO_NAT ->
+    forall nu: Measure; forall h: UHom;
+      isRightInvariantMeasure(nu) ->
+      isFiniteOnCompacts(nu) ->
+      isUHomInto(h, j) ->
+      isProperMap(h) ->
+      forall c: Nat;
+        lessThanNat(mulNat(EIGHT_NAT, mulNat(sizeOf(j), sizeOf(j))), c) ->
+        forall y: UElem;
+          isUOf(y, j) ->
+          lessEqualExtended(lintegralOf(nu, decayFunction(h, y, c)),
+            mulExtended(ofReal(powerReal(SIXTEEN, c)),
+              measureOfSet(nu, normBallAtOne(h, ONE_REAL))))
 
 hole leanLintegralDecayLeInternals:
   thePowerDecayIntegralOverAProperHomomorphismIsBoundedByTheMeasureOfAUnitBallHolds() ->
@@ -262,9 +637,16 @@ proof
 qed
 
 // `measure_ball_ne_top_of_isProperMap`: Lean signature: omit [MeasurableMul S] [ν.IsMulRightInvariant] [BorelSpace S] [Nonempty n] in lemma measure_ball_ne_top_of_isProperMap (hj : IsProperMap j) R : ν {s | ‖(j s).1.1 - 1‖ ≤ R} ≠ ⊤
-// opaque: the vocabulary of the quoted Lean statement
+// The group S and its topology are carried by `nu` and `h`.
 
-pred leanMeasureBallNeTopOfIsProperMapHolds()
+macro leanMeasureBallNeTopOfIsProperMapHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall nu: Measure; forall h: UHom;
+      isFiniteOnCompacts(nu) ->
+      isUHomInto(h, j) ->
+      isProperMap(h) ->
+      forall r: Real; measureOfSet(nu, normBallAtOne(h, r)) != TOP_EXTENDED
 
 hole leanMeasureBallNeTopOfIsProperMapInternals:
   mathlib_g3.aProperMapPullsBackACompactSetToACompactSetAndACompactSetHasFiniteMeasureForAMeasureFiniteOnCompactsStatement() ->
@@ -284,9 +666,14 @@ proof
 qed
 
 // `measure_sublevel_ne_zero`: Lean signature: lemma measure_sublevel_ne_zero [TopologicalSpace S] [ν.IsOpenPosMeasure] {f : S → ℝ} {r} (h : f 1 < r := by simp) (c : Continuous f := by fun_prop) : ν {s | f s ≤ r} ≠ 0
-// opaque: the vocabulary of the quoted Lean statement
+// The group S and its topology are carried by `nu` and `f`.
 
-pred leanMeasureSublevelNeZeroHolds()
+macro leanMeasureSublevelNeZeroHolds =
+  forall nu: Measure; forall f: RealFunction;
+    isOpenPositive(nu) ->
+    isContinuousFunction(f) ->
+    forall r: Real;
+      lessThanReal(valueAtOne(f), r) -> measureOfSet(nu, sublevelSet(f, r)) != ZERO_EXTENDED
 
 hole leanMeasureSublevelNeZeroInternals:
   mathlib_g3.aMeasurePositiveOnOpenSetsGivesPositiveMeasureToTheSublevelSetOfAContinuousFunctionBelowAValueAtTheIdentityStatement() ->
@@ -306,9 +693,10 @@ proof
 qed
 
 // `IsHermInvolution.mem_unitary` (`Lib/DiscreteSeries/Haar/UnitaryNorm`): Lean signature: lemma IsHermInvolution.mem_unitary : J ∈ _root_.unitary _
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n of J.
 
-pred leanIsHermInvolutionMemUnitaryHolds()
+macro leanIsHermInvolutionMemUnitaryHolds =
+  forall j: ComplexMatrix; isHermInvolution(j) -> isUnitaryMatrix(j)
 
 hole leanIsHermInvolutionMemUnitaryInternals:
   leanIsHermInvolutionMulSelfHolds() ->
@@ -332,9 +720,12 @@ proof
 qed
 
 // `U.norm_inv` (`Lib/DiscreteSeries/Haar/UnitaryNorm`): Lean signature: lemma U.norm_inv : ‖g⁻¹.1.1‖ = ‖g.1.1‖
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n of J.
 
-pred leanUNormInvHolds()
+macro leanUNormInvHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall g: UElem; isUOf(g, j) -> normMatrix(matrixOfU(inverseU(g))) = normMatrix(matrixOfU(g))
 
 hole leanUNormInvInternals:
   leanIsHermInvolutionMemUnitaryHolds() ->
@@ -363,9 +754,10 @@ proof
 qed
 
 // `IsHermInvolution.mul_self` (`Lib/DiscreteSeries/Haar/UnitaryNorm`): Lean signature: structure IsHermInvolution J: J is Hermitian and J * J = 1 (field mul_self)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n of J.
 
-pred leanIsHermInvolutionMulSelfHolds()
+macro leanIsHermInvolutionMulSelfHolds =
+  forall j: ComplexMatrix; isHermInvolution(j) -> matrixMul(j, j) = ONE_MATRIX
 
 hole leanIsHermInvolutionMulSelfInternals: leanIsHermInvolutionMulSelfHolds()
 
@@ -379,9 +771,35 @@ proof
 qed
 
 // `lintegral_chart_rotate_le`: Lean signature: lemma Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V] [BorelSpace V] [(@volume V _).IsAddHaarMeasure] (he : MeasurePreserving e) {A} {Φ : V → U J} (hA : MeasurableSet A) (hi : A.InjOn Φ) {w : V → ℝ} (hΦ : ∀ p ∈ A, DifferentiableAtU Φ p ∧ |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| = w p) : ∀ᵐ t, ∀ f, ∫⁻ p in A, .ofReal (w p / volU (card n)) * f (circleScalar t * Φ p) ≤ lintegral volume f
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the scalar field of the integrand function spaces, and the index data of `V`. The integrand `p ↦ ofReal (w p / volU (card n)) * f (circleScalar t * Φ p)` is the opaque `rotatedIntegrand`; "for almost every t" is a Lebesgue-null set of exceptions.
 
-pred leanLintegralChartRotateLeHolds()
+macro leanLintegralChartRotateLeHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall v: RealSpace; forall e: LinearEquiv;
+      isFiniteDimensionalHaarSpace(v) ->
+      isEquivBetween(e, v, matrixSpace(indexOf(j))) ->
+      isMeasurePreservingEquiv(e) ->
+      forall a: SpaceSet; forall phi: UMap; forall w: RealFunction;
+        isMeasurableSet(a) ->
+        isUMapFrom(phi, v, j) ->
+        (forall p: SpacePoint; forall q: SpacePoint;
+           isMemberOf(p, a) ->
+           isMemberOf(q, a) ->
+           applyUMap(phi, p) = applyUMap(phi, q) ->
+           p = q) ->
+        (forall p: SpacePoint;
+           isMemberOf(p, a) ->
+           (isDifferentiableAtU(phi, p) and
+            absReal(logDerivDeterminant(e, phi, p)) = valueOfFunction(w, p))) ->
+        exists null: RealSet;
+          isLebesgueNull(null) and
+          (forall t: Real;
+             (not isInRealSet(t, null)) ->
+             forall f: ExtFunction;
+               lessEqualExtended(
+                 lintegralOnSet(volumeOfSpace(v), a, rotatedIntegrand(j, w, phi, f, t)),
+                 lintegralOf(haarU(j), f)))
 
 hole leanLintegralChartRotateLeInternals:
   leanLintegralEqCayleyChartHolds() ->
@@ -410,9 +828,13 @@ proof
 qed
 
 // `lintegral_cayleyDensity_skewColumnEquiv`: Lean signature: lemma lintegral_cayleyDensity_skewColumnEquiv {n} [Fintype n] (k₀ : n) η {a} (_ : 0 < a) : ∫⁻ θ, .ofReal (cayleyDensity 1 (skewColumnEquiv k₀ (θ, η)) / (sphereDensity (card n) 1 * a)) = .ofReal (cayleyDensity 1 η / a)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n and the type of the block η, which are those of `k₀` and its complement. The integrand `θ ↦ ofReal (cayleyDensity 1 (skewColumnEquiv k₀ (θ, η)) / (sphereDensity (card n) 1 * a))` is the opaque `columnDensityFunction`.
 
-pred leanLintegralCayleyDensitySkewColumnEquivHolds()
+macro leanLintegralCayleyDensitySkewColumnEquivHolds =
+  forall k0: IndexPoint; forall eta: RealMatrix; forall a: Real;
+    lessThanReal(ZERO_REAL, a) ->
+    lintegralOf(columnVolume(k0), columnDensityFunction(k0, eta, a)) =
+      ofReal(divideReal(cayleyDensity(ONE_MATRIX, eta), a))
 
 hole leanLintegralCayleyDensitySkewColumnEquivInternals:
   leanHasGaussianIntegralMeasurePreservingHolds() ->
@@ -442,9 +864,14 @@ proof
 qed
 
 // `lintegral_eq_cayleyChart`: Lean signature: lemma lintegral_eq_cayleyChart f : lintegral volume f = ∫⁻ y in {y | (cayleyDenom J y).det ≠ 0}, .ofReal (cayleyDensity J y / volU (card n)) * f (cayleyChart J y)
-// opaque: the vocabulary of the quoted Lean statement
+// The integrand `y ↦ ofReal (cayleyDensity J y / volU (card n)) * f (cayleyChart J y)` is the opaque `cayleyIntegrand`, and `{y | (cayleyDenom J y).det ≠ 0}` is `cayleyDomain`.
 
-pred leanLintegralEqCayleyChartHolds()
+macro leanLintegralEqCayleyChartHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall f: ExtFunction;
+      lintegralOf(haarU(j), f) =
+        lintegralOnSet(matrixVolume(j), cayleyDomain(j), cayleyIntegrand(j, f))
 
 hole leanLintegralEqCayleyChartInternals:
   mathlib_g3.aMeasureIsDeterminedByTheLowerIntegralsOfMeasurableFunctionsAndTheLowerIntegralAgainstAPushforwardIsTheLowerIntegralOfTheCompositeStatement() ->
@@ -469,9 +896,17 @@ proof
 qed
 
 // `HasGaussianIntegral.measurePreserving` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma HasGaussianIntegral.measurePreserving (e : V ≃ₗ[ℝ] W) [k : HasGaussianIntegral b q'] (he : ∀ x, q' (e x) = q x) : MeasurePreserving e
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the spaces V, W carry `MeasureSpace`, `BorelSpace` and `IsAddHaarMeasure` for `volume`, and are finite-dimensional (`isFiniteDimensionalHaarSpace`); the exponent of the Gaussian normalisation is the real number `a`, `b`.
 
-pred leanHasGaussianIntegralMeasurePreservingHolds()
+macro leanHasGaussianIntegralMeasurePreservingHolds =
+  forall v, w: RealSpace; forall e: LinearEquiv; forall a, b: Real; forall q, qprime: RealFunction;
+    isFiniteDimensionalHaarSpace(v) ->
+    isFiniteDimensionalHaarSpace(w) ->
+    isEquivBetween(e, v, w) ->
+    hasGaussianIntegral(v, a, q) ->
+    hasGaussianIntegral(w, b, qprime) ->
+    transportsForm(e, q, qprime) ->
+    isMeasurePreservingEquiv(e)
 
 hole leanHasGaussianIntegralMeasurePreservingInternals:
   mathlib_g3.aLinearEquivalenceOfFiniteDimensionalRealSpacesPreservingTheGaussianFormIsMeasurePreservingForHaarMeasuresNormalizedByTheGaussianIntegralStatement() ->
@@ -491,9 +926,10 @@ proof
 qed
 
 // `isCompact_U_norm_le`: [Lean: lemma isCompact_U_norm_le T : IsCompact {y : U J | ‖y.1.1‖ ≤ T}]
-// opaque: the vocabulary of the quoted Lean statement
+// The set `{y : U J | ‖y.1.1‖ ≤ T}` is `boundedNormSet`.
 
-pred theMatricesOfTheUnitaryGroupOfBoundedNormFormACompactSetHolds()
+macro theMatricesOfTheUnitaryGroupOfBoundedNormFormACompactSetHolds =
+  forall j: ComplexMatrix; isHermInvolution(j) -> forall t: Real; isCompactSet(boundedNormSet(j, t))
 
 hole theMatricesOfTheUnitaryGroupOfBoundedNormFormACompactSetInternals:
   theInclusionOfTheUnitaryGroupIntoTheMatricesIsAClosedEmbeddingHolds() ->
@@ -519,9 +955,24 @@ proof
 qed
 
 // `integral_decay_le`: [Lean: lemma integral_decay_le y : letI f s := (2 / ‖(j s * y).1.1‖) ^ c; Integrable f ν ∧ ∫ s, f s ∂ν ≤ 16 ^ c * ν.real {s | ‖(j s).1.1 - 1‖ ≤ 1}]
-// opaque: the vocabulary of the quoted Lean statement
+// The group S, its topology and its σ-algebra are carried by `nu` and `h`; the function `s ↦ (2 / ‖(j s * y).1.1‖) ^ c` is `realDecayFunction`. `Nonempty n` is `sizeOf(j) != ZERO_NAT`.
 
-pred thePowerDecayIntegralOverAProperHomomorphismIsBoundedByTheMeasureOfAUnitBallHolds()
+macro thePowerDecayIntegralOverAProperHomomorphismIsBoundedByTheMeasureOfAUnitBallHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    sizeOf(j) != ZERO_NAT ->
+    forall nu: Measure; forall h: UHom;
+      isRightInvariantMeasure(nu) ->
+      isFiniteOnCompacts(nu) ->
+      isUHomInto(h, j) ->
+      isProperMap(h) ->
+      forall c: Nat;
+        lessThanNat(mulNat(EIGHT_NAT, mulNat(sizeOf(j), sizeOf(j))), c) ->
+        forall y: UElem;
+          isUOf(y, j) ->
+          (isIntegrableFunction(nu, realDecayFunction(h, y, c)) and
+           lessEqualReal(bochnerIntegralOf(nu, realDecayFunction(h, y, c)),
+             mulReal(powerReal(SIXTEEN, c), realMeasureOfSet(nu, normBallAtOne(h, ONE_REAL)))))
 
 hole thePowerDecayIntegralOverAProperHomomorphismIsBoundedByTheMeasureOfAUnitBallInternals:
   quotient_measure.theNegativePowerOfAFunctionBoundedBelowByOneIsIntegrableWithTheLayerMeasureBoundStatement() ->
@@ -571,9 +1022,10 @@ proof
 qed
 
 // `isUnitaryRep_rightRegularL2`: [Lean: lemma isUnitaryRep_rightRegularL2 : IsUnitaryRep 0 (rightRegularL2 (ε := ε)) (innerSL ℂ)]
-// opaque: the vocabulary of the quoted Lean statement
+// The Hilbert form of `IsUnitaryRep` is the inner product of L²; the sort `Representation` carries the group `USign ε` and the space.
 
-pred theRightRegularRepresentationOnL2OfTheUnitaryGroupIsAUnitaryRepresentationHolds()
+macro theRightRegularRepresentationOnL2OfTheUnitaryGroupIsAUnitaryRepresentationHolds =
+  forall eps: SignFamily; isUnitaryRepWithL2Inner(ZERO_NAT, rightRegularL2(eps))
 
 hole theRightRegularRepresentationOnL2OfTheUnitaryGroupIsAUnitaryRepresentationInternals:
   mathlib_g3.compositionWithAMeasurePreservingMapDefinesAContinuousLinearOperatorOnLpAndPreservesTheInnerProductStatement() ->
@@ -594,9 +1046,32 @@ proof
 qed
 
 // `cayleyChart_jacobian`: [Lean: lemma cayleyChart_jacobian (Lib/DiscreteSeries/Haar/CompactDualMeasure): the Jacobian determinant of the Cayley chart composed with a measure preserving linear equivalence at a point is the Cayley density ratio]
-// opaque: the vocabulary of the quoted Lean statement
+// "Eventually in nhds p" is a neighbourhood of p on which the equation holds. Not expressed: the index data of V and `n`.
 
-pred theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds()
+macro theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds =
+  forall j, k: ComplexMatrix;
+    isHermInvolution(j) ->
+    isHermInvolution(k) ->
+    forall a, b: ComplexMatrix; forall eps: Real;
+      determinant(a) != ZERO_COMPLEX ->
+      determinant(b) != ZERO_COMPLEX ->
+      eps != ZERO_REAL ->
+      matrixMul(matrixMul(conjugateTranspose(b), scaleMatrix(eps, j)), b) = k ->
+      forall v: RealSpace; forall e: LinearEquiv; forall y: MatrixValuedMap; forall l: LinearMap;
+      forall p: SpacePoint; forall phi: UMap;
+        isEquivBetween(e, v, matrixSpace(indexOf(j))) ->
+        hasFDerivAt(y, l, p) ->
+        isUMapFrom(phi, v, k) ->
+        determinant(cayleyDenom(j, applyMatrixValued(y, p))) != ZERO_COMPLEX ->
+        (exists s: SpaceSet;
+           isNeighbourhoodOf(s, p) and
+           (forall q: SpacePoint;
+              isMemberOf(q, s) ->
+              matrixOfU(applyUMap(phi, q)) =
+                matrixMul(matrixMul(a, matrixOfU(cayleyChart(j, applyMatrixValued(y, q)))), b))) ->
+        (isDifferentiableAtU(phi, p) and
+         absReal(logDerivDeterminant(e, phi, p)) =
+           mulReal(absReal(derivativeDeterminant(e, l)), cayleyDensity(j, applyMatrixValued(y, p))))
 
 hole theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeInternals:
   leanLogDerivUCayleyChartHolds() ->
@@ -636,9 +1111,22 @@ proof
 qed
 
 // `measure_ball_le_covering`: [Lean: lemma measure_ball_le_covering y {D R K} (h : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) : ν {s | ‖(j s * y).1.1‖ ≤ R} ≤ .ofReal (K ^ (2 * card n ^ 2)) * ν {s | ‖(j s).1.1 - 1‖ ≤ D⁻¹}]
-// opaque: the vocabulary of the quoted Lean statement
+// The group S and its σ-algebra are carried by `nu` and `h`; `D⁻¹` is `divideReal(ONE_REAL, d)`.
 
-pred theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentHolds()
+macro theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall nu: Measure; forall h: UHom;
+      isRightInvariantMeasure(nu) ->
+      isUHomInto(h, j) ->
+      forall y: UElem; forall d, r, k: Real;
+        isUOf(y, j) ->
+        lessEqualReal(ONE_REAL, d) ->
+        lessEqualReal(ONE_REAL, r) ->
+        lessEqualReal(mulReal(mulReal(THREE, d), powerReal(r, TWO_NAT)), k) ->
+        lessEqualExtended(measureOfSet(nu, translatedBall(h, y, r)),
+          mulExtended(ofReal(powerReal(k, mulNat(TWO_NAT, mulNat(sizeOf(j), sizeOf(j))))),
+            measureOfSet(nu, normBallAtOne(h, divideReal(ONE_REAL, d)))))
 
 hole theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentInternals:
   leanUNormInvHolds() ->
@@ -664,9 +1152,18 @@ proof
 qed
 
 // `HasGaussianIntegral.exists_measurePreserving_equiv` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma HasGaussianIntegral.exists_measurePreserving_equiv (f : Matrix n n ℝ →ₗ[ℝ] V) (hf : ∀ y, q (f y) = ∑ a, ∑ b, y a b ^ 2) (hd : finrank ℝ (Matrix n n ℝ) = finrank ℝ V) : ∃ e : V ≃ₗ[ℝ] _, MeasurePreserving e ∧ ⇑e.symm = f
-// opaque: the vocabulary of the quoted Lean statement
+// The Gaussian normalisation of `volume` on V is `hasGaussianIntegral`; V is finite-dimensional and carries `MeasureSpace`, `BorelSpace` and `IsAddHaarMeasure`.
 
-pred leanHasGaussianIntegralExistsMeasurePreservingEquivHolds()
+macro leanHasGaussianIntegralExistsMeasurePreservingEquivHolds =
+  forall n: IndexType; forall v: RealSpace; forall a: Real; forall q: RealFunction;
+  forall f: LinearMap;
+    isFiniteDimensionalHaarSpace(v) ->
+    hasGaussianIntegral(v, a, q) ->
+    isLinearMapFromMatrices(f, n, v) ->
+    (forall y: RealMatrix; formValueAt(q, f, y) = sumOfSquares(y)) ->
+    finrankOf(matrixSpace(n)) = finrankOf(v) ->
+    exists e: LinearEquiv;
+      isEquivBetween(e, v, matrixSpace(n)) and isMeasurePreservingEquiv(e) and inverseIsMap(e, f)
 
 hole leanHasGaussianIntegralExistsMeasurePreservingEquivInternals:
   leanHasGaussianIntegralMeasurePreservingHolds() ->
@@ -697,9 +1194,10 @@ proof
 qed
 
 // `det_cayleyDenom_one_ne_zero` (`Lib/DiscreteSeries/Haar/CompactDualMeasure`): Lean signature: @[simp] lemma det_cayleyDenom_one_ne_zero : (cayleyDenom 1 y).det ≠ 0
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n of `1`.
 
-pred leanDetCayleyDenomOneNeZeroHolds()
+macro leanDetCayleyDenomOneNeZeroHolds =
+  forall y: RealMatrix; determinant(cayleyDenom(ONE_MATRIX, y)) != ZERO_COMPLEX
 
 hole leanDetCayleyDenomOneNeZeroInternals:
   mathlib_g3.theDeterminantOfAnAccretiveMatrixIsNonzeroOnItsPositiveSemidefinitePartAndTheDeterminantOfAPositiveDefiniteMatrixIsPositiveStatement() ->
@@ -719,9 +1217,15 @@ proof
 qed
 
 // `cayleyChart_col_injective` (`Lib/DiscreteSeries/Haar/HaarColumnChart`): Lean signature: lemma cayleyChart_col_injective : (fun θ ↦ (cayleyChart 1 (skewColumnEquiv k₀ (θ, 0))).1.1.col k₀).Injective
-// opaque: the vocabulary of the quoted Lean statement
+// The column of the chart at `skewColumnEquiv k₀ (θ, 0)` is `columnOfMatrix` of its matrix. Not expressed: the index type n of `1` and of `k₀`.
 
-pred leanCayleyChartColInjectiveHolds()
+macro leanCayleyChartColInjectiveHolds =
+  forall k0: IndexPoint; forall t1, t2: ColumnCoord;
+    columnOfMatrix(matrixOfU(cayleyChart(ONE_MATRIX, skewColumnEquiv(k0, t1, ZERO_REAL_MATRIX))),
+      k0) =
+      columnOfMatrix(matrixOfU(cayleyChart(ONE_MATRIX, skewColumnEquiv(k0, t2, ZERO_REAL_MATRIX))),
+        k0) ->
+    t1 = t2
 
 hole leanCayleyChartColInjectiveInternals:
   leanDetCayleyDenomOneNeZeroHolds() ->
@@ -755,9 +1259,13 @@ proof
 qed
 
 // `det_mulLeft_mulRight_real` (`Lib/DiscreteSeries/Haar/SkewCoordinates`): Lean signature: lemma det_mulLeft_mulRight_real {m} [Fintype m] P Q : (mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det = ‖det P‖ ^ (2 * card n) * ‖(det Q : ℂ)‖ ^ (2 * card m)
-// opaque: the vocabulary of the quoted Lean statement
+// `P` and `Q` are square matrices of sizes `card n` and `card m`, the sizes of the two index types.
 
-pred leanDetMulLeftMulRightRealHolds()
+macro leanDetMulLeftMulRightRealHolds =
+  forall p, q: ComplexMatrix;
+    twoSidedDeterminant(p, q) =
+      mulReal(powerReal(normComplex(determinant(p)), mulNat(TWO_NAT, sizeOf(q))),
+        powerReal(normComplex(determinant(q)), mulNat(TWO_NAT, sizeOf(p))))
 
 hole leanDetMulLeftMulRightRealInternals:
   mathlib_k3.theRealDeterminantOfAComplexLinearMapIsTheSquaredModulusOfItsComplexDeterminantHolds() ->
@@ -792,9 +1300,12 @@ proof
 qed
 
 // `det_eq_mul_of_block_triangular` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma Haar.det_eq_mul_of_block_triangular [FiniteDimensional ℝ V] {T : End ℝ (V × W)} (A : End ℝ V) (h : ∀ v, (T v).1 = A v.1) {B} (h' : B = snd .. ∘ₗ T ∘ₗ inr ..) : T.det = A.det * B.det
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the spaces V, W and `FiniteDimensional ℝ V`; the hypothesis `∀ v, (T v).1 = A v.1` is `hasFirstComponentAction`.
 
-pred leanDetEqMulOfBlockTriangularHolds()
+macro leanDetEqMulOfBlockTriangularHolds =
+  forall t, a: Endomorphism;
+    hasFirstComponentAction(t, a) ->
+    determinantOfEndo(t) = mulReal(determinantOfEndo(a), determinantOfEndo(lowerRightBlock(t)))
 
 hole leanDetEqMulOfBlockTriangularInternals:
   mathlib_k3.theDeterminantOfALinearMapIsTheDeterminantOfItsMatrixInABasisAndOfAProductMapIsTheProductOfTheDeterminantsHolds() ->
@@ -819,9 +1330,13 @@ proof
 qed
 
 // `abs_det_skew_congruence` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma abs_det_skew_congruence (e : _ ≃ₗ[ℝ] V) C L : |(e.1 ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ @skewOfReal n ∘ₗ L).det| = ‖C.det‖ ^ (2 * card n) * |(e ∘ₗ L).det|
-// opaque: the vocabulary of the quoted Lean statement
+// The real linear equivalence `e`, the map `L` and the composite determinants are the opaque `congruenceDeterminant` and `composedDeterminant`; `card n` is the size of `C`.
 
-pred leanAbsDetSkewCongruenceHolds()
+macro leanAbsDetSkewCongruenceHolds =
+  forall e: LinearEquiv; forall c: ComplexMatrix; forall l: LinearMap;
+    absReal(congruenceDeterminant(e, c, l)) =
+      mulReal(powerReal(normComplex(determinant(c)), mulNat(TWO_NAT, sizeOf(c))),
+        absReal(composedDeterminant(e, l)))
 
 hole leanAbsDetSkewCongruenceInternals:
   leanDetMulLeftMulRightRealHolds() ->
@@ -860,9 +1375,16 @@ proof
 qed
 
 // `conjTranspose_logDerivU` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma conjTranspose_logDerivU [IsHermInvolution J] (h : DifferentiableAtU Φ p) v : (logDerivU Φ p v)ᴴ = -logDerivU Φ p v
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index data of V.
 
-pred leanConjTransposeLogDerivUHolds()
+macro leanConjTransposeLogDerivUHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall v: RealSpace; forall phi: UMap; forall p: SpacePoint;
+      isUMapFrom(phi, v, j) ->
+      isDifferentiableAtU(phi, p) ->
+      forall x: SpaceVector;
+        conjugateTranspose(logDerivU(phi, p, x)) = negMatrix(logDerivU(phi, p, x))
 
 hole leanConjTransposeLogDerivUInternals:
   mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
@@ -882,9 +1404,20 @@ proof
 qed
 
 // `logDerivU_mul` (`Lib/DiscreteSeries/Haar/LogDerivative`): Lean signature: lemma logDerivU_mul {Ψ} (h : DifferentiableAtU Φ p) (h' : DifferentiableAtU Ψ p) v : logDerivU (fun p ↦ Φ p * Ψ p) p v = (Ψ p).1.1ᴴ * logDerivU Φ p v * (Ψ p).1.1 + logDerivU Ψ p v
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index data of V.
 
-pred leanLogDerivUMulHolds()
+macro leanLogDerivUMulHolds =
+  forall j: ComplexMatrix; forall v: RealSpace; forall phi, psi: UMap; forall p: SpacePoint;
+    isUMapFrom(phi, v, j) ->
+    isUMapFrom(psi, v, j) ->
+    isDifferentiableAtU(phi, p) ->
+    isDifferentiableAtU(psi, p) ->
+    forall x: SpaceVector;
+      logDerivU(mulUMap(phi, psi), p, x) =
+        addMatrix(
+          matrixMul(
+            matrixMul(conjugateTranspose(matrixOfU(applyUMap(psi, p))), logDerivU(phi, p, x)),
+            matrixOfU(applyUMap(psi, p))), logDerivU(psi, p, x))
 
 hole leanLogDerivUMulInternals:
   mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
@@ -904,9 +1437,19 @@ proof
 qed
 
 // `logDerivU_cayleyChart` (`Lib/DiscreteSeries/Haar/CompactDualMeasure`): Lean signature: lemma logDerivU_cayleyChart (h : (cayleyDenom J y).det ≠ 0) : DifferentiableAtU (cayleyChart J) y ∧ ∀ v, logDerivU (cayleyChart J) y v = (cayleyDenom J y)⁻¹ᴴ * skewOfReal v * (cayleyDenom J y)⁻¹
-// opaque: the vocabulary of the quoted Lean statement
+// The chart `cayleyChart J` is the map `cayleyChartMap(j)` on the space of real matrices, with points `pointOfMatrix` and vectors `vectorOfMatrix`.
 
-pred leanLogDerivUCayleyChartHolds()
+macro leanLogDerivUCayleyChartHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall y: RealMatrix;
+      determinant(cayleyDenom(j, y)) != ZERO_COMPLEX ->
+      (isDifferentiableAtU(cayleyChartMap(j), pointOfMatrix(y)) and
+       (forall v: RealMatrix;
+          logDerivU(cayleyChartMap(j), pointOfMatrix(y), vectorOfMatrix(v)) =
+            matrixMul(
+              matrixMul(conjugateTranspose(inverseMatrix(cayleyDenom(j, y))), skewOfReal(v)),
+              inverseMatrix(cayleyDenom(j, y)))))
 
 hole leanLogDerivUCayleyChartInternals:
   mathlib_k3.theFrechetDerivativeOfAProductOfMatrixValuedMapsAndOfAComposedMapIsGivenByTheLeibnizAndChainRulesHolds() ->
@@ -931,9 +1474,12 @@ proof
 qed
 
 // `abs_det_logDerivU_col_eq_cayleyDensity` (`Lib/DiscreteSeries/Haar/HaarColumnChart`): Lean signature: lemma abs_det_logDerivU_col_eq_cayleyDensity θ : |(fst .. ∘ₗ (skewColumnEquiv _).symm.1.1 ∘ₗ skewCoords ∘ₗ logDerivU (cayleyChart 1) (skewColumnEquiv k₀ (θ, 0)) ∘ₗ (skewColumnEquiv k₀).1.1 ∘ₗ inl ..).det| = cayleyDensity 1 (skewColumnEquiv _ (θ, 0))
-// opaque: the vocabulary of the quoted Lean statement
+// The determinant of the endomorphism of the θ-space `fst .. ∘ₗ (skewColumnEquiv _).symm.1.1 ∘ₗ skewCoords ∘ₗ logDerivU (cayleyChart 1) (skewColumnEquiv k₀ (θ, 0)) ∘ₗ (skewColumnEquiv k₀).1.1 ∘ₗ inl ..` is the opaque `columnChartDeterminant`. Not expressed: the index type n.
 
-pred leanAbsDetLogDerivUColEqCayleyDensityHolds()
+macro leanAbsDetLogDerivUColEqCayleyDensityHolds =
+  forall k0: IndexPoint; forall theta: ColumnCoord;
+    absReal(columnChartDeterminant(k0, theta)) =
+      cayleyDensity(ONE_MATRIX, skewColumnEquiv(k0, theta, ZERO_REAL_MATRIX))
 
 hole leanAbsDetLogDerivUColEqCayleyDensityInternals:
   leanAbsDetSkewCongruenceHolds() ->
@@ -981,9 +1527,15 @@ proof
 qed
 
 // `abs_det_logDerivU_cayleyChart` (`Lib/DiscreteSeries/Haar/CompactDualMeasure`): Lean signature: lemma abs_det_logDerivU_cayleyChart (h : (cayleyDenom J y).det ≠ 0) : DifferentiableAtU (cayleyChart J) y ∧ |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y
-// opaque: the vocabulary of the quoted Lean statement
+// The determinant `(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det` is the opaque `chartDeterminant`.
 
-pred leanAbsDetLogDerivUCayleyChartHolds()
+macro leanAbsDetLogDerivUCayleyChartHolds =
+  forall j: ComplexMatrix;
+    isHermInvolution(j) ->
+    forall y: RealMatrix;
+      determinant(cayleyDenom(j, y)) != ZERO_COMPLEX ->
+      (isDifferentiableAtU(cayleyChartMap(j), pointOfMatrix(y)) and
+       absReal(chartDeterminant(j, y)) = cayleyDensity(j, y))
 
 hole leanAbsDetLogDerivUCayleyChartInternals:
   theCayleyChartHasTheJacobianOfTheCayleyDensityTimesTheGivenDerivativeHolds() ->

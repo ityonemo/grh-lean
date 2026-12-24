@@ -6,11 +6,116 @@ theory linear_algebra <<< "../general/linear-algebra.b4m"
 theory iwahori <<< "../local-gl/iwahori.b4m"
 theory hecke_support <<< "../local-gl/hecke-support.b4m"
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
+theory complex <<< "std/complex.b4m"
+
+// to relocate to lib/local-gl/iwahori.b4m (the local field and matrix sorts)
+// Lean: the local field `F` with its valuation `v : F → ℤᵐ⁰`, `GL (Fin N) F`, `𝒪[F]`, `𝓀[F]`.
+
+sort LocalMatrix
+sort LocalIndex
+sort ValuationValue
+sort LocalRep
+sort RepVector
+sort RepFunctional
+sort BlockSizes
+sort Complex = complex.Complex
+sort IndexSet
+sort ResidueSummand
+sort LocalField
+
+// Lean: `v : F → ℤᵐ⁰` evaluated at the (r, c) entry of a matrix.
+
+const VALUATION_ONE: ValuationValue
+
+oper entryValuation(k: LocalMatrix, r: LocalIndex, c: LocalIndex) => ValuationValue
+
+// Lean: `k⁻¹` for `k : GL (Fin N) F`.
+
+oper inverseMatrix(k: LocalMatrix) => LocalMatrix
+
+// Lean: `k ∈ intGL (Fin N) 𝒪[F]`.
+
+pred isIntegralLinear(k: LocalMatrix)
+pred valuationLessThanOne(a: ValuationValue)
+
+// Lean: `q := Nat.card 𝓀[F]` and the complex number `1 - q⁻¹`.
+
+oper oneMinusInverseResidueCard(F: LocalField) => Complex
+
+// Lean: `ρ p x`, `φ z`, `p ∈ blockParahoric b`, `min m`, `Function.update (min m) m N`, `levelSpace`, `compactMean`.
+
+oper actOnVector(rho: LocalRep, p: LocalMatrix, x: RepVector) => RepVector
+oper applyFunctional(phi: RepFunctional, x: RepVector) => Complex
+
+pred isSmoothRep(F: LocalField, rho: LocalRep)
+
+// to relocate to lib/local-gl/iwahori.b4m
+
+pred inBlockParahoric(b: BlockSizes, p: LocalMatrix)
+
+oper minBlocks(m: LocalIndex) => BlockSizes
+
+const MIN_BLOCKS_TOP: BlockSizes
+
+oper updateBlocksAtMTop(m: LocalIndex) => BlockSizes
+
+pred inLevelSpace(rho: LocalRep, b: BlockSizes, z: RepVector)
+
+// to relocate to lib/local-gl/iwahori.b4m
+
+oper compactMean(rho: LocalRep, b: BlockSizes, y: RepVector) => RepVector
+
+pred isAtLeastIndex(i: LocalIndex, m: LocalIndex)
+
+// Lean: `∑ c : _ → 𝓀[F] with …, ∑ j ≥ m with … , a j` (left side of `sum_by_last_nonzero_coord`).
+
+oper residueVectorSum(F: LocalField, a: ResidueSummand, I: IndexSet, m: LocalIndex) => Complex
+
+// Lean: `∑ j with m ≤ j ∧ I ⊆ Iic j, q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j` (right side).
+
+oper lastCoordinateRegroupedSum(
+  F: LocalField,
+  a: ResidueSummand,
+  I: IndexSet,
+  m: LocalIndex) => Complex
+
+// Lean: `a j := q ^ N * ((1 - q⁻¹) / q ^ j.rev.1) * φ (ρ (permGL (.swap m j)) x)` and its partial sums `∑ j ≥ i, a j`, `∑ j > i, a j`.
+
+oper lineOrbitTerm(
+  F: LocalField,
+  rho: LocalRep,
+  phi: RepFunctional,
+  x: RepVector,
+  m: LocalIndex,
+  j: LocalIndex) => Complex
+oper lineOrbitSumFrom(
+  F: LocalField,
+  rho: LocalRep,
+  phi: RepFunctional,
+  x: RepVector,
+  m: LocalIndex,
+  i: LocalIndex) => Complex
+oper lineOrbitSumAfter(
+  F: LocalField,
+  rho: LocalRep,
+  phi: RepFunctional,
+  x: RepVector,
+  m: LocalIndex,
+  i: LocalIndex) => Complex
+
+// Lean: `φ (ρ (permGL (.swap m i)) z)`.
+
+oper swapAct(rho: LocalRep, m: LocalIndex, i: LocalIndex, z: RepVector) => RepVector
 
 // `exists_v_entry_eq_one_of_mem_intGL` (`Lib/GaloisRep/BaseChange/ParahoricColumns.lean`): [Lean: lemma exists_v_entry_eq_one_of_mem_intGL {k} (hk : k ∈ intGL (Fin N) 𝒪[F]) m : ∃ r, v (k⁻¹ m r) = 1 ∧ v (k r m) = 1]
-// opaque: intGL, Valued.v
+// Lost: the dimension `N` and the valuation group are one sort `LocalMatrix` / `ValuationValue`; the instances `[Field F] [Valued F ℤᵐ⁰]` are the sort `LocalField`.
 
-pred leanExistsVEntryEqOneOfMemIntGLHolds()
+macro leanExistsVEntryEqOneOfMemIntGLHolds =
+  forall k: LocalMatrix; forall m: LocalIndex;
+    isIntegralLinear(k) ->
+    (exists r: LocalIndex;
+       entryValuation(inverseMatrix(k), m, r) = VALUATION_ONE and
+       entryValuation(k, r, m) = VALUATION_ONE)
 
 intheory leanExistsVEntryEqOneOfMemIntGL
 
@@ -33,9 +138,12 @@ proof
 qed
 
 // `sum_by_last_nonzero_coord` (`Lib/GaloisRep/BaseChange/ParahoricColumns.lean`): [Lean: lemma sum_by_last_nonzero_coord [CompactSpace 𝒪[F]] (a : _ → ℂ) I : letI q : ℂ := Nat.card 𝓀[F]; ∑ c : _ → 𝓀[F] with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j = ∑ j with m ≤ j ∧ I ⊆ Iic j, q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j]
-// opaque: Nat.card, ResidueField
+// Lost: `[CompactSpace 𝒪[F]]`; the finite sum over `c : _ → 𝓀[F]` and the sum over `j` are inside `residueVectorSum` and `lastCoordinateRegroupedSum`;
+// the summand `a : _ → ℂ` is the sort `ResidueSummand`, the index set `I` is `IndexSet`, and `N`, `q` are determined by `F`.
 
-pred leanSumByLastNonzeroCoordHolds()
+macro leanSumByLastNonzeroCoordHolds =
+  forall F: LocalField; forall a: ResidueSummand; forall I: IndexSet; forall m: LocalIndex;
+    residueVectorSum(F, a, I, m) = lastCoordinateRegroupedSum(F, a, I, m)
 
 intheory leanSumByLastNonzeroCoord
 
@@ -54,9 +162,31 @@ proof
 qed
 
 // `exists_line_orbit_sums` (`Lib/GaloisRep/BaseChange/ParahoricColumns.lean`): [Lean: lemma exists_line_orbit_sums {ρ : Rep ℂ (GL _ F)} [IsSmoothRep ρ.ρ] {x} {φ : ρ →ₗ[ℂ] ℂ} (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x) (hφ : ∀ k ∈ blockParahoric (min N), ∀ z, φ (ρ k z) = φ z) : let q : ℂ := Nat.card 𝓀[F]; let a j := q ^ N * ((1 - q⁻¹) / q ^ j.rev.1) * φ (ρ (permGL (.swap m j)) x); ∃ y, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (Function.update (min m) m N)), φ (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ j ≥ m, a j ∧ ∀ i ≥ m, φ (ρ (permGL (.swap m i)) z) = (1 - q⁻¹) * ∑ j > i, a j + a i]
-// opaque: blockParahoric, compactMean, levelSpace, permGL
+// Lost: the instance `[IsSmoothRep ρ.ρ]` is `isSmoothRep`; the sums over `j` are the opers `lineOrbitSumFrom` and `lineOrbitSumAfter`;
+// the block data `min m`, `min N`, `Function.update (min m) m N` are `minBlocks(m)`, `MIN_BLOCKS_TOP`, `updateBlocksAtMTop(m)`; `a j` is `lineOrbitTerm`.
 
-pred leanExistsLineOrbitSumsHolds()
+macro leanExistsLineOrbitSumsHolds =
+  forall F: LocalField; forall rho: LocalRep; forall x: RepVector; forall phi: RepFunctional;
+  forall m: LocalIndex;
+    isSmoothRep(F, rho) ->
+    (forall p: LocalMatrix;
+       inBlockParahoric(minBlocks(m), p) ->
+       (forall r: LocalIndex; r != m -> valuationLessThanOne(entryValuation(p, r, m))) ->
+       actOnVector(rho, p, x) = x) ->
+    (forall k: LocalMatrix;
+       inBlockParahoric(MIN_BLOCKS_TOP, k) ->
+       forall z: RepVector;
+         applyFunctional(phi, actOnVector(rho, k, z)) = applyFunctional(phi, z)) ->
+    (exists y: RepVector; exists z: RepVector;
+       inLevelSpace(rho, updateBlocksAtMTop(m), z) and
+       applyFunctional(phi, compactMean(rho, minBlocks(m), y)) =
+         lineOrbitSumFrom(F, rho, phi, x, m, m) and
+       (forall i: LocalIndex;
+          isAtLeastIndex(i, m) ->
+          applyFunctional(phi, swapAct(rho, m, i, z)) =
+            complex.add(
+              complex.mul(oneMinusInverseResidueCard(F), lineOrbitSumAfter(F, rho, phi, x, m, i)),
+              lineOrbitTerm(F, rho, phi, x, m, i))))
 
 intheory leanExistsLineOrbitSums
 

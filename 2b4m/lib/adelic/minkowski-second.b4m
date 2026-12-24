@@ -33,6 +33,160 @@ sort CMField = mathlib_lib.CMField
 
 pred isCMField = mathlib_lib.isCMField
 
+theory peano <<< "std/peano.b4m"
+theory std_integer <<< "std/integer.b4m"
+
+sort Real = real.Real
+sort Int = std_integer.Int
+
+const ONE_NAT = peano.ONE
+const TWO_REAL = real.TWO
+
+oper succNat = peano.succ
+oper mulNat = peano.mul
+oper powerReal = real.power
+oper mulReal = real.mul
+
+const TWO_NAT: Nat = succNat(ONE_NAT)
+
+// `E : Type` with `[Field E] [CMType E]`; the index type `n` of a family is carried by the sorts below.
+// to relocate to lib/adelic/reduction.b4m
+
+// `x : n → ℕ`
+
+sort NatFamily
+
+// `x : n → ℤ`
+
+sort IntFamily
+
+// `y : GL n (𝔸 E)`
+
+sort AdeleGLElement
+
+// `Matrix n n (𝔸 E)`
+
+sort AdeleMatrix
+
+// `ξ : n → E`
+
+sort RationalVector
+
+// a set of adelic vectors `Set (n → 𝔸 E)`
+
+sort AdeleVectorSet
+
+// a set of adeles `Set (𝔸 E)`
+
+sort AdeleSet
+
+// the value of `ℝ≥0∞`
+
+sort ExtendedReal
+
+// `f : α → ℝ≥0∞`
+
+sort ExtendedFunction
+
+// `S : Set α` with `f : α → n → E`, for an index type α
+
+sort IndexedPoints
+
+// `Λ : AddSubgroup B` of an additive group B, and the sets and points of B
+
+sort LatticeData
+sort GroupSet
+sort GroupPoint
+
+// `numInfPlaces E`
+
+oper numInfPlaces(e: CMField) => Nat
+
+// `rootDiscr E`
+
+oper rootDiscriminantOfCM(e: CMField) => Real
+
+// `card n`
+
+oper indexCard(y: AdeleGLElement) => Nat
+
+// `@ideleAbs E _ _ (dyadicDiag x).det` and `ideleAbs y.det`
+
+oper ideleAbsDet(e: CMField, y: AdeleGLElement) => Real
+
+// `dyadicDiag x` for `x : n → ℤ`, and `dyadicDiag (x ·)` for `x : n → ℕ`
+
+oper dyadicDiag(e: CMField, x: IntFamily) => AdeleGLElement
+oper dyadicDiagOfNat(e: CMField, x: NatFamily) => AdeleGLElement
+
+// `(dyadicDiag _)⁻¹.1`
+
+oper inverseDyadicDiagMatrix(e: CMField, x: NatFamily) => AdeleMatrix
+
+// `∑ i, x i`, `∑ i, (x i).toNat`
+
+oper natSum(x: NatFamily) => Nat
+oper intSum(x: IntFamily) => Int
+oper toNatSum(x: IntFamily) => Nat
+
+// `r ^ k` for an integer exponent
+
+oper powerRealInt(r: Real, k: Int) => Real
+
+// `m ∈ Set.matrix (closedBall 0 1 ×ˢ Ô E)`
+
+pred isInUnitBallTimesIntegers(e: CMField, m: AdeleMatrix)
+
+// `closedBall 0 r ×ˢ Ô E : Set (𝔸 E)`
+
+oper closedBallTimesIntegers(e: CMField, r: Real) => AdeleSet
+
+// `IsCompact s`
+
+pred isCompactAdeleSet(s: AdeleSet)
+pred isCompactAdeleVectorSet(b: AdeleVectorSet)
+
+// `ENNReal.ofReal r`, products, powers, the infinite value
+
+oper ofRealExtended(r: Real) => ExtendedReal
+oper mulExtended(a: ExtendedReal, b: ExtendedReal) => ExtendedReal
+
+const INFINITY_EXTENDED: ExtendedReal
+
+pred lessEqualExtended(a: ExtendedReal, b: ExtendedReal)
+
+// `∑' x : n → α, ∏ i, f (x i)` and `∏ _ : n, tsum f`, for an index type of cardinality k
+
+oper tsumOverFunctionPowers(f: ExtendedFunction, k: Nat) => ExtendedReal
+oper tsumPowerOfTotal(f: ExtendedFunction, k: Nat) => ExtendedReal
+
+// `{ξ | ∀ i, (y⁻¹.1 *ᵥ toAdele ∘ ξ) i ∈ ball 0 1 ×ˢ Ô E}` and its `encard`
+
+pred isInMinkowskiBox(e: CMField, y: AdeleGLElement, xi: RationalVector)
+
+oper minkowskiBoxCount(e: CMField, y: AdeleGLElement) => ExtendedReal
+
+// `0 : n → E`
+
+oper zeroVector(y: AdeleGLElement) => RationalVector
+
+// `Set.InjOn f S` and `∀ a ∈ S, (fun i ↦ (twoAtInfinity E ^ (-x i)).1 * f a i) ∈ B`, `S.encard`
+
+pred isInjectiveOnPoints(d: IndexedPoints)
+pred isDyadicallyScaledInto(e: CMField, x: IntFamily, d: IndexedPoints, b: AdeleVectorSet)
+
+oper encardOfPoints(d: IndexedPoints) => ExtendedReal
+
+// `IsCovolOneLattice Λ`, `IsCompact C`, `g ∈ B`, `γ ∈ Λ`, `C ∋ γ + g`
+
+pred isCovolumeOneLattice(lam: LatticeData)
+pred isCompactGroupSet(c: GroupSet)
+pred isPointOfGroup(g: GroupPoint, lam: LatticeData)
+pred isInLattice(gam: GroupPoint, lam: LatticeData)
+pred isInGroupSet(c: GroupSet, g: GroupPoint)
+
+oper addGroupPoints(g: GroupPoint, h: GroupPoint) => GroupPoint
+
 // `∀ v, ‖Φ v x‖ < 1 → x = 0` for an algebraic integer x of a number field with a place embedding Φ:
 // an integer all of whose embeddings are smaller than one is zero
 
@@ -150,9 +304,10 @@ proof
 qed
 
 // `dyadicDiag_inv_mem`: lemma dyadicDiag_inv_mem (x : n → ℕ) : (dyadicDiag (x ·))⁻¹.1 ∈ Set.matrix (closedBall 0 1 ×ˢ Ô E)
-// opaque: Set, Set.matrix
 
-pred theDyadicDiagInvMemFactHolds()
+macro theDyadicDiagInvMemFactHolds =
+  forall e: CMField; forall x: NatFamily;
+    isInUnitBallTimesIntegers(e, inverseDyadicDiagMatrix(e, x))
 
 hole theDyadicDiagInvMemFactInternals:
   mathlib_g4.aProductOfCompactSetsIsCompactAndTheVolumeOfAProductIsTheProductOfTheVolumesHolds() ->
@@ -172,9 +327,9 @@ proof
 qed
 
 // `isCompact_closedBall_prod_integral`: lemma isCompact_closedBall_prod_integral (r : ℝ := 1) : IsCompact (closedBall 0 r ×ˢ Ô E : Set (𝔸 E))
-// opaque: adeles
 
-pred theIsCompactClosedBallProdIntegralFactHolds()
+macro theIsCompactClosedBallProdIntegralFactHolds =
+  forall e: CMField; forall r: Real; isCompactAdeleSet(closedBallTimesIntegers(e, r))
 
 hole theIsCompactClosedBallProdIntegralFactInternals:
   (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F)) ->
@@ -199,10 +354,12 @@ proof
 qed
 
 // `tsum_prod_le_prod_tsum`: lemma tsum_prod_le_prod_tsum {α} (f : α → ℝ≥0∞) : ∑' x : n → α, ∏ i, f (x i) ≤ ∏ _ : n, tsum f
-// opaque: tsum, finite products over a Finset, finite sums over a Finset
-// opaque: Finset, tsum, finite products over a Finset, finite sums over a Finset
 
-pred theTsumProdLeProdTsumFactHolds()
+// Not expressed: the index type n is its cardinality k, and the type α is carried by the sort of f.
+
+macro theTsumProdLeProdTsumFactHolds =
+  forall k: Nat; forall f: ExtendedFunction;
+    lessEqualExtended(tsumOverFunctionPowers(f, k), tsumPowerOfTotal(f, k))
 
 hole theTsumProdLeProdTsumFactInternals:
   mathlib_g4.aSeriesOfNonnegativeExtendedRealsMultipliesThroughSplitsOverSumsAndReordersOverProductsHolds() ->
@@ -222,10 +379,11 @@ proof
 qed
 
 // `ideleAbs_det_dyadicDiag_natCast`: lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) : @ideleAbs E _ _ (dyadicDiag (x ·)).det = ((2 ^ numInfPlaces E) ^ ∑ i, x i) ^ 2
-// opaque: finite sums over a Finset
-// opaque: Finset, finite sums over a Finset
 
-pred theIdeleAbsDetDyadicDiagNatCastFactHolds()
+macro theIdeleAbsDetDyadicDiagNatCastFactHolds =
+  forall e: CMField; forall x: NatFamily;
+    ideleAbsDet(e, dyadicDiagOfNat(e, x)) =
+      powerReal(powerReal(powerReal(TWO_REAL, numInfPlaces(e)), natSum(x)), TWO_NAT)
 
 hole theIdeleAbsDetDyadicDiagNatCastFactInternals:
   theLemmaZpowSumOfNeZeroHolds() ->
@@ -249,9 +407,15 @@ proof
 qed
 
 // `IsCovolOneLattice.exists_compact_cover`: lemma IsCovolOneLattice.exists_compact_cover : a covolume-one lattice has a compact set whose translates cover the space
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theExistsCompactCoverFactHolds()
+macro theExistsCompactCoverFactHolds =
+  forall lam: LatticeData;
+    isCovolumeOneLattice(lam) ->
+    exists c: GroupSet;
+      isCompactGroupSet(c) and
+      (forall g: GroupPoint;
+         isPointOfGroup(g, lam) ->
+         exists gam: GroupPoint; isInLattice(gam, lam) and isInGroupSet(c, addGroupPoints(gam, g)))
 
 hole theExistsCompactCoverFactInternals: theExistsCompactCoverFactHolds()
 
@@ -266,9 +430,21 @@ qed
 
 // `encard_le_of_dyadic_box` (`Lib.Adelic.Reduction.MinkowskiSecond`): lemma encard_le_of_dyadic_box {α B} (hB : IsCompact B) : ∃ C ≠ ∞, ∀ (x : n → ℤ) {S} (f : α → n → E), Set.InjOn f S → (∀ a ∈ S, (fun i ↦ (twoAtInfinity E ^ (-x i)).1 * f a i) ∈ B) → S.encard ≤ C * .ofReal (((2 ^ numInfPlaces E) ^ ∑ i, (x i).toNat) ^ 2)
 // Hypotheses of the Lean statement not quoted above: (h_mem : ∀ a ∈ S, (fun i : n ↦ (twoAtInfinity E ^ (-x i)).val * toAdele (f a i)) ∈ B).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanEncardLeOfDyadicBoxHolds()
+// Not expressed: the index type α, the subset S of α and the family f : α → n → E are bundled in IndexedPoints.
+
+macro leanEncardLeOfDyadicBoxHolds =
+  forall e: CMField; forall b: AdeleVectorSet;
+    isCompactAdeleVectorSet(b) ->
+    exists c: ExtendedReal;
+      (not (c = INFINITY_EXTENDED)) and
+      (forall x: IntFamily; forall d: IndexedPoints;
+         isInjectiveOnPoints(d) ->
+         isDyadicallyScaledInto(e, x, d, b) ->
+         lessEqualExtended(encardOfPoints(d),
+           mulExtended(c,
+             ofRealExtended(
+               powerReal(powerReal(powerReal(TWO_REAL, numInfPlaces(e)), toNatSum(x)), TWO_NAT)))))
 
 hole leanEncardLeOfDyadicBoxInternals:
   (forall F: NumberField; theIntegralFiniteAdelesFormACompactSet(F)) ->
@@ -309,9 +485,13 @@ qed
 
 // `exists_ne_zero_inv_mulVec_mem` (`Lib.Adelic.Reduction.MinkowskiSecond`): lemma exists_ne_zero_inv_mulVec_mem (h : ((2 * rootDiscr E) ^ numInfPlaces E) ^ card n < ideleAbs y.det) : ∃ ξ, (∀ i, (y⁻¹.1 *ᵥ toAdele ∘ ξ) i ∈ ball 0 1 ×ˢ Ô E) ∧ ξ ≠ 0
 // Hypotheses of the Lean statement not quoted above: (h_det : ((2 * rootDiscr E) ^ Core.numInfPlaces E) ^ card n < ideleAbs y.det).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsNeZeroInvMulVecMemHolds()
+macro leanExistsNeZeroInvMulVecMemHolds =
+  forall e: CMField; forall y: AdeleGLElement;
+    lessThanReal(
+      powerReal(powerReal(mulReal(TWO_REAL, rootDiscriminantOfCM(e)), numInfPlaces(e)),
+        indexCard(y)), ideleAbsDet(e, y)) ->
+    exists xi: RationalVector; isInMinkowskiBox(e, y, xi) and (not (xi = zeroVector(y)))
 
 hole leanExistsNeZeroInvMulVecMemInternals:
   (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)) ->
@@ -345,9 +525,11 @@ proof
 qed
 
 // `ideleAbs_det_dyadicDiag` (`Lib.Adelic.Reduction.MinkowskiSecond`): lemma ideleAbs_det_dyadicDiag : @ideleAbs E _ _ (dyadicDiag x).det = (2 ^ (2 * numInfPlaces E)) ^ ∑ i, x i
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIdeleAbsDetDyadicDiagHolds()
+macro leanIdeleAbsDetDyadicDiagHolds =
+  forall e: CMField; forall x: IntFamily;
+    ideleAbsDet(e, dyadicDiag(e, x)) =
+      powerRealInt(powerReal(TWO_REAL, mulNat(TWO_NAT, numInfPlaces(e))), intSum(x))
 
 hole leanIdeleAbsDetDyadicDiagInternals:
   theLemmaZpowSumOfNeZeroHolds() ->
@@ -371,9 +553,14 @@ proof
 qed
 
 // `minkowski_first` (`Lib.Adelic.Reduction.MinkowskiSecond`): lemma minkowski_first : ENNReal.ofReal (ideleAbs y.det) ≤ .ofReal (((2 * rootDiscr E) ^ numInfPlaces E) ^ card n) * {ξ | ∀ i, (y⁻¹.1 *ᵥ toAdele ∘ ξ) i ∈ ball 0 1 ×ˢ Ô E}.encard
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMinkowskiFirstHolds()
+macro leanMinkowskiFirstHolds =
+  forall e: CMField; forall y: AdeleGLElement;
+    lessEqualExtended(ofRealExtended(ideleAbsDet(e, y)),
+      mulExtended(
+        ofRealExtended(
+          powerReal(powerReal(mulReal(TWO_REAL, rootDiscriminantOfCM(e)), numInfPlaces(e)),
+            indexCard(y))), minkowskiBoxCount(e, y)))
 
 hole leanMinkowskiFirstInternals:
   (forall F: NumberField; theIntegralFiniteAdelesFormAnOpenSet(F)) ->

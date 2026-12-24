@@ -26,13 +26,195 @@ theory mathlib_d1 <<< "../../mathlib-d1.b4m"
 theory mathlib_l5 <<< "../../mathlib-l5.b4m"
 theory riemann_form_adelic <<< "../../lib/shimura/riemann-form-adelic.b4m"
 theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
 
 sort Nat = peano.Nat
 
-// `exists_isBesselFunction` (`new/discrete-series/bessel-existence.b4m`): `lemma exists_isBesselFunction {𝔰 I ε} [Fintype I] [Frame 𝔰 ε] {x v A b l u n} {rep : _ →* unitaryGroup I ℂ} (c : Continuous rep) (hc : ∀ k, ⟪v, (besselValueRep rep k).1 v⟫_ℂ = u.dsCoeff k) (hG : l.HasLargeGap A) (b0 : 16 ≤ b) (La : 𝔰.besselGraphMeasure.real {s | ‖(subOnePair (besselPairHom x) s).1‖ ≤ 1} ≤ b ^ n * ‖∫ s, l.laplaceIntegrand u (besselPairHom x) (fun s ↦ simpleRootSum s.1.1 - conj (simpleRootSum s.1.1)) s ∂𝔰.besselGraphMeasure‖) : ∃ W, HasPeakAt l rep W x (b ^ (8 * 𝔰.r ^ 2 + 1 + n))`
-// opaque: continuity, Fintype, Measure, the Bochner integral, besselGraphMeasure.real, l.HasLargeGap, l.laplaceIntegrand, u.dsCoeff, instance [Frame 𝔰 ε]
+// Vocabulary of `New/DiscreteSeries/BesselExistence`: the frame `[Frame 𝔰 ε]`, the graph `Shape.besselGraph` with its
+// measure, `besselPairHom`, `HasPeakAt`, `IsSteep`, `IsTwoFactor`.
+// to relocate to new/discreteseries/bessel-existence.b4m (its Lean mirror) and lib/discrete-series/bessel.b4m
 
-pred theExistsIsBesselFunctionResultHolds(cardI: Nat, b: Nat, n: Nat)
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Int = embedding.Int
+sort Shape = bessel.Shape
+sort UnitaryElement = bessel.UnitaryElement
+sort UnitaryFunction = bessel.UnitaryFunction
+sort ExtendedReal = bessel.ExtendedReal
+sort IndexedMatrix = bessel.IndexedMatrix
+sort SignFamily = flensted_jensen.SignFamily
+sort IntVector = flensted_jensen.IntVector
+sort IndexPoint = flensted_jensen.IndexPoint
+sort UElem = flensted_jensen.UElem
+sort ComplexMatrix = flensted_jensen.ComplexMatrix
+
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper powerReal = real.power
+oper absComplex = complex.abs
+oper mulNat = peano.mul
+oper addNat = peano.add
+oper powerNat = peano.power
+oper dsCoeff = flensted_jensen.dsCoeff
+oper lowestKType = flensted_jensen.lowestKType
+oper shapeRank = bessel.shapeRank
+oper shapeFrameLength = bessel.shapeFrameLength
+oper toInt = embedding.toInt
+
+pred isParamOf = flensted_jensen.isParamOf
+pred lessOrEqualReal = real.lessOrEqual
+pred isInBesselS = bessel.isInBesselS
+
+macro hasLargeGap(eps, l, a) = flensted_jensen.hasLargeGap(eps, l, a)
+macro isElementOf(g, sh) = bessel.isElementOf(g, sh)
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+const TWO_NAT = numerals.TWO_NAT
+const FIVE_NAT = numerals.FIVE_NAT
+const EIGHT_NAT = numerals.EIGHT_NAT
+const ONE_NAT = numerals.ONE_NAT
+const THREE_NAT = numerals.THREE_NAT
+const ZERO_NAT = peano.ZERO
+const ONE_REAL = real.ONE
+const ZERO_COMPLEX = complex.ZERO
+
+// `[Frame 𝔰 ε]`: a unitary frame matrix `p` with `pᴴ J₁ p = diag ε`
+
+pred isFrame(sh: Shape, eps: SignFamily)
+
+// `1 : 𝔰.κ → ℤˣ`, the signs of `HCParam 1`
+
+oper unitSignsOfShape(sh: Shape) => SignFamily
+
+// a continuous homomorphism `rep : U(κ) →* unitaryGroup I ℂ`, with the cardinality of its index type `I`
+
+sort UnitaryRep
+
+pred isContinuousRepOfCard(rep: UnitaryRep, cardI: Nat)
+
+// a vector `v` of the representation space, and `⟪v, (besselValueRep rep k).1 v⟫_ℂ`
+
+sort RepVector
+
+oper repCoefficient(rep: UnitaryRep, v: RepVector, k: UElem) => Complex
+
+// `k.1`, the matrix of `k : U(κ)`
+
+oper uElementMatrix(k: UElem) => ComplexMatrix
+
+// `𝔰.besselGraphMeasure.real {s | ‖(subOnePair (besselPairHom x) s).1‖ ≤ 1}`
+
+oper graphBallMeasure(sh: Shape, eps: SignFamily, x: UnitaryElement) => Real
+
+// `∫ s, l.laplaceIntegrand u (besselPairHom x) (fun s ↦ simpleRootSum s.1.1 - conj (simpleRootSum s.1.1)) s ∂𝔰.besselGraphMeasure`
+
+oper laplaceIntegral(
+  sh: Shape,
+  eps: SignFamily,
+  l: IntVector,
+  u: IntVector,
+  x: UnitaryElement) => Complex
+
+// a function `W` on `G₁` with values in the representation space
+
+sort BesselWave
+
+// `HasPeakAt l rep W x P`
+
+pred hasPeakAt(
+  sh: Shape,
+  eps: SignFamily,
+  l: IntVector,
+  rep: UnitaryRep,
+  w: BesselWave,
+  x: UnitaryElement,
+  p: Real)
+
+// `IsSteep l B e` and the equivalences `e : X ⊕ Fin (2 * 𝔰.ϱ + 2) ≃ 𝔰.BesselIndex`, `τ : X ⊕ Unit ≃ 𝔰.κ` over a type `X`
+
+sort BesselIndexEquiv
+sort KappaEquiv
+
+pred isBesselIndexEquivOfCard(e: BesselIndexEquiv, sh: Shape, cardX: Nat)
+pred isKappaEquivOfCard(tau: KappaEquiv, sh: Shape, cardX: Nat)
+pred isSteep(sh: Shape, eps: SignFamily, l: IntVector, bigB: Real, e: BesselIndexEquiv)
+
+// `τ (.inr ())`, the index of `κ` that `τ` sends the unit to
+
+oper unitIndexOf(tau: KappaEquiv) => IndexPoint
+
+// `u.lowestKType i`
+
+oper entryInt(w: IntVector, i: IndexPoint) => Int
+
+// `besselSize x`
+
+oper besselSize(x: UnitaryElement) => Nat
+
+// `IsTwoFactor l u (besselPairHom x) (τ ∘ .inl) B e (σ - conj σ)`
+
+pred isTwoFactor(
+  sh: Shape,
+  eps: SignFamily,
+  l: IntVector,
+  u: IntVector,
+  x: UnitaryElement,
+  tau: KappaEquiv,
+  bigB: Real,
+  e: BesselIndexEquiv)
+
+// `IsProperMap ((MonoidHom.fst ..).comp (besselPairHom x))`
+
+pred isProperFirstProjection(sh: Shape, eps: SignFamily, x: UnitaryElement)
+
+// `s : 𝔰.besselGraph` and `s.1.1`, `s.1.2`
+
+sort GraphElement
+
+pred isGraphElementOf(s: GraphElement, sh: Shape)
+
+oper graphFirst(s: GraphElement) => UnitaryElement
+
+// `∫⁻ g, f g` and `∫⁻ y, ∫⁻ s, f (x * (s.1.1 * y)) ∂𝔰.besselGraphMeasure ∂besselQuotMeasure`
+
+oper lintegralOnGroup(sh: Shape, f: UnitaryFunction) => ExtendedReal
+oper lintegralUnfolded(sh: Shape, x: UnitaryElement, f: UnitaryFunction) => ExtendedReal
+
+pred isMeasurableUnitaryFunction(f: UnitaryFunction)
+
+// `trace (M * (s.1.1.1.1 - (embedH s.1.2).1.1))` and `M.BlockTriangular FI.level`
+
+oper traceTimesGraphDifference(sh: Shape, m: IndexedMatrix, s: GraphElement) => Complex
+
+pred isBlockTriangularByLevel(m: IndexedMatrix)
+
+// `exists_isBesselFunction` (`new/discrete-series/bessel-existence.b4m`): `lemma exists_isBesselFunction {𝔰 I ε} [Fintype I] [Frame 𝔰 ε] {x v A b l u n} {rep : _ →* unitaryGroup I ℂ} (c : Continuous rep) (hc : ∀ k, ⟪v, (besselValueRep rep k).1 v⟫_ℂ = u.dsCoeff k) (hG : l.HasLargeGap A) (b0 : 16 ≤ b) (La : 𝔰.besselGraphMeasure.real {s | ‖(subOnePair (besselPairHom x) s).1‖ ≤ 1} ≤ b ^ n * ‖∫ s, l.laplaceIntegrand u (besselPairHom x) (fun s ↦ simpleRootSum s.1.1 - conj (simpleRootSum s.1.1)) s ∂𝔰.besselGraphMeasure‖) : ∃ W, HasPeakAt l rep W x (b ^ (8 * 𝔰.r ^ 2 + 1 + n))`
+// Lost: the macro parameter `b` is unused (the real `b` is the bound variable `bReal`); the index type `I` is its cardinality `cardI`; `Frame 𝔰 ε`
+// is `isFrame`; `HCParam ε` is `isParamOf`.
+
+macro theExistsIsBesselFunctionResultHolds(cardI, b, n) =
+  forall bReal: Real; forall sh: Shape; forall eps: SignFamily; forall x: UnitaryElement;
+  forall rep: UnitaryRep; forall v: RepVector; forall bigA: Nat; forall l: IntVector;
+  forall u: IntVector;
+    isFrame(sh, eps) ->
+    isElementOf(x, sh) ->
+    isParamOf(l, eps) ->
+    isParamOf(u, unitSignsOfShape(sh)) ->
+    isContinuousRepOfCard(rep, cardI) ->
+    (forall k: UElem;
+       repCoefficient(rep, v, k) = dsCoeff(unitSignsOfShape(sh), u, uElementMatrix(k))) ->
+    hasLargeGap(eps, l, bigA) ->
+    lessOrEqualReal(toReal(mulNat(TWO_NAT, mulNat(TWO_NAT, mulNat(TWO_NAT, TWO_NAT)))), bReal) ->
+    lessOrEqualReal(graphBallMeasure(sh, eps, x),
+      mulReal(powerReal(bReal, n), absComplex(laplaceIntegral(sh, eps, l, u, x)))) ->
+    exists w: BesselWave;
+      hasPeakAt(sh, eps, l, rep, w, x,
+        powerReal(bReal,
+          addNat(addNat(mulNat(EIGHT_NAT, powerNat(shapeRank(sh), TWO_NAT)), ONE_NAT), n)))
+
 pred leanMeasureBallNeTopOfIsProperMapHolds = haar.leanMeasureBallNeTopOfIsProperMapHolds
 pred theNormOfAScalarMultipleIsTheNormOfTheScalarTimesTheNormHolds = mathlib_l1.theNormOfAScalarMultipleIsTheNormOfTheScalarTimesTheNormHolds
 pred leanLintegralDecayLeHolds = haar.leanLintegralDecayLeHolds
@@ -146,9 +328,32 @@ proof
 qed
 
 // `exists_isTwoFactor_besselPairHom` (`new/discrete-series/bessel-existence.b4m`): `lemma IsSteep.exists_isTwoFactor_besselPairHom {X} [Fintype X] {B} {l : HCParam ε} {e : X ⊕ Fin (2 * 𝔰.ϱ + 2) ≃ 𝔰.BesselIndex} (H : IsSteep l B e) (τ : X ⊕ Unit ≃ 𝔰.κ) {u : HCParam 1} {a : ℕ} (ha : ∀ i, u.lowestKType i = ite (i = τ (.inr ())) a 0) {b} (hB : 1 ≤ B) (hb : 3 * B + a ≤ b ^ 2 * 2) (b1 : 8 * (𝔰.ϱ + 1) ≤ b) : ∃ x, besselSize x ≤ b ^ (5 * 𝔰.n) ∧ IsTwoFactor l u (besselPairHom x) (τ ∘ .inl) B e fun s ↦ simpleRootSum s.1.1 - conj (simpleRootSum s.1.1)`
-// opaque: Fin n, Fintype, isomorphisms, u.lowestKType
+// Lost: the macro parameter `b` is unused (the real `b` is the bound variable `bReal`); `besselSize` is a natural number read into ℝ; the type `X` is its cardinality `cardX`, recorded by `isBesselIndexEquivOfCard` and
+// `isKappaEquivOfCard`; `HCParam 1` is `isParamOf(u, unitSignsOfShape(sh))`; `ite` is two implications.
 
-pred theExistsIsTwoFactorBesselPairHomResultHolds(cardX: Nat, a: Nat, b: Nat)
+macro theExistsIsTwoFactorBesselPairHomResultHolds(cardX, a, b) =
+  forall bReal: Real; forall sh: Shape; forall eps: SignFamily; forall l: IntVector;
+  forall u: IntVector; forall bigB: Real; forall e: BesselIndexEquiv; forall tau: KappaEquiv;
+    isFrame(sh, eps) ->
+    isParamOf(l, eps) ->
+    isParamOf(u, unitSignsOfShape(sh)) ->
+    isBesselIndexEquivOfCard(e, sh, cardX) ->
+    isKappaEquivOfCard(tau, sh, cardX) ->
+    isSteep(sh, eps, l, bigB, e) ->
+    (forall i: IndexPoint;
+       (i = unitIndexOf(tau) -> entryInt(lowestKType(unitSignsOfShape(sh), u), i) = toInt(a)) and
+       ((not (i = unitIndexOf(tau))) ->
+        entryInt(lowestKType(unitSignsOfShape(sh), u), i) = toInt(ZERO_NAT))) ->
+    lessOrEqualReal(ONE_REAL, bigB) ->
+    lessOrEqualReal(real.add(mulReal(toReal(THREE_NAT), bigB), toReal(a)),
+      mulReal(powerReal(bReal, TWO_NAT), toReal(TWO_NAT))) ->
+    lessOrEqualReal(mulReal(toReal(EIGHT_NAT), toReal(shapeFrameLength(sh))), bReal) ->
+    exists x: UnitaryElement;
+      isElementOf(x, sh) and
+      lessOrEqualReal(toReal(besselSize(x)),
+        powerReal(bReal, mulNat(FIVE_NAT, shapeFrameLength(sh)))) and
+      isTwoFactor(sh, eps, l, u, x, tau, bigB, e)
+
 pred leanExistsLagrangeWeightsHolds = mathlib_g7.leanExistsLagrangeWeightsHolds
 pred theGramMulFactHolds = groups.theGramMulFactHolds
 pred theEntryOfAProductOfMatricesIsTheSumOfTheProductsOfTheEntriesHolds = mathlib_l1.theEntryOfAProductOfMatricesIsTheSumOfTheProductsOfTheEntriesHolds
@@ -300,9 +505,11 @@ proof
 qed
 
 // `isProperMap_fst_besselPairHom` (`new/discrete-series/bessel-existence.b4m`): `lemma isProperMap_fst_besselPairHom {𝔰 ε} [Frame 𝔰 ε] (x : 𝔰.G₁) : IsProperMap ((MonoidHom.fst ..).comp (besselPairHom x))`
-// opaque: MonoidHom, MonoidHom.fst, instance [Frame 𝔰 ε]
 
-pred theIsProperMapFstBesselPairHomResultHolds()
+macro theIsProperMapFstBesselPairHomResultHolds =
+  forall sh: Shape; forall eps: SignFamily; forall x: UnitaryElement;
+    isFrame(sh, eps) -> isElementOf(x, sh) -> isProperFirstProjection(sh, eps, x)
+
 pred theCompositionOfProperMapsIsProperAndAHomeomorphismAndTheProjectionOffACompactFactorAreProperHolds = mathlib_g7.theCompositionOfProperMapsIsProperAndAHomeomorphismAndTheProjectionOffACompactFactorAreProperHolds
 
 hole theIsProperMapFstBesselPairHomResultInternals:
@@ -323,9 +530,10 @@ proof
 qed
 
 // `besselGraph_fst_mem_besselS` (`New/DiscreteSeries/BesselExistence`): Lean signature: @[simp] lemma besselGraph_fst_mem_besselS : s.1.1 ∈ besselS
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanBesselGraphFstMemBesselSHolds()
+macro leanBesselGraphFstMemBesselSHolds =
+  forall sh: Shape; forall s: GraphElement; isGraphElementOf(s, sh) -> isInBesselS(graphFirst(s))
+
 pred theLemmaBlockDiagAlgInvMemHolds = linear_algebra.theLemmaBlockDiagAlgInvMemHolds
 pred aSubgroupIsClosedUnderInversesHolds = mathlib_l1.aSubgroupIsClosedUnderInversesHolds
 
@@ -352,9 +560,13 @@ proof
 qed
 
 // `lintegral_unfold_besselGraphMeasure` (`New/DiscreteSeries/BesselExistence`): Lean signature: lemma lintegral_unfold_besselGraphMeasure f (m : Measurable f) : ∫⁻ g, f g = ∫⁻ y, ∫⁻ s, f (x * (s.1.1 * y)) ∂𝔰.besselGraphMeasure ∂besselQuotMeasure
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanLintegralUnfoldBesselGraphMeasureHolds()
+macro leanLintegralUnfoldBesselGraphMeasureHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall f: UnitaryFunction;
+    isElementOf(x, sh) ->
+    isMeasurableUnitaryFunction(f) ->
+    lintegralOnGroup(sh, f) = lintegralUnfolded(sh, x, f)
+
 pred leanLintegralOrbitMeasureLintegralHolds = quotient_measure.leanLintegralOrbitMeasureLintegralHolds
 pred theLowerIntegralAgainstAMapImageIsTheLowerIntegralOfTheCompositionHolds = mathlib_d2.theLowerIntegralAgainstAMapImageIsTheLowerIntegralOfTheCompositionHolds
 pred theLowerIntegralOverAProductIsTheIteratedLowerIntegralHolds = mathlib_d2.theLowerIntegralOverAProductIsTheIteratedLowerIntegralHolds
@@ -400,9 +612,14 @@ proof
 qed
 
 // `besselGraph_trace_mul_sub_eq_zero` (`New/DiscreteSeries/BesselExistence`): Lean signature: lemma besselGraph_trace_mul_sub_eq_zero {M : Matrix _ _ ℂ} (h : M.BlockTriangular FI.level) : trace (M * (s.1.1.1.1 - (embedH s.1.2).1.1)) = 0
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `M` is a square matrix over the index type of the shape.
 
-pred leanBesselGraphTraceMulSubEqZeroHolds()
+macro leanBesselGraphTraceMulSubEqZeroHolds =
+  forall sh: Shape; forall s: GraphElement; forall m: IndexedMatrix;
+    isGraphElementOf(s, sh) ->
+    isBlockTriangularByLevel(m) ->
+    traceTimesGraphDifference(sh, m, s) = ZERO_COMPLEX
+
 pred aSumOverASetIsTheSumOverItsNonzeroTermsHolds = mathlib_l5.aSumOverASetIsTheSumOverItsNonzeroTermsHolds
 
 // `besselGraph_trace_mul_sub_eq_zero`.

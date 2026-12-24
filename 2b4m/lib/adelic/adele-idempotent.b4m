@@ -141,10 +141,51 @@ proof
     [by cite theIdemApplyLemmaInternals]
 qed
 
-// `idem_mul_mem_Ô`: lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1
-// opaque: the vocabulary of the quoted Lean statement
+// `𝔸f E`, its field, product, difference and constants; `Ô E`; the places `FinPlace E` and sets of them;
+// the component `x w` and its valuation `v (x w)`; `idem S`
+// lost: the finite adeles, the sets of places and the local fields are one sort each for all fields;
+// `finAdeleField` and `placeSetField` record the field; `v` takes values in a totally ordered group
+// that is one sort `ValueElement`
 
-pred theIdemMulMemFactHolds(E: NumberField)
+sort FiniteAdele
+
+oper finAdeleField(x: FiniteAdele) => NumberField
+oper mulFinAdele(a: FiniteAdele, b: FiniteAdele) => FiniteAdele
+oper subFinAdele(a: FiniteAdele, b: FiniteAdele) => FiniteAdele
+oper oneFinAdele(E: NumberField) => FiniteAdele
+
+pred isIntegralFiniteAdele(x: FiniteAdele)
+
+sort PlaceSet
+
+oper placeSetField(S: PlaceSet) => NumberField
+
+pred isInPlaceSet(w: FinitePlace, S: PlaceSet)
+
+oper idempotentOfPlaceSet(S: PlaceSet) => FiniteAdele
+oper complementPlaceSet(S: PlaceSet) => PlaceSet
+
+sort ValueElement
+
+const ONE_VALUE: ValueElement
+
+pred valueLessOrEqual(a: ValueElement, b: ValueElement)
+pred valueLess(a: ValueElement, b: ValueElement)
+
+oper valuationOfComponent(x: FiniteAdele, w: FinitePlace) => ValueElement
+
+// `idem_mul_mem_Ô`: lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1
+
+macro theIdemMulMemFactHolds(E) =
+  forall S: PlaceSet;
+    placeSetField(S) = E ->
+    forall x: FiniteAdele;
+      finAdeleField(x) = E ->
+      (isIntegralFiniteAdele(mulFinAdele(idempotentOfPlaceSet(S), x)) iff
+       (forall w: FinitePlace;
+          fieldOfPlace(w) = E ->
+          isInPlaceSet(w, S) ->
+          valueLessOrEqual(valuationOfComponent(x, w), ONE_VALUE)))
 
 hole theIdemMulMemFactInternals: forall E: NumberField; theIdemMulMemFactHolds(E)
 
@@ -158,9 +199,11 @@ proof
 qed
 
 // `idem_mul_self`: lemma idem_mul_self : idem S * idem S = idem S
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemMulSelfFactHolds(E: NumberField)
+macro theIdemMulSelfFactHolds(E) =
+  forall S: PlaceSet;
+    placeSetField(S) = E ->
+    mulFinAdele(idempotentOfPlaceSet(S), idempotentOfPlaceSet(S)) = idempotentOfPlaceSet(S)
 
 hole theIdemMulSelfFactInternals: forall E: NumberField; theIdemMulSelfFactHolds(E)
 
@@ -174,9 +217,12 @@ proof
 qed
 
 // `idem_compl`: lemma idem_compl : idem Sᶜ = 1 - idem S
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theIdemComplFactHolds(E: NumberField)
+macro theIdemComplFactHolds(E) =
+  forall S: PlaceSet;
+    placeSetField(S) = E ->
+    idempotentOfPlaceSet(complementPlaceSet(S)) =
+      subFinAdele(oneFinAdele(E), idempotentOfPlaceSet(S))
 
 hole theIdemComplFactInternals: forall E: NumberField; theIdemComplFactHolds(E)
 
@@ -189,10 +235,18 @@ proof
     [by cite theIdemComplFactInternals]
 qed
 
-// `v_star_apply` (`lib/adelic/adele-idempotent.b4m`): `@[simp] lemma v_star_apply : v (star x w) = v (x (star w))`
-// opaque: the vocabulary of the quoted Lean statement
+// `star x` on the finite adeles of a CM field, and `star w` of a place (`starPlace`)
 
-pred theVStarApplyResultHolds(w: FinitePlace)
+oper starFinAdele(x: FiniteAdele) => FiniteAdele
+
+// `v_star_apply` (`lib/adelic/adele-idempotent.b4m`): `@[simp] lemma v_star_apply : v (star x w) = v (x (star w))`
+// Hypotheses of the Lean statement: [IsCMField E], x : 𝔸f E, w : FinPlace E.
+
+macro theVStarApplyResultHolds(w) =
+  isCMField(fieldOfPlace(w)) ->
+  forall x: FiniteAdele;
+    finAdeleField(x) = fieldOfPlace(w) ->
+    valuationOfComponent(starFinAdele(x), w) = valuationOfComponent(x, starPlace(w))
 
 hole theVStarApplyResultInternals:
   forall w: FinitePlace; isCMField(fieldOfPlace(w)) -> theVStarApplyResultHolds(w)
@@ -207,10 +261,31 @@ proof
     [by cite theVStarApplyResultInternals]
 qed
 
-// `v_inv`: Lean signature: variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [Fintype ι'] [Fintype X] {s s' N ε ε'} {V : Space E ι ε} {V' : Space E ι' ε'} {Y : Grading V N X s} attribute [local simp] gradedGram ite_apply division_def v_inv smul_smul atPlace
-// opaque: the vocabulary of the quoted Lean statement
+// `(𝔸f E)ˣ`, its inverse, the component `x.1 w` in the local field, and the local inverse and zero test
+// lost: the local fields are one sort `LocalElement` for all places
 
-pred leanVInvHolds(w: FinitePlace)
+sort FiniteIdele
+
+oper ideleField(x: FiniteIdele) => NumberField
+oper inverseIdele(x: FiniteIdele) => FiniteIdele
+
+sort LocalElement
+
+const ZERO_LOCAL: LocalElement
+const ONE_LOCAL: LocalElement
+
+oper ideleComponent(x: FiniteIdele, w: FinitePlace) => LocalElement
+oper inverseLocal(a: LocalElement) => LocalElement
+
+// `v_inv`: Lean signature: variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [Fintype ι'] [Fintype X] {s s' N ε ε'} {V : Space E ι ε} {V' : Space E ι' ε'} {Y : Grading V N X s} attribute [local simp] gradedGram ite_apply division_def v_inv smul_smul atPlace
+// Lean: lemma v_inv (x : (𝔸f E)ˣ) : x⁻¹.1 w = (x.1 w)⁻¹ ∧ x.1 w ≠ 0
+// lost: `E` and `w` are the variables of the enclosing section
+
+macro leanVInvHolds(w) =
+  forall x: FiniteIdele;
+    ideleField(x) = fieldOfPlace(w) ->
+    (ideleComponent(inverseIdele(x), w) = inverseLocal(ideleComponent(x, w)) and
+     ideleComponent(x, w) != ZERO_LOCAL)
 
 hole leanVInvInternals:
   (forall w: FinitePlace; leanEvalAtApplyHolds(w)) -> forall w: FinitePlace; leanVInvHolds(w)
@@ -227,10 +302,18 @@ proof
     [using specialize leanVInvInternals lean-eval-at-apply]
 qed
 
-// `star_idem`: lemma star_idem S : star (idem S : 𝔸f E) = idem (star ⁻¹' S)
-// opaque: finite adeles 𝔸f E, idem, star ⁻¹' S
+// the preimage `star ⁻¹' S` of a set of places
 
-pred theStarIdemFactHolds(E: NumberField)
+oper starPreimagePlaceSet(S: PlaceSet) => PlaceSet
+
+// `star_idem`: lemma star_idem S : star (idem S : 𝔸f E) = idem (star ⁻¹' S)
+// Hypotheses of the Lean statement: [IsCMField E].
+
+macro theStarIdemFactHolds(E) =
+  isCMField(E) ->
+  forall S: PlaceSet;
+    placeSetField(S) = E ->
+    starFinAdele(idempotentOfPlaceSet(S)) = idempotentOfPlaceSet(starPreimagePlaceSet(S))
 
 hole theStarIdemFactInternals: forall E: NumberField; isCMField(E) -> theStarIdemFactHolds(E)
 
@@ -243,10 +326,17 @@ proof
     [by cite theStarIdemFactInternals]
 qed
 
-// `idem_apply`: @[local simp] lemma idem_apply : idem S w = ite (w ∈ S) 1 0
-// opaque: the vocabulary of the quoted Lean statement
+// the component `x w` of a finite adele in the local field at w
 
-pred theIdemApplyFactHolds(w: FinitePlace)
+oper adeleComponent(x: FiniteAdele, w: FinitePlace) => LocalElement
+
+// `idem_apply`: @[local simp] lemma idem_apply : idem S w = ite (w ∈ S) 1 0
+
+macro theIdemApplyFactHolds(w) =
+  forall S: PlaceSet;
+    placeSetField(S) = fieldOfPlace(w) ->
+    ((isInPlaceSet(w, S) -> adeleComponent(idempotentOfPlaceSet(S), w) = ONE_LOCAL) and
+     ((not isInPlaceSet(w, S)) -> adeleComponent(idempotentOfPlaceSet(S), w) = ZERO_LOCAL))
 
 hole theIdemApplyFactInternals: forall w: FinitePlace; theIdemApplyFactHolds(w)
 
@@ -259,10 +349,28 @@ proof
     [by cite theIdemApplyFactInternals]
 qed
 
-// `reduceAt_algebraMap` (`Lib.Adelic.Adeles.AdeleIdempotent`): @[simp] lemma reduceAt_algebraMap x : reduceAt w (algebraMap (𝓞 E) _ x) = algebraMap _ _ x
-// opaque: the vocabulary of the quoted Lean statement
+// `Ô E` as a sort, the reduction `reduceAt w : Ô E → 𝓞 E / w`, the images of `x : 𝓞 E` in `Ô E` and in
+// the residue ring, and the zero of the residue ring
+// lost: the residue rings are one sort `ResidueElement` for all places
 
-pred leanReduceAtAlgebraMapHolds(w: FinitePlace, x: RingInteger)
+sort IntegralFiniteAdele
+
+oper integralAdeleField(a: IntegralFiniteAdele) => NumberField
+oper finiteAdeleOfIntegral(a: IntegralFiniteAdele) => FiniteAdele
+oper integralAdeleOfInteger(x: RingInteger) => IntegralFiniteAdele
+
+sort ResidueElement
+
+const ZERO_RESIDUE: ResidueElement
+
+oper reduceAt(w: FinitePlace, a: IntegralFiniteAdele) => ResidueElement
+oper residueOfInteger(w: FinitePlace, x: RingInteger) => ResidueElement
+
+// `reduceAt_algebraMap` (`Lib.Adelic.Adeles.AdeleIdempotent`): @[simp] lemma reduceAt_algebraMap x : reduceAt w (algebraMap (𝓞 E) _ x) = algebraMap _ _ x
+
+macro leanReduceAtAlgebraMapHolds(w, x) =
+  fieldOfInteger(x) = fieldOfPlace(w) ->
+  reduceAt(w, integralAdeleOfInteger(x)) = residueOfInteger(w, x)
 
 hole leanReduceAtAlgebraMapInternals:
   forall w: FinitePlace; forall x: RingInteger;
@@ -281,9 +389,12 @@ proof
 qed
 
 // `reduceAt_eq_zero` (`Lib.Adelic.Adeles.AdeleIdempotent`): @[simp] lemma reduceAt_eq_zero {x} : reduceAt w x = 0 ↔ v (x.1 w) < 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanReduceAtEqZeroHolds(w: FinitePlace)
+macro leanReduceAtEqZeroHolds(w) =
+  forall a: IntegralFiniteAdele;
+    integralAdeleField(a) = fieldOfPlace(w) ->
+    (reduceAt(w, a) = ZERO_RESIDUE iff
+     valueLess(valuationOfComponent(finiteAdeleOfIntegral(a), w), ONE_VALUE))
 
 hole leanReduceAtEqZeroInternals:
   twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds() ->
@@ -302,11 +413,31 @@ proof
       two-elements-of-the-valuation-ring-have-the-same-residue-exactly-when-the-valuation-of-their-difference-is-below-one]
 qed
 
-// `exists_idele_eq_uniformizer_zpow`: for an integer valued function d on the finite places with finite support there is a finite idele whose valuation at each place w is the d w-th power of a uniformiser (as Lean states: lemma exists_idele_eq_uniformizer_zpow (d : _ → ℤ) (hd : d.HasFiniteSupport) : ∃ x : (𝔸f E)ˣ, ∀ w, ...)
-// opaque: finite ideles, uniformiser
+// an integer valued function `d` on the places of a field with `d.HasFiniteSupport`, its value `d w`,
+// the uniformiser of a place, and the integer power of a local element
 
-pred everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(
-  E: NumberField)
+sort Int = mathlib_dataexist.Int
+sort PlaceIntegerFunction
+
+oper placeIntegerFunctionField(d: PlaceIntegerFunction) => NumberField
+oper placeIntegerValue(d: PlaceIntegerFunction, w: FinitePlace) => Int
+
+pred hasFiniteSupport(d: PlaceIntegerFunction)
+
+oper uniformizer(w: FinitePlace) => LocalElement
+oper powerInt(a: LocalElement, k: Int) => LocalElement
+
+// `exists_idele_eq_uniformizer_zpow`: for an integer valued function d on the finite places with finite support there is a finite idele whose valuation at each place w is the d w-th power of a uniformiser (as Lean states: lemma exists_idele_eq_uniformizer_zpow (d : _ → ℤ) (hd : d.HasFiniteSupport) : ∃ x : (𝔸f E)ˣ, ∀ w, ...)
+
+macro everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesHolds(E) =
+  forall d: PlaceIntegerFunction;
+    placeIntegerFunctionField(d) = E ->
+    hasFiniteSupport(d) ->
+    exists x: FiniteIdele;
+      (ideleField(x) = E and
+       (forall w: FinitePlace;
+          fieldOfPlace(w) = E ->
+          ideleComponent(x, w) = powerInt(inverseLocal(uniformizer(w)), placeIntegerValue(d, w))))
 
 hole everyFiniteIdeleOfAGivenValuationPatternExistsAsAProductOfUniformiserPowersAtTheFinitelyManyPlacesInternals:
   mathlib_k1.aFamilyOfLocalUnitsThatAreIntegralAtAllButFinitelyManyPlacesDefinesAFiniteIdeleHolds() ->

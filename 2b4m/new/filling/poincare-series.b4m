@@ -58,10 +58,43 @@ proof
     [using specialize thePoincareSeriesHasTheAmplitudeSumsAsItsGramInternals absolute interchange]
 qed
 
-// `Filling.Fits.adelicEquiv_ratEquiv`: the adelic coordinates of the image of a rational point of the group are its rational image
-// opaque: Filling.Fits.adelicEquiv_ratEquiv
+// Vocabulary of `Filling.Fits`: the datum `X : S.Fits V l kw Y η` of a space V, Bessel types l and
+// kw, a grading Y and a central element η.
 
-pred theAdelicImageOfARationalPointIsItsRationalImageHolds(S: Filling)
+sort RatUnitary = setup.RatUnitary
+sort AdelicUnitary = setup.AdelicUnitary
+sort FinUnitary = setup.FinUnitary
+sort HFinElement = setup.HFinElement
+sort Fit
+sort StdElement
+sort StdFinElement
+
+oper ratToAdelic = setup.ratToAdelic
+oper adelicToFin = setup.adelicToFin
+oper inclHFin = setup.inclHFin
+oper mulFin = setup.mulFin
+oper inverseFin = setup.inverseFin
+
+pred inPrincipalLevel = setup.inPrincipalLevel
+pred isFitOf(x: Fit, S: Filling)
+
+// `X.ratEquiv`, `X.adelicEquiv`, `X.finiteEquiv`, the finite part `g.2`, `η`
+
+oper ratEquivOf(x: Fit, g: RatUnitary) => StdElement
+oper adelicEquivOf(x: Fit, g: StdElement) => AdelicUnitary
+oper finiteEquivOf(x: Fit, k: StdFinElement) => FinUnitary
+oper finitePartOf(g: StdElement) => StdFinElement
+oper etaOf(x: Fit) => HFinElement
+
+// `k ∈ S.stdPrincipalLevel`
+
+pred inStdPrincipalLevel(S: Filling, k: StdFinElement)
+
+// `Filling.Fits.adelicEquiv_ratEquiv`: the adelic coordinates of the image of a rational point of the group are its rational image
+
+macro theAdelicImageOfARationalPointIsItsRationalImageHolds(S) =
+  forall x: Fit;
+    isFitOf(x, S) -> forall g: RatUnitary; adelicEquivOf(x, ratEquivOf(x, g)) = ratToAdelic(S, g)
 
 intheory theAdelicImageOfARationalPointIsItsRationalImage
 
@@ -79,9 +112,12 @@ proof
 qed
 
 // `Filling.Fits.mem_stdPrincipalLevel_iff`: k lies in the standard principal level exactly when its finite coordinates lie in the principal level
-// opaque: Filling.Fits.mem_stdPrincipalLevel_iff
 
-pred theStandardPrincipalLevelIsTheLevelOfTheFiniteCoordinatesHolds(S: Filling)
+macro theStandardPrincipalLevelIsTheLevelOfTheFiniteCoordinatesHolds(S) =
+  forall x: Fit;
+    isFitOf(x, S) ->
+    forall k: StdFinElement;
+      (inStdPrincipalLevel(S, k) iff inPrincipalLevel(S, finiteEquivOf(x, k)))
 
 intheory theStandardPrincipalLevelIsTheLevelOfTheFiniteCoordinates
 
@@ -107,9 +143,15 @@ proof
 qed
 
 // `finiteEquiv_eq_adelicToFin` (`new/filling/poincare-series.b4m`): `lemma finiteEquiv_eq_adelicToFin : X.finiteEquiv g.2 = (S.inclHFin η)⁻¹ * S.adelicToFin (X.adelicEquiv g) * S.inclHFin η`
-// opaque: Fin n, S.inclHFin, S.adelicToFin, X.adelicEquiv, X.finiteEquiv
+// lost: the index n of `Fin n`.
 
-pred theFiniteEquivEqAdelicToFinResultHolds(S: Filling)
+macro theFiniteEquivEqAdelicToFinResultHolds(S) =
+  forall x: Fit;
+    isFitOf(x, S) ->
+    forall g: StdElement;
+      finiteEquivOf(x, finitePartOf(g)) =
+        mulFin(mulFin(inverseFin(inclHFin(S, etaOf(x))), adelicToFin(S, adelicEquivOf(x, g))),
+          inclHFin(S, etaOf(x)))
 
 intheory theFiniteEquivEqAdelicToFinResult
 

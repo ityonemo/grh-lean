@@ -16,6 +16,7 @@ theory analysis <<< "../../lib/general/analysis.b4m"
 theory real_sqrt <<< "std/real/sqrt.b4m"
 theory mathlib_l5 <<< "../../mathlib-l5.b4m"
 theory quad_field <<< "../../lib/general/quad-field.b4m"
+theory complex <<< "std/complex.b4m"
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory mathlib_m4 <<< "../../mathlib-m4.b4m"
 
@@ -664,10 +665,86 @@ proof
       the-generator]
 qed
 
-// `placeOfInt_pow`: [Lean: lemma Parameters.placeOfInt_pow i : P.placeOfInt s ν ^ i = P.placeOfInt s (ν ^ i)]
-// opaque: P.placeOfInt, Parameters.placeOfInt_pow
+// Vocabulary of `New/Data/Different`: the field `E = P.E s`, its chosen root `ζ`, the Galois action of an infinite place,
+// the embeddings `Φ v`, and the integers `c₀`, `√−d`, `ϖ`, `P'(ζ)` of `𝓞 E`.
+// to relocate to new/data/different.b4m (its Lean mirror), the sorts to mathlib-dataexist.b4m
 
-pred thePlaceOfAnIntegerPowerIsThePowerOfThePlaceHolds(P: Parameters, s: Nat)
+sort FieldElement = quad_field.FieldElement
+sort Complex = complex.Complex
+
+// an element of the base field `P.K = ℚ(√−d)`
+
+sort BaseElement
+
+oper negInteger(y: RingInteger) => RingInteger
+oper subInteger = quad_field.subInteger
+oper oneInteger = quad_field.oneInteger
+oper starInteger = mathlib_dataexist.starInteger
+oper natCastInteger = mathlib_dataexist.natCastInteger
+
+// `a / b` on natural numbers, total in Lean
+
+oper divNat(a: Nat, b: Nat) => Nat
+oper powerIntNat(nu: Int, n: Nat) => Int
+oper powerFieldNat(x: FieldElement, n: Nat) => FieldElement
+oper powerFieldInt(x: FieldElement, nu: Int) => FieldElement
+
+// `P.ζ s`, the chosen primitive `N₁`-th root of unity of `E`, and `P.zetaInt s` in `𝓞 E`
+
+oper zeta(P: Parameters, s: Nat) => FieldElement
+oper zetaInt(P: Parameters, s: Nat) => RingInteger
+
+// the coercion `𝓞 E → E`
+
+oper integerToField(y: RingInteger) => FieldElement
+
+// `P.galOfPlace s v x`, the element of `Gal(E/K)` of the place `v` applied to `x`
+
+oper galoisOfPlace(P: Parameters, s: Nat, v: InfinitePlace, x: FieldElement) => FieldElement
+
+// `Φ v x` for `x : E`, and `Φ v (algebraMap P.K E y)`
+
+oper phiAt(P: Parameters, s: Nat, v: InfinitePlace, x: FieldElement) => Complex
+oper baseIntoField(P: Parameters, s: Nat, y: BaseElement) => FieldElement
+oper baseAsComplex(P: Parameters, y: BaseElement) => Complex
+
+// `IsPrimitiveRoot z n` for `z : 𝓞 E`
+
+pred isPrimitiveRootInteger(z: RingInteger, n: Nat)
+
+// `a ∣ b` in `𝓞 E`
+
+pred integerDivides(a: RingInteger, b: RingInteger)
+
+// `P.c₀InE s`, `P.sqrtNegDInE s`, `P.ϖ s`
+
+oper c0InE(P: Parameters, s: Nat) => RingInteger
+oper sqrtNegDInE(P: Parameters, s: Nat) => RingInteger
+oper varpi(P: Parameters, s: Nat) => RingInteger
+
+// `(cyclotomic (P.N₁ s) _).derivative.eval z` for `z : 𝓞 E`
+
+oper cyclotomicDerivativeInteger(P: Parameters, s: Nat, z: RingInteger) => RingInteger
+
+// `P.relDifferentGen s`
+
+oper relDifferentGen(P: Parameters, s: Nat) => RingInteger =
+  cyclotomicDerivativeInteger(P, s, zetaInt(P, s))
+
+// `span {y} = differentIdeal (𝓞 P.K) (𝓞 E)`
+
+pred relativeDifferentIsSpanOf(y: RingInteger)
+
+// `(𝓞 P.K)[z] = ⊤` in `𝓞 E`
+
+pred relativeAdjoinIsAll(z: RingInteger)
+
+// `placeOfInt_pow`: [Lean: lemma Parameters.placeOfInt_pow i : P.placeOfInt s ν ^ i = P.placeOfInt s (ν ^ i)]
+// Lost: the integer power `ν ^ i` is the opaque `powerIntNat`.
+
+macro thePlaceOfAnIntegerPowerIsThePowerOfThePlaceHolds(P, s) =
+  forall nu: Int; forall i: Nat;
+    powerPlace(P, s, placeOfInt(P, s, nu), i) = placeOfInt(P, s, powerIntNat(nu, i))
 
 intheory thePlaceOfAnIntegerPowerIsThePowerOfThePlace
 
@@ -717,9 +794,9 @@ proof
 qed
 
 // `star_sqrtNegDInE`: [Lean: lemma star_sqrtNegDInE : star (P.sqrtNegDInE s) = -P.sqrtNegDInE s]
-// opaque: P.sqrtNegDInE
 
-pred theConjugateOfTheSquareRootOfMinusDIsItsNegativeHolds(P: Parameters, s: Nat)
+macro theConjugateOfTheSquareRootOfMinusDIsItsNegativeHolds(P, s) =
+  starInteger(sqrtNegDInE(P, s)) = negInteger(sqrtNegDInE(P, s))
 
 intheory theConjugateOfTheSquareRootOfMinusDIsItsNegative
 
@@ -764,9 +841,12 @@ proof
 qed
 
 // `galOfPlace_zeta`: Lean signature: lemma Parameters.galOfPlace_zeta v : P.galOfPlace s v (P.ζ s) = P.ζ s ^ (P.placeClass dvd_rfl v).1.val
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `(P.placeClass dvd_rfl v).1.val` is `unitValue(placeClass(P, s, N₁, v))`.
 
-pred leanGalOfPlaceZetaHolds(P: Parameters, s: Nat)
+macro leanGalOfPlaceZetaHolds(P, s) =
+  forall v: InfinitePlace;
+    galoisOfPlace(P, s, v, zeta(P, s)) =
+      powerFieldNat(zeta(P, s), unitValue(placeClass(P, s, levelTower(P, s), v)))
 
 // `galOfPlace_zeta`.
 hole theGaloisElementOfAnInfinitePlaceActsOnTheRootOfUnityByThePowerGivenByThePlaceClassInternals:
@@ -784,9 +864,12 @@ qed
 intheory theGaloisElementOfAnInfinitePlaceActsOnTheRootOfUnityByThePowerGivenByThePlaceClass
 
 // `galOfPlace_placeOfInt_zeta`: Lean signature: lemma Parameters.galOfPlace_placeOfInt_zeta (h : IsCoprime ν P.N₀) : P.galOfPlace s (P.placeOfInt s ν) (P.ζ s) = P.ζ s ^ ν
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanGalOfPlacePlaceOfIntZetaHolds(P: Parameters, s: Nat)
+macro leanGalOfPlacePlaceOfIntZetaHolds(P, s) =
+  forall nu: Int;
+    isCoprimeToNat(nu, levelOf(P)) ->
+    galoisOfPlace(P, s, placeOfInt(P, s, nu), zeta(P, s)) = powerFieldInt(zeta(P, s), nu)
+
 pred aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersComposeHolds = mathlib_f5.aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersComposeHolds
 
 // `galOfPlace_placeOfInt_zeta`.
@@ -825,9 +908,9 @@ qed
 intheory theGaloisElementOfThePlaceNamedByAnIntegerCoprimeToTheLevelRaisesTheRootOfUnityToThatInteger
 
 // `star_c₀InE`: Lean signature: lemma star_c₀InE P s : star (c₀InE P s) = 1 - P.c₀InE s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanStarCInEHolds(P: Parameters, s: Nat)
+macro leanStarCInEHolds(P, s) =
+  starInteger(c0InE(P, s)) = subInteger(oneInteger(cyclotomicField(P, s)), c0InE(P, s))
 
 // `star_c₀InE`.
 hole theConjugateOfTheFirstGeneratorOfTheDifferentIsOneMinusItselfInternals:
@@ -851,9 +934,17 @@ qed
 intheory theConjugateOfTheFirstGeneratorOfTheDifferentIsOneMinusItself
 
 // `relDifferent_spec`: Lean signature: lemma relDifferent_spec (hz : IsPrimitiveRoot z (P.N₁ s)) : let y
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ring `𝓞 P.K` is implicit in `relativeDifferentIsSpanOf` and `relativeAdjoinIsAll`; the `let y` is the
+// operation `cyclotomicDerivativeInteger`.
 
-pred leanRelDifferentSpecHolds(P: Parameters, s: Nat)
+macro leanRelDifferentSpecHolds(P, s) =
+  forall z: RingInteger;
+    isPrimitiveRootInteger(z, levelTower(P, s)) ->
+    (integerDivides(cyclotomicDerivativeInteger(P, s, z),
+       natCastInteger(cyclotomicField(P, s), levelTower(P, s))) and
+     relativeDifferentIsSpanOf(cyclotomicDerivativeInteger(P, s, z)) and
+     relativeAdjoinIsAll(z))
+
 pred theConductorOfAGeneratorTimesTheDifferentIdealIsTheIdealGeneratedByTheDerivativeOfItsMinimalPolynomialStatement = mathlib_d4.theConductorOfAGeneratorTimesTheDifferentIdealIsTheIdealGeneratedByTheDerivativeOfItsMinimalPolynomialStatement
 pred aCyclotomicFieldIsGeneratedByAPrimitiveRootAndTheCyclotomicPolynomialIsTheMinimalPolynomialOfItsPrimitiveRootsHolds = mathlib_f5.aCyclotomicFieldIsGeneratedByAPrimitiveRootAndTheCyclotomicPolynomialIsTheMinimalPolynomialOfItsPrimitiveRootsHolds
 
@@ -900,9 +991,9 @@ qed
 intheory theCyclotomicDerivativeAtAPrimitiveRootGeneratesTheDifferentAndTheRingIsTheAdjunction
 
 // `different_eq_span_varpi`: Lean signature: /-- The different of E over ℚ is the principal ideal generated by ϖ_E (`Parameters.ϖ`). -/ lemma different_eq_span_varpi : differentIdeal ℤ _ = span {P.ϖ s}
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanDifferentEqSpanVarpiHolds(P: Parameters, s: Nat)
+macro leanDifferentEqSpanVarpiHolds(P, s) = mathlib_lib.differentIsSpanOf(varpi(P, s))
+
 pred theDifferentOfATowerOfNumberFieldsIsTheProductOfTheRelativeDifferentAndTheDifferentOfTheBaseHolds = mathlib_f5.theDifferentOfATowerOfNumberFieldsIsTheProductOfTheRelativeDifferentAndTheDifferentOfTheBaseHolds
 pred aProductOfPrincipalIdealsIsTheIdealOfTheProductAndAUnitMultipleOfAGeneratorGeneratesTheSameIdealHolds = mathlib_f5.aProductOfPrincipalIdealsIsTheIdealOfTheProductAndAUnitMultipleOfAGeneratorGeneratesTheSameIdealHolds
 
@@ -937,9 +1028,10 @@ qed
 intheory theDifferentOfTheCyclotomicFieldOverTheRationalsIsGeneratedByTheDifferentGenerator
 
 // `pow_d_ne_neg_one` (`New/Data/Different`): Lean signature: lemma Parameters.pow_d_ne_neg_one n : (P.d : ZMod P.N₀) ^ n ≠ -1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `(P.d : ZMod P.N₀) ^ n = -1` is `N₀ ∣ d ^ n + 1`.
 
-pred leanPowDNeNegOneHolds(P: Parameters, n: Nat)
+macro leanPowDNeNegOneHolds(P, n) =
+  not divides(levelOf(P), addNat(powerNat(primeOf(P), n), ONE_NAT))
 
 // `pow_d_ne_neg_one`.
 hole leanPowDNeNegOneInternals:
@@ -959,9 +1051,10 @@ proof
 qed
 
 // `phi_algebraMap`: [Lean: @[simp] lemma phi_algebraMap v x : Φ v (algebraMap P.K (P.E s) x) = x]
-// opaque: the embedding Φ v of E at the infinite place v, the inclusion of K in E; instance context: P : Parameters, s, v : P.Φ s, x : P.K
 
-pred leanPhiAlgebraMapHolds(P: Parameters, s: Nat)
+macro leanPhiAlgebraMapHolds(P, s) =
+  forall v: InfinitePlace; forall x: BaseElement;
+    phiAt(P, s, v, baseIntoField(P, s, x)) = baseAsComplex(P, x)
 
 intheory leanPhiAlgebraMap
 
@@ -977,9 +1070,10 @@ proof
 qed
 
 // `Parameters.phi_mul`: [Lean: lemma Parameters.phi_mul v v' x : Φ (v * v') x = Φ v (P.galOfPlace s v' x)]
-// opaque: the embedding Φ v, the group structure of the places, the isomorphism galOfPlace of the places with Gal(E/K); instance context: P : Parameters, s, v, v' : P.Φ s, x : P.E s
 
-pred leanPhiMulHolds(P: Parameters, s: Nat)
+macro leanPhiMulHolds(P, s) =
+  forall v: InfinitePlace; forall w: InfinitePlace; forall x: FieldElement;
+    phiAt(P, s, mulPlace(P, s, v, w), x) = phiAt(P, s, v, galoisOfPlace(P, s, w, x))
 
 intheory leanPhiMul
 
@@ -995,9 +1089,8 @@ proof
 qed
 
 // `coe_zetaInt`: [Lean: @[simp] lemma coe_zetaInt : P.zetaInt s = P.ζ s]
-// opaque: the chosen primitive root ζ of E and its image zetaInt in the ring of integers; instance context: P : Parameters, s
 
-pred leanCoeZetaIntHolds(P: Parameters, s: Nat)
+macro leanCoeZetaIntHolds(P, s) = integerToField(zetaInt(P, s)) = zeta(P, s)
 
 intheory leanCoeZetaInt
 
@@ -1013,9 +1106,9 @@ proof
 qed
 
 // `isPrimitiveRoot_zetaInt`: [Lean: lemma isPrimitiveRoot_zetaInt : IsPrimitiveRoot (P.zetaInt s) (P.N₁ s)]
-// opaque: the chosen root zetaInt in the ring of integers of E, primitivity of a root of unity; instance context: P : Parameters, s
 
-pred leanIsPrimitiveRootZetaIntHolds(P: Parameters, s: Nat)
+macro leanIsPrimitiveRootZetaIntHolds(P, s) =
+  isPrimitiveRootInteger(zetaInt(P, s), levelTower(P, s))
 
 intheory leanIsPrimitiveRootZetaInt
 
@@ -1038,9 +1131,9 @@ proof
 qed
 
 // `relDifferentGen_dvd_N₁`: [Lean: lemma relDifferentGen_dvd_N₁ : P.relDifferentGen s ∣ P.N₁ s]
-// opaque: the integer relDifferentGen, the derivative of the N₁-th cyclotomic polynomial at the chosen root; instance context: P : Parameters, s
 
-pred leanRelDifferentGenDvdNOneHolds(P: Parameters, s: Nat)
+macro leanRelDifferentGenDvdNOneHolds(P, s) =
+  integerDivides(relDifferentGen(P, s), natCastInteger(cyclotomicField(P, s), levelTower(P, s)))
 
 intheory leanRelDifferentGenDvdNOne
 
@@ -1068,9 +1161,12 @@ proof
 qed
 
 // `c₀InE_mul_one_sub`: [Lean: lemma c₀InE_mul_one_sub P s : c₀InE P s * (1 - P.c₀InE s) = ↑((P.d + 1) / 4)]
-// opaque: c₀ in the ring of integers of E, the quotient (d + 1)/4 of the natural numbers; instance context: P : Parameters, s
+// Lost: `↑((P.d + 1) / 4)` is the natural-number quotient cast into `𝓞 E`.
 
-pred leanC0InEMulOneSubHolds(P: Parameters, s: Nat)
+macro leanC0InEMulOneSubHolds(P, s) =
+  mathlib_dataexist.mulInteger(c0InE(P, s),
+    subInteger(oneInteger(cyclotomicField(P, s)), c0InE(P, s))) =
+    natCastInteger(cyclotomicField(P, s), divNat(addNat(primeOf(P), ONE_NAT), FOUR_NAT))
 
 intheory leanC0InEMulOneSub
 
@@ -1109,9 +1205,8 @@ proof
 qed
 
 // `lt_d`: [Lean: lemma lt_d : 64 < P.d]
-// opaque: the parameter prime d; instance context: P : Parameters
 
-pred leanLtDHolds(P: Parameters)
+macro leanLtDHolds(P) = lessThanNat(SIXTY_FOUR_NAT, primeOf(P))
 
 intheory leanLtD
 
@@ -1132,9 +1227,11 @@ proof
 qed
 
 // `dvd_norm_c₀`: [Lean: lemma dvd_norm_c₀ {s} (hp : p.Prime) (h : p ∣ P.N₁ s) : p ∣ (P.d + 1) / 4]
-// opaque: the natural number quotient (d + 1)/4, divisibility by a prime, the congruence data of Parameters; instance context: P : Parameters, s, p : ℕ
 
-pred leanDvdNormC0Holds(P: Parameters, s: Nat, p: Nat)
+macro leanDvdNormC0Holds(P, s, p) =
+  isPrime(p) ->
+  divides(p, levelTower(P, s)) ->
+  divides(p, divNat(addNat(primeOf(P), ONE_NAT), FOUR_NAT))
 
 intheory leanDvdNormC0
 

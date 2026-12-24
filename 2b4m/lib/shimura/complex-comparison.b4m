@@ -5,10 +5,223 @@ theory geometry <<< "../general/geometry.b4m"
 
 pred thetaFunctionsOfAFullLatticeAreProportionalAlongTheOrbitOfTheLatticeHolds = theta_orthogonality.thetaFunctionsOfAFullLatticeAreProportionalAlongTheOrbitOfTheLatticeHolds
 
-// lemma isSeparatingFamily_atGeneric [Smooth A.hom] [IsProper A.hom] {Z s} (h : @Surjective Z (_ ⟶ A) s) : IsSeparatingFamily (atGeneric s)
-// opaque: A.hom, instance [Smooth A.hom], instance [IsProper A.hom]
+theory canonical_multiplier <<< "canonical-multiplier.b4m"
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
 
-pred theIsSeparatingFamilyAtGenericFactHolds()
+sort Nat = peano.Nat
+sort Complex = canonical_multiplier.Complex
+sort SpacePoint = canonical_multiplier.SpacePoint
+sort LatticeForm = canonical_multiplier.LatticeForm
+sort Multiplier = canonical_multiplier.Multiplier
+sort FunctionFamily = canonical_multiplier.FunctionFamily
+
+// Vocabulary of the quoted statements; the finite complex space `V`, the valuation ring `O` of `ℂ` and the index types `ι`, `κ`, `Z`
+// are not tracked as type parameters.
+// to relocate to lib/shimura/section-lifts.b4m
+// An `O`-scheme `A : Over (Spec ⟨O⟩)`.
+
+sort OverScheme
+
+// A section `𝟙_ _ ⟶ A` of an `O`-scheme.
+
+sort SchemeSection
+
+// A family `s : Z → (𝟙_ _ ⟶ A)` of sections.
+
+sort SectionFamily
+
+// An element of the index type `Z` of a family of sections.
+
+sort FamilyIndex
+
+// A family of complex points `Spec ℂ ⟶ A.left`.
+
+sort PointFamily
+
+// A uniformisation `u : Uniformisation A V`.
+
+sort Uniformisation
+
+// A lattice `Λ` in `V`.
+
+sort Lattice
+
+// A line bundle `L : LineBundle _ κ`.
+
+sort LineBundle
+
+// Theta coordinates `θ : V → κ → ℂ`.
+
+sort ThetaCoordinates
+
+// An element of the index type `κ` of the coordinates of a line bundle.
+
+sort CoordinateIndex
+
+// An element of the finite index type `ι` of a family of theta functions.
+
+sort FunctionIndex
+
+// A submodule `N : Submodule O (L.H0 O)` of the sections of a line bundle.
+
+sort SectionModule
+
+// A module endomorphism `Φ : Module.End O (L.H0 O)`.
+
+sort SectionEndomorphism
+
+// A family `r : ι → N` of elements of `N`.
+
+sort SectionTuple
+
+// A field-valued point `t : Spec K ⟶ A.left`.
+
+sort FieldPoint
+
+// `Smooth A.hom`.
+
+pred isSmooth(a: OverScheme)
+
+// `IsProper A.hom`.
+
+pred isProper(a: OverScheme)
+
+// `IsAbelianScheme A`.
+
+pred isAbelianScheme(a: OverScheme)
+
+// `t` is a section of `A`.
+
+pred isSectionOf(t: SchemeSection, a: OverScheme)
+
+// `s` is a family of sections of `A`.
+
+pred isFamilyOf(s: SectionFamily, a: OverScheme)
+
+// `s z`.
+
+oper familyMember(s: SectionFamily, z: FamilyIndex) => SchemeSection
+
+// `atGeneric s`.
+
+oper atGeneric(s: SectionFamily) => PointFamily
+
+// `IsSeparatingFamily p`.
+
+pred isSeparatingFamily(p: PointFamily)
+
+// `u : Uniformisation A V` is a uniformisation of `A`.
+
+pred isUniformisationOf(u: Uniformisation, a: OverScheme)
+
+// `u.expMap`, as a family of sections indexed by `V`.
+
+oper uniformisationSections(u: Uniformisation) => SectionFamily
+
+// `u.L`.
+
+oper uniformisationLattice(u: Uniformisation) => Lattice
+
+// `HasThetaCoords Λ s L B χ θ`.
+
+pred hasThetaCoords(
+  lat: Lattice,
+  s: PointFamily,
+  l: LineBundle,
+  b: LatticeForm,
+  chi: Multiplier,
+  theta: ThetaCoordinates)
+
+// `IsPosRiemann B`.
+
+pred isPosRiemann(b: LatticeForm)
+
+// `IsUnit (n : O)`.
+
+pred natIsUnitInArc(n: Nat)
+
+// `a ∈ B.dualLattice`.
+
+pred inDualLattice(b: LatticeForm, a: SpacePoint)
+
+// `a ∈ u.L`.
+
+pred inUniformisationLattice(u: Uniformisation, a: SpacePoint)
+
+// `n • a`.
+
+oper natMultiple(n: Nat, a: SpacePoint) => SpacePoint
+
+// `IsTranslationLift L (u.expMap a) Φ`.
+
+pred isTranslationLift(l: LineBundle, u: Uniformisation, a: SpacePoint, phi: SectionEndomorphism)
+
+// `N ≤ N.comap Φ`.
+
+pred isStableUnder(n: SectionModule, phi: SectionEndomorphism)
+
+// `coordSection h.1 k ∈ N`.
+
+pred coordinateSectionIn(l: LineBundle, k: CoordinateIndex, n: SectionModule)
+
+// `f j ∈ B.thetaSpace χ`.
+
+pred familyMemberInThetaSpace(b: LatticeForm, chi: Multiplier, fs: FunctionFamily, j: FunctionIndex)
+
+// `f i ≠ 0`.
+
+pred familyMemberNonzero(fs: FunctionFamily, i: FunctionIndex)
+
+// `θ z i`.
+
+oper thetaValue(theta: ThetaCoordinates, z: SpacePoint, i: CoordinateIndex) => Complex
+
+// `f j z`.
+
+oper functionValue(fs: FunctionFamily, j: FunctionIndex, z: SpacePoint) => Complex
+
+// `(r j).1.1 i _ (atGeneric u.expMap z)`, the value of the `i`-th coordinate of the section `r j` at the complex point `z`.
+
+oper sectionValueAtGeneric(
+  rs: SectionTuple,
+  j: FunctionIndex,
+  i: CoordinateIndex,
+  u: Uniformisation,
+  z: SpacePoint) => Complex
+
+// `r j ∈ N`.
+
+pred sectionTupleIn(rs: SectionTuple, n: SectionModule)
+
+// The coordinate `i` of the section `r j` vanishes at `t ≫ (translation (u.expMap a)).left`.
+
+pred sectionVanishesAtTranslate(
+  rs: SectionTuple,
+  j: FunctionIndex,
+  i: CoordinateIndex,
+  t: FieldPoint,
+  u: Uniformisation,
+  a: SpacePoint)
+
+const ZERO_COMPLEX = complex.ZERO
+
+oper mulComplex = complex.mul
+oper divComplex = complex.div
+
+pred nonzeroComplex = complex.nonzero
+
+// lemma isSeparatingFamily_atGeneric [Smooth A.hom] [IsProper A.hom] {Z s} (h : @Surjective Z (_ ⟶ A) s) : IsSeparatingFamily (atGeneric s)
+// lost: the valuation ring `O` of `ℂ` (with `ValuativeArc O`), the index type `Z` and the typing of `s` over `A` are not tracked as type parameters;
+// the instances `[Smooth A.hom]` and `[IsProper A.hom]` are the hypotheses `isSmooth(a)` and `isProper(a)`; `Surjective s` is stated as every section being some `s z`.
+
+macro theIsSeparatingFamilyAtGenericFactHolds =
+  forall a: OverScheme; forall s: SectionFamily;
+    isSmooth(a) ->
+    isProper(a) ->
+    isFamilyOf(s, a) ->
+    (forall t: SchemeSection; isSectionOf(t, a) -> exists z: FamilyIndex; familyMember(s, z) = t) ->
+    isSeparatingFamily(atGeneric(s))
 
 intheory theIsSeparatingFamilyAtGenericFact
 
@@ -69,9 +282,41 @@ proof
 qed
 
 // lemma exists_sections_of_translation_stable [Finite κ] [IsPosRiemann B] {n : ℕ} (hn : IsUnit (n : O)) {N : Submodule O (L.H0 O)} (h_torsion : ∀ a ∈ B.dualLattice, n • a ∈ u.lattice) (h_lift : ∀ a ∈ B.dualLattice, ∃ Φ : Module.End O ↥(L.H0 O), IsTranslationLift L (u.expMap a) Φ ∧ N ≤ N.comap Φ) (hN : ∀ k : κ, coordSection h.isLinearSystem k ∈ N) {f : ι → V → ℂ} [Finite ι] (hf : ∀ j : ι, f j ∈ B.thetaSpace χ) (i : ι) (hf_ne : f i ≠ 0) : ∃ γ ≠ (0 : CommRingCat.of ℂ), ∃ r : ι → N, (∀ (j : ι) (k : κ) (z : V), θ z k ≠ 0 → (r j : L.H0 O).val k (CommRingCat.of ℂ) (atGeneric u.expMap z) = γ * f j z / θ z k) ∧ ∀ (K : Type) [Field K] (t : Spec (CommRingCat.of K) ⟶ A.left), ∃ a ∈ B.dualLattice, ∃ (j : ι) (k : κ), (r j : L.H0 O).val k ⟨K⟩ (t ≫ (translation (u.expMap a)).left) ≠ 0
-// opaque: Module, L.H0, u.expMap, B.dualLattice, CommRingCat.of, u.lattice, instance [Finite κ], instance [IsPosRiemann B], instance [Finite ι], instance [Field K]
+// lost: the valuation ring `O` of `ℂ`, the finite complex space `V`, the index types `ι`, `κ`, the base `L.H0 O` of `N`, the field `K` (any field) and the finiteness instances
+// `[Finite κ]`, `[Finite ι]` are not tracked as type parameters; `Module.End O (L.H0 O)` is the sort `SectionEndomorphism`; `[Field K]` is carried by the sort `FieldPoint`.
+// `γ ≠ 0` and `θ z i ≠ 0` are the guards of the division.
 
-pred theExistsSectionsOfTranslationStableFactHolds()
+macro theExistsSectionsOfTranslationStableFactHolds =
+  forall a: OverScheme; forall u: Uniformisation; forall l: LineBundle; forall b: LatticeForm;
+  forall chi: Multiplier; forall theta: ThetaCoordinates; forall n: Nat; forall nm: SectionModule;
+  forall fs: FunctionFamily; forall i: FunctionIndex;
+    isAbelianScheme(a) ->
+    isUniformisationOf(u, a) ->
+    hasThetaCoords(uniformisationLattice(u), atGeneric(uniformisationSections(u)), l, b, chi,
+      theta) ->
+    isPosRiemann(b) ->
+    natIsUnitInArc(n) ->
+    (forall x: SpacePoint;
+       inDualLattice(b, x) ->
+       (inUniformisationLattice(u, natMultiple(n, x)) and
+        (exists phi: SectionEndomorphism;
+           (isTranslationLift(l, u, x, phi) and isStableUnder(nm, phi))))) ->
+    (forall k: CoordinateIndex; coordinateSectionIn(l, k, nm)) ->
+    (forall j: FunctionIndex; familyMemberInThetaSpace(b, chi, fs, j)) ->
+    familyMemberNonzero(fs, i) ->
+    exists gamma: Complex;
+      (nonzeroComplex(gamma) and
+       (exists rs: SectionTuple;
+          (sectionTupleIn(rs, nm) and
+           (forall j: FunctionIndex; forall k: CoordinateIndex; forall z: SpacePoint;
+              nonzeroComplex(thetaValue(theta, z, k)) ->
+              sectionValueAtGeneric(rs, j, k, u, z) =
+                divComplex(mulComplex(gamma, functionValue(fs, j, z)), thetaValue(theta, z, k))) and
+           (forall t: FieldPoint;
+              not (forall x: SpacePoint;
+                 inDualLattice(b, x) ->
+                 forall j: FunctionIndex; forall k: CoordinateIndex;
+                   sectionVanishesAtTranslate(rs, j, k, t, u, x))))))
 
 intheory theExistsSectionsOfTranslationStableFact
 

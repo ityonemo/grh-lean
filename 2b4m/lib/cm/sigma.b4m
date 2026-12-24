@@ -25,11 +25,13 @@ theory peano <<< "std/peano.b4m"
 theory numerals <<< "../../numerals.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory frames <<< "../shimura/frames.b4m"
+theory real <<< "std/real.b4m"
 
 sort CMBase = frames.CMBase
 sort Complex = complex.Complex
 sort Int = integer.Int
 sort Nat = peano.Nat
+sort Real = real.Real
 
 const ZERO_NAT = peano.ZERO
 
@@ -38,6 +40,13 @@ oper mulNat = peano.mul
 
 const EIGHT_NAT = numerals.EIGHT_NAT
 const SEVEN_NAT = numerals.SEVEN_NAT
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const THREE_NAT = numerals.THREE_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const SIX_NAT = numerals.SIX_NAT
+const NINE_NAT = numerals.NINE_NAT
+const TWELVE_NAT = numerals.TWELVE_NAT
 
 macro isPrime(n) = mathlib_lib.isPrime(n)
 
@@ -48,10 +57,233 @@ pred isPrimeSevenModEight(d: Nat) iff
 pred anEntireFunctionEqualsItsTaylorSeriesHolds = mathlib_j5.anEntireFunctionEqualsItsTaylorSeriesHolds
 pred theRiemannFormEqOfIsFrameFactHolds = theta_coords.theRiemannFormEqOfIsFrameFactHolds
 
-// lemma multiplier_eq_canonicalMultiplier l (h : l ∈ m.uniformisation.L) : m.χ l = canonicalMultiplier Y.B (Y.intAction D.β) l
-// opaque: Y.B, Y.intAction, m.uniformisation.L
+// -- vocabulary of the CM sigma and theta functions (`Lib/CM/Sigma/*`) --------------------------------
+// Each symbol is undefined; the Lean object it stands for is named in its comment. `PeriodPair`, `CMLattice d`,
+// `ℂ → ℂ` and the finite-dimensional complex spaces `V` are sorts; the index `d` of a `CMLattice d` is recorded by `cmDisc`.
+// to relocate to lib/cm/sigma-function.b4m
 
-pred theMultiplierEqCanonicalMultiplierFactHolds()
+oper powerAtNatural = complex.powerAtNatural
+
+// the natural number `n` as an element of ℂ
+
+macro natAsComplex(n) = complex.fromReal(real.toReal(n))
+
+const TWO_COMPLEX: Complex = natAsComplex(TWO_NAT)
+const THREE_COMPLEX: Complex = natAsComplex(THREE_NAT)
+const FOUR_COMPLEX: Complex = natAsComplex(FOUR_NAT)
+const SIX_COMPLEX: Complex = natAsComplex(SIX_NAT)
+const TWELVE_COMPLEX: Complex = natAsComplex(TWELVE_NAT)
+const TWENTY_SEVEN_COMPLEX: Complex = natAsComplex(mulNat(THREE_NAT, NINE_NAT))
+const TWO_HUNDRED_SIXTEEN_COMPLEX: Complex = natAsComplex(mulNat(SIX_NAT, mulNat(SIX_NAT, SIX_NAT)))
+
+// `a / b` on ℂ, total with `a / 0 = 0`
+
+oper divideComplex(a: Complex, b: Complex) => Complex
+
+// `(m : ℂ)` for an integer `m`
+
+oper intAsComplex(m: Int) => Complex
+
+// `L : PeriodPair`, `L.ω₁`, `L.ω₂`, `L.lattice`, `g₂ L`, `g₃ L`, `area L`
+
+sort PeriodPair
+
+oper omega1(l: PeriodPair) => Complex
+oper omega2(l: PeriodPair) => Complex
+oper g2(l: PeriodPair) => Complex
+oper g3(l: PeriodPair) => Complex
+oper latticeArea(l: PeriodPair) => Real
+
+pred inLattice(l: PeriodPair, z: Complex)
+
+// `ℂ → ℂ` and, more generally, `V → ℂ` for a finite-dimensional complex space `V`, with `f z`, `deriv f`, `Differentiable ℂ f`
+
+sort ComplexFunction
+sort FinComplexSpace
+sort SpacePoint
+
+oper applyFn(f: ComplexFunction, z: Complex) => Complex
+oper applyOnSpace(f: ComplexFunction, z: SpacePoint) => Complex
+oper derivFn(f: ComplexFunction) => ComplexFunction
+
+pred isDifferentiable(f: ComplexFunction)
+pred isFunctionOn(f: ComplexFunction, v: FinComplexSpace)
+
+// `L.σ`, `℘[L]`, `℘'[L]`, `L.hermitianForm`, `sigmaSign L`, and the integer `L.hermitianForm.riemannForm L.ω₁ L.ω₂`
+
+oper sigmaFunction(l: PeriodPair) => ComplexFunction
+oper wpFunction(l: PeriodPair) => ComplexFunction
+oper wpDerivFunction(l: PeriodPair) => ComplexFunction
+oper sigmaSign(l: PeriodPair) => ComplexFunction
+oper riemannPeriods(l: PeriodPair) => Int
+
+// `LatticeForm L`, `IsAppellHumbert B χ`, `n • B`, `χ ^ n`, `IsPosRiemann B`, `IsFullRankLattice L`, `B.thetaSpace χ`
+
+sort LatticeForm
+sort SpaceLattice
+
+oper hermitianFormOf(l: PeriodPair) => LatticeForm
+oper scaleForm(n: Nat, b: LatticeForm) => LatticeForm
+oper powerFunction(chi: ComplexFunction, n: Nat) => ComplexFunction
+
+pred isAppellHumbert(b: LatticeForm, chi: ComplexFunction)
+pred isPositiveRiemann(b: LatticeForm)
+pred isFullRankLatticeIn(l: SpaceLattice, v: FinComplexSpace)
+pred isFormOnLattice(b: LatticeForm, l: SpaceLattice)
+pred isInThetaSpace(f: ComplexFunction, b: LatticeForm, chi: ComplexFunction)
+
+// `ℂ⟦X⟧` and `taylorAtZero f`
+
+sort PowerSeries
+
+oper taylorAtZero(f: ComplexFunction) => PowerSeries
+
+// `√d`, `a / b` on ℝ (total with `a / 0 = 0`)
+
+oper sqrtOfNat(d: Nat) => Real
+oper divideReal(a: Real, b: Real) => Real
+
+// `CMLattice d`: `C.1`, `C.area`, `C.latticeModule`, with the index `d` recorded by `cmDisc`
+
+sort CMLattice
+
+oper cmDisc(c: CMLattice) => Nat
+oper cmArea(c: CMLattice) => Real
+
+// `x : ℂˣ × (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ`, `↑x.1`, `‖x.1.1‖`, `absNorm x.2.1`, `y ∈ x.2.1`,
+// `z ∈ scaledIdeal d x` and `C.latticeModule = scaledIdeal d x`
+
+sort ScaledIdealData
+
+oper scalarOf(x: ScaledIdealData) => Complex
+oper scalarNorm(x: ScaledIdealData) => Real
+oper idealAbsNorm(x: ScaledIdealData) => Real
+
+pred isInIdealOf(x: ScaledIdealData, y: Complex)
+pred isInScaledIdeal(d: Nat, x: ScaledIdealData, z: Complex)
+pred latticeModuleEqScaledIdeal(c: CMLattice, x: ScaledIdealData)
+
+// `m : y.TorusModel Y`, `m.χ l`, `l ∈ m.uniformisation.L` and `canonicalMultiplier Y.B (Y.intAction D.β) l`
+// to relocate to lib/shimura/model-along-arc-r1.b4m
+
+sort TorusModel
+
+oper torusMultiplier(m: TorusModel, l: SpacePoint) => Complex
+oper torusCanonicalMultiplier(m: TorusModel, l: SpacePoint) => Complex
+
+pred isInUniformisationLattice(m: TorusModel, l: SpacePoint)
+
+// `ℕ × ℕ × ℕ`, `Polynomial ℂ`, subspaces and sets of functions, class group representatives, `ℤ × ℤ ≃ L.lattice`
+
+sort MonomialIndex
+sort ComplexPolynomial
+sort FunctionSubspace
+sort FunctionSet
+sort IdealClassRep
+sort IntegersSubmodule
+sort LatticeEquiv
+
+// `C : CMLattice d`: `C.1`, `C.t`, `C.a₁`, `C.Λ`, `C.θ`, `C.translatedWp`, `C.translatedWpDeriv`, `C.phiThetaCube`, `C.multiplier`,
+// `C.hermitianForm`, `C.twistedTranslate m y f`, `C.IsIsogeny L a N`, `f ∈ C.sections m` and `C.monomialSection x`
+
+oper cmPeriodPair(c: CMLattice) => PeriodPair
+oper latticeShift(c: CMLattice) => Complex
+oper coefficientA1(c: CMLattice) => Complex
+oper thetaFunction(c: CMLattice) => ComplexFunction
+oper translatedWp(c: CMLattice) => ComplexFunction
+oper translatedWpDeriv(c: CMLattice) => ComplexFunction
+oper phiThetaCube(c: CMLattice) => ComplexFunction
+oper cmMultiplier(c: CMLattice, z: Complex) => Complex
+oper cmHermitianForm(c: CMLattice) => LatticeForm
+oper twistedTranslate(c: CMLattice, m: Nat, y: Complex, f: ComplexFunction) => ComplexFunction
+oper canonicalMultiplier(c: CMLattice, a: Complex, z: Complex) => Complex
+oper monomialSection(c: CMLattice, x: MonomialIndex) => ComplexFunction
+
+pred inCMLattice(c: CMLattice, z: Complex)
+pred isIsogeny(c: CMLattice, l: PeriodPair, a: Complex, n: Nat)
+pred isSectionOfDegree(c: CMLattice, m: Nat, f: ComplexFunction)
+
+// `ℕ × ℕ × ℕ`, the index of a monomial section, with `x.2.1`, `x.2.2` and `monomialDeg x`
+
+oper monomialExponentSigma(x: MonomialIndex) => Nat
+oper monomialExponentG(x: MonomialIndex) => Nat
+oper monomialDeg(x: MonomialIndex) => Nat
+
+// `quadGen d`, `quadInt d`, `d` as the discriminant of the quadratic field
+
+oper quadGen(d: Nat) => Complex
+
+pred isInQuadInt(d: Nat, z: Complex)
+
+// a subspace of functions `S : Submodule ℂ (ℂ → ℂ)`, a set of functions, a span, and `f ∈ S`
+
+oper spanOfSet(s: FunctionSet) => FunctionSubspace
+oper thetaSpaceOf(b: LatticeForm, chi: ComplexFunction) => FunctionSubspace
+oper sectionsOf(c: CMLattice, m: Nat) => FunctionSubspace
+oper spanOfPair(f: ComplexFunction, g: ComplexFunction) => FunctionSubspace
+oper thetaSpaceRank(b: LatticeForm, chi: ComplexFunction) => Nat
+
+pred inSubspace(f: ComplexFunction, s: FunctionSubspace)
+pred inFunctionSet(f: ComplexFunction, s: FunctionSet)
+pred sectionsLeSubspace(c: CMLattice, k: Nat, s: FunctionSubspace)
+
+// pointwise operations on functions: `f * g`, `f + g`, `f · ^ n`, `f <| a * ·`, `fun _ ↦ c`, `0`, `P.eval <| f ·`
+
+const ZERO_FUNCTION: ComplexFunction
+
+oper mulFunctions(f: ComplexFunction, g: ComplexFunction) => ComplexFunction
+oper addFunctions(f: ComplexFunction, g: ComplexFunction) => ComplexFunction
+oper composeMul(f: ComplexFunction, a: Complex) => ComplexFunction
+oper constantFunction(c: Complex) => ComplexFunction
+oper evalPolynomialFunction(p: ComplexPolynomial, f: ComplexFunction) => ComplexFunction
+
+pred isAnalyticAtZero(f: ComplexFunction)
+
+// `Polynomial ℂ`, `ℂ⟦X⟧` operations: `constantCoeff`, `PowerSeries.C c`, `rescale a`, `s + t`, `s * t`, `s ^ n`, `Polynomial.aeval s P`
+
+oper constantCoeff(s: PowerSeries) => Complex
+oper seriesConstant(c: Complex) => PowerSeries
+oper rescaleSeries(a: Complex, s: PowerSeries) => PowerSeries
+oper addSeries(s: PowerSeries, t: PowerSeries) => PowerSeries
+oper mulSeries(s: PowerSeries, t: PowerSeries) => PowerSeries
+oper powerSeries(s: PowerSeries, n: Nat) => PowerSeries
+oper aevalSeries(p: ComplexPolynomial, s: PowerSeries) => PowerSeries
+
+// `ClassGroup.mk 𝔠 = 1`, `scaledIdeal d (u, 𝔠) * N`
+
+oper scaledIdealTimes(
+  d: Nat,
+  u: Complex,
+  c: IdealClassRep,
+  n: IntegersSubmodule) => IntegersSubmodule
+
+pred hasTrivialClass(d: Nat, c: IdealClassRep)
+
+// `ℤ × ℤ ≃ L.lattice`, `(e p).1`, `τ : ℍ`, `E₄ τ`, `E₆ τ`, `discriminant τ`, `π`
+
+oper latticeEquivValue(e: LatticeEquiv, m: Int, n: Int) => Complex
+oper eisensteinFour(tau: Complex) => Complex
+oper eisensteinSix(tau: Complex) => Complex
+oper modularDiscriminant(tau: Complex) => Complex
+oper realAsComplex(r: Real) => Complex
+
+pred isLatticeEquivOf(e: LatticeEquiv, l: PeriodPair)
+pred isUpperHalfPlane(tau: Complex)
+
+// the zero function on a finite-dimensional complex space, and its points
+
+oper zeroFunctionOn(v: FinComplexSpace) => ComplexFunction
+
+pred isPointOfSpace(z: SpacePoint, v: FinComplexSpace)
+
+// -- end of vocabulary
+
+// lemma multiplier_eq_canonicalMultiplier l (h : l ∈ m.uniformisation.L) : m.χ l = canonicalMultiplier Y.B (Y.intAction D.β) l
+// Not expressed: the data E, D, Z, τ, X, O, y, g, ℓ, V and the period map Y are recorded only through the torus model m.
+
+macro theMultiplierEqCanonicalMultiplierFactHolds =
+  forall m: TorusModel; forall l: SpacePoint;
+    isInUniformisationLattice(m, l) -> torusMultiplier(m, l) = torusCanonicalMultiplier(m, l)
 
 intheory theMultiplierEqCanonicalMultiplierFact
 
@@ -105,9 +337,12 @@ proof
 qed
 
 // `QuadField.mem_scaledIdeal`: z ∈ scaledIdeal d x ↔ ∃ y ∈ x.2.1, ↑x.1 * y = z
-// opaque: scaledIdeal, QuadField
+// Not expressed: the member y of x.2.1 is read in ℂ through the embedding of the quadratic field.
 
-pred anElementOfAScaledIdealIsTheScalarTimesAMemberOfTheIdealHolds(d: Nat, z: Complex)
+macro anElementOfAScaledIdealIsTheScalarTimesAMemberOfTheIdealHolds(d, z) =
+  forall x: ScaledIdealData;
+    isInScaledIdeal(d, x, z) iff
+    (exists y: Complex; isInIdealOf(x, y) and complex.mul(scalarOf(x), y) = z)
 
 hole anElementOfAScaledIdealIsTheScalarTimesAMemberOfTheIdealInternals:
   mathlib_h4.anElementOfAPrincipalIdealTimesAnIdealIsAMultipleOfAMemberOfTheIdealHolds() ->
@@ -131,9 +366,17 @@ proof
 qed
 
 // `QuadField.area_eq_of_eq_scaledIdeal` (`Lib/CM/Sigma/CurveTheta`): Lean signature: lemma QuadField.area_eq_of_eq_scaledIdeal (h : C.latticeModule = scaledIdeal d x) : C.area = ‖x.1.1‖ ^ 2 * absNorm x.2.1 * √d / 2
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the identification `‖x.1.1‖`, `absNorm x.2.1` with the operations `scalarNorm`, `idealAbsNorm`.
 
-pred leanAreaEqOfEqScaledIdealHolds(d: Nat)
+macro leanAreaEqOfEqScaledIdealHolds(d) =
+  forall c: CMLattice; forall x: ScaledIdealData;
+    isPrimeSevenModEight(d) ->
+    cmDisc(c) = d ->
+    latticeModuleEqScaledIdeal(c, x) ->
+    cmArea(c) =
+      divideReal(
+        real.mul(real.mul(real.mul(scalarNorm(x), scalarNorm(x)), idealAbsNorm(x)), sqrtOfNat(d)),
+        real.toReal(TWO_NAT))
 
 hole leanAreaEqOfEqScaledIdealInternals:
   mathlib_k2.theAbsoluteDeterminantOfAChangeOfLatticeBasisScalesTheAreaAndAPowerBasisOfAQuadraticRingOfIntegersHasDimensionTwoStatement() ->
@@ -153,9 +396,10 @@ proof
 qed
 
 // `Lib/CM/Sigma/PadicSeriesDefs`: Lean signature: lemma eq_of_taylorAtZero_eq : Differentiable ℂ f → Differentiable ℂ g → taylorAtZero f = taylorAtZero g → f = g
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanEqOfTaylorAtZeroEqHolds()
+macro leanEqOfTaylorAtZeroEqHolds =
+  forall f: ComplexFunction; forall g: ComplexFunction;
+    isDifferentiable(f) -> isDifferentiable(g) -> taylorAtZero(f) = taylorAtZero(g) -> f = g
 
 hole leanEqOfTaylorAtZeroEqInternals:
   anEntireFunctionEqualsItsTaylorSeriesHolds() -> leanEqOfTaylorAtZeroEqHolds()

@@ -1,5 +1,7 @@
 // examples/grh-lean/2b4m/new/filling/standard-level.b4m — the reference's `New/Filling/StandardLevel`:
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
 theory size <<< "../../new/realplace/size.b4m"
 theory finite_place_density <<< "../../lib/adelic/finite-place-density.b4m"
 theory poincare <<< "../../lib/adelic/poincare.b4m"
@@ -145,11 +147,49 @@ proof
       the-mem-vecs-of-size-of-heisenberg-elem-result the-skew-measure-set-of-mul-mem-result]
 qed
 
-// `ascConv_unitaryLevel` (`new/filling/standard-level.b4m`): `lemma ascConv_unitaryLevel (hg : g.1 ∈ R ∧ star g.1 = g) j : j ≤ 𝔰.ϱ → ascConv heisenbergMeasure j (SetLike.coe (unitaryLevel R g T.splitGram)) = ∏ l ∈ .range j, F.floorModulus l g`
-// opaque: Measure, finite products over a Finset, F.floorModulus, SetLike.coe, T.splitGram
-// opaque: Finset, Measure, finite products over a Finset, F.floorModulus, SetLike.coe, T.splitGram
+sort Nat = peano.Nat
+sort Real = real.Real
 
-pred theAscConvUnitaryLevelResultHolds()
+oper addNat = peano.add
+oper mulNat = peano.mul
+
+const ONE_NAT = peano.ONE
+const TWO_NAT = peano.TWO
+
+pred lessOrEqualNat = peano.lessOrEqual
+
+// Vocabulary of the standard levels at a finite place: a level F of a form T over ι, the integral
+// place with ring R, the unit g, `unitaryLevel R g T.splitGram`, the Heisenberg measure `ascConv`.
+// lost: the types A, ι, the shape 𝔰 and the form T are carried by the sort Level; measure values in [0, ∞] are read in Real.
+
+sort Level
+sort UnitOfPlace
+sort RingElement
+
+pred isStdLevel(f: Level)
+
+// `g.1 ∈ R ∧ star g.1 = g`
+
+pred isSelfConjugateIntegral(g: UnitOfPlace)
+
+oper rhoOfLevel(f: Level) => Nat
+
+// `ascConv heisenbergMeasure j (SetLike.coe (unitaryLevel R g T.splitGram))`
+
+oper ascConvOfUnitaryLevel(f: Level, j: Nat, g: UnitOfPlace) => Real
+
+// `∏ l ∈ .range j, F.floorModulus l g`
+
+oper floorModulusProduct(f: Level, j: Nat, g: UnitOfPlace) => Real
+
+// `ascConv_unitaryLevel` (`new/filling/standard-level.b4m`): `lemma ascConv_unitaryLevel (hg : g.1 ∈ R ∧ star g.1 = g) j : j ≤ 𝔰.ϱ → ascConv heisenbergMeasure j (SetLike.coe (unitaryLevel R g T.splitGram)) = ∏ l ∈ .range j, F.floorModulus l g`
+
+macro theAscConvUnitaryLevelResultHolds =
+  forall f: Level; forall g: UnitOfPlace; forall j: Nat;
+    isStdLevel(f) ->
+    isSelfConjugateIntegral(g) ->
+    (lessOrEqualNat(j, rhoOfLevel(f)) ->
+     ascConvOfUnitaryLevel(f, j, g) = floorModulusProduct(f, j, g))
 
 intheory theAscConvUnitaryLevelResult
 
@@ -216,10 +256,31 @@ proof
       the-skew-measure-of-the-blocks-multiplied-into-the-integers-is-the-inverse-square-root-of-the-modulus]
 qed
 
-// `exists_isLatticeLevel` (`new/filling/standard-level.b4m`): `lemma IntegralPlace.exists_isLatticeLevel {N} [IsHermUnit (latMiddleGram 𝔰 N).splitGram] (hN : N ∈ R ∧ star N = N) (hg : g.1 ∈ R ∧ star g.1 = g) (hm : 𝔰.k = card ι + 2 * m + 1) : ∃ F : Level ι (latMiddleGram 𝔰 N) m, P.IsLatticeLevel F ∧ F.g = g`
-// opaque: F.g, IntegralPlace.exists_isLatticeLevel, P.IsLatticeLevel, instance [IsHermUnit (latMiddleGram 𝔰 N).splitGram]
+// Vocabulary of `exists_isLatticeLevel`: `𝔰.k`, `card ι`, the middle Gram `latMiddleGram 𝔰 N`, levels
+// `Level ι (latMiddleGram 𝔰 N) m` and their modulus `F.g`.
 
-pred theExistsIsLatticeLevelResultHolds()
+sort Shape
+sort Index
+
+oper kOfShape(s: Shape) => Nat
+oper cardOfIndex(i: Index) => Nat
+
+pred isHermUnitLatMiddle(s: Shape, n: RingElement)
+pred isSelfConjugateElement(n: RingElement)
+pred isLevelOf(f: Level, i: Index, s: Shape, n: RingElement, m: Nat)
+pred isLatticeLevel(f: Level)
+
+oper levelModulus(f: Level) => UnitOfPlace
+
+// `exists_isLatticeLevel` (`new/filling/standard-level.b4m`): `lemma IntegralPlace.exists_isLatticeLevel {N} [IsHermUnit (latMiddleGram 𝔰 N).splitGram] (hN : N ∈ R ∧ star N = N) (hg : g.1 ∈ R ∧ star g.1 = g) (hm : 𝔰.k = card ι + 2 * m + 1) : ∃ F : Level ι (latMiddleGram 𝔰 N) m, P.IsLatticeLevel F ∧ F.g = g`
+
+macro theExistsIsLatticeLevelResultHolds =
+  forall s: Shape; forall i: Index; forall n: RingElement; forall g: UnitOfPlace; forall m: Nat;
+    isHermUnitLatMiddle(s, n) ->
+    isSelfConjugateElement(n) ->
+    isSelfConjugateIntegral(g) ->
+    kOfShape(s) = addNat(addNat(cardOfIndex(i), mulNat(TWO_NAT, m)), ONE_NAT) ->
+    exists f: Level; (isLevelOf(f, i, s, n, m) and isLatticeLevel(f) and levelModulus(f) = g)
 
 intheory theExistsIsLatticeLevelResult
 

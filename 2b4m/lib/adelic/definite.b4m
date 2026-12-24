@@ -4,17 +4,88 @@ theory mathlib_f2 <<< "../../mathlib-f2.b4m"
 theory groups <<< "../general/groups.b4m"
 theory reduction <<< "reduction.b4m"
 theory first_minimum <<< "first-minimum.b4m"
+theory std_real <<< "std/real.b4m"
 
 sort CMField = first_minimum.CMField
 sort Nat = reduction.Nat
+sort Real = std_real.Real
 
+const ZERO_REAL = std_real.ZERO
+const ONE_REAL = std_real.ONE
+
+oper mulReal = std_real.mul
+oper powerReal = std_real.power
+
+pred lessThanReal = std_real.lessThan
+
+macro lessEqualReal(a, b) = lessThanReal(a, b) or a = b
+
+// `V : Space E n s`; the index data E, n, s of the space is bundled in the sort.
+// to relocate to lib/adelic/space-basic.b4m
+
+sort Space
+
+// `g : G`, an element of the adelic unitary group of a space.
+// to relocate to lib/adelic/unitary.b4m
+
+sort UnitaryElement
+
+// `K : Set G`
+
+sort UnitarySet
+
+// `F : G → ℂ`
+
+sort UnitaryFunction
+
+// `V.height g`
+
+oper height(v: Space, g: UnitaryElement) => Real
+
+// `γ * g`
+
+oper unitaryMul(g: UnitaryElement, h: UnitaryElement) => UnitaryElement
+
+// `g ∈ V.Γ`
+
+pred isInGamma(v: Space, g: UnitaryElement)
+
+// `g ∈ K`
+
+pred isInUnitarySet(k: UnitarySet, g: UnitaryElement)
+
+// `IsCompact K`
+
+pred isCompactUnitarySet(k: UnitarySet)
+
+// `Continuous F`
+
+pred isContinuousUnitaryFunction(f: UnitaryFunction)
+
+// `V.Γ.FixesLeft F`
+
+pred isFixedByGamma(v: Space, f: UnitaryFunction)
+
+// `V.Γ.Cocpt`
+
+pred isGammaCocompact(v: Space)
+
+// `V.IsRapid F`
+
+pred isRapidUnitaryFunction(v: Space, f: UnitaryFunction)
 pred theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector = first_minimum.theFirstMinimumIsAtMostTheNormOfEveryNonzeroLatticeVector
 pred theFirstMinimumOfALatticeIsPositiveStatement = reduction.theFirstMinimumOfALatticeIsPositiveStatement
 
 // lemma exists_mul_height_pow_le (h : IsCompact K) C : ∃ D, ∀ᵉ (g) (γ ∈ V.Γ), γ * g ∈ K → C * V.height g ^ B ≤ D
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aRapidlyDecreasingFunctionOnACompactSetIsBoundedByAPowerOfTheHeightHolds()
+macro aRapidlyDecreasingFunctionOnACompactSetIsBoundedByAPowerOfTheHeightHolds =
+  forall v: Space; forall k: UnitarySet;
+    isCompactUnitarySet(k) ->
+    forall b: Nat; forall c: Real; exists d: Real; forall g: UnitaryElement;
+    forall gam: UnitaryElement;
+      isInGamma(v, gam) ->
+      isInUnitarySet(k, unitaryMul(gam, g)) ->
+      lessEqualReal(mulReal(c, powerReal(height(v, g), b)), d)
 
 intheory aRapidlyDecreasingFunctionOnACompactSetIsBoundedByAPowerOfTheHeight
 
@@ -38,9 +109,13 @@ qed
 
 // lemma Space.isRapid_of_isCocompact : Continuous F → V.Γ.FixesLeft F → V.Γ.Cocpt → V.IsRapid F | c, h, ⟨_, K, H⟩, _ => ⟨_, (H · |>.elim fun γ _ ↦ by grw [← h γ, (K.exists_bound_of_continuousOn c.continuousOn).choose_spec, (exists_mul_height_pow_le K _).choose_spec _ γ] <;> simp_all [le_of_lt])⟩
 // Hypotheses of the Lean statement not quoted above: (h_cocompact : V.Γ.IsCocompact).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aFunctionAutomorphicAndBoundedOnACocompactSetIsRapidlyDecreasingHolds()
+macro aFunctionAutomorphicAndBoundedOnACocompactSetIsRapidlyDecreasingHolds =
+  forall v: Space; forall f: UnitaryFunction;
+    isContinuousUnitaryFunction(f) ->
+    isFixedByGamma(v, f) ->
+    isGammaCocompact(v) ->
+    isRapidUnitaryFunction(v, f)
 
 intheory aFunctionAutomorphicAndBoundedOnACocompactSetIsRapidlyDecreasing
 
@@ -155,9 +230,9 @@ proof
 qed
 
 // `height_pos` (`Lib.Adelic.CuspForms.Definite`): @[simp] lemma height_pos g : 0 < V.height g
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanHeightPosHolds()
+macro leanHeightPosHolds =
+  forall v: Space; forall g: UnitaryElement; lessThanReal(ZERO_REAL, height(v, g))
 
 hole leanHeightPosInternals:
   (forall E: CMField; forall n: Nat; theFirstMinimumOfALatticeIsPositiveStatement(E, n)) ->
@@ -176,9 +251,9 @@ proof
 qed
 
 // `one_le_height` (`Lib.Adelic.CuspForms.Definite`): lemma one_le_height g : 1 ≤ V.height g
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanOneLeHeightHolds()
+macro leanOneLeHeightHolds =
+  forall v: Space; forall g: UnitaryElement; lessEqualReal(ONE_REAL, height(v, g))
 
 hole leanOneLeHeightInternals:
   (forall E: CMField; forall n: Nat; theFirstMinimumOfALatticeIsPositiveStatement(E, n)) ->

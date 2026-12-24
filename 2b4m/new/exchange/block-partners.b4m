@@ -8,6 +8,7 @@ theory admissible_comb <<< "../seesaw/admissible-comb.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory frame_action <<< "../../lib/adelic/frame-action.b4m"
 theory gauss_sum <<< "../../lib/weil/gauss-sum.b4m"
+theory complex <<< "std/complex.b4m"
 
 pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
 pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds = groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds
@@ -101,10 +102,113 @@ proof
       the-inverse-of-a-multiplicative-character-takes-the-inverse-value]
 qed
 
-// `exists_linear_factor` (`new/exchange/block-partners.b4m`): `lemma matchingPairs.exists_linear_factor {X} (hχ : TameLocalChar χ) (Λ : _ →ₗ[ℂ] X → ℂ) (hΛ : ∀ g : GL a F, ∀ Φ ∈ schwartzBruhat (HasLeftInv ·ᵀ), χ g.1.det • Λ (Φ <| g.1 * ·) = Λ Φ) : ∃ T : _ →ₗ[ℂ] _, ∀ p ∈ matchingPairs χ e, T p.2 = Λ p.1`
-// opaque: LinearMap, matchingPairs.exists_linear_factor, instance [SemilocalField F], instance [Fintype a], instance [Fintype b], instance [Fintype n]
+// Vocabulary of `New/Exchange/BlockPartners`: the matrices over a semilocal field `F`, `GL b F`, `localSection`, `matchingPairs`,
+// `firstCols`, and linear maps on spaces of functions. The index types are read off the matrices by `localRows`, `localColumns`.
+// to relocate to new/exchange/block-partners.b4m (its Lean mirror)
 
-pred theExistsLinearFactorResultHolds()
+sort Complex = gauss_sum.Complex
+sort FiniteType = gauss_sum.FiniteType
+sort SemilocalField = gauss_sum.SemilocalField
+sort LocalMatrix = gauss_sum.LocalMatrix
+sort LocalMatrixFunction = gauss_sum.LocalMatrixFunction
+sort MultiplicativeCharacter = gauss_sum.MultiplicativeCharacter
+sort SplitEquivalence = gauss_sum.SplitEquivalence
+
+oper localRows = gauss_sum.localRows
+oper localColumns = gauss_sum.localColumns
+oper localField = gauss_sum.localField
+oper mulLocalMatrix = gauss_sum.mulLocalMatrix
+oper applyLocalFunction = gauss_sum.applyLocalFunction
+oper stdColDatum = gauss_sum.stdColDatum
+oper multiplicativeCharacterField = gauss_sum.multiplicativeCharacterField
+oper characterValue = gauss_sum.characterValue
+oper splitRows = gauss_sum.splitRows
+oper splitColumns = gauss_sum.splitColumns
+oper identityLocalMatrix = gauss_sum.identityLocalMatrix
+oper mulComplex = complex.mul
+
+pred isPrimitiveMatrix = gauss_sum.isPrimitiveMatrix
+pred isTameLocalChar = gauss_sum.isTameLocalChar
+pred isSchwartzBruhatOnRightInvertible = gauss_sum.isSchwartzBruhatOnRightInvertible
+
+// `GL a F`: the invertible matrices, with the index type and the field read off by `glIndex`, `glField`
+
+sort GLElement
+
+oper glIndex(g: GLElement) => FiniteType
+oper glField(g: GLElement) => SemilocalField
+
+// `g.1`, `g * k`, `g⁻¹`, `χ g.1.det`
+
+oper glMatrix(g: GLElement) => LocalMatrix
+oper mulGL(g: GLElement, k: GLElement) => GLElement
+oper inverseGL(g: GLElement) => GLElement
+oper characterOfDet(chi: MultiplicativeCharacter, g: GLElement) => Complex
+
+// `firstCols e k`, the columns of `k` indexed by `b` through `e`
+
+oper firstCols(e: SplitEquivalence, k: GLElement) => LocalMatrix
+
+// `Φ ↦ Φ (· * g.1)`, `Ψ ↦ Ψ (g.1 * ·)`, `c • Φ` and the transpose `(Φ ·ᵀ)`
+
+oper rightTranslate(f: LocalMatrixFunction, g: GLElement) => LocalMatrixFunction
+oper leftTranslate(g: GLElement, f: LocalMatrixFunction) => LocalMatrixFunction
+oper scaleFunction(c: Complex, f: LocalMatrixFunction) => LocalMatrixFunction
+
+// `localSection χ y Ψ`
+
+oper localSection(chi: MultiplicativeCharacter, y: LocalMatrix, psi: LocalMatrixFunction) => Complex
+
+// `p ∈ matchingPairs χ e` for `p = (Φ, Ψ)`
+
+pred isMatchingPair(
+  chi: MultiplicativeCharacter,
+  e: SplitEquivalence,
+  phi: LocalMatrixFunction,
+  psi: LocalMatrixFunction)
+
+// `HasLeftInv y`
+
+pred hasLeftInverse(y: LocalMatrix)
+
+// `IsClopen {y : Matrix n a F | IsPrimitiveMatrix O y}` on the matrices with the given index types over `F`
+
+pred isClopenPrimitiveSet(rows: FiniteType, columns: FiniteType, field: SemilocalField)
+
+// `Ψ x ≠ 0 → IsPrimitiveMatrix O x` for every `x`
+
+pred isSupportedOnPrimitive(psi: LocalMatrixFunction)
+
+// `Ψ ∈ schwartzBruhat HasLeftInv`, `Φ ∈ schwartzBruhat (HasLeftInv ·ᵀ)`
+
+pred isSchwartzBruhatOnLeftInvertible = gauss_sum.isSchwartzBruhatOnLeftInvertible
+
+// `Λ : (_ → ℂ) →ₗ[ℂ] X → ℂ`: a linear map from functions on matrices to functions on an auxiliary type `X`
+
+sort LinearOnFunctions
+sort ValueFunction
+
+pred isLinearOnFunctions(lam: LinearOnFunctions)
+
+oper applyLinear(lam: LinearOnFunctions, f: LocalMatrixFunction) => ValueFunction
+oper scaleValueFunction(c: Complex, v: ValueFunction) => ValueFunction
+
+// `exists_linear_factor` (`new/exchange/block-partners.b4m`): `lemma matchingPairs.exists_linear_factor {X} (hχ : TameLocalChar χ) (Λ : _ →ₗ[ℂ] X → ℂ) (hΛ : ∀ g : GL a F, ∀ Φ ∈ schwartzBruhat (HasLeftInv ·ᵀ), χ g.1.det • Λ (Φ <| g.1 * ·) = Λ Φ) : ∃ T : _ →ₗ[ℂ] _, ∀ p ∈ matchingPairs χ e, T p.2 = Λ p.1`
+// Lost: the auxiliary type `X` is recorded only by the sort `ValueFunction`; `GL a F` is a `GLElement` whose index type is `a`
+// (`glIndex g` is the column type of `Φ`).
+
+macro theExistsLinearFactorResultHolds =
+  forall chi: MultiplicativeCharacter; forall e: SplitEquivalence; forall lam: LinearOnFunctions;
+    isTameLocalChar(chi) ->
+    isLinearOnFunctions(lam) ->
+    (forall g: GLElement; forall phi: LocalMatrixFunction;
+       isSchwartzBruhatOnRightInvertible(phi) ->
+       scaleValueFunction(characterOfDet(chi, g), applyLinear(lam, leftTranslate(g, phi))) =
+         applyLinear(lam, phi)) ->
+    exists t: LinearOnFunctions;
+      isLinearOnFunctions(t) and
+      (forall phi: LocalMatrixFunction; forall psi: LocalMatrixFunction;
+         isMatchingPair(chi, e, phi, psi) -> applyLinear(t, psi) = applyLinear(lam, phi))
 
 intheory theExistsLinearFactorResult
 
@@ -282,9 +386,14 @@ proof
 qed
 
 // `translate_mem` (`new/exchange/block-partners.b4m`): `lemma matchingPairs.translate_mem {p} (h : p ∈ matchingPairs χ e) (g : GL n F) : (χ g.1.det • (p.1 <| · * g.1), (p.2 <| g⁻¹.1 * ·)) ∈ matchingPairs χ e`
-// opaque: matchingPairs.translate_mem, instance [SemilocalField F], instance [Fintype a], instance [Fintype b], instance [Fintype n]
+// Lost: the index types `a`, `b`, `n` are read off `e` and `g`.
 
-pred theTranslateMemResultHolds()
+macro theTranslateMemResultHolds =
+  forall chi: MultiplicativeCharacter; forall e: SplitEquivalence; forall phi: LocalMatrixFunction;
+  forall psi: LocalMatrixFunction; forall g: GLElement;
+    isMatchingPair(chi, e, phi, psi) ->
+    isMatchingPair(chi, e, scaleFunction(characterOfDet(chi, g), rightTranslate(phi, g)),
+      leftTranslate(inverseGL(g), psi))
 
 intheory theTranslateMemResult
 
@@ -325,9 +434,11 @@ proof
 qed
 
 // `mul_firstCols` (`new/exchange/block-partners.b4m`): `lemma mul_firstCols (g k : GL n F) : g.1 * firstCols e k = firstCols e (g * k)`
-// opaque: matchingPairs, the vocabulary of the quoted Lean statement, instance [SemilocalField F], instance [Fintype a], instance [Fintype b], instance [Fintype n]
+// Lost: the index types `a`, `b`, `n`.
 
-pred theMulFirstColsResultHolds()
+macro theMulFirstColsResultHolds =
+  forall e: SplitEquivalence; forall g: GLElement; forall k: GLElement;
+    mulLocalMatrix(glMatrix(g), firstCols(e, k)) = firstCols(e, mulGL(g, k))
 
 intheory theMulFirstColsResult
 
@@ -343,9 +454,12 @@ proof
 qed
 
 // `isClopen_primitive` (`new/exchange/block-partners.b4m`): `lemma TameLocalChar.isClopen_primitive (_ : TameLocalChar χ) (e : b ⊕ a ≃ n) : IsClopen {y : Matrix n a F | IsPrimitiveMatrix O y}`
-// opaque: Matrix, isomorphisms, TameLocalChar.isClopen_primitive, instance [SemilocalField F], instance [Fintype a], instance [Fintype b], instance [Fintype n]
+// Lost: the index types are `n` and `a` where `e : b ⊕ a ≃ n`; the field is that of `chi`.
 
-pred theIsClopenPrimitiveResultHolds()
+macro theIsClopenPrimitiveResultHolds =
+  forall chi: MultiplicativeCharacter; forall e: SplitEquivalence;
+    isTameLocalChar(chi) ->
+    isClopenPrimitiveSet(splitRows(e), splitColumns(e), multiplicativeCharacterField(chi))
 
 intheory theIsClopenPrimitiveResult
 
@@ -386,9 +500,18 @@ proof
 qed
 
 // `localSection_of_primitive` (`new/exchange/block-partners.b4m`): `lemma localSection_of_primitive (hy : HasLeftInv y) : ∃ g : GL b F, IsPrimitiveMatrix O (y * g.1) ∧ ∀ Ψ, (∀ x, Ψ x ≠ 0 → IsPrimitiveMatrix O x) → localSection χ y Ψ = χ g.1.det * Ψ (y * g.1)`
-// opaque: Matrix, instance [SemilocalField F], instance [Fintype a], instance [Fintype b], instance [Fintype n]
+// Lost: the index types `n`, `b`.
 
-pred theLocalSectionOfPrimitiveResultHolds()
+macro theLocalSectionOfPrimitiveResultHolds =
+  forall chi: MultiplicativeCharacter; forall y: LocalMatrix;
+    hasLeftInverse(y) ->
+    exists g: GLElement;
+      isPrimitiveMatrix(mulLocalMatrix(y, glMatrix(g))) and
+      (forall psi: LocalMatrixFunction;
+         isSupportedOnPrimitive(psi) ->
+         localSection(chi, y, psi) =
+           mulComplex(characterOfDet(chi, g),
+             applyLocalFunction(psi, mulLocalMatrix(y, glMatrix(g)))))
 
 intheory theLocalSectionOfPrimitiveResult
 

@@ -2,6 +2,9 @@
 
 theory mathlib_g2 <<< "../../mathlib-g2.b4m"
 theory linear_algebra <<< "linear-algebra.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
 
 // `picClass_eq_iff`
 // opaque: the vocabulary of the quoted Lean statement
@@ -23,10 +26,59 @@ proof
     [by cite twoLineBundlesHaveTheSamePicardClassExactlyWhenTheyAreIsomorphicInternals]
 qed
 
-// `exists_reduced_closure`: lemma exists_reduced_closure : ∃ Y i e, IsClosedImmersion i ∧ (∀ z, e z ≫ i = ξ z) ∧ IsSeparatingFamily e
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of families of complex points, point functions and sections (`Lib/General/Geometry/ReducedClosure`,
+// `Lib/General/Geometry/SeparatingPoints`, `Lib/General/Geometry/PointFunctions`). A family
+// `ξ : Z → (Spec ℂ ⟶ X)` is one sort with its scheme and index type as projections; a point function
+// `f : PointFn X` assigns a value to every ring-valued point of X.
+// to relocate to lib/general/reduced-closure.b4m
 
-pred theExistsReducedClosureFactHolds()
+sort ComplexPointFamily
+sort PointIndexType
+sort PointIndex
+sort PointFunction
+sort SchemeSection
+sort GlobalSection
+
+oper schemeOfPointFamily(xi: ComplexPointFamily) => SchemeObject
+oper indexTypeOfPointFamily(xi: ComplexPointFamily) => PointIndexType
+oper indexTypeOfPointIndex(z: PointIndex) => PointIndexType
+oper complexPointOfFamily(xi: ComplexPointFamily, z: PointIndex) => SchemePoint
+oper composePointWithMorphism(t: SchemePoint, i: SchemeMorphism) => SchemePoint
+oper schemeOfFunction(f: PointFunction) => SchemeObject
+oper valueOfFunction(f: PointFunction, t: SchemePoint) => SchemeValue
+oper schemeOfSection(s: SchemeSection) => SchemeObject
+oper openOfSection(s: SchemeSection) => OpenSubscheme
+oper functionOfSection(s: SchemeSection) => PointFunction
+oper schemeOfGlobalSection(c: GlobalSection) => SchemeObject
+oper globalSectionValue(c: GlobalSection, t: SchemePoint) => SchemeValue
+oper indexedValue(u: BundleFrame, i: BundleIndex, t: SchemePoint) => SchemeValue
+
+pred isClosedImmersion(i: SchemeMorphism)
+pred isSeparatingFamily(xi: ComplexPointFamily)
+pred isRegularOn(f: PointFunction, U: OpenSubscheme)
+pred isSectionOf(s: BundleFrame, K: LineBundle)
+pred isDominantMorphism(p: SchemeMorphism)
+pred isQuasiCompactMorphism(p: SchemeMorphism)
+
+// `exists_reduced_closure` (`Lib/General/Geometry/ReducedClosure`):
+//   variable {κ X} {ξ : κ → (Spec ⟨ℂ⟩ ⟶ X)}
+//   lemma exists_reduced_closure : ∃ Y i e, IsClosedImmersion i ∧ (∀ z, e z ≫ i = ξ z) ∧ @IsSeparatingFamily κ Y e
+// Reduced closure: complex points ξ_z : Spec ℂ → X factor as ξ_z = i ∘ e_z through a closed immersion
+// i : Y → X, with Y reduced and the points e_z dense in Y.
+
+macro theExistsReducedClosureFactHolds =
+  forall xi: ComplexPointFamily;
+    (exists Y: SchemeObject; exists i: SchemeMorphism; exists e: ComplexPointFamily;
+       (sourceOfMorphism(i) = Y and
+        targetOfMorphism(i) = schemeOfPointFamily(xi) and
+        schemeOfPointFamily(e) = Y and
+        indexTypeOfPointFamily(e) = indexTypeOfPointFamily(xi) and
+        isClosedImmersion(i) and
+        (forall z: PointIndex;
+           indexTypeOfPointIndex(z) = indexTypeOfPointFamily(xi) ->
+           composePointWithMorphism(complexPointOfFamily(e, z), i) =
+             complexPointOfFamily(xi, z)) and
+        isSeparatingFamily(e)))
 
 hole theExistsReducedClosureFactInternals:
   mathlib_g2.anIdealIsRadicalExactlyWhenItsQuotientRingIsReducedHolds() ->
@@ -90,10 +142,65 @@ proof
       a-scheme-with-a-reduced-open-cover-is-reduced]
 qed
 
-// `LineBundle.exists_picClass_eq_pull_hyperplane`: lemma LineBundle.exists_picClass_eq_pull_hyperplane [Finite κ] [Surjective p] {s : κ → _} (h : ∀ j, L.IsSection (s j)) (k : ...) : ∃ f, L.picClass = ((ProjSpace.hyperplaneBundle κ).pull f).picClass ∧ ∀ i A t, LandsIn t (L.opens i) → ((ProjSpace.hyperplaneBundle κ).pull f).IsHomogCoords t (s · i A t)
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of families of sections of a line bundle and of the hyperplane bundle on projective space
+// (`Lib/General/Geometry/ProjectiveSpace`). A family `s : κ → (ι → PointFn X)` of sections is one sort with
+// its bundle and coordinate index type as projections.
+// to relocate to lib/general/projective-space.b4m
 
-pred theExistsPicClassEqPullHyperplaneFactHolds()
+sort SectionFamily
+sort CoordIndexType
+sort CoordIndex
+
+oper bundleOfSectionFamily(s: SectionFamily) => LineBundle
+oper coordTypeOfSectionFamily(s: SectionFamily) => CoordIndexType
+oper coordTypeOfIndex(j: CoordIndex) => CoordIndexType
+oper sectionValue(s: SectionFamily, j: CoordIndex, i: BundleIndex, t: SchemePoint) => SchemeValue
+oper projectiveSpaceOf(kappa: CoordIndexType) => SchemeObject
+oper hyperplaneBundleOf(kappa: CoordIndexType) => LineBundle
+
+const ZERO_SCHEME_VALUE: SchemeValue
+
+pred isFiniteCoordType(kappa: CoordIndexType)
+pred isSurjectiveMorphism(p: SchemeMorphism)
+pred isSpectrumOfField(a: SchemeObject)
+pred isSectionFamilyOf(s: SectionFamily, L: LineBundle)
+pred isHomogCoordsOfFamily(N: LineBundle, t: SchemePoint, s: SectionFamily, i: BundleIndex)
+
+// `LineBundle.exists_picClass_eq_pull_hyperplane` (`Lib/General/Geometry/ProjectiveSpace`):
+//   variable {X Y Z ι κ A} {L : LineBundle X ι} (p : Y ⟶ X) ...
+//   lemma LineBundle.exists_picClass_eq_pull_hyperplane [Finite κ] [o : Surjective p] {s : κ → _}
+//     (h : ∀ j, L.IsSection (s j)) (k : ∀ i K [Field K] t, LandsIn (t ≫ p) (L.opens i) → ∃ j, s j i ⟨K⟩ (t ≫ p) ≠ 0) :
+//     ∃ f, L.picClass = ((ProjSpace.hyperplaneBundle κ).pull f).picClass ∧
+//       ∀ i A t, LandsIn t (L.opens i) → ((ProjSpace.hyperplaneBundle κ).pull f).IsHomogCoords t (s · i A t)
+// `∃ f` is over morphisms f : X ⟶ ProjSpace κ. Not expressed: `L.IsSection (s j)` for every j is
+// isSectionFamilyOf(s, L).
+
+macro theExistsPicClassEqPullHyperplaneFactHolds =
+  forall L: LineBundle; forall p: SchemeMorphism; forall s: SectionFamily;
+    isFiniteCoordType(coordTypeOfSectionFamily(s)) ->
+    targetOfMorphism(p) = baseOfBundle(L) ->
+    isSurjectiveMorphism(p) ->
+    bundleOfSectionFamily(s) = L ->
+    isSectionFamilyOf(s, L) ->
+    (forall i: BundleIndex; forall t: SchemePoint;
+       indexTypeOfIndex(i) = indexTypeOfBundle(L) ->
+       targetOfPoint(t) = sourceOfMorphism(p) ->
+       isSpectrumOfField(sourceOfPoint(t)) ->
+       landsIn(composePointWithMorphism(t, p), openOfIndex(L, i)) ->
+       (exists j: CoordIndex;
+          (coordTypeOfIndex(j) = coordTypeOfSectionFamily(s) and
+           sectionValue(s, j, i, composePointWithMorphism(t, p)) != ZERO_SCHEME_VALUE))) ->
+    (exists f: SchemeMorphism;
+       (sourceOfMorphism(f) = baseOfBundle(L) and
+        targetOfMorphism(f) = projectiveSpaceOf(coordTypeOfSectionFamily(s)) and
+        picClassOfBundle(L) =
+          picClassOfBundle(pullBundle(hyperplaneBundleOf(coordTypeOfSectionFamily(s)), f)) and
+        (forall i: BundleIndex; forall t: SchemePoint;
+           indexTypeOfIndex(i) = indexTypeOfBundle(L) ->
+           targetOfPoint(t) = baseOfBundle(L) ->
+           landsIn(t, openOfIndex(L, i)) ->
+           isHomogCoordsOfFamily(pullBundle(hyperplaneBundleOf(coordTypeOfSectionFamily(s)), f), t,
+             s, i))))
 
 hole theExistsPicClassEqPullHyperplaneFactInternals:
   mathlib_g2.theBasicOpensOfAFamilyCoverTheSpectrumExactlyWhenTheFamilyGeneratesTheUnitIdealHolds() ->
@@ -164,10 +271,27 @@ proof
       the-support-of-the-kernel-of-a-morphism-is-the-closure-of-its-range]
 qed
 
-// `pointFn_ext`: lemma pointFn_ext (hξ : IsSeparatingFamily ξ) {U f g} (hf : IsRegularOn f U) (hg : IsRegularOn g U) (h : ∀ z, LandsIn (ξ z) U → f _ (ξ z) = g _ (ξ z)) A t : LandsIn t U → f A t = g A t
-// opaque: the vocabulary of the quoted Lean statement
+// `IsSeparatingFamily.pointFn_ext` (`Lib/General/Geometry/SeparatingPoints`):
+//   variable {X} {ξ : Z → (_ ⟶ X)}
+//   lemma pointFn_ext (hξ : IsSeparatingFamily ξ) {U f g} (hf : IsRegularOn f U) (hg : IsRegularOn g U)
+//     (h : ∀ z, LandsIn (ξ z) U → f _ (ξ z) = g _ (ξ z)) A t : LandsIn t U → f A t = g A t
 
-pred thePointFnExtFactHolds()
+macro thePointFnExtFactHolds =
+  forall xi: ComplexPointFamily; forall U: OpenSubscheme; forall f: PointFunction;
+  forall g: PointFunction; forall t: SchemePoint;
+    isSeparatingFamily(xi) ->
+    schemeOfFunction(f) = schemeOfPointFamily(xi) ->
+    schemeOfFunction(g) = schemeOfPointFamily(xi) ->
+    targetOfPoint(t) = schemeOfPointFamily(xi) ->
+    isRegularOn(f, U) ->
+    isRegularOn(g, U) ->
+    (forall z: PointIndex;
+       indexTypeOfPointIndex(z) = indexTypeOfPointFamily(xi) ->
+       landsIn(complexPointOfFamily(xi, z), U) ->
+       valueOfFunction(f, complexPointOfFamily(xi, z)) =
+         valueOfFunction(g, complexPointOfFamily(xi, z))) ->
+    landsIn(t, U) ->
+    valueOfFunction(f, t) = valueOfFunction(g, t)
 
 hole thePointFnExtFactInternals:
   mathlib_g2.theBasicOpensOfAFamilyCoverTheSpectrumExactlyWhenTheFamilyGeneratesTheUnitIdealHolds() ->
@@ -191,10 +315,77 @@ proof
       an-element-of-a-field-is-a-unit-exactly-when-it-is-nonzero]
 qed
 
-// lemma nsmul_class_pairing : (m • x).picClass = m^2 • ... via the parallelogram law
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of schemes seen through their points, line bundles with covers and transition functions, and
+// Picard classes (`Lib/General/Geometry/ReducedClosure`, `Lib/General/Geometry/ProjectiveSpace`,
+// `Lib/General/Geometry/TensorPowers`, `Lib/Shimura/AbelianScheme/KernelRing`). A scheme, a morphism, a
+// point `t : Spec A ⟶ X`, a line bundle and a Picard class are sorts with projections to their source and
+// target. The base scheme S, the index types of covers and the rings A of points are not sorts of their
+// own.
+// to relocate to lib/shimura/section-lifts.b4m
 
-pred theClassOfAMultipleOfTheDiagonalIsTheMultipleOfThePairingHolds()
+sort SchemeObject
+sort SchemeMorphism
+sort SchemePoint
+sort PicClass
+sort LineBundle
+sort BundleFamily
+sort BundleFrame
+sort BundleIndexType
+sort BundleIndex
+sort OpenSubscheme
+sort SchemeValue
+
+oper sourceOfMorphism(f: SchemeMorphism) => SchemeObject
+oper targetOfMorphism(f: SchemeMorphism) => SchemeObject
+oper composeMorphism(q: SchemeMorphism, p: SchemeMorphism) => SchemeMorphism
+oper sourceOfPoint(t: SchemePoint) => SchemeObject
+oper targetOfPoint(t: SchemePoint) => SchemeObject
+oper zeroPoint(T: SchemeObject, A: SchemeObject) => SchemePoint
+oper nsmulPoint(m: Nat, x: SchemePoint) => SchemePoint
+oper baseOfBundle(K: LineBundle) => SchemeObject
+oper indexTypeOfBundle(K: LineBundle) => BundleIndexType
+oper indexTypeOfIndex(i: BundleIndex) => BundleIndexType
+oper openOfIndex(K: LineBundle, i: BundleIndex) => OpenSubscheme
+oper pullBundle(K: LineBundle, p: SchemeMorphism) => LineBundle
+oper powerBundle(L: LineBundle, m: Nat) => LineBundle
+oper baseOfFamily(N: BundleFamily) => SchemeObject
+oper productBundle(N: BundleFamily) => LineBundle
+oper pullBundleFamily(N: BundleFamily, p: SchemeMorphism) => BundleFamily
+oper picClassOfBundle(L: LineBundle) => PicClass
+oper nsmulPicClass(m: Nat, c: PicClass) => PicClass
+oper zeroPicClass(X: SchemeObject) => PicClass
+oper atPointClass(c: PicClass, x: SchemePoint) => PicClass
+oper picPairingClass(c: PicClass, x: SchemePoint, y: SchemePoint) => PicClass
+oper transitionValue(K: LineBundle, i: BundleIndex, j: BundleIndex, t: SchemePoint) => SchemeValue
+oper mulSchemeValue(a: SchemeValue, b: SchemeValue) => SchemeValue
+
+pred isPicClassOn(c: PicClass, a: SchemeObject)
+pred isAdditiveObject(a: SchemeObject)
+pred isSpectrumOfLocalRing(a: SchemeObject)
+pred isOverSpectrumOfLocalRing(a: SchemeObject)
+pred isFiniteBundleFamily(N: BundleFamily)
+pred isFrameOf(u: BundleFrame, K: LineBundle)
+pred landsIn(t: SchemePoint, U: OpenSubscheme)
+pred isUnitValue(v: SchemeValue)
+pred hasParallelogramLaw(c: PicClass)
+
+// `nsmul_class_pairing` (`Lib/Shimura/ThetaGroup/SectionLifts`):
+//   variable {S : Scheme} {A T : Over S} [AddObj A] {c : Pic A.left} (h : c.ParallelogramLaw) (x y : T ⟶ A) (m : ℕ)
+//   lemma Pic.ParallelogramLaw.nsmul_class_pairing : (m • c).pairing x y = c.pairing (m • x) y
+// `Pic.ParallelogramLaw c` is the predicate hasParallelogramLaw(c): (x+y)^*c + (x−y)^*c + 2·0^*c =
+// 2(x^*c + y^*c) in Pic T for all S-schemes T and T-points x, y of A.
+
+macro theClassOfAMultipleOfTheDiagonalIsTheMultipleOfThePairingHolds =
+  forall A: SchemeObject; forall T: SchemeObject; forall c: PicClass; forall x: SchemePoint;
+  forall y: SchemePoint; forall m: Nat;
+    isAdditiveObject(A) ->
+    isPicClassOn(c, A) ->
+    hasParallelogramLaw(c) ->
+    sourceOfPoint(x) = T ->
+    targetOfPoint(x) = A ->
+    sourceOfPoint(y) = T ->
+    targetOfPoint(y) = A ->
+    picPairingClass(nsmulPicClass(m, c), x, y) = picPairingClass(c, nsmulPoint(m, x), y)
 
 hole theClassOfAMultipleOfTheDiagonalIsTheMultipleOfThePairingInternals:
   mathlib_g2.aStatementProvedForZeroOneAndFromTwoConsecutiveCasesHoldsForAllNaturalsHolds() ->
@@ -229,10 +420,32 @@ proof
       adding-and-then-subtracting-the-same-element-is-the-identity]
 qed
 
-// lemma IsSeparatingFamily.of_fibres : a family separating at every fibre over a dense image is a separating family
-// opaque: the vocabulary of the quoted Lean statement
+// `IsDenseFamily.of_fibres` (`Lib/Shimura/AbelianScheme/Specialisation`):
+//   variable {A S κ Z η} (d : @IsDenseFamily κ S η) ξ
+//   lemma IsDenseFamily.of_fibres f [s : @Smooth A S f] {ξ : Z → _}
+//     (h : ∀ i y, y ≫ f = η i → ∃ z, ξ z = y) : IsDenseFamily ξ
+// A family of complex points `ξ : Z → (Spec ℂ ⟶ A)` whose points lie over the points η_i of S with every
+// complex point of A over η_i among them is dense when f : A ⟶ S is smooth and η is dense.
 
-pred aFamilyOfMorphismsSeparatingOnFibresOverADenseSetIsSeparatingHolds()
+pred isDenseFamily(xi: ComplexPointFamily)
+pred isSmoothMorphism(f: SchemeMorphism)
+pred isComplexPoint(t: SchemePoint)
+
+macro aFamilyOfMorphismsSeparatingOnFibresOverADenseSetIsSeparatingHolds =
+  forall eta: ComplexPointFamily; forall xi: ComplexPointFamily; forall f: SchemeMorphism;
+    schemeOfPointFamily(eta) = targetOfMorphism(f) ->
+    schemeOfPointFamily(xi) = sourceOfMorphism(f) ->
+    isDenseFamily(eta) ->
+    isSmoothMorphism(f) ->
+    (forall i: PointIndex; forall y: SchemePoint;
+       indexTypeOfPointIndex(i) = indexTypeOfPointFamily(eta) ->
+       isComplexPoint(y) ->
+       targetOfPoint(y) = sourceOfMorphism(f) ->
+       composePointWithMorphism(y, f) = complexPointOfFamily(eta, i) ->
+       (exists z: PointIndex;
+          (indexTypeOfPointIndex(z) = indexTypeOfPointFamily(xi) and
+           complexPointOfFamily(xi, z) = y))) ->
+    isDenseFamily(xi)
 
 hole aFamilyOfMorphismsSeparatingOnFibresOverADenseSetIsSeparatingInternals:
   mathlib_g2.aSmoothMorphismOfSchemesIsAnOpenMapHolds() ->
@@ -285,10 +498,17 @@ proof
       two-morphisms-to-a-separated-scheme-that-agree-on-a-dominant-morphism-are-equal]
 qed
 
-// lemma exists_landsIn : every point of the scheme lands in the open of some index of a line bundle
-// opaque: the vocabulary of the quoted Lean statement
+// `LineBundle.exists_landsIn` (`Lib/General/Geometry/PointFunctions`):
+//   variable {X Y κ B} (M : LineBundle Y κ) {z : Spec B ⟶ X} [IsLocalRing B]
+//   lemma LineBundle.exists_landsIn t : ∃ i, @LandsIn Y (Spec B) t (M.opens i)
+// The point `t : Spec B ⟶ Y` has a local ring B, recorded by isSpectrumOfLocalRing on its source.
 
-pred everyPointOfASchemeLiesInTheOpenOfSomeFrameHolds()
+macro everyPointOfASchemeLiesInTheOpenOfSomeFrameHolds =
+  forall M: LineBundle; forall t: SchemePoint;
+    targetOfPoint(t) = baseOfBundle(M) ->
+    isSpectrumOfLocalRing(sourceOfPoint(t)) ->
+    (exists i: BundleIndex;
+       (indexTypeOfIndex(i) = indexTypeOfBundle(M) and landsIn(t, openOfIndex(M, i))))
 
 hole everyPointOfASchemeLiesInTheOpenOfSomeFrameInternals:
   mathlib_g2.aPointIsInAnUnionOfOpensExactlyWhenItIsInOneOfThemHolds() ->
@@ -413,10 +633,14 @@ proof
       flat-base-change-commutes-with-sections-of-a-quasi-compact-quasi-separated-morphism]
 qed
 
-// `picClass_pow`: @[simp] lemma LineBundle.picClass_pow : (L.pow m).picClass = m • L.picClass
-// opaque: L.picClass, L.pow, LineBundle.picClass_pow
+// `picClass_pow` (`Lib/General/Geometry/TensorPowers`):
+//   variable {X ι} {L : LineBundle X ι} (m : ℕ)
+//   @[simp] lemma LineBundle.picClass_pow : (L.pow m).picClass = m • L.picClass
+// `L.pow m` is the m-th tensor power of L, indexed by m-tuples of indices.
 
-pred thePicClassPowFactHolds()
+macro thePicClassPowFactHolds =
+  forall L: LineBundle; forall m: Nat;
+    picClassOfBundle(powerBundle(L, m)) = nsmulPicClass(m, picClassOfBundle(L))
 
 hole thePicClassPowFactInternals: thePicClassPowFactHolds()
 
@@ -429,10 +653,15 @@ proof
     [by cite thePicClassPowFactInternals]
 qed
 
-// `pull_comp`: @[simp] lemma LineBundle.pull_comp : K.pull (q ≫ p) = (K.pull p).pull q
-// opaque: K.pull, LineBundle.pull_comp
+// `pull_comp` (`Lib/General/Geometry/ProjectiveSpace`):
+//   variable {X Y Z ι} (K : LineBundle X ι) (p : Y ⟶ X) (q : Z ⟶ Y)
+//   @[simp] lemma LineBundle.pull_comp : K.pull (q ≫ p) = (K.pull p).pull q
 
-pred thePullCompFactHolds()
+macro thePullCompFactHolds =
+  forall K: LineBundle; forall p: SchemeMorphism; forall q: SchemeMorphism;
+    targetOfMorphism(p) = baseOfBundle(K) ->
+    targetOfMorphism(q) = sourceOfMorphism(p) ->
+    pullBundle(K, composeMorphism(q, p)) = pullBundle(pullBundle(K, p), q)
 
 hole thePullCompFactInternals:
   mathlib_g2.aQuotientElementIsTheClassOfItsChosenRepresentativeHolds() -> thePullCompFactHolds()
@@ -450,10 +679,15 @@ proof
       a-quotient-element-is-the-class-of-its-chosen-representative]
 qed
 
-// lemma exists_isFrame_of_picClass_eq_zero : a line bundle whose Picard class is zero has a frame
-// opaque: the vocabulary of the quoted Lean statement
+// `exists_isFrame_of_picClass_eq_zero` (`Lib/General/Geometry/ProjectiveSpace`):
+//   variable {X ι} {L : LineBundle X ι}
+//   lemma LineBundle.exists_isFrame_of_picClass_eq_zero : L.picClass = 0 → Exists L.IsFrame
+// A frame u of L is a family of functions on the points of X, one for each index, that is nowhere
+// vanishing on the cover; `L.IsFrame u` is isFrameOf(u, L).
 
-pred aLineBundleOfZeroClassHasAFrameHolds()
+macro aLineBundleOfZeroClassHasAFrameHolds =
+  forall L: LineBundle;
+    picClassOfBundle(L) = zeroPicClass(baseOfBundle(L)) -> (exists u: BundleFrame; isFrameOf(u, L))
 
 hole aLineBundleOfZeroClassHasAFrameInternals: aLineBundleOfZeroClassHasAFrameHolds()
 
@@ -466,10 +700,12 @@ proof
     [by cite aLineBundleOfZeroClassHasAFrameInternals]
 qed
 
-// lemma eq_zero_of_isLocalRing : the Picard class of a line bundle over the spectrum of a local ring is zero
-// opaque: the vocabulary of the quoted Lean statement
+// `Pic.eq_zero_of_isLocalRing` (`Lib/General/Geometry/ProjectiveSpace`):
+//   lemma Pic.eq_zero_of_isLocalRing (c : Pic (Spec A)) [IsLocalRing A] : c = 0
 
-pred aPicardClassOverASpectrumOfALocalRingIsZeroHolds()
+macro aPicardClassOverASpectrumOfALocalRingIsZeroHolds =
+  forall X: SchemeObject; forall c: PicClass;
+    isSpectrumOfLocalRing(X) -> isPicClassOn(c, X) -> c = zeroPicClass(X)
 
 hole aPicardClassOverASpectrumOfALocalRingIsZeroInternals:
   aPicardClassOverASpectrumOfALocalRingIsZeroHolds()
@@ -484,10 +720,23 @@ proof
     [by cite aPicardClassOverASpectrumOfALocalRingIsZeroInternals]
 qed
 
-// lemma exists_eq_mul : two frames of the same line bundle over a scheme differ by a unit function
-// opaque: the vocabulary of the quoted Lean statement
+// `LineBundle.IsFrame.exists_eq_mul` (`Lib/General/Geometry/ProjectiveSpace`):
+//   variable {X ι A} {L : LineBundle X ι} {u s} (hu : L.IsFrame u) (hs : L.IsSection s)
+//   lemma exists_eq_mul : ∃ c, ∀ i A t, LandsIn t (L.opens i) → s i A t = (@ofSection X ⊤ c * u i) A t
+// u and s are families `ι → PointFn X`, a frame and a section of L; c is a global section.
 
-pred twoFramesOfALineBundleDifferByAFunctionHolds()
+macro twoFramesOfALineBundleDifferByAFunctionHolds =
+  forall L: LineBundle; forall u: BundleFrame; forall s: BundleFrame;
+    isFrameOf(u, L) ->
+    isSectionOf(s, L) ->
+    (exists c: GlobalSection;
+       (schemeOfGlobalSection(c) = baseOfBundle(L) and
+        (forall i: BundleIndex; forall t: SchemePoint;
+           indexTypeOfIndex(i) = indexTypeOfBundle(L) ->
+           targetOfPoint(t) = baseOfBundle(L) ->
+           landsIn(t, openOfIndex(L, i)) ->
+           indexedValue(s, i, t) =
+             mulSchemeValue(globalSectionValue(c, t), indexedValue(u, i, t)))))
 
 hole twoFramesOfALineBundleDifferByAFunctionInternals:
   twoFramesOfALineBundleDifferByAFunctionHolds()
@@ -501,10 +750,12 @@ proof
     [by cite twoFramesOfALineBundleDifferByAFunctionInternals]
 qed
 
-// lemma isRegularOn_ofSection : the point function of a section is regular on the open where its frame lives
-// opaque: the vocabulary of the quoted Lean statement
+// `isRegularOn_ofSection` (`Lib/General/Geometry/PointFunctions`):
+//   variable {X U} (s : Γ(X, U))
+//   lemma isRegularOn_ofSection : (ofSection s).IsRegularOn U
 
-pred theFunctionOfASectionIsRegularOnTheOpenHolds()
+macro theFunctionOfASectionIsRegularOnTheOpenHolds =
+  forall s: SchemeSection; isRegularOn(functionOfSection(s), openOfSection(s))
 
 hole theFunctionOfASectionIsRegularOnTheOpenInternals:
   theFunctionOfASectionIsRegularOnTheOpenHolds()
@@ -518,10 +769,34 @@ proof
     [by cite theFunctionOfASectionIsRegularOnTheOpenInternals]
 qed
 
-// lemma ext_of_dominant : regular functions that agree after a dominant morphism are equal
-// opaque: the vocabulary of the quoted Lean statement
+// `ext_of_dominant` (`Lib/General/Geometry/PointFunctions`):
+//   variable {X Y κ U A} {f g : PointFn X} (hf : f.IsRegularOn U) (hg : g.IsRegularOn U) (p : Y ⟶ X)
+//     (M : LineBundle Y κ)
+//   lemma ext_of_dominant [IsSchemeTheoreticallyDominant p] [QuasiCompact p]
+//     (h : ∀ a A t, LandsIn (t ≫ p) U → LandsIn t (M.opens a) → f A (t ≫ p) = g A (t ≫ p)) A t :
+//     LandsIn t U → f A t = g A t
+// Not expressed: `IsSchemeTheoreticallyDominant p` is isDominantMorphism(p).
 
-pred twoRegularFunctionsAgreeOnADominantMorphismAreEqualHolds()
+macro twoRegularFunctionsAgreeOnADominantMorphismAreEqualHolds =
+  forall p: SchemeMorphism; forall M: LineBundle; forall U: OpenSubscheme; forall f: PointFunction;
+  forall g: PointFunction; forall t: SchemePoint;
+    isDominantMorphism(p) ->
+    isQuasiCompactMorphism(p) ->
+    baseOfBundle(M) = sourceOfMorphism(p) ->
+    schemeOfFunction(f) = targetOfMorphism(p) ->
+    schemeOfFunction(g) = targetOfMorphism(p) ->
+    targetOfPoint(t) = targetOfMorphism(p) ->
+    isRegularOn(f, U) ->
+    isRegularOn(g, U) ->
+    (forall a: BundleIndex; forall s: SchemePoint;
+       indexTypeOfIndex(a) = indexTypeOfBundle(M) ->
+       targetOfPoint(s) = sourceOfMorphism(p) ->
+       landsIn(composePointWithMorphism(s, p), U) ->
+       landsIn(s, openOfIndex(M, a)) ->
+       valueOfFunction(f, composePointWithMorphism(s, p)) =
+         valueOfFunction(g, composePointWithMorphism(s, p))) ->
+    landsIn(t, U) ->
+    valueOfFunction(f, t) = valueOfFunction(g, t)
 
 hole twoRegularFunctionsAgreeOnADominantMorphismAreEqualInternals:
   mathlib_g2.aSchemeTheoreticallyDominantQuasiCompactMorphismIsInjectiveOnSectionsHolds() ->
@@ -574,10 +849,22 @@ proof
       sections-of-a-sheaf-that-agree-on-a-cover-are-equal]
 qed
 
-// lemma transition_trans : the transition function from i to k is the product of those from i to j and j to k
-// opaque: the vocabulary of the quoted Lean statement
+// `LineBundle.transition_trans` (`Lib/General/Geometry/ReducedClosure`), a field of the structure LineBundle:
+//   transition_trans i j k A t : LandsIn t (opens i) → LandsIn t (opens j) → LandsIn t (opens k) →
+//     transition i j A t * transition j k A t = transition i k A t
 
-pred theTransitionFunctionsComposeHolds()
+macro theTransitionFunctionsComposeHolds =
+  forall K: LineBundle; forall i: BundleIndex; forall j: BundleIndex; forall k: BundleIndex;
+  forall t: SchemePoint;
+    indexTypeOfIndex(i) = indexTypeOfBundle(K) ->
+    indexTypeOfIndex(j) = indexTypeOfBundle(K) ->
+    indexTypeOfIndex(k) = indexTypeOfBundle(K) ->
+    targetOfPoint(t) = baseOfBundle(K) ->
+    landsIn(t, openOfIndex(K, i)) ->
+    landsIn(t, openOfIndex(K, j)) ->
+    landsIn(t, openOfIndex(K, k)) ->
+    mulSchemeValue(transitionValue(K, i, j, t), transitionValue(K, j, k, t)) =
+      transitionValue(K, i, k, t)
 
 hole theTransitionFunctionsComposeInternals: theTransitionFunctionsComposeHolds()
 
@@ -590,10 +877,19 @@ proof
     [by cite theTransitionFunctionsComposeInternals]
 qed
 
-// lemma isUnit_transition : the transition function between two frames is a unit
-// opaque: the vocabulary of the quoted Lean statement
+// `LineBundle.isUnit_transition` (`Lib/General/Geometry/ProjectiveSpace`):
+//   variable {X ι A} (K : LineBundle X ι) {i j : ι}
+//   lemma LineBundle.isUnit_transition {t} : LandsIn t (K.opens i) → LandsIn t (K.opens j) →
+//     IsUnit (K.transition i j A t)
 
-pred aTransitionFunctionIsAUnitHolds()
+macro aTransitionFunctionIsAUnitHolds =
+  forall K: LineBundle; forall i: BundleIndex; forall j: BundleIndex; forall t: SchemePoint;
+    indexTypeOfIndex(i) = indexTypeOfBundle(K) ->
+    indexTypeOfIndex(j) = indexTypeOfBundle(K) ->
+    targetOfPoint(t) = baseOfBundle(K) ->
+    landsIn(t, openOfIndex(K, i)) ->
+    landsIn(t, openOfIndex(K, j)) ->
+    isUnitValue(transitionValue(K, i, j, t))
 
 hole aTransitionFunctionIsAUnitInternals: aTransitionFunctionIsAUnitHolds()
 
@@ -606,10 +902,17 @@ proof
     [by cite aTransitionFunctionIsAUnitInternals]
 qed
 
-// lemma atPoint_zero : Pic.atPoint 0 c = 0
-// opaque: the vocabulary of the quoted Lean statement
+// `atPoint_zero` (`Lib/Shimura/ThetaGroup/SectionLifts`):
+//   variable {R} {A : Over (Spec R)} [IsLocalRing R] [AddObj A] {c : Pic A.left}
+//   @[simp] lemma atPoint_zero {T} : c.atPoint (T := T) 0 = 0
+// `c.atPoint x` is the pull-back x^*c in Pic T of a T-point x of A.
 
-pred thePicardClassAtThePointZeroIsZeroHolds()
+macro thePicardClassAtThePointZeroIsZeroHolds =
+  forall A: SchemeObject; forall T: SchemeObject; forall c: PicClass;
+    isOverSpectrumOfLocalRing(A) ->
+    isAdditiveObject(A) ->
+    isPicClassOn(c, A) ->
+    atPointClass(c, zeroPoint(T, A)) = zeroPicClass(T)
 
 hole thePicardClassAtThePointZeroIsZeroInternals: thePicardClassAtThePointZeroIsZeroHolds()
 
@@ -622,10 +925,22 @@ proof
     [by cite thePicardClassAtThePointZeroIsZeroInternals]
 qed
 
-// lemma pairing_nsmul_left : c.pairing (m • x) y = m • c.pairing x y
-// opaque: the vocabulary of the quoted Lean statement
+// `Pic.ParallelogramLaw.pairing_nsmul_left` (`Lib/Shimura/ThetaGroup/SectionLifts`):
+//   variable {S : Scheme} {A T : Over S} [AddObj A] {c : Pic A.left} (h : c.ParallelogramLaw) (x y z : T ⟶ A) (m : ℕ)
+//   lemma Pic.ParallelogramLaw.pairing_nsmul_left : c.pairing (m • x) y = m • c.pairing x y
+// where `c.pairing x y = (x + y)^*c − x^*c − y^*c + 0^*c` in Pic T.
 
-pred thePairingOfAMultipleOfAPointIsTheMultipleOfThePairingHolds()
+macro thePairingOfAMultipleOfAPointIsTheMultipleOfThePairingHolds =
+  forall A: SchemeObject; forall T: SchemeObject; forall c: PicClass; forall x: SchemePoint;
+  forall y: SchemePoint; forall m: Nat;
+    isAdditiveObject(A) ->
+    isPicClassOn(c, A) ->
+    hasParallelogramLaw(c) ->
+    sourceOfPoint(x) = T ->
+    targetOfPoint(x) = A ->
+    sourceOfPoint(y) = T ->
+    targetOfPoint(y) = A ->
+    picPairingClass(c, nsmulPoint(m, x), y) = nsmulPicClass(m, picPairingClass(c, x, y))
 
 hole thePairingOfAMultipleOfAPointIsTheMultipleOfThePairingInternals:
   mathlib_g2.aStatementProvedForZeroOneAndFromTwoConsecutiveCasesHoldsForAllNaturalsHolds() ->
@@ -655,10 +970,16 @@ proof
       adding-and-then-subtracting-the-same-element-is-the-identity]
 qed
 
-// lemma LineBundle.pull_pi : (pi N).pull p = pi (N · |>.pull p)
-// opaque: the vocabulary of the quoted Lean statement
+// `LineBundle.pull_pi` (`Lib/General/Geometry/TensorPowers`):
+//   variable {S : _} {Λ : Type} [Fintype Λ] {ν : Λ → _} {N : ∀ l, LineBundle X (ν l)} (p : Y ⟶ X)
+//   lemma LineBundle.pull_pi : (pi N).pull p = pi (N · |>.pull p)
+// `pi N` is the tensor product of the N_a over a ∈ univ on the common refinement of all covers.
 
-pred thePullBackOfAProductOfLineBundlesIsTheProductOfThePullBacksHolds()
+macro thePullBackOfAProductOfLineBundlesIsTheProductOfThePullBacksHolds =
+  forall N: BundleFamily; forall p: SchemeMorphism;
+    isFiniteBundleFamily(N) ->
+    targetOfMorphism(p) = baseOfFamily(N) ->
+    pullBundle(productBundle(N), p) = productBundle(pullBundleFamily(N, p))
 
 hole thePullBackOfAProductOfLineBundlesIsTheProductOfThePullBacksInternals:
   mathlib_g2.theCarrierOfAFiniteInfimumOfOpensIsTheIntersectionHolds() ->

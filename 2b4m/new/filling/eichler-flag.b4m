@@ -65,10 +65,33 @@ proof
       a-matrix-is-in-the-integral-linear-group-exactly-when-it-and-its-inverse-have-integral-entries]
 qed
 
-// `frameImage_one_mulVec`: `lemma frameImage_one_mulVec : @frameImage A 𝔰 1 *ᵥ i' = init i' ⊕ᵥ ((0 ⊕ᵥ fun _ ↦ i' 𝔰.top) ⊕ᵥ 0)`
-// opaque: frameImage, init, the sum of vectors ⊕ᵥ, Shape
+// Vocabulary of the Eichler flag: the Shape `𝔰`, vectors and matrices over a ring `A` with the index
+// types of the Shape, and the frame image of an element of the unitary group `T.G`.
+// lost: the ring A, the form T and the index types of the Shape are carried by the sort Shape.
 
-pred theFrameImageOneMulVecResultHolds()
+sort Shape
+sort BesselVector
+sort BesselMatrix
+sort FrameElement
+
+oper frameImageOf(s: Shape, g: FrameElement) => BesselMatrix
+oper identityFrame(s: Shape) => FrameElement
+oper mulVector(m: BesselMatrix, v: BesselVector) => BesselVector
+oper actOnVector(g: FrameElement, v: BesselVector) => BesselVector
+
+// `init i'`, `fun _ ↦ i' 𝔰.top`, `0`, `a ⊕ᵥ b`
+
+oper initPart(v: BesselVector) => BesselVector
+oper repeatTop(v: BesselVector) => BesselVector
+oper zeroPart(s: Shape) => BesselVector
+oper joinParts(a: BesselVector, b: BesselVector) => BesselVector
+
+// `frameImage_one_mulVec`: `lemma frameImage_one_mulVec : @frameImage A 𝔰 1 *ᵥ i' = init i' ⊕ᵥ ((0 ⊕ᵥ fun _ ↦ i' 𝔰.top) ⊕ᵥ 0)`
+
+macro theFrameImageOneMulVecResultHolds =
+  forall s: Shape; forall v: BesselVector;
+    mulVector(frameImageOf(s, identityFrame(s)), v) =
+      joinParts(initPart(v), joinParts(joinParts(zeroPart(s), repeatTop(v)), zeroPart(s)))
 
 intheory theFrameImageOneMulVecResult
 
@@ -95,9 +118,11 @@ proof
 qed
 
 // `frameImage_mulVec`: `lemma frameImage_mulVec γ x : @frameImage A 𝔰 γ *ᵥ x = γ *ᵥ frameImage 1 *ᵥ x`
-// opaque: frameImage, Shape
 
-pred theFrameImageMulVecResultHolds()
+macro theFrameImageMulVecResultHolds =
+  forall s: Shape; forall g: FrameElement; forall x: BesselVector;
+    mulVector(frameImageOf(s, g), x) =
+      actOnVector(g, mulVector(frameImageOf(s, identityFrame(s)), x))
 
 intheory theFrameImageMulVecResult
 

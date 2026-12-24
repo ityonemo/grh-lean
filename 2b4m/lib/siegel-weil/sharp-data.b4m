@@ -28,6 +28,11 @@ theory mathlib_m4 <<< "../../mathlib-m4.b4m"
 theory first_minimum <<< "../adelic/first-minimum.b4m"
 theory singular_forms <<< "singular-forms.b4m"
 theory linear_algebra <<< "../general/linear-algebra.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+
+sort Complex = complex.Complex
+sort Real = real.Real
 
 pred theExistsMulEqOfColMemRangeFactHolds = linear_algebra.theExistsMulEqOfColMemRangeFactHolds
 pred stackedRowBlocksAgreeExactlyWhenTheirBlocksAgreeAndUnitsAreDeterminedByTheirValuesHolds = mathlib_m4.stackedRowBlocksAgreeExactlyWhenTheirBlocksAgreeAndUnitsAreDeterminedByTheirValuesHolds
@@ -67,7 +72,39 @@ pred thePairWeilModDatumKfFactHolds = dual_pair.thePairWeilModDatumKfFactHolds
 // `pairWeil_modDatum_single`: theorem pairWeil_modDatum_single {a b : AutChar E} {x y : Matrix n' n 𝔪.ResidueRing} {v : Heisenberg.IsVacuum.Model (realHeisenberg (realSigns E (homSigns s s')))} (k : stdLevel E n) (k' : stdLevel E n') (hx : x = (𝔪.reductionGL k')⁻¹.val * y * (𝔪.reductionGL k).val
 // opaque: Matrix, Pi.single, Heisenberg.IsVacuum.Model, k'.val, k.val
 
-pred thePairWeilActionOnAModularDatumAtASingleIndexIsTheScalarOfTheDeterminantRatiosHolds()
+// not expressed: the index types n, n', the signs s, s' and the instances [WeilData E] are carried by the sorts; `Pi.single x 1` is the indicator `singleIndicator` of the residue matrix x; `(𝔪.reductionK₀ k')⁻¹.1 * y * (𝔪.reductionK₀ k).1` is `mulResidueMatrix`/`inverseResidueMatrix` of `reductionLevel`; g = ((1, k), (1, k')) is `levelPoint`; `pairChar a b g` is the scalar a(det k') b(det k)⁻¹
+
+// `Space E n s`, characters a, b, the modulus 𝔪, `Matrix n' n 𝔪.ResidueRing`, model vectors v, `stdLevel E n`
+
+sort Space = dual_pair.Space
+sort PairCharacter = dual_pair.PairCharacter
+sort Modulus = dual_pair.Modulus
+sort PairPoint = dual_pair.PairPoint
+sort ModulusDatum = dual_pair.ModulusDatum
+sort PairDatum = dual_pair.PairDatum
+sort ModelVector = dual_pair.ModelVector
+sort ResidueMatrix
+sort LevelElement
+
+oper singleIndicator(x: ResidueMatrix) => ModulusDatum
+oper reductionLevel(m: Modulus, k: LevelElement) => ResidueMatrix
+oper mulResidueMatrix(x: ResidueMatrix, y: ResidueMatrix) => ResidueMatrix
+oper inverseResidueMatrix(x: ResidueMatrix) => ResidueMatrix
+oper levelPoint(k: LevelElement, k2: LevelElement) => PairPoint
+oper pairChar(a: PairCharacter, b: PairCharacter, g: PairPoint) => Complex
+oper scalePairDatum(c: Complex, f: PairDatum) => PairDatum
+
+macro thePairWeilActionOnAModularDatumAtASingleIndexIsTheScalarOfTheDeterminantRatiosHolds =
+  forall s: Space; forall t: Space; forall m: Modulus; forall a: PairCharacter;
+  forall b: PairCharacter; forall x: ResidueMatrix; forall y: ResidueMatrix; forall v: ModelVector;
+  forall k: LevelElement; forall k2: LevelElement;
+    x =
+      mulResidueMatrix(mulResidueMatrix(inverseResidueMatrix(reductionLevel(m, k2)), y),
+        reductionLevel(m, k)) ->
+    dual_pair.pairWeil(s, t, a, b, levelPoint(k, k2),
+      dual_pair.modDatum(s, t, m, singleIndicator(x), v)) =
+      scalePairDatum(pairChar(a, b, levelPoint(k, k2)),
+        dual_pair.modDatum(s, t, m, singleIndicator(y), v))
 
 intheory thePairWeilActionOnAModularDatumAtASingleIndexIsTheScalarOfTheDeterminantRatios
 
@@ -92,7 +129,47 @@ qed
 // lemma isSharp_modDatum b (hn : (∀ i j, s i = s j) ∨ Nonempty 𝔪.places) (L : Matrix n m 𝔪.ResRing) {F : Matrix m n _ → ℂ} (u : ∀ y, F y ≠ 0 → L * y = 1) {γ ψ} [hb : AutChar.HasWeight b γ ψ] (hψ : ∀ w ∉ 𝔪.places, ψ w = 1) (ne : star F ⬝ᵥ F ≠ 0) : IsSharp b 𝔪.places.conjClosure ((S.hom T).name 𝔪.places (𝔪.liftFn (F ∘ vecToMat)) (Space.vacElem _)) (𝔪.levelOfSubgroup ⊥) (star F ⬝ᵥ F / Fintype.card (m × n → 𝔪.ResRing) / Fintype.card (GL n 𝔪.ResRing))
 // opaque: IsSharp, Fintype, Matrix, Subgroup, Fintype.card, AutChar.HasWeight, S.hom, Space.vacElem, places.conjClosure
 
-pred theModularDatumTimesTheVacuumIsSharpForThePrincipalLevelHolds()
+// not expressed: the index types n, m, the instances [WeilData E], [Fintype n], [Fintype m]; `Matrix n m 𝔪.ResRing` and `Matrix m n 𝔪.ResRing → ℂ` are the opaque sorts ResidueMatrix and ResidueMatrixFunction; `F ∘ vecToMat` and `(S.hom T).name 𝔪.places (𝔪.liftFn …) vac` are the opaque `liftedVacuumDatum`; `star F ⬝ᵥ F` is `starDot`; `Fintype.card (m × n → 𝔪.ResRing)` and `Fintype.card (GL n 𝔪.ResRing)` are the opaque `cardResidueFunctions`, `cardResidueGL`; the weight data γ, ψ are the opaque sorts PlaceWeight and ResidueCharacterFamily with `hasWeight`; `𝔪.levelOfSubgroup ⊥` is `principalLevel`
+
+sort AutChar
+sort PlaceWeight
+sort ResidueCharacterFamily
+sort ResidueMatrixFunction
+sort LevelSubgroup
+sort FinPlaceSet = dual_pair.FinPlaceSet
+
+pred signsAgree(s: Space)
+pred hasNonemptyPlaces(m: Modulus)
+pred hasWeight(b: AutChar, gamma: PlaceWeight, psi: ResidueCharacterFamily)
+pred isTrivialOffPlaces(psi: ResidueCharacterFamily, m: Modulus)
+pred isSharp(b: AutChar, places: FinPlaceSet, f: PairDatum, k: LevelSubgroup, c: Complex)
+
+const identityResidueMatrix: ResidueMatrix
+const zeroResidueFunction: ResidueMatrixFunction
+
+oper applyResidueFunction(f: ResidueMatrixFunction, y: ResidueMatrix) => Complex
+oper mulResidue(a: ResidueMatrix, b: ResidueMatrix) => ResidueMatrix
+oper starDot(f: ResidueMatrixFunction) => Complex
+oper liftedVacuumDatum(s: Space, t: Space, m: Modulus, f: ResidueMatrixFunction) => PairDatum
+oper principalLevel(m: Modulus) => LevelSubgroup
+oper modulusPlaces(m: Modulus) => FinPlaceSet
+oper cardResidueFunctions(m: Modulus) => Complex
+oper cardResidueGL(m: Modulus) => Complex
+oper divideComplex(a: Complex, b: Complex) => Complex
+
+macro theModularDatumTimesTheVacuumIsSharpForThePrincipalLevelHolds =
+  forall s: Space; forall t: Space; forall m: Modulus; forall b: AutChar;
+    (signsAgree(s) or hasNonemptyPlaces(m)) ->
+    forall l: ResidueMatrix; forall f: ResidueMatrixFunction;
+      (forall y: ResidueMatrix;
+         applyResidueFunction(f, y) != complex.ZERO -> mulResidue(l, y) = identityResidueMatrix) ->
+      forall gamma: PlaceWeight; forall psi: ResidueCharacterFamily;
+        hasWeight(b, gamma, psi) ->
+        isTrivialOffPlaces(psi, m) ->
+        starDot(f) != complex.ZERO ->
+        isSharp(b, dual_pair.conjugatePlaces(modulusPlaces(m)), liftedVacuumDatum(s, t, m, f),
+          principalLevel(m),
+          divideComplex(divideComplex(starDot(f), cardResidueFunctions(m)), cardResidueGL(m)))
 
 intheory theModularDatumTimesTheVacuumIsSharpForThePrincipalLevel
 
@@ -238,7 +315,52 @@ qed
 // `isEdgeFamily_of_paramsCorrespond`: Lean signature: lemma isEdgeFamily_of_paramsCorrespond [Nonempty n] [Nonempty n'] {γ γ' : InfinitePlace E → ℤ} {ψ : I → (w : FinPlace E) → MulChar (ResField w) ℂ} (d : Bool) (hγ : ∀ i : I, (a i n).HasWeight γ (ψ i)) (hγ' : ∀ i : I, (a i n').HasWeight γ' (ψ i)) (h_corr : ParamsCorrespond γ γ' (negIf d l) (negIf d l') s s') : IsEdgeFamily a (kernelPair l s) (kernelPair l' s') d (jointHarmonic γ γ' (negIf d l) (negIf d l') s s')
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsEdgeFamilyOfParamsCorrespondHolds()
+// not expressed: the instances [Nonempty n], [Nonempty n'] (the hypotheses `isNonemptyIndex`); the family `a : I → ∀ n [Fintype n], AutChar E` is the opaque sort AutCharFamily read at an index type through `autCharAt`; `γ, γ' : ∀ n [Fintype n], InfinitePlace E → ℤ` are the weights PlaceWeight; `ψ : I → (w : FinPlace E) → MulChar (ResField w) ℂ` is read at i through `characterFamilyAt`; the kernels `kernelPair l s` and the harmonic datum `jointHarmonic` are opaque
+
+sort IndexType
+sort FamilyIndex
+sort AutCharFamily
+sort CharacterFamilyOverIndex
+sort ParameterFamily
+sort SignFamily
+sort KernelPair
+sort HarmonicDatum
+sort Direction
+
+pred isNonemptyIndex(n: IndexType)
+pred paramsCorrespond(
+  gamma: PlaceWeight,
+  gamma2: PlaceWeight,
+  l: ParameterFamily,
+  l2: ParameterFamily,
+  s: SignFamily,
+  s2: SignFamily)
+pred isEdgeFamily(a: AutCharFamily, k: KernelPair, k2: KernelPair, d: Direction, phi: HarmonicDatum)
+
+oper autCharAt(a: AutCharFamily, i: FamilyIndex, n: IndexType) => AutChar
+oper characterFamilyAt(psi: CharacterFamilyOverIndex, i: FamilyIndex) => ResidueCharacterFamily
+oper negIf(d: Direction, l: ParameterFamily) => ParameterFamily
+oper kernelPair(l: ParameterFamily, s: SignFamily) => KernelPair
+oper jointHarmonic(
+  gamma: PlaceWeight,
+  gamma2: PlaceWeight,
+  l: ParameterFamily,
+  l2: ParameterFamily,
+  s: SignFamily,
+  s2: SignFamily) => HarmonicDatum
+
+macro leanIsEdgeFamilyOfParamsCorrespondHolds =
+  forall n: IndexType; forall n2: IndexType; forall gamma: PlaceWeight; forall gamma2: PlaceWeight;
+  forall a: AutCharFamily; forall psi: CharacterFamilyOverIndex; forall d: Direction;
+  forall l: ParameterFamily; forall l2: ParameterFamily; forall s: SignFamily;
+  forall s2: SignFamily;
+    isNonemptyIndex(n) ->
+    isNonemptyIndex(n2) ->
+    (forall i: FamilyIndex; hasWeight(autCharAt(a, i, n), gamma, characterFamilyAt(psi, i))) ->
+    (forall i: FamilyIndex; hasWeight(autCharAt(a, i, n2), gamma2, characterFamilyAt(psi, i))) ->
+    paramsCorrespond(gamma, gamma2, negIf(d, l), negIf(d, l2), s, s2) ->
+    isEdgeFamily(a, kernelPair(l, s), kernelPair(l2, s2), d,
+      jointHarmonic(gamma, gamma2, negIf(d, l), negIf(d, l2), s, s2))
 
 hole leanIsEdgeFamilyOfParamsCorrespondInternals:
   mathlib_g5.leanIsConjKernelPairKernelPairHolds() ->
@@ -282,7 +404,16 @@ qed
 // `isOpen_localLevel`: [Lean: lemma isOpen_localLevel A : IsOpen {g : G E s | g.2 ∈ localLevel n A}]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIsOpenLocalLevelFactHolds()
+// not expressed: the index type n, the signs s and the field E (carried by the opaque sorts); `g.2 ∈ localLevel n A` is the opaque set `localLevelSet`
+
+sort PlaceFinset
+sort GroupSet
+
+pred isOpenGroupSet(u: GroupSet)
+
+oper localLevelSet(a: PlaceFinset) => GroupSet
+
+macro theIsOpenLocalLevelFactHolds = forall a: PlaceFinset; isOpenGroupSet(localLevelSet(a))
 
 // `isOpen_localLevel`.
 hole theIsOpenLocalLevelFactInternals:
@@ -311,7 +442,30 @@ qed
 // `tendsto_partialIntegral`: [Lean: lemma tendsto_partialIntegral B {Φ : G E s → ℂ} (hΦ : Integrable Φ) : Tendsto (fun R : Finset (FinPlace E) ↦ partialIntegral (R \ B) Φ) atTop (nhds (partialIntegral Bᶜ Φ))]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theTendstoPartialIntegralFactHolds()
+// not expressed: the field E, the index type n and the signs s (carried by the opaque sorts); `Tendsto … atTop (nhds …)` over the directed set of finite sets of places R is written with ε and a finite set R₀; `Bᶜ` is the opaque `placeSetComplement`, `R \ B` is `placeFinsetDifference` and `Integrable Φ` is `isIntegrableFunction`
+
+sort GroupFunction
+sort PlaceSet
+
+pred isIntegrableFunction(phi: GroupFunction)
+pred placeFinsetSubset(r: PlaceFinset, r2: PlaceFinset)
+
+oper partialIntegral(a: PlaceSet, phi: GroupFunction) => Complex
+oper placeSetOfFinset(r: PlaceFinset) => PlaceSet
+oper placeFinsetDifference(r: PlaceFinset, b: PlaceFinset) => PlaceFinset
+oper placeSetComplement(b: PlaceFinset) => PlaceSet
+
+macro theTendstoPartialIntegralFactHolds =
+  forall b: PlaceFinset; forall phi: GroupFunction;
+    isIntegrableFunction(phi) ->
+    forall eps: Real;
+      real.lessThan(real.ZERO, eps) ->
+      exists r0: PlaceFinset; forall r: PlaceFinset;
+        placeFinsetSubset(r0, r) ->
+        real.lessThan(
+          complex.abs(
+            complex.sub(partialIntegral(placeSetOfFinset(placeFinsetDifference(r, b)), phi),
+              partialIntegral(placeSetComplement(b), phi))), eps)
 
 // `tendsto_partialIntegral`.
 hole theTendstoPartialIntegralFactInternals:
@@ -340,7 +494,24 @@ qed
 // `isConjKernelPair_kernelPair`: [Lean: lemma isConjKernelPair_kernelPair {d} [Nonempty n] (h : ∀ w, (toHCParam s (negIf d l w)).HasLargeGap 0) : IsConjKernelPair (kernelPair l s)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIsConjKernelPairKernelPairFactHolds()
+// not expressed: the instance [Nonempty n] is the hypothesis `isNonemptyIndex`; `toHCParam s (negIf d l w)` and `HasLargeGap 0` are the opaque `toHCParam` and `hasLargeGapZero`; `IsConjKernelPair` is opaque
+
+sort InfinitePlace
+sort HCParam
+
+pred hasLargeGapZero(p: HCParam)
+pred isConjKernelPair(k: KernelPair)
+
+oper parameterAtPlace(l: ParameterFamily, w: InfinitePlace) => ParameterVector
+oper toHCParam(s: SignFamily, v: ParameterVector) => HCParam
+
+sort ParameterVector
+
+macro theIsConjKernelPairKernelPairFactHolds =
+  forall n: IndexType; forall d: Direction; forall l: ParameterFamily; forall s: SignFamily;
+    isNonemptyIndex(n) ->
+    (forall w: InfinitePlace; hasLargeGapZero(toHCParam(s, parameterAtPlace(negIf(d, l), w)))) ->
+    isConjKernelPair(kernelPair(l, s))
 
 // `isConjKernelPair_kernelPair`.
 hole theIsConjKernelPairKernelPairFactInternals:

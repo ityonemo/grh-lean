@@ -1,14 +1,146 @@
 // examples/grh-lean/2b4m/lib/class-field/places-galois-defs.b4m — the reference's `Lib/ClassField/Places/GaloisDefs`:
 // the Frobenius lemmas that the p-adic Hodge files use below `places.b4m`.
 
+theory peano <<< "std/peano.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory mathlib_d3 <<< "../../mathlib-d3.b4m"
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
 
 // `IsFrob.mul_iff` (`Lib/ClassField/Places/GaloisDefs.lean`): [Lean: lemma IsFrob.mul_iff (h : IsFrob A q σ) : IsFrob A (q * q') (σ * τ) ↔ IsFrob A q' τ]
-// opaque: IsFrob, decompGroup, ClosurePlace
+// Not expressed: the fields K and Ω and the group action of Γ on Ω, which the sort GaloisGroup carries.
 
-pred leanIsFrobMulIffHolds()
+sort Nat = peano.Nat
+
+oper mulNat = peano.mul
+oper powerNat = peano.power
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = peano.ONE
+
+sort NumberField = mathlib_dataexist.NumberField
+sort FinitePlace = mathlib_dataexist.FinitePlace
+
+// the group Γ acting on Ω by ring automorphisms; Lean: `Γ` with `[Group Γ] [MulSemiringAction Γ Ω]`
+
+sort GaloisGroup
+
+// an element of a group Γ
+
+sort GroupElement
+
+// `σ : Γ`
+
+pred isGroupElementOf(g: GroupElement, gamma: GaloisGroup)
+
+// `σ * τ` in Γ
+
+oper mulGroup(g: GroupElement, h: GroupElement) => GroupElement
+
+// a valuation subring A of Ω; Lean: `ClosurePlace := ValuationSubring Ω`
+
+sort ClosurePlace
+
+// `IsFrob A q σ`: σ stabilises A and σx ≡ x^q modulo the maximal ideal for all x in A
+
+pred isFrob(gamma: GaloisGroup, a: ClosurePlace, q: Nat, s: GroupElement)
+
+// a field k below Ω; Lean: `k` with `[Field k] [Algebra k Ω]`
+
+sort BaseField
+
+// an element of a field k
+
+sort BaseElement
+
+// `kˣ`: x is a unit of k, that is a nonzero element
+
+pred isUnitOf(x: BaseElement, k: BaseField)
+
+// the value group of the valuation attached to A; Lean: `A.ValueGroup`
+
+sort ValuationValue
+
+// `a ^ n` in the value group
+
+oper powerValue(v: ValuationValue, n: Nat) => ValuationValue
+
+// `valuationVia k A x`: the value of the image of x in Ω under the valuation attached to A
+
+oper valuationVia(k: BaseField, a: ClosurePlace, x: BaseElement) => ValuationValue
+
+// `IsLocalGalois Γ k A`: Γ = Gal(Ω/k) stabilises A and A ∩ k is a discrete valuation ring with finite
+// residue field
+
+pred isLocalGalois(gamma: GaloisGroup, k: BaseField, a: ClosurePlace)
+
+// `x : valRingBelow k A`: x is an element of k in the valuation ring A ∩ k
+
+pred isInValuationRingBelow(x: BaseElement, k: BaseField, a: ClosurePlace)
+
+// `Γ` acts on Ω as the Galois group of Ω/k: `[IsProGalois Γ k Ω]`
+
+pred isProGalois(gamma: GaloisGroup, k: BaseField)
+
+// an element of Ω
+
+sort OmegaElement
+
+// `g • x`: the action of g on x in Ω
+
+oper act(g: GroupElement, x: OmegaElement) => OmegaElement
+
+// `σ⁻¹` in Γ
+
+oper invGroup(g: GroupElement) => GroupElement
+
+// the number field K read as a field below Ω
+
+oper numberFieldAsBase(kk: NumberField) => BaseField
+
+// `(n : k)`: a natural number read in k
+
+oper natCastBase(k: BaseField, n: Nat) => BaseElement
+
+// `IsPlaceOver A v`: an integer of K is in the maximal ideal of A exactly when it lies in the prime v
+
+pred isPlaceOver(a: ClosurePlace, w: FinitePlace)
+
+// `A.valuation (n : Ω)`: the value of a natural number
+
+oper valuationOfNat(a: ClosurePlace, n: Nat) => ValuationValue
+
+// `1` in the value group
+
+const ONE_VALUE: ValuationValue
+
+// `algebraMap k Ω x`
+
+oper baseToOmega(k: BaseField, x: BaseElement) => OmegaElement
+
+// `x ^ n` in Ω
+
+oper powerOmega(x: OmegaElement, n: Nat) => OmegaElement
+
+// `x / y` in Ω
+
+oper quotientOmega(x: OmegaElement, y: OmegaElement) => OmegaElement
+
+// `IsPrimitiveRoot z n`
+
+pred isPrimitiveRoot(z: OmegaElement, n: Nat)
+
+// `Gal(Ω/K)`
+
+oper absoluteGaloisGroup(kk: NumberField) => GaloisGroup
+
+macro leanIsFrobMulIffHolds =
+  forall gamma: GaloisGroup; forall a: ClosurePlace; forall q: Nat; forall q2: Nat;
+  forall s: GroupElement; forall t: GroupElement;
+    isGroupElementOf(s, gamma) ->
+    isGroupElementOf(t, gamma) ->
+    isFrob(gamma, a, q, s) ->
+    (isFrob(gamma, a, mulNat(q, q2), mulGroup(s, t)) iff isFrob(gamma, a, q2, t))
 
 intheory leanIsFrobMulIff
 

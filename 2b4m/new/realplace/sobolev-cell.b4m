@@ -14,9 +14,51 @@ theory gram_section_bounds <<< "gram-section-bounds.b4m"
 theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
 theory cell_neighbourhood <<< "cell-neighbourhood.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort UnitaryMatrix = bessel.UnitaryMatrix
+
+pred isUnitaryOfShape = bessel.isUnitaryOfShape
+
+oper recipReal = real.recip
+
+pred lessThanReal = real.lessThan
+
+const ZERO_REAL = real.ZERO
+const TEN_NAT = numerals.TEN_NAT
+const THOUSAND_NAT = numerals.THOUSAND_NAT
+const SIX_NAT = numerals.SIX_NAT
+const EIGHT = numerals.EIGHT
+
+sort Shape = bessel.Shape
+sort Real = bessel.Real
+sort UnitaryElement = bessel.UnitaryElement
+sort ExtendedReal = bessel.ExtendedReal
+
+oper groupMul = bessel.groupMul
+
+pred isInBesselU = bessel.isInBesselU
+
+oper mulExtended = bessel.mulExtended
+oper ofRealExtended = bessel.ofRealExtended
+
+pred lessOrEqualExtended = bessel.lessOrEqualExtended
+
+oper shapeFrameLength = bessel.shapeFrameLength
+oper mulReal = real.mul
+oper powerReal = real.power
+oper toReal = numerals.toReal
+oper mulNat = peano.mul
+
+const ONE_REAL = real.ONE
+const TWO_NAT = numerals.TWO_NAT
+
+pred lessOrEqualReal = analytic.lessOrEqual
 
 // `lintegral_mul_le_of_frameMatrix_le` (`New/RealPlace/SobolevCell`): Let w, φ ≥ 0 be measurable on G₁, w left `besselS`-invariant, ∫_{𝖴⁰} φ(uy)du ≤ K for all y, and the frame matrix of s ∈ 𝖴 have entries ≤ R (R ≥ 1) whenever φ(y), φ(sy) ≠ 0. Then ∫φw ≤ K(2R)^{2(ϱ+1)²}∫_{𝖴∖G₁}w.
-// opaque: Matrix, the Bochner integral
 
 pred leanGramSectionEventuallyEqHolds = gram_section.leanGramSectionEventuallyEqHolds
 pred leanDifferentiableAtSectionMatrixHolds = gram_section_bounds.leanDifferentiableAtSectionMatrixHolds
@@ -26,7 +68,65 @@ pred theNormOfAnEmbeddedMiddleGroupElementTimesAUnipotentIsTheNormOfTheUnipotent
 pred realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides = frame_norm.realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides
 pred theUnipotentGroupWithTrivialFrameMatrixIsMembershipInTheUnipotentGroupAndTheFrameMatrixBeingOneStatement = frame_action.theUnipotentGroupWithTrivialFrameMatrixIsMembershipInTheUnipotentGroupAndTheFrameMatrixBeingOneStatement
 pred theFrameMatrixOfAProductIsTheProductOfTheFrameMatricesStatement = frame_action.theFrameMatrixOfAProductIsTheProductOfTheFrameMatricesStatement
-pred theIntegralOfAFunctionOfTheFrameMatrixIsBoundedByTheMeasureOfTheCellHolds()
+
+// a function `𝔰.G₁ → ℝ≥0∞`
+
+sort ExtendedFunction
+
+pred isMeasurableExtendedFunction(f: ExtendedFunction)
+
+// `besselS.FixesLeft w`
+
+pred isLeftBesselSInvariant(f: ExtendedFunction)
+
+// `φ y ≠ 0`
+
+pred isNonzeroAt(f: ExtendedFunction, y: UnitaryElement)
+
+// `φ (u * y)` as a function of y translated by u: `fun u ↦ φ (u * y)`, integrated over u against `𝔰.besselHaar₀`
+
+oper lintegralBesselU0Translate(sh: Shape, f: ExtendedFunction, y: UnitaryElement) => ExtendedReal
+
+// `‖frameMatrix s a b‖`, for the index pairs `a b` of the frame matrix of `s`
+
+sort FrameEntryIndex
+
+oper frameEntryNorm(s: UnitaryElement, ab: FrameEntryIndex) => Real
+
+// `∫⁻ y, f y` over `𝔰.G₁`
+
+oper lintegralG1(sh: Shape, f: ExtendedFunction) => ExtendedReal
+
+// `φ y * w y` as a function
+
+oper pointwiseProductExtended(f: ExtendedFunction, g: ExtendedFunction) => ExtendedFunction
+
+// `∫⁻ y, w y ∂besselQuotMeasure`
+
+oper lintegralBesselQuotient(sh: Shape, f: ExtendedFunction) => ExtendedReal
+
+// Not expressed: the index types of the frame matrix entries `a b` (one sort of index pairs).
+
+macro theIntegralOfAFunctionOfTheFrameMatrixIsBoundedByTheMeasureOfTheCellHolds =
+  forall sh: Shape; forall w, phi: ExtendedFunction; forall k: ExtendedReal; forall r: Real;
+    isMeasurableExtendedFunction(w) ->
+    isMeasurableExtendedFunction(phi) ->
+    isLeftBesselSInvariant(w) ->
+    (forall y: UnitaryElement; lessOrEqualExtended(lintegralBesselU0Translate(sh, phi, y), k)) ->
+    (forall y: UnitaryElement;
+       isNonzeroAt(phi, y) ->
+       forall s: UnitaryElement;
+         isInBesselU(s) ->
+         isNonzeroAt(phi, groupMul(s, y)) ->
+         forall ab: FrameEntryIndex; lessOrEqualReal(frameEntryNorm(s, ab), r)) ->
+    lessOrEqualReal(ONE_REAL, r) ->
+    lessOrEqualExtended(lintegralG1(sh, pointwiseProductExtended(phi, w)),
+      mulExtended(
+        mulExtended(k,
+          ofRealExtended(
+            powerReal(mulReal(toReal(TWO_NAT), r),
+              mulNat(TWO_NAT, mulNat(shapeFrameLength(sh), shapeFrameLength(sh)))))),
+        lintegralBesselQuotient(sh, w)))
 
 intheory theIntegralOfAFunctionOfTheFrameMatrixIsBoundedByTheMeasureOfTheCell
 
@@ -132,14 +232,104 @@ qed
 // `lintegral_gramSection_integral_le` (`New/RealPlace/SobolevCell`): Let F satisfy `HasSchurBound` with constants P ≥ 8r, D; let 𝗀 ≥ c > 0 and `IsBoundedInCell` (bound P) hold within P⁻⁶ of Z; let φ be measurable, integrable, zero where ‖y‖ > P²⁰. Then c_G c^{k−1} ∬ ‖∫ φ(y)F(γ_Z(uh)⁻¹y) dy‖² dh du ≤ P^{2000(ϱ+1)²} D ∫|φ|², over h ∈ U(κ), u ∈ 𝖴⁰, ‖u‖ ≤ P²⁰.
 // opaque: the Bochner integral
 
-pred theIntegralOfTheGramSectionIntegralIsBoundedByTheSobolevBoundHolds()
+// an element of the frame matrices `𝔰.FrameMat` of a shape
+
+sort FrameMatrix
+
+// the data `rep`, `F` and the index type `I` of `HasSchurBound`
+
+sort SchurData
+
+// a function `𝔰.G₁ → ℂ`
+
+sort ComplexFunction
+
+oper shapeRank = bessel.shapeRank
+
+// `HasSchurBound F rep P D`
+
+pred hasSchurBound(f: SchurData, p: Real, d: ExtendedReal)
+
+// `gramDiscReal y`
+
+oper gramDiscReal(y: FrameMatrix) => Real
+
+// `IsBoundedInCell y P`
+
+pred isBoundedInCell(y: FrameMatrix, p: Real)
+
+// `y ∈ ball Z r`
+
+pred isInBall(y: FrameMatrix, z: FrameMatrix, r: Real)
+
+// `Measurable φ`, `Integrable φ`
+
+pred isMeasurableComplexFunction(f: ComplexFunction)
+pred isIntegrableComplexFunction(f: ComplexFunction)
+
+// `φ y ≠ 0` and `‖y.1.1‖`
+
+pred isNonzeroComplexAt(f: ComplexFunction, y: UnitaryElement)
+
+oper entryNorm(y: UnitaryElement) => Real
+
+// the left side: `∫⁻ ω in {ω | ‖ω.2.1.1.1‖ ≤ P ^ 20}, ‖∫ y, φ y • F (gramSection Z * (ω.2.1 * embedH ω.1)⁻¹ * y)‖ₑ ^ 2 ∂ENNReal.ofReal (𝔰.openCellConst * c ^ (𝔰.k - 1)) • volume.prod 𝔰.besselHaar₀`
+
+oper lintegralGramSectionIntegral(
+  sh: Shape,
+  c: Real,
+  p: Real,
+  z: FrameMatrix,
+  f: SchurData,
+  phi: ComplexFunction) => ExtendedReal
+
+// `∫⁻ y, ‖φ y‖ₑ ^ 2`
+
+oper lintegralEnormSquare(sh: Shape, phi: ComplexFunction) => ExtendedReal
+
+// Not expressed: the integrand of the left side is the opaque `lintegralGramSectionIntegral`; the index type `I` and `rep` are part of `SchurData`.
+
+macro theIntegralOfTheGramSectionIntegralIsBoundedByTheSobolevBoundHolds =
+  forall sh: Shape; forall p, c: Real; forall d: ExtendedReal; forall f: SchurData;
+  forall z: FrameMatrix;
+    lessOrEqualReal(mulReal(EIGHT, toReal(shapeRank(sh))), p) ->
+    hasSchurBound(f, p, d) ->
+    lessThanReal(ZERO_REAL, c) ->
+    (forall y: FrameMatrix;
+       isInBall(y, z, recipReal(powerReal(p, SIX_NAT))) ->
+       (lessOrEqualReal(c, gramDiscReal(y)) and isBoundedInCell(y, p))) ->
+    forall phi: ComplexFunction;
+      isMeasurableComplexFunction(phi) ->
+      isIntegrableComplexFunction(phi) ->
+      (forall y: UnitaryElement;
+         isNonzeroComplexAt(phi, y) ->
+         lessOrEqualReal(entryNorm(y), powerReal(p, mulNat(TWO_NAT, TEN_NAT)))) ->
+      lessOrEqualExtended(lintegralGramSectionIntegral(sh, c, p, z, f, phi),
+        mulExtended(
+          mulExtended(
+            ofRealExtended(
+              powerReal(p,
+                mulNat(mulNat(TWO_NAT, THOUSAND_NAT),
+                  mulNat(shapeFrameLength(sh), shapeFrameLength(sh))))), d),
+          lintegralEnormSquare(sh, phi)))
 
 intheory theIntegralOfTheGramSectionIntegralIsBoundedByTheSobolevBound
 
 // `le_lintegral_of_gramSection` (`New/RealPlace/SobolevCell`): Lean signature: lemma le_lintegral_of_gramSection {𝔰 : Shape} {f L} (hf : Measurable f) (h : ∀ k, L ≤ ∫⁻ Z in openCell, .ofReal (𝔰.openCellConst * gramDiscReal Z ^ (𝔰.k - 1)) * ∫⁻ h, ∫⁻ v, ∫⁻ u, f (u.1 * (embedH k * (gramSection Z * (v.1 * embedH h)⁻¹))) ∂besselHaar₀ ∂𝔰.besselHaar₀) : L ≤ ∫⁻ γ, f γ
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanLeLintegralOfGramSectionHolds()
+// `∫⁻ Z in openCell, .ofReal (𝔰.openCellConst * gramDiscReal Z ^ (𝔰.k - 1)) * ∫⁻ h, ∫⁻ v, ∫⁻ u, f (u.1 * (embedH k * (gramSection Z * (v.1 * embedH h)⁻¹))) ∂besselHaar₀ ∂𝔰.besselHaar₀`
+
+oper lintegralGramSectionChart(sh: Shape, f: ExtendedFunction, k: UnitaryMatrix) => ExtendedReal
+
+// Not expressed: the iterated integrand of `lintegralGramSectionChart` is one opaque operation.
+
+macro leanLeLintegralOfGramSectionHolds =
+  forall sh: Shape; forall f: ExtendedFunction; forall l: ExtendedReal;
+    isMeasurableExtendedFunction(f) ->
+    (forall k: UnitaryMatrix;
+       isUnitaryOfShape(k, sh) -> lessOrEqualExtended(l, lintegralGramSectionChart(sh, f, k))) ->
+    lessOrEqualExtended(l, lintegralG1(sh, f))
 
 // `lintegral_chart_rotate_le`: Lean signature: lemma Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V] [BorelSpace V] [(@volume V _).IsAddHaarMeasure] (he : MeasurePreserving e) {A} {Φ : V → U J} (hA : MeasurableSet A) (hi : A.InjOn Φ) {w : V → ℝ} (hΦ : ∀ p ∈ A, DifferentiableAtU Φ p ∧ |(e.symm ∘ₗ
 // opaque: the vocabulary of the quoted Lean statement

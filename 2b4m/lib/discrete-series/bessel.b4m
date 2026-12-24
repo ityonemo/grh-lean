@@ -18,6 +18,359 @@ pred theBesselFrameOfASuccessorIndexIsTheDualIndexStatement = frame_action.theBe
 pred theFrameMatrixOfAProductIsTheProductOfTheFrameMatricesStatement = frame_action.theFrameMatrixOfAProductIsTheProductOfTheFrameMatricesStatement
 pred theBesselUnipotentGroupIsTheSetOfMatricesThatAgreeWithTheIdentityOnTheEarlierLevelsStatement = linear_algebra.theBesselUnipotentGroupIsTheSetOfMatricesThatAgreeWithTheIdentityOnTheEarlierLevelsStatement
 
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+
+oper powerReal = real.power
+oper toReal = real.toReal
+
+// Vocabulary of `Lib/DiscreteSeries/Bessel`. The sorts do not carry the index types of Lean's `Matrix`, `Fin`, `Fintype`
+// families or the shape `𝔰` as parameters: matrices over any index types are one sort, and an object of `𝔰.G₁` records
+// its shape through `shapeOfElement`.
+
+// `Shape`
+
+sort Shape
+
+// `𝔰.r`, the rank
+
+oper shapeRank(sh: Shape) => Nat
+
+// `𝔰.n`, the length `ϱ + 1` of a frame
+
+oper shapeFrameLength(sh: Shape) => Nat
+
+// an element of `𝔰.G₁`, the complex unitary group of the whole space, with its shape
+
+sort UnitaryElement
+
+oper shapeOfElement(g: UnitaryElement) => Shape
+
+macro isElementOf(g, sh) = shapeOfElement(g) = sh
+
+// `u * v` in `𝔰.G₁`
+
+oper groupMul(g: UnitaryElement, h: UnitaryElement) => UnitaryElement
+
+// `g.1.1`, the underlying complex matrix
+
+oper groupMatrix(g: UnitaryElement) => IndexedMatrix
+
+// `‖g.1.1‖`, the operator norm
+
+oper operatorNorm(g: UnitaryElement) => Real
+
+// `g ∈ besselS`
+
+pred isInBesselS(g: UnitaryElement)
+
+// `g ∈ besselU`
+
+pred isInBesselU(g: UnitaryElement)
+
+// `g ∈ besselU0`
+
+pred isInBesselU0(g: UnitaryElement)
+
+// a subset of `𝔰.G₁`
+
+sort UnitaryElementSet
+
+// `g ∈ B`
+
+pred isInSet(g: UnitaryElement, b: UnitaryElementSet)
+
+// `IsCompact B`
+
+pred isCompactSet(b: UnitaryElementSet)
+
+// `B ⊆ besselU0`, for a set `Ω` of the subgroup `besselU0`
+
+pred isSubsetOfBesselU0(b: UnitaryElementSet)
+
+// `MeasurableSet Ω` for a set of the subgroup `besselU0`
+
+pred isMeasurableInBesselU0(b: UnitaryElementSet)
+
+// a Bessel function `W`, with its representation `rep` and index type `I`
+
+sort BesselFunction
+
+// `IsBesselFunction 𝔰 I rep W`
+
+pred isBesselFunction(sh: Shape, w: BesselFunction)
+
+// a value of `W`
+
+sort BesselVector
+
+// `W g`
+
+oper besselValue(w: BesselFunction, g: UnitaryElement) => BesselVector
+
+// `ℝ≥0∞`
+
+// to relocate to mathlib-lib.b4m
+
+sort ExtendedReal
+
+// `‖v‖ₑ`
+
+// to relocate to mathlib-lib.b4m
+
+oper enorm(v: BesselVector) => ExtendedReal
+
+// `a ≤ b` in `ℝ≥0∞`
+
+pred lessOrEqualExtended(a: ExtendedReal, b: ExtendedReal)
+
+// `a * b` in `ℝ≥0∞`
+
+oper mulExtended(a: ExtendedReal, b: ExtendedReal) => ExtendedReal
+
+// `ENNReal.ofReal r`
+
+oper ofRealExtended(r: Real) => ExtendedReal
+
+// `⊤`
+
+const TOP_EXTENDED: ExtendedReal
+
+// `0` in `ℝ≥0∞`
+
+const ZERO_EXTENDED: ExtendedReal
+
+// a function `β : 𝔰.G₁ → ℂ`
+
+sort UnitaryFunction
+
+// a measure on `𝔰.G₁`
+
+// to relocate to mathlib-lib.b4m
+
+sort UnitaryMeasure
+
+// `∫ y, β y • W (left * y) ∂μ`
+
+oper besselIntegral(
+  mu: UnitaryMeasure,
+  beta: UnitaryFunction,
+  w: BesselFunction,
+  left: UnitaryElement) => BesselVector
+
+// `Shape.UnipotentParams`
+
+sort UnipotentParams
+
+pred isParamsOfShape(q: UnipotentParams, sh: Shape)
+
+// `unipotentOf q`
+
+oper unipotentOf(sh: Shape, q: UnipotentParams) => UnitaryElement
+
+// an element `h` of the unitary group `U(κ)` of the definite block
+
+sort UnitaryMatrix
+
+pred isUnitaryOfShape(h: UnitaryMatrix, sh: Shape)
+
+// `embedH h`
+
+oper embedH(sh: Shape, h: UnitaryMatrix) => UnitaryElement
+
+// `UpperEntries 𝔰.n`
+
+sort UpperEntries
+
+pred isUpperEntriesOfShape(x: UpperEntries, sh: Shape)
+
+// `liftUnitri x`
+
+oper liftUnitri(sh: Shape, x: UpperEntries) => UnitaryElement
+
+// a measure on the subgroup `besselU0` of `𝔰.G₁`
+
+// to relocate to mathlib-lib.b4m
+
+sort SubgroupMeasure
+
+// `𝔰.besselHaar₀`
+
+oper besselHaarZero(sh: Shape) => SubgroupMeasure
+
+// the components of `IsUnimodularHaar ν`: `ν.IsHaarMeasure`, `ν.IsMulRightInvariant`, `ν.IsInvInvariant`, `SigmaFinite ν`,
+// `HasCutoff ν 𝔰.G₁`
+
+// to relocate to mathlib-lib.b4m
+
+pred isHaarMeasure(nu: SubgroupMeasure)
+pred isMulRightInvariant(nu: SubgroupMeasure)
+pred isInvInvariant(nu: SubgroupMeasure)
+pred isSigmaFinite(nu: SubgroupMeasure)
+pred hasCutoff(nu: SubgroupMeasure, sh: Shape)
+
+// `ν Ω`
+
+oper measureOfSet(nu: SubgroupMeasure, b: UnitaryElementSet) => ExtendedReal
+
+// `∫⁻ u, B.indicator 1 (u * y) ∂ν`
+
+oper lintegralIndicatorTranslate(
+  nu: SubgroupMeasure,
+  b: UnitaryElementSet,
+  y: UnitaryElement) => ExtendedReal
+
+// a complex matrix `Matrix m n ℂ`
+
+// to relocate to mathlib-lib.b4m
+
+sort IndexedMatrix
+
+// `1`
+
+const IDENTITY_MATRIX: IndexedMatrix
+
+// `0`
+
+const ZERO_MATRIX: IndexedMatrix
+
+// `A * B`
+
+// to relocate to mathlib-lib.b4m
+
+oper matrixProduct(a: IndexedMatrix, b: IndexedMatrix) => IndexedMatrix
+
+// `A + B`
+
+oper matrixSum(a: IndexedMatrix, b: IndexedMatrix) => IndexedMatrix
+
+// `A - B`
+
+oper matrixDifference(a: IndexedMatrix, b: IndexedMatrix) => IndexedMatrix
+
+// `Aᴴ`
+
+// to relocate to mathlib-lib.b4m
+
+oper conjugateTranspose(a: IndexedMatrix) => IndexedMatrix
+
+// a map of index types `e : m → n`
+
+// to relocate to mathlib-lib.b4m
+
+sort IndexMap
+
+// an index of one of the index types
+
+// to relocate to mathlib-lib.b4m
+
+sort IndexElement
+
+// `e i`
+
+oper applyIndexMap(e: IndexMap, i: IndexElement) => IndexElement
+
+// `i : m` for `e : m → n`: the index lies in the domain index type of `e`
+
+pred isInDomainOfIndexMap(i: IndexElement, e: IndexMap)
+
+// `inclMatrix ℂ e`
+
+// to relocate to mathlib-lib.b4m
+
+oper inclusionMatrix(e: IndexMap) => IndexedMatrix
+
+// `𝔰.J₁`
+
+oper gramJ(sh: Shape) => IndexedMatrix
+
+// `𝔰.isotropicCols`
+
+oper isotropicCols(sh: Shape) => IndexedMatrix
+
+// `𝔰.dualCols`
+
+oper dualCols(sh: Shape) => IndexedMatrix
+
+// `𝔰.definiteCols`
+
+oper definiteCols(sh: Shape) => IndexedMatrix
+
+// `𝔰.zCol`
+
+oper zCol(sh: Shape) => IndexedMatrix
+
+// `𝔰.frameCols`
+
+oper frameCols(sh: Shape) => IndexedMatrix
+
+// `inclMatrix ℂ castSucc`
+
+oper castSuccInclusion(sh: Shape) => IndexedMatrix
+
+// an index of `𝔰.BesselIndex`
+
+sort BesselIndexElement
+
+pred isBesselIndexOf(i: BesselIndexElement, sh: Shape)
+
+// `level i`
+
+oper levelOf(i: BesselIndexElement) => Nat
+
+// `j ∈ Set.range 𝔰.besselFrame`
+
+pred isInFrameRange(sh: Shape, j: BesselIndexElement)
+
+// `M i j`
+
+oper matrixEntry(m: IndexedMatrix, i: BesselIndexElement, j: BesselIndexElement) => Complex
+
+// a function from complex `n × n` matrices to `ℝ≥0∞`
+
+// to relocate to mathlib-lib.b4m
+
+sort MatrixFunction
+
+pred isMeasurableMatrixFunction(f: MatrixFunction)
+pred isFunctionOnSize(f: MatrixFunction, n: Nat)
+
+// a function `(Fin n → ℂ) → ℝ≥0∞`
+
+// to relocate to mathlib-lib.b4m
+
+sort DiagonalFunction
+
+// `fun c ↦ ∏ a : Fin n, ‖c a‖ₑ ^ (4 * a.rev.1)`
+
+oper bruhatWeight(n: Nat) => DiagonalFunction
+
+// `fun c ↦ ∫⁻ q : UpperEntries n × UpperEntries n, f ((unitriMatrix q.1)ᴴ * diagonal c * unitriMatrix q.2).row`
+
+oper bruhatInner(n: Nat, f: MatrixFunction) => DiagonalFunction
+
+// `fun c ↦ g c * h c`
+
+oper productDiagonal(g: DiagonalFunction, h: DiagonalFunction) => DiagonalFunction
+
+// `∫⁻ c : Fin n → ℂ, g c`
+
+// to relocate to mathlib-lib.b4m
+
+oper lintegralDiagonal(n: Nat, g: DiagonalFunction) => ExtendedReal
+
+// `∫⁻ Z, f Z` over complex `n × n` matrices
+
+// to relocate to mathlib-lib.b4m
+
+oper lintegralMatrices(n: Nat, f: MatrixFunction) => ExtendedReal
+
 // What this file proves:
 
 intheory theFreeEntriesCarryTheBesselHaarMeasureToLebesgueMeasure
@@ -153,9 +506,16 @@ proof
 qed
 
 // `enorm_besselS_mul`: Lean signature: lemma enorm_besselS_mul y : ‖W (s * y)‖ₑ = ‖W y‖ₑ
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index type `I` and the representation `rep`, recorded in `isBesselFunction`.
 
-pred leanEnormBesselSMulHolds()
+macro leanEnormBesselSMulHolds =
+  forall sh: Shape; forall w: BesselFunction;
+    isBesselFunction(sh, w) ->
+    forall s: UnitaryElement;
+      isElementOf(s, sh) ->
+      isInBesselS(s) ->
+      forall y: UnitaryElement;
+        isElementOf(y, sh) -> enorm(besselValue(w, groupMul(s, y))) = enorm(besselValue(w, y))
 
 hole leanEnormBesselSMulInternals: leanEnormIntegralBesselSMulHolds() -> leanEnormBesselSMulHolds()
 
@@ -172,9 +532,16 @@ proof
 qed
 
 // `inclMatrix_gram_eq_one` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma inclMatrix_gram_eq_one : (∀ i j, e i = e j → i = j) → (inclMatrix ℂ e)ᴴ * inclMatrix ℂ e = 1
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types `m`, `n` of `e` and of the identity matrix `1`, recorded in `IndexMap`, `IndexedMatrix`.
 
-pred leanInclMatrixGramEqOneHolds()
+macro leanInclMatrixGramEqOneHolds =
+  forall e: IndexMap;
+    (forall i, j: IndexElement;
+       isInDomainOfIndexMap(i, e) ->
+       isInDomainOfIndexMap(j, e) ->
+       applyIndexMap(e, i) = applyIndexMap(e, j) ->
+       i = j) ->
+    matrixProduct(conjugateTranspose(inclusionMatrix(e)), inclusionMatrix(e)) = IDENTITY_MATRIX
 
 hole leanInclMatrixGramEqOneInternals: leanInclMatrixGramEqOneHolds()
 
@@ -188,9 +555,16 @@ proof
 qed
 
 // `exists_embedH_eq_of_fix_frameCols` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma exists_embedH_eq_of_fix_frameCols (H : s.1.1 * 𝔰.frameCols = 𝔰.frameCols) : ∃ q h, s * unipotentOf q = embedH h
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types of the matrices, recorded in the shape and in `isParamsOfShape`, `isUnitaryOfShape`.
 
-pred leanExistsEmbedHEqOfFixFrameColsHolds()
+macro leanExistsEmbedHEqOfFixFrameColsHolds =
+  forall sh: Shape; forall s: UnitaryElement;
+    isElementOf(s, sh) ->
+    matrixProduct(groupMatrix(s), frameCols(sh)) = frameCols(sh) ->
+    exists q: UnipotentParams; exists h: UnitaryMatrix;
+      isParamsOfShape(q, sh) and
+      isUnitaryOfShape(h, sh) and
+      groupMul(s, unipotentOf(sh, q)) = embedH(sh, h)
 
 hole leanExistsEmbedHEqOfFixFrameColsInternals:
   leanUnipotentOfMemBesselU0Holds() ->
@@ -219,9 +593,34 @@ proof
 qed
 
 // `exists_tube` (`Lib/DiscreteSeries/Bessel/RealMeasures`): For T ≥ 8r, r the rank, there are a compact B ⊂ {‖y‖ ≤ T^{20(ϱ+1)}} in G₁ and a measurable Ω ⊂ 𝖴⁰ with 0 < ν(Ω) < ∞, Ω·{‖y‖ ≤ T} ⊂ B, and ν{u : uy ∈ B} ≤ T·ν(Ω) for all y; ν = `Shape.besselHaar₀`.
-// opaque: Measure, Shape.besselHaar
+// lost: the subtype `besselU0` of the set `Ω` and of the variable `u` is recorded in `isSubsetOfBesselU0`, `isMeasurableInBesselU0`.
 
-pred leanExistsTubeHolds()
+macro leanExistsTubeHolds =
+  forall sh: Shape; forall t: Real;
+    real.lessOrEqual(real.mul(numerals.EIGHT, toReal(shapeRank(sh))), t) ->
+    exists b: UnitaryElementSet; exists omega: UnitaryElementSet;
+      isCompactSet(b) and
+      isMeasurableInBesselU0(omega) and
+      isSubsetOfBesselU0(omega) and
+      measureOfSet(besselHaarZero(sh), omega) != ZERO_EXTENDED and
+      measureOfSet(besselHaarZero(sh), omega) != TOP_EXTENDED and
+      (forall y: UnitaryElement;
+         isElementOf(y, sh) ->
+         isInSet(y, b) ->
+         real.lessOrEqual(operatorNorm(y),
+           powerReal(powerReal(t, shapeFrameLength(sh)),
+             peano.add(numerals.TEN_NAT, numerals.TEN_NAT)))) and
+      (forall u: UnitaryElement;
+         isElementOf(u, sh) ->
+         isInSet(u, omega) ->
+         forall y: UnitaryElement;
+           isElementOf(y, sh) ->
+           real.lessOrEqual(operatorNorm(y), t) ->
+           isInSet(groupMul(u, y), b)) and
+      (forall y: UnitaryElement;
+         isElementOf(y, sh) ->
+         lessOrEqualExtended(lintegralIndicatorTranslate(besselHaarZero(sh), b, y),
+           mulExtended(ofRealExtended(t), measureOfSet(besselHaarZero(sh), omega))))
 
 hole leanExistsTubeInternals:
   haar.theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentHolds() ->
@@ -265,9 +664,10 @@ proof
 qed
 
 // `unipotentOf_mem_besselU0` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma unipotentOf_mem_besselU0 : unipotentOf q ∈ besselU0
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUnipotentOfMemBesselU0Holds()
+macro leanUnipotentOfMemBesselU0Holds =
+  forall sh: Shape; forall q: UnipotentParams;
+    isParamsOfShape(q, sh) -> isInBesselU0(unipotentOf(sh, q))
 
 hole leanUnipotentOfMemBesselU0Internals: leanUnipotentOfMemBesselU0Holds()
 
@@ -281,9 +681,17 @@ proof
 qed
 
 // `enorm_integral_besselS_mul` (`Lib/DiscreteSeries/Bessel/BesselNormInvariance`): Lean signature: lemma enorm_integral_besselS_mul (β : _ → ℂ) g {μ : Measure _} : ‖∫ y, β y • W (s * g * y) ∂μ‖ₑ = ‖∫ y, β y • W (g * y) ∂μ‖ₑ
-// opaque: Measure, the Bochner integral
+// lost: the index type `I` and the representation `rep`, recorded in `isBesselFunction`.
 
-pred leanEnormIntegralBesselSMulHolds()
+macro leanEnormIntegralBesselSMulHolds =
+  forall sh: Shape; forall w: BesselFunction;
+    isBesselFunction(sh, w) ->
+    forall s: UnitaryElement;
+      isElementOf(s, sh) ->
+      isInBesselS(s) ->
+      forall beta: UnitaryFunction; forall g: UnitaryElement; forall mu: UnitaryMeasure;
+        isElementOf(g, sh) ->
+        enorm(besselIntegral(mu, beta, w, groupMul(s, g))) = enorm(besselIntegral(mu, beta, w, g))
 
 hole leanEnormIntegralBesselSMulInternals:
   poincare.besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup() ->
@@ -313,9 +721,10 @@ proof
 qed
 
 // `liftUnitri_mem_besselU` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma liftUnitri_mem_besselU : liftUnitri x ∈ besselU
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanLiftUnitriMemBesselUHolds()
+macro leanLiftUnitriMemBesselUHolds =
+  forall sh: Shape; forall x: UpperEntries;
+    isUpperEntriesOfShape(x, sh) -> isInBesselU(liftUnitri(sh, x))
 
 hole leanLiftUnitriMemBesselUInternals:
   bruhat.aUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns() ->
@@ -335,9 +744,15 @@ proof
 qed
 
 // `isUnimodularHaar_besselHaar₀` (`Lib/DiscreteSeries/Bessel/RealMeasures`): Lean signature: instance isUnimodularHaar_besselHaar₀ : IsUnimodularHaar 𝔰.besselHaar₀
-// opaque: the vocabulary of the quoted Lean statement
+// `IsUnimodularHaar ν` is the class extending `ν.IsHaarMeasure`, `ν.IsMulRightInvariant`, `ν.IsInvInvariant`, `SigmaFinite ν`, `HasCutoff ν 𝔰.G₁`, written as the conjunction of its components.
 
-pred leanIsUnimodularHaarBesselHaarZeroHolds()
+macro leanIsUnimodularHaarBesselHaarZeroHolds =
+  forall sh: Shape;
+    isHaarMeasure(besselHaarZero(sh)) and
+    isMulRightInvariant(besselHaarZero(sh)) and
+    isInvInvariant(besselHaarZero(sh)) and
+    isSigmaFinite(besselHaarZero(sh)) and
+    hasCutoff(besselHaarZero(sh), sh)
 
 hole leanIsUnimodularHaarBesselHaarZeroInternals:
   mathlib_g3.aMeasurePreservingCoordinateMapFromAGroupToEuclideanSpaceMakesTheGroupMeasureAHaarMeasureWithNormalizedGaussianAndIsUnimodularStatement() ->
@@ -367,9 +782,16 @@ proof
 qed
 
 // `J₁_eq` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma J₁_eq : 𝔰.J₁ = 𝔰.isotropicCols * 𝔰.dualColsᴴ + 𝔰.dualCols * 𝔰.isotropicColsᴴ + 𝔰.definiteCols * 𝔰.definiteColsᴴ - 𝔰.zCol * 𝔰.zColᴴ
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanJEqHolds()
+macro leanJEqHolds =
+  forall sh: Shape;
+    gramJ(sh) =
+      matrixDifference(
+        matrixSum(
+          matrixSum(matrixProduct(isotropicCols(sh), conjugateTranspose(dualCols(sh))),
+            matrixProduct(dualCols(sh), conjugateTranspose(isotropicCols(sh)))),
+          matrixProduct(definiteCols(sh), conjugateTranspose(definiteCols(sh)))),
+        matrixProduct(zCol(sh), conjugateTranspose(zCol(sh))))
 
 hole leanJEqInternals: leanJEqHolds()
 
@@ -383,9 +805,15 @@ proof
 qed
 
 // `inclMatrix_gram_eq_zero` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma inclMatrix_gram_eq_zero : (∀ i j, e' i ≠ e j) → (inclMatrix ℂ e')ᴴ * inclMatrix ℂ e = 0
-// opaque: Matrix
+// lost: the index types `l`, `m`, `n` of `e'`, `e` and of the zero matrix, recorded in `IndexMap`, `IndexedMatrix`.
 
-pred leanInclMatrixGramEqZeroHolds()
+macro leanInclMatrixGramEqZeroHolds =
+  forall e1: IndexMap; forall e: IndexMap;
+    (forall i, j: IndexElement;
+       isInDomainOfIndexMap(i, e1) ->
+       isInDomainOfIndexMap(j, e) ->
+       applyIndexMap(e1, i) != applyIndexMap(e, j)) ->
+    matrixProduct(conjugateTranspose(inclusionMatrix(e1)), inclusionMatrix(e)) = ZERO_MATRIX
 
 hole leanInclMatrixGramEqZeroInternals: leanInclMatrixGramEqZeroHolds()
 
@@ -399,9 +827,16 @@ proof
 qed
 
 // `inclMatrix_gram_mul_eq_self` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma inclMatrix_gram_mul_eq_self (h : ∀ i j, e i = e j → i = j) : (inclMatrix ℂ e)ᴴ * (inclMatrix ℂ e * M) = M
-// opaque: Matrix
+// lost: the index types `m`, `n`, `o` of `e` and `M`, recorded in `IndexMap`, `IndexedMatrix`.
 
-pred leanInclMatrixGramMulEqSelfHolds()
+macro leanInclMatrixGramMulEqSelfHolds =
+  forall e: IndexMap; forall m: IndexedMatrix;
+    (forall i, j: IndexElement;
+       isInDomainOfIndexMap(i, e) ->
+       isInDomainOfIndexMap(j, e) ->
+       applyIndexMap(e, i) = applyIndexMap(e, j) ->
+       i = j) ->
+    matrixProduct(conjugateTranspose(inclusionMatrix(e)), matrixProduct(inclusionMatrix(e), m)) = m
 
 hole leanInclMatrixGramMulEqSelfInternals:
   leanMulMulEqOfMulEqHolds() -> leanInclMatrixGramEqOneHolds() -> leanInclMatrixGramMulEqSelfHolds()
@@ -423,9 +858,16 @@ proof
 qed
 
 // `inclMatrix_gram_mul_eq_zero` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma inclMatrix_gram_mul_eq_zero : (∀ i j, e' i ≠ e j) → (inclMatrix ℂ e')ᴴ * (inclMatrix ℂ e * M) = 0
-// opaque: Matrix
+// lost: the index types `l`, `m`, `n`, `o` of `e'`, `e` and `M`, recorded in `IndexMap`, `IndexedMatrix`.
 
-pred leanInclMatrixGramMulEqZeroHolds()
+macro leanInclMatrixGramMulEqZeroHolds =
+  forall e1: IndexMap; forall e: IndexMap; forall m: IndexedMatrix;
+    (forall i, j: IndexElement;
+       isInDomainOfIndexMap(i, e1) ->
+       isInDomainOfIndexMap(j, e) ->
+       applyIndexMap(e1, i) != applyIndexMap(e, j)) ->
+    matrixProduct(conjugateTranspose(inclusionMatrix(e1)), matrixProduct(inclusionMatrix(e), m)) =
+      ZERO_MATRIX
 
 hole leanInclMatrixGramMulEqZeroInternals:
   leanMulMulEqOfMulEqHolds() ->
@@ -449,9 +891,12 @@ proof
 qed
 
 // `mul_mul_eq_of_mul_eq` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma mul_mul_eq_of_mul_eq {C} : A * B = C → A * (B * M) = C * M
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types of `A`, `B`, `C`, `M`, recorded in `IndexedMatrix`.
 
-pred leanMulMulEqOfMulEqHolds()
+macro leanMulMulEqOfMulEqHolds =
+  forall a: IndexedMatrix; forall b: IndexedMatrix; forall c: IndexedMatrix;
+  forall m: IndexedMatrix;
+    matrixProduct(a, b) = c -> matrixProduct(a, matrixProduct(b, m)) = matrixProduct(c, m)
 
 hole leanMulMulEqOfMulEqInternals: leanMulMulEqOfMulEqHolds()
 
@@ -465,9 +910,17 @@ proof
 qed
 
 // `mem_besselU0_iff_apply` (`Lib/DiscreteSeries/Bessel/RealMeasures`): Lean signature: lemma mem_besselU0_iff_apply {u : 𝔰.G₁} : u ∈ besselU0 ↔ ∀ i j, level j ≤ level i ∨ j ∈ Set.range 𝔰.besselFrame → u.1.1 i j = (1 : Matrix ..) i j
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index type `𝔰.BesselIndex`, recorded in `isBesselIndexOf`.
 
-pred leanMemBesselU0IffApplyHolds()
+macro leanMemBesselU0IffApplyHolds =
+  forall sh: Shape; forall u: UnitaryElement;
+    isElementOf(u, sh) ->
+    (isInBesselU0(u) iff
+     (forall i: BesselIndexElement; forall j: BesselIndexElement;
+        isBesselIndexOf(i, sh) ->
+        isBesselIndexOf(j, sh) ->
+        ((peano.lessOrEqual(levelOf(j), levelOf(i)) or isInFrameRange(sh, j)) ->
+         matrixEntry(groupMatrix(u), i, j) = matrixEntry(IDENTITY_MATRIX, i, j))))
 
 hole leanMemBesselU0IffApplyInternals: leanMemBesselU0IffApplyHolds()
 
@@ -481,9 +934,19 @@ proof
 qed
 
 // `exists_mul_unipotentOf_dualCols_eq` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma exists_mul_unipotentOf_dualCols_eq {B} (a : (s.1.1 * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ castSucc) (b : Bᴴ * 𝔰.J₁ * B = 0) : ∃ q, (s * unipotentOf q).1.1 * 𝔰.dualCols = B
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types of `B`, recorded in `IndexedMatrix`.
 
-pred leanExistsMulUnipotentOfDualColsEqHolds()
+macro leanExistsMulUnipotentOfDualColsEqHolds =
+  forall sh: Shape; forall s: UnitaryElement; forall b: IndexedMatrix;
+    isElementOf(s, sh) ->
+    matrixProduct(
+      matrixProduct(conjugateTranspose(matrixProduct(groupMatrix(s), frameCols(sh))), gramJ(sh)),
+      b) =
+      castSuccInclusion(sh) ->
+    matrixProduct(matrixProduct(conjugateTranspose(b), gramJ(sh)), b) = ZERO_MATRIX ->
+    exists q: UnipotentParams;
+      isParamsOfShape(q, sh) and
+      matrixProduct(groupMatrix(groupMul(s, unipotentOf(sh, q))), dualCols(sh)) = b
 
 hole leanExistsMulUnipotentOfDualColsEqInternals:
   groups.theGramInvariantFactHolds() -> leanExistsMulUnipotentOfDualColsEqHolds()
@@ -501,9 +964,14 @@ proof
 qed
 
 // `lintegral_bruhat_coords` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`): Lean signature: lemma lintegral_bruhat_coords {n f} (hf : Measurable f) : ∫⁻ c : Fin n → ℂ, (∏ a : Fin n, ‖c a‖ₑ ^ (4 * a.rev.1)) * ∫⁻ q : _ × _, f ((unitriMatrix q.1)ᴴ * diagonal c * unitriMatrix q.2).row = ∫⁻ Z, f Z
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index type `Fin n` of the matrices and of `c`, recorded in `isFunctionOnSize`; the lower integrals are against Lebesgue measure.
 
-pred leanLintegralBruhatCoordsHolds()
+macro leanLintegralBruhatCoordsHolds =
+  forall n: Nat; forall f: MatrixFunction;
+    isMeasurableMatrixFunction(f) ->
+    isFunctionOnSize(f, n) ->
+    lintegralDiagonal(n, productDiagonal(bruhatWeight(n), bruhatInner(n, f))) =
+      lintegralMatrices(n, f)
 
 hole leanLintegralBruhatCoordsInternals:
   mathlib_g2.theLowerIntegralOverAPushForwardIsTheIntegralOfTheCompositeHolds() ->

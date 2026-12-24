@@ -10,12 +10,156 @@ theory quotient_measure <<< "quotient-measure.b4m"
 theory mathlib_d5 <<< "../../mathlib-d5.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory mathlib_l5 <<< "../../mathlib-l5.b4m"
+theory std_real <<< "std/real.b4m"
+theory std_complex <<< "std/complex.b4m"
+
+sort Real = std_real.Real
+sort Complex = std_complex.Complex
+
+const ZERO_REAL = std_real.ZERO
+
+// -- the Iwasawa setting ----------------------------------------------------------------------------
+// `G M : Type` with group, topology, measurable and Borel structures, `μ ν κ lam` Haar measures on G, M, K, N,
+// `N K Γ : Subgroup G`, `i : M →* G`, `w : M → ℝ`: one bundle `IwasawaData` carries G, M, N, K, μ, ν, κ, lam, i, w.
+// The bundle's own hypotheses are listed in `isIwasawaSetting`; the decomposition `H` and the scaling `L` are stated in each macro.
+// to relocate to lib/adelic/quotient-measure.b4m
+
+sort IwasawaData
+
+// `g : G`, `m : M`
+
+sort GroupElement
+sort MElement
+
+// `f : G → ℝ≥0∞`, `f : M → ℝ≥0∞`, `F : G → ℂ`
+
+sort GFunction
+sort MFunction
+sort ComplexFunction
+
+// `ℝ≥0∞`
+
+sort ExtendedReal
+
+oper mulExtended(a: ExtendedReal, b: ExtendedReal) => ExtendedReal
+oper ofRealExtended(r: Real) => ExtendedReal
+
+// `[Countable D] {δ : D → M} (hd : Injective δ) α [SFinite α] (hΔ ...) (hΓ ...) [DiscreteTopology Γ] (hv ...)`: the orbit data
+// `Γ : Subgroup G`, `D`, `δ`, `α`
+
+sort OrbitData
+
+// the hypotheses on the bundle: Haar measures, right invariance, `N` closed, `K` compact, `i` and `w` continuous,
+// `∀ m, 0 < w m`
+
+pred isIwasawaSetting(d: IwasawaData)
+
+// `[IsMulRightInvariant lam]`
+
+pred isRightInvariantOnN(d: IwasawaData)
+
+// `g ∈ N`, `k ∈ K`, `a ∈ Γ`
+
+pred isInN(d: IwasawaData, g: GroupElement)
+pred isInK(d: IwasawaData, g: GroupElement)
+pred isInGamma(o: OrbitData, g: GroupElement)
+
+// `g : G`, `m : M` of the bundle
+
+pred isGroupElementOf(d: IwasawaData, g: GroupElement)
+pred isMElementOf(d: IwasawaData, m: MElement)
+
+// `g * h`, `g⁻¹`, `i m`, `w m`
+
+oper mulG(g: GroupElement, h: GroupElement) => GroupElement
+oper inverseG(g: GroupElement) => GroupElement
+oper imageOf(d: IwasawaData, m: MElement) => GroupElement
+oper weightOf(d: IwasawaData, m: MElement) => Real
+
+// `Measurable f`
+
+pred isMeasurableGFunction(f: GFunction)
+pred isMeasurableMFunction(f: MFunction)
+pred isMeasurableComplexFunction(f: ComplexFunction)
+
+// `∫⁻ n, f (i m * n * (i m)⁻¹) ∂lam` and `∫⁻ n, f n ∂lam`
+
+oper lintegralOverN(d: IwasawaData, f: GFunction) => ExtendedReal
+oper lintegralOverNConjugated(d: IwasawaData, f: GFunction, m: MElement) => ExtendedReal
+
+// `∫⁻ k, ∫⁻ m, ∫⁻ n, f (i m * n * k) ∂lam ∂ν ∂κ` and `∫⁻ g, f g ∂μ`
+
+oper tripleIntegral(d: IwasawaData, f: GFunction) => ExtendedReal
+oper lintegralOverG(d: IwasawaData, f: GFunction) => ExtendedReal
+
+// the equation `i a ∈ N → a = 1`
+
+pred isInjectiveOnN(d: IwasawaData)
+
+// `Injective δ`, `Countable D`, `SFinite α`
+
+pred isOrbitDataOver(o: OrbitData, d: IwasawaData)
+pred isInjectiveOrbitMap(o: OrbitData)
+
+// `∫⁻ m, f m ∂ν` and `∫⁻ m, ∑' d, f (δ d * m) ∂α`
+
+oper lintegralOverM(d: IwasawaData, f: MFunction) => ExtendedReal
+oper unfoldedIntegralOverM(o: OrbitData, f: MFunction) => ExtendedReal
+
+// `∀ d, i (δ d) ∈ Γ`
+
+pred isImageOfOrbitInGamma(o: OrbitData)
+
+// `∀ g ∈ Γ, ∃ d, g * i (δ d) ∈ N`
+
+pred isGammaCoveredByOrbit(o: OrbitData)
+
+// `[DiscreteTopology Γ]` and `(Γ.subgroupOf N).Cocpt`
+
+pred isGammaDiscrete(o: OrbitData)
+pred isGammaCocompactInN(o: OrbitData)
+
+// `N.FixesLeft F`, `Γ.FixesLeft F`
+
+pred isFixedLeftByN(d: IwasawaData, f: ComplexFunction)
+pred isFixedLeftByGamma(o: OrbitData, f: ComplexFunction)
+
+// `Integrable Θ (α.prod κ)`, `Integrable F (Γ.qms μ)`, `integral (α.prod κ) Θ`, `(Γ.qms μ)[F]`
+
+pred isIntegrableTheta(d: IwasawaData, o: OrbitData, f: ComplexFunction)
+pred isIntegrableOnQuotient(d: IwasawaData, o: OrbitData, f: ComplexFunction)
+
+oper integralTheta(d: IwasawaData, o: OrbitData, f: ComplexFunction) => Complex
+oper integralOverQuotient(d: IwasawaData, o: OrbitData, f: ComplexFunction) => Complex
+
+// `c * z` for `c : ℝ`, `z : ℂ`
+
+oper scaleComplex(c: Real, z: Complex) => Complex
 
 // `lintegral_iwasawa`: lemma lintegral_iwasawa [IsMulRightInvariant lam] : ∃ d, ∀ f, Measurable f → ∫⁻ k, ∫⁻ m, ∫⁻ n, f (i m * n * k) ∂lam ∂ν ∂κ = d * ∫⁻ g, f g ∂μ
 // Hypotheses of the Lean statement not quoted above: the variables of Lib.Adelic.QuotientMeasure.IwasawaIntegration (G = N·i(M)·K, L, w, hN, hi, H).
-// opaque: Measure, the lower Lebesgue integral
 
-pred leanLintegralIwasawaHolds()
+// Not expressed: the typeclass structure of G, M, N, K (groups, topologies, Polish, locally compact, Borel) and the Haar properties of μ, ν, κ, lam, which `isIwasawaSetting` and the bundle IwasawaData carry.
+
+macro leanLintegralIwasawaHolds =
+  forall d: IwasawaData;
+    isIwasawaSetting(d) ->
+    isRightInvariantOnN(d) ->
+    (forall g: GroupElement;
+       isGroupElementOf(d, g) ->
+       exists n: GroupElement; exists m: MElement; exists k: GroupElement;
+         isInN(d, n) and
+         isMElementOf(d, m) and
+         isInK(d, k) and
+         g = mulG(mulG(n, imageOf(d, m)), k)) ->
+    (forall m: MElement;
+       isMElementOf(d, m) ->
+       forall f: GFunction;
+         isMeasurableGFunction(f) ->
+         lintegralOverNConjugated(d, f, m) =
+           mulExtended(ofRealExtended(weightOf(d, m)), lintegralOverN(d, f))) ->
+    exists c: ExtendedReal; forall f: GFunction;
+      isMeasurableGFunction(f) -> tripleIntegral(d, f) = mulExtended(c, lintegralOverG(d, f))
 
 hole aLowerIntegralOfAnIwasawaDecompositionIsAConstantMultipleOfTheHaarIntegralInternals:
   mathlib_d2.theLowerIntegralIsInvariantUnderRightTranslationOfARightInvariantMeasureHolds() ->
@@ -66,9 +210,44 @@ proof
 qed
 
 // `integral_orbitMeasure_iwasawa`: [Lean: lemma integral_orbitMeasure_iwasawa (j : ∀ a, i a ∈ N → a = 1) {D} [Countable D] {δ : D → M} (hd : Injective δ) α [SFinite α] (hα : ∀ f, Measurable f → ∫⁻ m, f m ∂ν = ∫⁻ m, ∑' d, f (δ d * m) ∂α) (hΔ : ∀ d, i (δ d) ∈ Γ) (hΓ : ∀ g ∈ Γ, ∃ d, g * i (δ d) ∈ N) [DiscreteTopology Γ] (hv : (Γ.subgroupOf N).Cocpt) : ∃ c ≠ (0 : ℝ), ∀ F : G → ℂ, Measurable F → N.FixesLeft F → Γ.FixesLeft F → let Θ (p : M × K) := w p.1 * F (i p.1 * p.2) Integrable Θ (α.prod κ) → Integrable F (Γ.qms μ) ∧ (Γ.qms μ)[F] = c * integral (α.prod κ) Θ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntegralOrbitMeasureIwasawaHolds()
+// Not expressed: the typeclass structure of G, M, N, K, D, Γ and the Haar properties of the measures, which `isIwasawaSetting`, IwasawaData and OrbitData carry; the type D, δ : D → M, α and Γ are bundled in OrbitData.
+
+macro leanIntegralOrbitMeasureIwasawaHolds =
+  forall d: IwasawaData;
+    isIwasawaSetting(d) ->
+    (forall g: GroupElement;
+       isGroupElementOf(d, g) ->
+       exists n: GroupElement; exists m: MElement; exists k: GroupElement;
+         isInN(d, n) and
+         isMElementOf(d, m) and
+         isInK(d, k) and
+         g = mulG(mulG(n, imageOf(d, m)), k)) ->
+    (forall m: MElement;
+       isMElementOf(d, m) ->
+       forall f: GFunction;
+         isMeasurableGFunction(f) ->
+         lintegralOverNConjugated(d, f, m) =
+           mulExtended(ofRealExtended(weightOf(d, m)), lintegralOverN(d, f))) ->
+    isInjectiveOnN(d) ->
+    forall o: OrbitData;
+      isOrbitDataOver(o, d) ->
+      isInjectiveOrbitMap(o) ->
+      (forall f: MFunction;
+         isMeasurableMFunction(f) -> lintegralOverM(d, f) = unfoldedIntegralOverM(o, f)) ->
+      isImageOfOrbitInGamma(o) ->
+      isGammaCoveredByOrbit(o) ->
+      isGammaDiscrete(o) ->
+      isGammaCocompactInN(o) ->
+      exists c: Real;
+        (not (c = ZERO_REAL)) and
+        (forall f: ComplexFunction;
+           isMeasurableComplexFunction(f) ->
+           isFixedLeftByN(d, f) ->
+           isFixedLeftByGamma(o, f) ->
+           isIntegrableTheta(d, o, f) ->
+           (isIntegrableOnQuotient(d, o, f) and
+            integralOverQuotient(d, o, f) = scaleComplex(c, integralTheta(d, o, f))))
 
 hole theQuotientIntegralOfAnInvariantFunctionIsAConstantMultipleOfTheIwasawaIntegralInternals:
   leanLintegralIwasawaHolds() ->

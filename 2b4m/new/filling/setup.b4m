@@ -9,6 +9,7 @@
 
 theory real <<< "std/real.b4m"
 theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
 theory admissible_data <<< "../data/admissible-data.b4m"
 theory good_idempotent <<< "../trace/good-idempotent.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
@@ -328,10 +329,138 @@ proof
     [using specialize theSubgroupsOfClassUnipotentsHaveCutoffsInternals finite]
 qed
 
-// `exists_cutoff_classUnip` (`new/filling/setup.b4m`): `lemma exists_cutoff_classUnip {c} K : let Γ`
-// opaque: S.ratToInf, S.classUnip, measurable cutoffs β, IsCutoff, DiscreteTopology, tsum, Subgroup.map
+// Vocabulary of the lemmas on `Filling`. `S.Classes`, the groups `S.G E`, `S.G (𝔸 E)` and
+// `∀ v, 𝔰.G₁` are opaque sorts; the index data of `Filling E 𝔰` is carried by the Filling.
 
-pred theExistsCutoffClassUnipResultHolds(S: Filling)
+sort Complex = complex.Complex
+sort InfinitePlace = unitary.InfinitePlace
+sort RingHom = groups.RingHom
+sort Class
+sort BesselIndex
+sort RatUnitary
+sort AdelicUnitary
+sort InfUnitary
+sort RatSubgroup
+sort InfFunction
+sort IndexFamily
+sort MatrixTupleSet
+sort CMElement
+sort CommRingObject
+sort SplitGram
+
+const ZERO_COMPLEX = complex.ZERO
+const ONE_REAL = real.ONE
+const TWO_REAL = real.TWO
+const ZERO_ELEMENT: CMElement
+
+oper mulComplex = complex.mul
+oper fromReal = complex.fromReal
+oper powerReal(x: Real, n: Nat) => Real
+oper divideReal(x: Real, y: Real) => Real
+oper divideComplex(z: Complex, w: Complex) => Complex
+oper sqrtReal(x: Real) => Real
+oper mulReal = real.mul
+oper addReal = real.add
+oper monusNat = peano.monus
+oper mulNat = peano.mul
+oper powerNat = peano.power
+oper succNat = peano.succ
+
+const ONE_NAT = peano.ONE
+const TWO_NAT = peano.TWO
+
+pred lessOrEqualNat = peano.lessOrEqual
+
+// `S.ratToInf`, `S.adelicToInf`: the homomorphisms to the tuple of local unitary groups
+
+oper ratToInf(S: Filling, g: RatUnitary) => InfUnitary
+oper adelicToInf(S: Filling, g: AdelicUnitary) => InfUnitary
+
+// `(S.adelicToInf γ v).1 i j`: an entry of the component at v
+
+oper infEntry(y: InfUnitary, v: InfinitePlace, i: BesselIndex, j: BesselIndex) => Complex
+
+// `realFrameGram (y v) a b`
+
+oper realFrameGramEntry(y: InfUnitary, v: InfinitePlace, a: Nat, b: Nat) => Complex
+
+// `(γ.1 i j).1 v`: the component at v of an entry of an adelic matrix
+
+oper adeleEntryAt(g: AdelicUnitary, i: BesselIndex, j: BesselIndex, v: InfinitePlace) => Complex
+
+// `Φ v x`: the image of x in ℂ by the embedding at v
+
+oper embedAt(v: InfinitePlace, x: CMElement) => Complex
+
+// `S.kappa v`, `S.basisScale v i`, `S.N`, `S.g`, `S.ϖ.val`, `𝔰.ϱ`, `𝔰.besselFrame b`
+
+oper kappa(S: Filling, v: InfinitePlace) => Real
+oper basisScale(S: Filling, v: InfinitePlace, i: BesselIndex) => Complex
+oper levelNorm(S: Filling) => Nat
+oper levelProduct(S: Filling) => Nat
+oper varpiOf(S: Filling) => CMElement
+oper rhoOf(S: Filling) => Nat
+oper besselFrame(S: Filling, b: Nat) => BesselIndex
+
+// `S.frameProducts γ a b`
+
+oper frameProducts(S: Filling, g: RatUnitary, a: Nat, b: Nat) => CMElement
+
+// `(S.ratMiddle R).splitGram`, and its image under a ring homomorphism
+
+oper splitGramOfMiddle(S: Filling, r: CommRingObject) => SplitGram
+oper mapSplitGram(f: RingHom, m: SplitGram) => SplitGram
+
+pred isRingHomBetween(f: RingHom, r: CommRingObject, s: CommRingObject)
+
+// a subgroup of `S.classUnip c`, and the cutoff conditions on it
+
+pred isSubgroupOfClassUnip(S: Filling, c: Class, k: RatSubgroup)
+pred isMeasurableInf(beta: InfFunction)
+
+// `∑' u : K, β (S.ratToInf u * y)`
+
+oper translateSum(S: Filling, k: RatSubgroup, beta: InfFunction, y: InfUnitary) => Real
+
+pred hasDiscreteImage(S: Filling, k: RatSubgroup)
+pred isCutoffCount(S: Filling, k: RatSubgroup, beta: InfFunction)
+
+// `range fun (u : S.classUnip c) v ↦ (S.ratToInf u v).1.1.submatrix f f`
+
+oper classUnipSubmatrices(S: Filling, c: Class, f: IndexFamily) => MatrixTupleSet
+oper meetTuples(a: MatrixTupleSet, b: MatrixTupleSet) => MatrixTupleSet
+
+pred isCompactTuples(c: MatrixTupleSet)
+pred isFiniteTuples(c: MatrixTupleSet)
+
+// `S.GFin`, `S.G (𝔸f E)`-side elements in the lattice basis, and the homomorphisms of `Filling`
+
+sort FinUnitary
+sort HFinElement
+
+oper ratToAdelic(S: Filling, g: RatUnitary) => AdelicUnitary
+oper adelicToFin(S: Filling, g: AdelicUnitary) => FinUnitary
+oper ratToFin(S: Filling, g: RatUnitary) => FinUnitary
+oper inclHFin(S: Filling, e: HFinElement) => FinUnitary
+oper mulFin(x: FinUnitary, y: FinUnitary) => FinUnitary
+oper inverseFin(x: FinUnitary) => FinUnitary
+
+// `k ∈ S.principalLevel`
+
+pred inPrincipalLevel(S: Filling, k: FinUnitary)
+
+// `exists_cutoff_classUnip` (`new/filling/setup.b4m`): `lemma exists_cutoff_classUnip {c} K : let Γ`
+// lost: ENNReal values of β and of the sum are read in Real; `Measurable`, `DiscreteTopology` and
+// `IsCutoff` are the predicates isMeasurableInf, hasDiscreteImage and isCutoffCount.
+
+macro theExistsCutoffClassUnipResultHolds(S) =
+  forall c: Class; forall k: RatSubgroup;
+    isSubgroupOfClassUnip(S, c, k) ->
+    exists beta: InfFunction;
+      isMeasurableInf(beta) and
+      (forall y: InfUnitary; translateSum(S, k, beta, y) = ONE_REAL) and
+      hasDiscreteImage(S, k) and
+      isCutoffCount(S, k, beta)
 
 intheory theExistsCutoffClassUnipResult
 
@@ -363,9 +492,13 @@ proof
 qed
 
 // `basisScale_besselFrame` (`new/filling/setup.b4m`): `lemma basisScale_besselFrame : ∀ b, S.basisScale v (𝔰.besselFrame b) = S.kappa v ^ (𝔰.ϱ - b) / √S.N`
-// opaque: S.N, S.basisScale, S.kappa
 
-pred theBasisScaleBesselFrameResultHolds(S: Filling)
+macro theBasisScaleBesselFrameResultHolds(S) =
+  forall v: InfinitePlace; forall b: Nat;
+    lessOrEqualNat(b, rhoOf(S)) ->
+    basisScale(S, v, besselFrame(S, b)) =
+      fromReal(
+        divideReal(powerReal(kappa(S, v), monusNat(rhoOf(S), b)), sqrtReal(toReal(levelNorm(S)))))
 
 intheory theBasisScaleBesselFrameResult
 
@@ -382,9 +515,9 @@ proof
 qed
 
 // `basisScale_ne_zero` (`new/filling/setup.b4m`): `@[simp] lemma basisScale_ne_zero : ∀ i, S.basisScale v i ≠ 0`
-// opaque: S.basisScale
 
-pred theBasisScaleNeZeroResultHolds(S: Filling)
+macro theBasisScaleNeZeroResultHolds(S) =
+  forall v: InfinitePlace; forall i: BesselIndex; basisScale(S, v, i) != ZERO_COMPLEX
 
 intheory theBasisScaleNeZeroResult
 
@@ -400,9 +533,11 @@ proof
 qed
 
 // `finite_classUnip_inter_compact` (`new/filling/setup.b4m`): `lemma finite_classUnip_inter_compact {m} [Finite m] (f : m → _) {C} (hC : IsCompact C) : (C ∩ range fun (u : S.classUnip c) v ↦ (S.ratToInf u v).1.1.submatrix f f).Finite`
-// opaque: S.classUnip, S.ratToInf, instance [Finite m]
+// lost: the finite index type m of `f : m → _` is carried by the sort IndexFamily of the family f.
 
-pred theFiniteClassUnipInterCompactResultHolds(S: Filling)
+macro theFiniteClassUnipInterCompactResultHolds(S) =
+  forall c: Class; forall f: IndexFamily; forall cc: MatrixTupleSet;
+    isCompactTuples(cc) -> isFiniteTuples(meetTuples(cc, classUnipSubmatrices(S, c, f)))
 
 intheory theFiniteClassUnipInterCompactResult
 
@@ -442,9 +577,8 @@ proof
 qed
 
 // `varpi_ne_zero` (`new/filling/setup.b4m`): `@[simp high] lemma varpi_ne_zero : S.ϖ.val ≠ 0`
-// opaque: S.ϖ, the different ideal of 𝓞 E
 
-pred theVarpiNeZeroResultHolds(S: Filling)
+macro theVarpiNeZeroResultHolds(S) = varpiOf(S) != ZERO_ELEMENT
 
 intheory theVarpiNeZeroResult
 
@@ -478,9 +612,12 @@ proof
 qed
 
 // `map_splitGram_ratMiddle` (`new/filling/setup.b4m`): (statement as in the Lean declaration)
-// opaque: S.ratMiddle, splitGram.map, ring homomorphisms, CommRing R'
+// lost: the index types of the split Gram matrix.
 
-pred theMapSplitGramRatMiddleResultHolds(S: Filling)
+macro theMapSplitGramRatMiddleResultHolds(S) =
+  forall r, r2: CommRingObject; forall f: RingHom;
+    isRingHomBetween(f, r, r2) ->
+    mapSplitGram(f, splitGramOfMiddle(S, r)) = splitGramOfMiddle(S, r2)
 
 intheory theMapSplitGramRatMiddleResult
 
@@ -497,9 +634,18 @@ proof
 qed
 
 // `realFrameGram_ratToInf` (`new/filling/setup.b4m`): `@[simp] lemma realFrameGram_ratToInf : ∀ a b, realFrameGram (S.ratToInf γ v) a b = ↑(S.kappa v ^ (𝔰.ϱ - a) * S.kappa v ^ (𝔰.ϱ - b) / S.N) * Φ v (S.frameProducts γ a b)`
-// opaque: S.kappa, S.N, S.frameProducts, S.ratToInf
 
-pred theRealFrameGramRatToInfResultHolds(S: Filling)
+macro theRealFrameGramRatToInfResultHolds(S) =
+  forall g: RatUnitary; forall v: InfinitePlace; forall a, b: Nat;
+    lessOrEqualNat(a, rhoOf(S)) ->
+    lessOrEqualNat(b, rhoOf(S)) ->
+    realFrameGramEntry(ratToInf(S, g), v, a, b) =
+      mulComplex(
+        fromReal(
+          divideReal(
+            mulReal(powerReal(kappa(S, v), monusNat(rhoOf(S), a)),
+              powerReal(kappa(S, v), monusNat(rhoOf(S), b))), toReal(levelNorm(S)))),
+        embedAt(v, frameProducts(S, g, a, b)))
 
 intheory theRealFrameGramRatToInfResult
 
@@ -516,9 +662,11 @@ proof
 qed
 
 // `adelicToInf_apply` (`new/filling/setup.b4m`): `lemma adelicToInf_apply : (S.adelicToInf γ v).1 i j = (γ.1 i j).1 v * (S.basisScale v j / S.basisScale v i)`
-// opaque: S.basisScale, S.adelicToInf
 
-pred theAdelicToInfApplyResultHolds(S: Filling)
+macro theAdelicToInfApplyResultHolds(S) =
+  forall g: AdelicUnitary; forall v: InfinitePlace; forall i, j: BesselIndex;
+    infEntry(adelicToInf(S, g), v, i, j) =
+      mulComplex(adeleEntryAt(g, i, j, v), divideComplex(basisScale(S, v, j), basisScale(S, v, i)))
 
 intheory theAdelicToInfApplyResult
 
@@ -534,9 +682,12 @@ proof
 qed
 
 // `coe_kappa` (`new/filling/setup.b4m`): `lemma coe_kappa : S.kappa v = S.g * Φ v S.ϖ / (2 * π * .I)`
-// opaque: S.g, S.kappa
 
-pred theCoeKappaResultHolds(S: Filling)
+macro theCoeKappaResultHolds(S) =
+  forall v: InfinitePlace;
+    fromReal(kappa(S, v)) =
+      divideComplex(mulComplex(fromReal(toReal(levelProduct(S))), embedAt(v, varpiOf(S))),
+        mulComplex(mulComplex(fromReal(TWO_REAL), fromReal(real.pi)), complex.i))
 
 intheory theCoeKappaResult
 
@@ -552,9 +703,8 @@ proof
 qed
 
 // `besselDegree_pos` (`new/filling/setup.b4m`): `lemma besselDegree_pos : 0 < S.besselDegree`
-// opaque: S.besselDegree
 
-pred theBesselDegreePosResultHolds(S: Filling)
+macro theBesselDegreePosResultHolds(S) = lessThanReal(ZERO_REAL, besselDegree(S))
 
 intheory theBesselDegreePosResult
 
@@ -570,9 +720,8 @@ proof
 qed
 
 // `unipCovolume_pos` (`new/filling/setup.b4m`): `lemma unipCovolume_pos : 0 < S.unipCovolume`
-// opaque: S.unipCovolume
 
-pred theUnipCovolumePosResultHolds(S: Filling)
+macro theUnipCovolumePosResultHolds(S) = lessThanReal(ZERO_REAL, unipCovolume(S))
 
 intheory theUnipCovolumePosResult
 

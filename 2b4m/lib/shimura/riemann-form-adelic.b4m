@@ -1,7 +1,9 @@
 // examples/grh-lean/2b4m/lib/shimura/riemann-form-adelic.b4m — the reference's `Lib/Shimura/Uniformisation/RiemannFormAdelic`'s directory: mirrored lemmas.
 
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory real <<< "std/real.b4m"
 
+sort Real = real.Real
 sort NumberField = mathlib_dataexist.NumberField
 
 theory complex <<< "std/complex.b4m"
@@ -30,7 +32,18 @@ pred aMultiplicativeUnitQuotientEqualsAnElementExactlyWhenTheProductIsTheOtherHo
 // lemma smul_re_im (a : ℂ) (z : V) : a • z = a.re • z + a.im • Complex.I • z
 // opaque: Complex.I, a.im, a.re, the space V and its scalar action
 
-pred theSmulReImFactHolds(a: Complex)
+// not expressed: V is any complex vector space, carried by the one opaque sort ComplexVector; `a.re • z` is the restriction of scalars along ℝ ⊂ ℂ
+
+sort ComplexVector
+
+oper complexScale(a: Complex, z: ComplexVector) => ComplexVector
+oper realScale(r: Real, z: ComplexVector) => ComplexVector
+oper addVector(z: ComplexVector, w: ComplexVector) => ComplexVector
+
+macro theSmulReImFactHolds(a) =
+  forall z: ComplexVector;
+    complexScale(a, z) =
+      addVector(realScale(complex.re(a), z), realScale(complex.im(a), complexScale(complex.i, z)))
 
 intheory theSmulReImFact
 
@@ -49,7 +62,33 @@ qed
 // opaque: Matrix, LinearMap, isomorphisms, IsPeriodMap.ratConj_eq
 // opaque: LinearMap, Matrix, isomorphisms, IsPeriodMap.ratConj_eq
 
-pred theRatConjEqFactHolds(B: CMBase, n: Nat)
+// not expressed: the index types of `RealVectors E n`, `GL n E` and `Matrix n n ℂ` (opaque sorts); the complex spaces V, V' (one opaque sort each); the instance context
+
+sort PeriodMatrix
+sort RealVectorEquiv
+sort RealVectors
+sort GLElement
+sort ComplexLinearMap
+
+// `IsPeriodMap ℓ Q`, `Q w`, `realVecAction z w`, `F v`, `ratConj z ℓ`
+
+pred isPeriodMap(b: CMBase, n: Nat, l: PeriodMatrix, q: RealVectorEquiv)
+
+oper applyRealVectorEquiv(q: RealVectorEquiv, w: RealVectors) => ComplexVector
+oper realVecAction(b: CMBase, n: Nat, z: GLElement, w: RealVectors) => RealVectors
+oper applyComplexLinearMap(f: ComplexLinearMap, v: ComplexVector) => ComplexVector
+oper ratConj(b: CMBase, n: Nat, z: GLElement, l: PeriodMatrix) => PeriodMatrix
+
+macro theRatConjEqFactHolds(B, n) =
+  forall l: PeriodMatrix; forall q: RealVectorEquiv;
+    isPeriodMap(B, n, l, q) ->
+    forall j: PeriodMatrix; forall r: RealVectorEquiv;
+      isPeriodMap(B, n, j, r) ->
+      forall z: GLElement; forall f: ComplexLinearMap;
+        (forall w: RealVectors;
+           applyComplexLinearMap(f, applyRealVectorEquiv(q, w)) =
+             applyRealVectorEquiv(r, realVecAction(B, n, z, w))) ->
+        ratConj(B, n, z, l) = j
 
 intheory theRatConjEqFact
 
@@ -73,7 +112,19 @@ qed
 // lemma ψf_unit_eq_one (ν : (Ô ℚ)ˣ) {a} : ψf E (finAdeleIncl ℚ E ν * a) = 1 ↔ ψf E a = 1
 // opaque: ψf, finite adeles 𝔸f E, Ô ℚ, finAdeleIncl
 
-pred aUnitMultipleOfAFiniteAdeleHasCharacterValueOneExactlyWhenTheAdeleDoesHolds(B: CMBase)
+// not expressed: (Ô ℚ)ˣ is the opaque sort IntegralUnit; the finite adeles 𝔸f E are the opaque sort FiniteAdele
+
+sort IntegralUnit
+sort FiniteAdele
+
+oper finAdeleIncl(b: CMBase, nu: IntegralUnit) => FiniteAdele
+oper mulFiniteAdele(a: FiniteAdele, c: FiniteAdele) => FiniteAdele
+oper finiteCharacter(b: CMBase, a: FiniteAdele) => Complex
+
+macro aUnitMultipleOfAFiniteAdeleHasCharacterValueOneExactlyWhenTheAdeleDoesHolds(B) =
+  forall nu: IntegralUnit; forall a: FiniteAdele;
+    finiteCharacter(B, mulFiniteAdele(finAdeleIncl(B, nu), a)) = complex.ONE iff
+    finiteCharacter(B, a) = complex.ONE
 
 intheory aUnitMultipleOfAFiniteAdeleHasCharacterValueOneExactlyWhenTheAdeleDoes
 
@@ -123,8 +174,34 @@ qed
 // lemma fourierChar_polarisationForm {a : 𝔸f E} (h_gram : g.valᴴ * β.map (algebraMap E (𝔸f E)) * g.val = a • 1) (y z : D.Index → E) : 𝐞 (polarisationForm D β (toRealVectors y) (toRealVectors z)) = ψf E (a * xiForm D.ξ (frameCoords g y) (frameCoords g z))
 // opaque: polarisationForm, xiForm, frameCoords, toRealVectors, ψf, 𝐞
 
-pred theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(
-  B: CMBase)
+// not expressed: the PEL datum D (frame index, ξ) is the opaque sort PelDatum; the vectors `D.Index → E` are IndexVector and `D.Index → 𝔸f E` are FiniteIndexVector; GL (D.Index) 𝔸f is FiniteGL; β is a GramMatrix over E; 𝐞 is `realCharacter`
+
+sort PelDatum
+sort IndexVector
+sort FiniteIndexVector
+sort GramMatrix
+sort FiniteGL
+
+oper polarisationForm(
+  b: CMBase,
+  d: PelDatum,
+  beta: GramMatrix,
+  y: IndexVector,
+  z: IndexVector) => Real
+oper realCharacter(r: Real) => Complex
+oper frameCoords(g: FiniteGL, y: IndexVector) => FiniteIndexVector
+oper xiForm(b: CMBase, d: PelDatum, y: FiniteIndexVector, w: FiniteIndexVector) => FiniteAdele
+
+// `gᴴ * β.map (algebraMap E (𝔸f E)) * g = a • 1`
+
+pred isScalarGram(b: CMBase, d: PelDatum, g: FiniteGL, beta: GramMatrix, a: FiniteAdele)
+
+macro theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairingHolds(B) =
+  forall d: PelDatum; forall beta: GramMatrix; forall g: FiniteGL; forall a: FiniteAdele;
+    isScalarGram(B, d, g, beta, a) ->
+    forall y: IndexVector; forall z: IndexVector;
+      realCharacter(polarisationForm(B, d, beta, y, z)) =
+        finiteCharacter(B, mulFiniteAdele(a, xiForm(B, d, frameCoords(g, y), frameCoords(g, z))))
 
 intheory theCharacterOfThePolarisationFormIsTheFiniteCharacterOfTheFrameCoordinatePairing
 

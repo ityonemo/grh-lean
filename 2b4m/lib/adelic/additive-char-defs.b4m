@@ -6,7 +6,11 @@ theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 theory mathlib_k1 <<< "../../mathlib-k1.b4m"
 theory mathlib_d3 <<< "../../mathlib-d3.b4m"
 theory mathlib_d1 <<< "../../mathlib-d1.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
 
+sort Complex = complex.Complex
+sort Real = real.Real
 sort NumberField = mathlib_dataexist.NumberField
 
 // `ψf E a = 𝐞 (trace ℚ E a)`: on a field element the finite additive character is the
@@ -60,10 +64,16 @@ proof
       a-class-is-trivial-in-a-quotient-group-exactly-when-the-element-lies-in-the-subgroup]
 qed
 
-// `volume (SetLike.coe (Ô E)) = volÔ E`: for the chosen Haar measure on the finite adeles of E, the ring Ô of integral finite adeles has volume 2^{r₂}/√|disc E|
-// opaque: SetLike.coe
+// `volume (Ô E : Set (𝔸f E))` for the Haar measure of the finite adeles, and `volÔ E`
+// lost: the volume is in ℝ≥0∞; both are read in ℝ; `volÔ E` is not defined here, its value 2^{r₂}/√|disc E| is not expressed
 
-pred theIntegralAdelesHaveTheNormalisingVolumeHolds(F: NumberField)
+oper volumeOfIntegralFiniteAdeles(F: NumberField) => Real
+oper normalisingVolume(F: NumberField) => Real
+
+// `volume (SetLike.coe (Ô E)) = volÔ E`: for the chosen Haar measure on the finite adeles of E, the ring Ô of integral finite adeles has volume 2^{r₂}/√|disc E|
+
+macro theIntegralAdelesHaveTheNormalisingVolumeHolds(F) =
+  volumeOfIntegralFiniteAdeles(F) = normalisingVolume(F)
 
 // `volume_Ô`.
 hole theIntegralAdelesHaveTheNormalisingVolumeInternals:
@@ -83,10 +93,22 @@ proof
       the-haar-measure-of-the-normalising-compact-open-subgroup-is-one]
 qed
 
-// `ψf_eq`: lemma ψf_eq (a : E) : ψf E a = 𝐞 (trace ℚ E a)
-// opaque: the vocabulary of the quoted Lean statement
+// `a : E`, its image in `𝔸f E`, `ψf E`, the rational trace read in ℝ, and `𝐞 t`
 
-pred theFiniteCharacterOfAFieldElementIsTheExponentialOfItsTraceFactHolds()
+sort FieldElement
+sort FiniteAdele
+
+oper finAdeleOfElement(a: FieldElement) => FiniteAdele
+oper finiteAdditiveCharacter(x: FiniteAdele) => Complex
+oper traceOfElement(a: FieldElement) => Real
+oper fourierCharacter(t: Real) => Complex
+
+// `ψf_eq`: lemma ψf_eq (a : E) : ψf E a = 𝐞 (trace ℚ E a)
+// lost: the trace takes values in ℚ, here read as a real
+
+macro theFiniteCharacterOfAFieldElementIsTheExponentialOfItsTraceFactHolds =
+  forall a: FieldElement;
+    finiteAdditiveCharacter(finAdeleOfElement(a)) = fourierCharacter(traceOfElement(a))
 
 hole theFiniteCharacterOfAFieldElementIsTheExponentialOfItsTraceFactInternals:
   mathlib_g4.aCharacterOfAMultipleIsThePowerAndAnElementWhosePowerHasFiniteOrderHasFiniteOrderHolds() ->
@@ -107,9 +129,10 @@ proof
 qed
 
 // `fourierChar_eq_one` (`Lib.Adelic.Adeles.AdditiveCharDefs`): lemma fourierChar_eq_one {t} : 𝐞 t = 1 ↔ ∃ n : ℤ, t = n
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `∃ n : ℤ, t = n` is `isInteger(t)`
 
-pred leanFourierCharEqOneHolds()
+macro leanFourierCharEqOneHolds =
+  forall t: Real; fourierCharacter(t) = complex.ONE iff real.isInteger(t)
 
 hole leanFourierCharEqOneInternals: leanFourierCharEqOneHolds()
 

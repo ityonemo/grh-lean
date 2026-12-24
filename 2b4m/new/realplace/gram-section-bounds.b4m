@@ -8,11 +8,88 @@ theory mathlib_l1 <<< "../../mathlib-l1.b4m"
 theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
+theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Real = analysis.Real
+sort Complex = analysis.Complex
+sort Shape = frame_norm.Shape
+sort IndexedMatrix = frame_norm.IndexedMatrix
+
+oper complexNorm = analysis.complexNorm
+oper matrixNorm = frame_norm.matrixNorm
+oper mulReal = analysis.mulReal
+oper powerReal = real.power
+
+pred lessThanReal = analysis.lessThanReal
+pred lessOrEqualReal = analysis.lessOrEqualReal
+
+const ZERO_REAL = analysis.ZERO_REAL
+const ZERO_COMPLEX = analysis.ZERO_COMPLEX
+const TWO_NAT = numerals.TWO_NAT
+const TWELVE_NAT = numerals.TWELVE_NAT
+const EIGHT = numerals.EIGHT
+
+oper toReal = numerals.toReal
+
+// `det Z`, the determinant of a frame matrix
+// to relocate to lib/general/linear-algebra.b4m
+
+oper determinant(z: IndexedMatrix) => Complex
+
+// `cornerDefect Z = 1 - ‖invCorner Z‖ ^ 2`, the real number 1 - |ξ|², ξ the last diagonal entry of Z⁻¹
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+oper cornerDefect(sh: Shape, z: IndexedMatrix) => Real
+
+// `gramDiscReal Z`, the real number |det Z|² - |D_ϱ|² (`New/Filling/BesselSystem`)
+// to relocate to new/filling/bessel-system.b4m
+
+oper gramDiscReal(sh: Shape, z: IndexedMatrix) => Real
+
+// `Z ∈ 𝔰.openCell`, the set Ω of invertible Z whose last diagonal entry ξ of Z⁻¹ has |ξ| < 1
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+pred isInOpenCell(sh: Shape, z: IndexedMatrix)
+
+// `y ∈ ball Z r`, the open ball of radius `r` about `Z`
+// to relocate to mathlib-lib.b4m
+
+pred isInBall(y: IndexedMatrix, z: IndexedMatrix, r: Real)
+
+// `IsBoundedInCell y P`: y lies in Ω and ‖y⁻¹‖, ‖y‖, (√(cornerDefect y))⁻¹ are at most P
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+pred isBoundedInCell(sh: Shape, y: IndexedMatrix, p: Real)
+
+// `sectionMatrix Z`, the explicit matrix of the section at Z
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+oper sectionMatrix(sh: Shape, z: IndexedMatrix) => IndexedMatrix
+
+// `‖fderiv ℝ sectionMatrix Z‖`, the operator norm of the real derivative of `sectionMatrix` at Z
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+oper sectionMatrixDerivativeNorm(sh: Shape, z: IndexedMatrix) => Real
+
+// `a / b` of real numbers, with no guard
+// to relocate to mathlib-lib.b4m
+
+oper divideReal(a: Real, b: Real) => Real
+
+// `DifferentiableAt ℝ sectionMatrix Z`
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+pred isRealDifferentiableSectionMatrixAt(sh: Shape, z: IndexedMatrix)
 
 // `gramDiscReal_eq` (`New/RealPlace/GramSectionBounds`): Lean signature: lemma gramDiscReal_eq (h : det Z ≠ 0) : gramDiscReal Z = ‖det Z‖ ^ 2 * cornerDefect Z
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of the frame matrix `Z` is the argument `sh` of the vocabulary.
 
-pred theGramDiscriminantIsTheProductOfTheCornerDefectsHolds()
+macro theGramDiscriminantIsTheProductOfTheCornerDefectsHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    determinant(z) != ZERO_COMPLEX ->
+    gramDiscReal(sh, z) =
+      mulReal(powerReal(complexNorm(determinant(z)), TWO_NAT), cornerDefect(sh, z))
 
 intheory theGramDiscriminantIsTheProductOfTheCornerDefects
 
@@ -58,9 +135,11 @@ proof
 qed
 
 // `cornerDefect_pos` (`New/RealPlace/GramSectionBounds`): Lean signature: lemma cornerDefect_pos (h : Z ∈ 𝔰.openCell) : 0 < cornerDefect Z
-// opaque: Shape.openCell, cornerDefect, invCorner, complex frame matrices
+// lost: the shape `𝔰` of the frame matrix `Z` is the argument `sh` of the vocabulary.
 
-pred theCornerDefectOfAMatrixInTheOpenCellIsPositiveHolds()
+macro theCornerDefectOfAMatrixInTheOpenCellIsPositiveHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    isInOpenCell(sh, z) -> lessThanReal(ZERO_REAL, cornerDefect(sh, z))
 
 intheory theCornerDefectOfAMatrixInTheOpenCellIsPositive
 
@@ -78,9 +157,12 @@ proof
 qed
 
 // `mem_openCell_iff` (`New/RealPlace/GramSectionBounds`): Lean signature: lemma mem_openCell_iff : Z ∈ openCell ↔ 0 < gramDiscReal Z
-// opaque: Shape.openCell, gramDiscReal, complex frame matrices
+// lost: the shape `𝔰` of the frame matrix `Z` is the argument `sh` of the vocabulary.
 
-pred aMatrixLiesInTheOpenCellExactlyWhenItsGramDiscriminantIsPositiveHolds()
+macro aMatrixLiesInTheOpenCellExactlyWhenItsGramDiscriminantIsPositiveHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    (isInOpenCell(sh, z) -> lessThanReal(ZERO_REAL, gramDiscReal(sh, z))) and
+    (lessThanReal(ZERO_REAL, gramDiscReal(sh, z)) -> isInOpenCell(sh, z))
 
 intheory aMatrixLiesInTheOpenCellExactlyWhenItsGramDiscriminantIsPositive
 
@@ -103,9 +185,18 @@ proof
 qed
 
 // `norm_sectionMatrix_le`: Lean signature: lemma norm_sectionMatrix_le (_ : Z ∈ 𝔰.openCell) {P r} (hr : 0 < r) (hP : 8 ≤ P) (H : ∀ y ∈ ball Z r, IsBoundedInCell y P) : ‖sectionMatrix Z‖ ≤ P ^ 12 ∧ ‖fderiv ℝ sectionMatrix Z‖ ≤ 2 * P ^ 12 / r
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of the frame matrix `Z` is the argument `sh` of the vocabulary; `IsBoundedInCell y P` is the
+// sub-object predicate `isBoundedInCell`; the division `2 * P ^ 12 / r` carries its guard as the hypothesis `0 < r`.
 
-pred leanNormSectionMatrixLeHolds()
+macro leanNormSectionMatrixLeHolds =
+  forall sh: Shape; forall z: IndexedMatrix; forall p: Real; forall r: Real;
+    isInOpenCell(sh, z) ->
+    lessThanReal(ZERO_REAL, r) ->
+    lessOrEqualReal(EIGHT, p) ->
+    (forall y: IndexedMatrix; isInBall(y, z, r) -> isBoundedInCell(sh, y, p)) ->
+    (lessOrEqualReal(matrixNorm(sectionMatrix(sh, z)), powerReal(p, TWELVE_NAT)) and
+     lessOrEqualReal(sectionMatrixDerivativeNorm(sh, z),
+       divideReal(mulReal(toReal(TWO_NAT), powerReal(p, TWELVE_NAT)), r)))
 
 // `norm_sub_le_of_holomorphic_bdd`: Lean signature: lemma norm_sub_le_of_holomorphic_bdd {f : E → F} {c r B} (h : ∀ w ∈ ball c r, DifferentiableAt ℂ f w ∧ ‖f w‖ ≤ B) z (hz : z ∈ ball c r) : ‖f z - f c‖ ≤ (B + B) / r * ‖z - c‖
 // opaque: the vocabulary of the quoted Lean statement
@@ -175,9 +266,12 @@ qed
 intheory theSectionMatrixAndItsDerivativeAreBoundedOnABallOfBoundedPoints
 
 // `differentiableAt_sectionMatrix`: Lean signature: lemma differentiableAt_sectionMatrix : DifferentiableAt ℝ sectionMatrix Z
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of the frame matrix `Z` is the argument `sh` of the vocabulary.
 
-pred leanDifferentiableAtSectionMatrixHolds()
+macro leanDifferentiableAtSectionMatrixHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    isInOpenCell(sh, z) -> isRealDifferentiableSectionMatrixAt(sh, z)
+
 pred aCompositionOfDifferentiableMapsIsDifferentiableAndTheRealRestrictionOfAComplexDifferentiableMapIsRealDifferentiableHolds = mathlib_f5.aCompositionOfDifferentiableMapsIsDifferentiableAndTheRealRestrictionOfAComplexDifferentiableMapIsRealDifferentiableHolds
 
 // `differentiableAt_sectionMatrix`.

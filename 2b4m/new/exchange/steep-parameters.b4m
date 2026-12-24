@@ -12,10 +12,52 @@ pred theGridParametersHaveTheGapBetweenConsecutiveIndices = grid_parameters.theG
 pred theLogBoundsCompareTheNaturalNumbersTheyBoundHolds = magnitudes.theLogBoundsCompareTheNaturalNumbersTheyBoundHolds
 pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
 
-// `exists_isSteep` (`new/exchange/steep-parameters.b4m`): `lemma Data.exists_isSteep {P} (D : Data P) z : ∃ e : D.InitIndex 0 ⊕ Fin (2 * D.ϱ + 2 + z.toNat) ≃ _, ∀ τ, IsSteep (D.gridParam z 0 0 0 τ) (D.w 0 τ) e`
-// opaque: Fin n, isomorphisms, D.InitIndex, D.gridParam, D.w, Data.exists_isSteep, z (a Bool), z.toNat
+// Vocabulary of `New/Exchange/SteepParameters`: `IsSteep`, the equivalence `e : D.InitIndex 0 ⊕ Fin (2 * D.ϱ + 2 + z.toNat) ≃ _`.
+// to relocate to new/exchange/steep-parameters.b4m (its Lean mirror)
 
-pred theExistsIsSteepResultHolds(D: Data)
+sort GridFlag = grid_parameters.GridFlag
+sort SignFamily = grid_parameters.SignFamily
+sort ParameterFamily = grid_parameters.ParameterFamily
+sort Place = admissible_data.Place
+sort Real = admissible_data.Real
+sort IntVector
+
+oper gridParam = grid_parameters.gridParam
+oper gridSigns = grid_parameters.gridSigns
+oper liftWeight = admissible_data.liftWeight
+oper toReal = admissible_data.toReal
+
+macro isFlag(z) = grid_parameters.isFlag(z)
+
+const ZERO_NAT = admissible_data.ZERO_NAT
+
+// `D.gridParam z o i j τ`, the parameter at the place `τ`
+
+oper parameterAt(l: ParameterFamily, tau: Place) => IntVector
+
+// the equivalence `e` of the index types over `D` and `z`
+
+sort GridEquiv
+
+pred isGridEquivOf(e: GridEquiv, D: Data, z: GridFlag)
+
+// `IsSteep l B e`
+
+pred isSteep(eps: SignFamily, l: IntVector, bigB: Real, e: GridEquiv)
+
+// `exists_isSteep` (`new/exchange/steep-parameters.b4m`): `lemma Data.exists_isSteep {P} (D : Data P) z : ∃ e : D.InitIndex 0 ⊕ Fin (2 * D.ϱ + 2 + z.toNat) ≃ _, ∀ τ, IsSteep (D.gridParam z 0 0 0 τ) (D.w 0 τ) e`
+// Lost: `z` is a Bool; the index types are recorded by `isGridEquivOf`; `D.w 0 τ` is the natural number `liftWeight(D, 0, τ)` cast
+// into ℝ.
+
+macro theExistsIsSteepResultHolds(D) =
+  forall z: GridFlag;
+    isFlag(z) ->
+    exists e: GridEquiv;
+      isGridEquivOf(e, D, z) and
+      (forall tau: Place;
+         isSteep(gridSigns(D, z, ZERO_NAT, ZERO_NAT, ZERO_NAT),
+           parameterAt(gridParam(D, z, ZERO_NAT, ZERO_NAT, ZERO_NAT), tau),
+           toReal(liftWeight(D, ZERO_NAT, tau)), e))
 
 intheory theExistsIsSteepResult
 

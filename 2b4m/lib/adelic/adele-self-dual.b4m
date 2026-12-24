@@ -70,10 +70,53 @@ proof
     [using specialize theStandardAdditiveCharacterOfAnAdeleIsThatOfItsHalfTraceInternals half-trace]
 qed
 
-// `IsDualFamily (ratAdeles E) (stdAddChar E <| toAdele · * ·)`: self-duality of the adeles (Tate): a ↦ (x ↦ ψ(ax)) is an injective homomorphism from E to the continuous unitary characters of the adeles trivial on E, and the common kernel lies in E
-// opaque: the vocabulary of the quoted Lean statement
+theory complex <<< "std/complex.b4m"
 
-pred theFieldIsASelfDualFamilyOfCharactersOfItsAdelesHolds(E: CMField)
+sort Complex = complex.Complex
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+
+// `𝔸 E` with its field, sum, product, star and zero; the image `toAdele a` of `a : E`; the standard
+// additive character `stdAddChar E`; the subgroup `ratAdeles E`; `IsDualFamily B₀ χ` for a family of
+// characters χ indexed by the group `E`, and the family `a ↦ (x ↦ stdAddChar E (toAdele a * x))`
+// lost: the adeles and the field elements are one sort each for all fields; `adeleField` and
+// `elementField` record the field; `IsDualFamily` (Lib/General/Analysis/FundamentalDomain) is one
+// opaque predicate, its periodicity, multiplicativity, unit norm and kernel conditions are not expanded
+// to relocate to lib/general/analysis/fundamental-domain.b4m: isDualFamily, AdditiveSubgroup, CharacterFamily
+
+sort Adele
+
+oper adeleField(x: Adele) => NumberField
+oper addAdele(x: Adele, y: Adele) => Adele
+oper mulAdele(x: Adele, y: Adele) => Adele
+oper starAdele(x: Adele) => Adele
+oper stdAddChar(x: Adele) => Complex
+
+sort FieldElement
+
+oper elementField(a: FieldElement) => NumberField
+oper adeleOfElement(a: FieldElement) => Adele
+oper halfElement(E: NumberField) => FieldElement
+
+sort AdditiveSubgroup
+sort CharacterFamily
+
+oper ratAdeles(E: NumberField) => AdditiveSubgroup
+oper characterFamilyByProduct(E: NumberField) => CharacterFamily
+
+pred isDualFamily(B0: AdditiveSubgroup, chi: CharacterFamily)
+
+// `[IsTotallyComplex E]`, `[PlaceEmbedding E]`
+
+pred isTotallyComplex(E: NumberField)
+pred hasPlaceEmbedding(E: NumberField)
+
+// `IsDualFamily (ratAdeles E) (stdAddChar E <| toAdele · * ·)`: self-duality of the adeles (Tate): a ↦ (x ↦ ψ(ax)) is an injective homomorphism from E to the continuous unitary characters of the adeles trivial on E, and the common kernel lies in E
+
+macro theFieldIsASelfDualFamilyOfCharactersOfItsAdelesHolds(E) =
+  isTotallyComplex(numberFieldOf(E)) ->
+  hasPlaceEmbedding(numberFieldOf(E)) ->
+  isDualFamily(ratAdeles(numberFieldOf(E)), characterFamilyByProduct(numberFieldOf(E)))
 
 // `isDualFamily_ratAdeles`.
 hole theFieldIsASelfDualFamilyOfCharactersOfItsAdelesInternals:
@@ -112,10 +155,18 @@ proof
       an-additive-character-sends-sums-to-products]
 qed
 
-// instance isDualFamily_ratMatrices : IsDualFamily (ratMatrices E m n) (stdAddChar E <| trace <| @map n m E _ · toAdele * ·)
-// opaque: the vocabulary of the quoted Lean statement, instance [IsTotallyComplex E], instance [PlaceEmbedding E]
+// `ratMatrices E m n` and the family `a ↦ (x ↦ stdAddChar E (trace (map a toAdele * x)))` on m by n matrices
+// lost: the index types m, n are their cardinalities
 
-pred theRationalMatricesFormADualFamilyInTheAdelicMatricesHolds(E: NumberField, m: Nat, n: Nat)
+oper ratMatrices(E: NumberField, m: Nat, n: Nat) => AdditiveSubgroup
+oper matrixCharacterFamily(E: NumberField, m: Nat, n: Nat) => CharacterFamily
+
+// instance isDualFamily_ratMatrices : IsDualFamily (ratMatrices E m n) (stdAddChar E <| trace <| @map n m E _ · toAdele * ·)
+
+macro theRationalMatricesFormADualFamilyInTheAdelicMatricesHolds(E, m, n) =
+  isTotallyComplex(E) ->
+  hasPlaceEmbedding(E) ->
+  isDualFamily(ratMatrices(E, m, n), matrixCharacterFamily(E, m, n))
 
 intheory theRationalMatricesFormADualFamilyInTheAdelicMatrices
 
@@ -150,9 +201,11 @@ proof
 qed
 
 // `isDualFamily_ratAdeles`: [Lean: lemma isDualFamily_ratAdeles : IsDualFamily (ratAdeles E) (stdAddChar E <| toAdele · * ·)]
-// opaque: the vocabulary of the quoted Lean statement, instance [IsTotallyComplex E], instance [PlaceEmbedding E]
 
-pred theLemmaIsDualFamilyRatAdelesHolds(E: NumberField)
+macro theLemmaIsDualFamilyRatAdelesHolds(E) =
+  isTotallyComplex(E) ->
+  hasPlaceEmbedding(E) ->
+  isDualFamily(ratAdeles(E), characterFamilyByProduct(E))
 
 hole theLemmaIsDualFamilyRatAdelesInternals:
   (forall E: NumberField;
@@ -191,9 +244,13 @@ proof
 qed
 
 // `stdAddChar_half` (`lib/adelic/adele-self-dual.b4m`): `lemma stdAddChar_half {E : Type _} [Field E] [CMType E] x : stdAddChar E (toAdele 2⁻¹ * (x + star x)) = stdAddChar E x`
-// opaque: instance [Field E], instance [CMType E]
+// Hypotheses of the Lean statement: [Field E] [CMType E], x : 𝔸 E.
 
-pred theStdAddCharHalfResultHolds(E: CMField)
+macro theStdAddCharHalfResultHolds(E) =
+  forall x: Adele;
+    adeleField(x) = numberFieldOf(E) ->
+    stdAddChar(mulAdele(adeleOfElement(halfElement(numberFieldOf(E))), addAdele(x, starAdele(x)))) =
+      stdAddChar(x)
 
 hole theStdAddCharHalfResultInternals:
   (forall E: CMField; theFiniteAdditiveCharacterIsInvariantUnderConjugation(E)) ->

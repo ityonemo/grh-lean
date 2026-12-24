@@ -6,6 +6,74 @@ theory green <<< "green.b4m"
 theory green_functions <<< "green-functions.b4m"
 theory mathlib_l2 <<< "../../mathlib-l2.b4m"
 
+sort Nat = green_functions.Nat
+sort Complex = green_functions.Complex
+sort BaseField = green_functions.BaseField
+sort ExtensionField = green_functions.ExtensionField
+sort BaseElement = green_functions.BaseElement
+sort ExtensionElement = green_functions.ExtensionElement
+sort Polynomial = green_functions.Polynomial
+sort BaseCharacter = green.BaseCharacter
+sort ExtensionCharacter = green_functions.ExtensionCharacter
+sort FiniteIndexType = green.FiniteIndexType
+
+const ZERO_NAT = green_functions.ZERO_NAT
+
+oper addNat = green_functions.addNat
+oper mul = green_functions.mul
+oper cardinality = green_functions.cardinality
+oper zeroOf = green_functions.zeroOf
+oper natDegree = green_functions.natDegree
+oper aeval = green_functions.aeval
+oper mulPolynomial = green_functions.mulPolynomial
+oper constantCoefficient = green_functions.constantCoefficient
+oper zeroOfBase = green_functions.zeroOfBase
+oper charName = green.charName
+oper baseCharacterValue = green.baseCharacterValue
+
+pred isFiniteField = green_functions.isFiniteField
+pred isAlgebraOver = green_functions.isAlgebraOver
+pred isPolynomialOver = green_functions.isPolynomialOver
+pred isIrreducible = green_functions.isIrreducible
+pred isMonic = green_functions.isMonic
+pred isAlgebraicallyClosed = green_functions.isAlgebraicallyClosed
+pred isFaithfulMulChar = green_functions.isFaithfulMulChar
+pred isElementOfExtension = green_functions.isElementOfExtension
+
+// Vocabulary of `Lib/LocalGL/Green/LabelDegree` and `LabelIdempotents`, declared as undefined symbols.
+
+// `p : ℕ → k[X] → Prop`, and `p r c`
+
+sort DegreePolynomialPredicate
+
+pred holdsAtDegreeAndPolynomial(p: DegreePolynomialPredicate, r: Nat, c: Polynomial)
+
+// `IsLabel r c`: c is a monic squarefree polynomial over k of degree r with nonzero constant term
+
+pred isLabelOfDegree(c: Polynomial, r: Nat, k: BaseField)
+
+// `(1 : k[X])`
+
+oper oneOfPolynomial(k: BaseField) => Polynomial
+
+// `c.scaleRoots a`, for `a : k` read through `charName`
+
+oper scaleRoots(c: Polynomial, a: BaseElement) => Polynomial
+
+// `g : GL n k`
+
+sort GeneralLinearElement
+
+pred isGeneralLinearElementOver(g: GeneralLinearElement, k: BaseField, n: FiniteIndexType)
+
+// `(labelChar T c).evalGL g`
+
+oper labelCharacterAt(t: ExtensionCharacter, c: Polynomial, g: GeneralLinearElement) => Complex
+
+// `χ g.1.det`
+
+oper characterAtDeterminant(chi: BaseCharacter, g: GeneralLinearElement) => Complex
+
 pred theCuspidalFunctionAtAGeneratorMultiplicationIsTheSumOverTheRootsStatement = green_functions.theCuspidalFunctionAtAGeneratorMultiplicationIsTheSumOverTheRootsStatement
 pred theRankInnerProductIsTheClassInnerProductOfTheSimilarityClassesStatement = green_functions.theRankInnerProductIsTheClassInnerProductOfTheSimilarityClassesStatement
 pred theCharacterOfAnIrreducibleMonicPolynomialIsTheFunctionTauStatement = green_functions.theCharacterOfAnIrreducibleMonicPolynomialIsTheFunctionTauStatement
@@ -200,9 +268,27 @@ proof
 qed
 
 // `IsLabel.induction_irreducible_mul: @[elab_as_elim] lemma IsLabel.induction_irreducible_mul [IsAlgClosed K] {p : ℕ → _ → Prop} (hc : IsLabel r c) (h1 : p 0 1) (h : ∀ P r c (ξ : K), P.Monic → Irreducible P → P.coeff 0 ≠ 0 → P.aeval ξ = 0 → p r c → p (P.natDegree + r) (P * c)) : p r c` (`Lib/LocalGL/Green/LabelDegree`)
-// opaque: IsLabel, Polynomial.aeval, algebraically closed K, induction principle (a predicate p over degree and polynomial)
+// Not expressed: the instances `[Field k] [Field K] [Algebra k K]` are `isAlgebraOver` (the lemma omits `[Finite k]`); the predicate `p : ℕ → k[X] → Prop` is the sort `DegreePolynomialPredicate`.
 
-pred everyLabelIsBuiltFromIrreduciblesByInductionOnTheDegreeHolds()
+macro everyLabelIsBuiltFromIrreduciblesByInductionOnTheDegreeHolds =
+  forall k: BaseField; forall l: ExtensionField; forall p: DegreePolynomialPredicate; forall r: Nat;
+  forall c: Polynomial;
+    isAlgebraOver(l, k) ->
+    isAlgebraicallyClosed(l) ->
+    isPolynomialOver(c, k) ->
+    isLabelOfDegree(c, r, k) ->
+    holdsAtDegreeAndPolynomial(p, ZERO_NAT, oneOfPolynomial(k)) ->
+    (forall q: Polynomial; forall r2: Nat; forall c2: Polynomial; forall xi: ExtensionElement;
+       isPolynomialOver(q, k) ->
+       isPolynomialOver(c2, k) ->
+       isElementOfExtension(xi, l) ->
+       isMonic(q) ->
+       isIrreducible(q) ->
+       constantCoefficient(q) != zeroOfBase(k) ->
+       aeval(xi, q) = zeroOf(l) ->
+       holdsAtDegreeAndPolynomial(p, r2, c2) ->
+       holdsAtDegreeAndPolynomial(p, addNat(natDegree(q), r2), mulPolynomial(q, c2))) ->
+    holdsAtDegreeAndPolynomial(p, r, c)
 
 hole everyLabelIsBuiltFromIrreduciblesByInductionOnTheDegreeInternals:
   mathlib_k4.aPolynomialOverAFieldHasAMonicIrreducibleFactorAndFactorizationRespectsSquarefreenessAndDegreeHolds() ->
@@ -223,9 +309,20 @@ proof
 qed
 
 // `labelChar_mul_det: lemma labelChar_mul_det [Algebra k K] {n} [Fintype n] {T} [IsFaithfulMulChar K T] (hc : IsLabel r c) χ (g : GL n k) : (labelChar T c).evalGL g * χ g.1.det = (labelChar T (c.scaleRoots (charName T χ))).evalGL g` (`Lib/LocalGL/Green/LabelIdempotents`)
-// opaque: labelChar, evalGL, charName, Polynomial.scaleRoots, IsLabel, IsFaithfulMulChar, MulChar k ℂ
+// Not expressed: the index type n with `[Fintype n]` is the sort `FiniteIndexType`; the label degree r is the existentially bound degree of `hc`.
 
-pred theLabelCharacterTimesTheDeterminantCharacterIsTheLabelCharacterOfTheScaledRootsHolds()
+macro theLabelCharacterTimesTheDeterminantCharacterIsTheLabelCharacterOfTheScaledRootsHolds =
+  forall k: BaseField; forall l: ExtensionField; forall t: ExtensionCharacter;
+  forall n: FiniteIndexType; forall r: Nat; forall c: Polynomial; forall chi: BaseCharacter;
+  forall g: GeneralLinearElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isFaithfulMulChar(l, t) ->
+    isPolynomialOver(c, k) ->
+    isLabelOfDegree(c, r, k) ->
+    isGeneralLinearElementOver(g, k, n) ->
+    mul(labelCharacterAt(t, c, g), characterAtDeterminant(chi, g)) =
+      labelCharacterAt(t, scaleRoots(c, charName(t, chi)), g)
 
 hole theLabelCharacterTimesTheDeterminantCharacterIsTheLabelCharacterOfTheScaledRootsInternals:
   green.theThetaCharacterOfTheNameOfACharacterIsTheCharacterOnTheBaseFieldHolds() ->

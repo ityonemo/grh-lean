@@ -39,11 +39,29 @@ pred piPlacesAreASplitLevel = column_defs.piPlacesAreASplitLevel
 pred leanExistsInclGLEqHolds = names_at_split_level.leanExistsInclGLEqHolds
 pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar = cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar
 pred aLevelIsInTheMaximalCompactSubgroup = unitary.aLevelIsInTheMaximalCompactSubgroup
-pred theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds(
-  D: Data,
+
+// the adelic matrix `.map (adeleExtension (weightEmbedding ιₚ τ)) (l.embedGL (diagN (D.InitIndex j) S)).1`, the split diagonal `diagGL (ite ·.isLeft 1 (ite (star (inducedPlace τ) ∈ S) (.mk0 ↑D.N out) 1))`, and finite sets `S` of places
+
+sort PlaceSubset
+sort AdelicDiagonalMatrix
+
+oper extendedLevelDiagonal(
+  d: Data,
   pp: PadicPlace,
   j: Nat,
-  tau: Place)
+  tau: Place,
+  s: PlaceSubset) => AdelicDiagonalMatrix
+oper splitDiagonal(
+  d: Data,
+  pp: PadicPlace,
+  j: Nat,
+  tau: Place,
+  s: PlaceSubset) => AdelicDiagonalMatrix
+
+// Lean: `lemma Data.adeleExtension_map_diagN j S τ : .map (adeleExtension (weightEmbedding ιₚ τ)) (l.embedGL (diagN (D.InitIndex j) S)).1 = diagGL (ite ·.isLeft 1 (ite (star (inducedPlace τ) ∈ S) (.mk0 ↑D.N out) 1))`.
+
+macro theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonalHolds(D, pp, j, tau) =
+  forall s: PlaceSubset; extendedLevelDiagonal(D, pp, j, tau, s) = splitDiagonal(D, pp, j, tau, s)
 
 intheory theAdeleExtensionCarriesTheDiagonalOfTheLevelToTheSplitDiagonal
 
@@ -256,9 +274,29 @@ qed
 // `restrictToY_of_diag`: [Lean: lemma Data.GaugeLe.restrictToY_of_diag {d : Gf _ _} (hs : ∀ τ, .map (adeleExtension (weightEmbedding ιₚ τ)) d.1 = diagGL (ite ·.isLeft 1 (ite (star (inducedPlace τ) ∈ D.piPlaces) (.mk0 ↑D.N out) 1))) {c φ} (h : GaugeLe d c φ) : GaugeLe 1 c (D.restrictToY φ)]
 // opaque: D.N, D.piPlaces, D.restrictToY, Data.GaugeLe.restrictToY_of_diag
 
-pred theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds(
-  D: Data,
-  pp: PadicPlace)
+// the finite adelic group elements `d`, constants `c`, functions `φ`, the bound `GaugeLe d c φ`, and the restriction `D.restrictToY φ`
+
+sort GaugeElement
+sort GaugeConstant
+sort GaugeFunction
+
+const IDENTITY_GAUGE_ELEMENT: GaugeElement
+
+oper restrictToY(d: Data, phi: GaugeFunction) => GaugeFunction
+
+pred gaugeLe(d: GaugeElement, c: GaugeConstant, phi: GaugeFunction)
+
+// `∀ τ, .map (adeleExtension (weightEmbedding ιₚ τ)) d.1 = diagGL (...)` with the places `D.piPlaces`
+
+pred isSplitDiagonalOfData(d: Data, pp: PadicPlace, e: GaugeElement)
+
+// Lean: `lemma Data.GaugeLe.restrictToY_of_diag {d : Gf _ _} (hs : ∀ τ, .map (adeleExtension (weightEmbedding ιₚ τ)) d.1 = diagGL (ite ·.isLeft 1 (ite (star (inducedPlace τ) ∈ D.piPlaces) (.mk0 ↑D.N out) 1))) {c φ} (h : GaugeLe d c φ) : GaugeLe 1 c (D.restrictToY φ)`.
+
+macro theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOneHolds(D, pp) =
+  forall d: GaugeElement;
+    isSplitDiagonalOfData(D, pp, d) ->
+    forall c: GaugeConstant; forall phi: GaugeFunction;
+      gaugeLe(d, c, phi) -> gaugeLe(IDENTITY_GAUGE_ELEMENT, c, restrictToY(D, phi))
 
 intheory theRestrictionToYOfAGaugeBoundAtADiagonalElementIsAGaugeBoundAtOne
 
@@ -323,7 +361,23 @@ qed
 // `spaceChar_rankTwist`: Lean signature: lemma Data.spaceChar_rankTwist {P} (D : Data P) ϑ j i : (rankTwist (D.chainChar ϑ i) (D.X j)).spaceChar (Fintype.card (D.X j)) = (D.chainChar ϑ i).baseChange
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanSpaceCharRankTwistHolds(D: Data, theta: DataTwist, j: Nat, i: Nat)
+// the chain character `D.chainChar ϑ i`, its rank twist on `D.X j`, the space character of a twist, and the base change `AutChar.baseChange`
+
+sort ChainCharacter
+sort BaseChangedCharacter
+
+oper chainCharOf(d: Data, theta: DataTwist, i: Nat) => ChainCharacter
+oper spaceCharOfRankTwist(c: ChainCharacter, rank: Nat) => BaseChangedCharacter
+oper baseChangeOf(c: ChainCharacter) => BaseChangedCharacter
+oper rankOfBlock(d: Data, j: Nat) => Nat
+
+pred isUnramifiedAtPlace(c: ChainCharacter, rank: Nat, w: FinitePlace)
+
+// Lean: `lemma Data.spaceChar_rankTwist {P} (D : Data P) ϑ j i : (rankTwist (D.chainChar ϑ i) (D.X j)).spaceChar (Fintype.card (D.X j)) = (D.chainChar ϑ i).baseChange`.
+
+macro leanSpaceCharRankTwistHolds(D, theta, j, i) =
+  spaceCharOfRankTwist(chainCharOf(D, theta, i), rankOfBlock(D, j)) =
+    baseChangeOf(chainCharOf(D, theta, i))
 
 // `baseChange`: Lean signature: @[simps! -isSimp] def AutChar.baseChange : AutChar E →* HeckeChar E
 // opaque: the vocabulary of the quoted Lean statement
@@ -373,12 +427,10 @@ intheory theSpaceCharacterOfARankTwistIsTheTwistOfTheBaseChangeCharacter
 // `charUnramifiedAt_rankTwist_of_N_mem`: Lean signature: lemma Data.charUnramifiedAt_rankTwist_of_N_mem {P} (D : Data P) ϑ j n [Fintype n] w (h : ↑D.N ∈ w.1) : CharUnramifiedAt (rankTwist (D.chainChar ϑ j) n).baseChange.finPart w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanCharUnramifiedAtRankTwistOfNMemHolds(
-  D: Data,
-  theta: DataTwist,
-  j: Nat,
-  n: Nat,
-  w: FinitePlace)
+// Lean: `lemma Data.charUnramifiedAt_rankTwist_of_N_mem {P} (D : Data P) ϑ j n [Fintype n] w (h : ↑D.N ∈ w.1) : CharUnramifiedAt (rankTwist (D.chainChar ϑ j) n).baseChange.finPart w`; the index type `n` is its cardinality.
+
+macro leanCharUnramifiedAtRankTwistOfNMemHolds(D, theta, j, n, w) =
+  placeContainsNat(w, levelPrime(D)) -> isUnramifiedAtPlace(chainCharOf(D, theta, j), n, w)
 
 // `charUnramifiedAt`: Lean signature: lemma charUnramifiedAt : CharUnramifiedAt ν.baseChange.finPart w
 // opaque: the vocabulary of the quoted Lean statement

@@ -32,6 +32,7 @@ theory embedding <<< "std/integer/embedding.b4m"
 theory reduction <<< "../adelic/reduction.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
 theory mathlib_l1 <<< "../../mathlib-l1.b4m"
+theory complex <<< "std/complex.b4m"
 
 pred theActsOnFrameSubmatrixRatCoordMatrixFactHolds = dual_pair.theActsOnFrameSubmatrixRatCoordMatrixFactHolds
 pred theDetEqOneOfHasDegreeGeOneFactHolds = dual_pair.theDetEqOneOfHasDegreeGeOneFactHolds
@@ -302,9 +303,19 @@ pred isRationalPoint(V: Space, g: UnitaryPoint)
 pred isRationalAdele(a: Adele)
 
 // @[simp] lemma Grading.J_inv_eq_gradedGram : V.J⁻¹ = gradedGram Y.indexEquiv N⁻¹
-// opaque: Grading.J_inv_eq_gradedGram, V.J, Y.indexEquiv
+// Not expressed: `V.J` is a matrix over E, read as an adelic matrix.
 
-pred theJInvEqGradedGramFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+// `V` of a grading `Y : Grading V N X s`, `V.J⁻¹`, `gradedGram Y.indexEquiv c`, `N⁻¹`
+
+oper gradingSpace(Y: Grading) => Space
+oper inverseJ(V: Space) => AdeleMatrix
+oper gradedGram(Y: Grading, c: CMScalar) => AdeleMatrix
+oper inverseScalar(c: CMScalar) => CMScalar
+
+macro theJInvEqGradedGramFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    inverseJ(gradingSpace(Y)) = gradedGram(Y, inverseScalar(gradingScalar(Y)))
 
 intheory theJInvEqGradedGramFact
 
@@ -429,15 +440,22 @@ proof
 qed
 
 // lemma Grading.hasDegreeGe_zero_mul_stringMap_mul_sub {g δ} : g ∈ Y.besselGroup → δ ∈ Y'.besselGroup → HasDegreeGe Y'.gradeOf Y.gradeOf 0 (V'.ratCoordMatrix δ * (Y.stringMap Y' * V.ratCoordMatrix g) - Y.stringMap Y')
-// opaque: Matrix, Y.stringMap, V'.ratCoordMatrix, V.ratCoordMatrix, Y'.besselGroup, Y'.gradeOf
+// Not expressed: `g ∈ Y.besselGroup` and `δ ∈ Y'.besselGroup` are points of the unitary groups of V, V'.
 
-pred theHasDegreeGeZeroMulStringMapMulSubFactHolds(
-  E: CMField,
-  n: Nat,
-  n2: Nat,
-  k: Nat,
-  k2: Nat,
-  s: Nat)
+macro theHasDegreeGeZeroMulStringMapMulSubFactHolds(E, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, E, n, k, s) ->
+    hasPrimeShape(Yprime, Y, E, n2, k2, s) ->
+    forall g: UnitaryPoint; forall d: UnitaryPoint;
+      isPointOf(g, Y) ->
+      isInBesselGroup(Y, g) ->
+      isPointOfSpace(d, gradingSpace(Yprime)) ->
+      isInBesselGroup(Yprime, d) ->
+      hasDegreeGe(gradeWeights(Yprime), gradeWeights(Y), ZERO_INT,
+        subAdeleMatrix(
+          mulAdeleMatrix(spaceRatCoordMatrix(gradingSpace(Yprime), d),
+            mulAdeleMatrix(stringMap(Y, Yprime), spaceRatCoordMatrix(gradingSpace(Y), g))),
+          stringMap(Y, Yprime)))
 
 intheory theHasDegreeGeZeroMulStringMapMulSubFact
 
@@ -613,9 +631,27 @@ proof
 qed
 
 // lemma Space.homBicharacter_eq : V.homBicharacter V' x y = stdAddChar E (toAdele (A.j / 2) * (V.formAdjoint V' y * x).trace)
-// opaque: A.j, Space.homBicharacter_eq, V.formAdjoint, V.homBicharacter
+// Not expressed: `A` is the Weil datum W, with `A.j` its element j; `toAdele (A.j / 2)` is the oper `halfWeilJ`.
 
-pred theHomBicharacterEqFactHolds(W: WeilData, n: Nat, n2: Nat)
+// `stdAddChar E a`, `M.trace`, and `toAdele (A.j / 2)`
+
+oper stdAddChar(E: CMField, a: Adele) => complex.Complex
+oper traceAdeleMatrix(m: AdeleMatrix) => Adele
+oper halfWeilJ(W: WeilData) => Adele
+oper homBicharacter(V: Space, Vprime: Space, w: AdeleMatrix, w2: AdeleMatrix) => complex.Complex
+
+macro theHomBicharacterEqFactHolds(W, n, n2) =
+  forall V: Space; forall Vprime: Space;
+    (spaceField(V) = weilDataField(W) and
+     spaceRank(V) = n and
+     spaceField(Vprime) = weilDataField(W) and
+     spaceRank(Vprime) = n2) ->
+    forall x: AdeleMatrix; forall y: AdeleMatrix;
+      isMatrixFromTo(x, V, Vprime) ->
+      isMatrixFromTo(y, V, Vprime) ->
+      homBicharacter(V, Vprime, x, y) =
+        stdAddChar(weilDataField(W),
+          mulAdele(halfWeilJ(W), traceAdeleMatrix(mulAdeleMatrix(formAdjoint(V, Vprime, y), x))))
 
 intheory theHomBicharacterEqFact
 
@@ -678,16 +714,64 @@ proof
 qed
 
 // lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).Cocpt
-// opaque: Y.besselGroup, Y.ratBessel.subgroupOf
+// Not expressed: the topology of the Bessel group is that of its adelic points.
 
-pred theIsCocompactRatBesselFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+// A subgroup of the Bessel group, `Y.ratBessel.subgroupOf Y.besselGroup`, and `H.Cocpt`, the quotient of the ambient group by H is compact
+
+sort UnitarySubgroup
+
+oper ratBesselInBessel(Y: Grading) => UnitarySubgroup
+
+pred isCocompactSubgroup(h: UnitarySubgroup)
+
+macro theIsCocompactRatBesselFactHolds(E, n, k, s) =
+  forall Y: Grading; hasShape(Y, E, n, k, s) -> isCocompactSubgroup(ratBesselInBessel(Y))
 
 intheory theIsCocompactRatBesselFact
 
 // lemma Grading.exists_besselGroup_proj : ∃ p : Y.besselGroup →* _, Continuous p ∧ (∀ r, r * (Y.inclX (p r))⁻¹ ∈ Y.unipotent) ∧ (∀ a, p ⟨_, Y.inclX_mem_besselGroup a⟩ = a) ∧ (∀ r, ↑r ∈ Y.unipotent ↔ p r = 1) ∧ ∀ r, r.1 ∈ Y.ratBessel → p r ∈ (stdSpace ..).Γ
-// opaque: continuity, Y.unipotent, Grading.exists_besselGroup_proj, Y.besselGroup, Y.inclX, Y.inclX_mem_besselGroup
+// Not expressed: the topology of the Bessel group is that of its adelic points.
 
-pred theExistsBesselGroupProjFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+// A group homomorphism `p : Y.besselGroup →* G E ε_X` to the points of the standard definite space on X, `p r`, `1` there, and `Continuous p`
+
+sort BesselProjection
+
+oper applyBesselProjection(p: BesselProjection, r: UnitaryPoint) => StandardPoint
+
+const ONE_STANDARD_POINT: StandardPoint
+
+pred isContinuousProjection(p: BesselProjection)
+
+// the product of two points of `G E ε_X`
+
+oper mulStandardPoints(a: StandardPoint, b: StandardPoint) => StandardPoint
+
+macro theExistsBesselGroupProjFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    exists p: BesselProjection;
+      ((isContinuousProjection(p) and
+        (forall r: UnitaryPoint; forall r2: UnitaryPoint;
+           isPointOf(r, Y) ->
+           isInBesselGroup(Y, r) ->
+           isPointOf(r2, Y) ->
+           isInBesselGroup(Y, r2) ->
+           applyBesselProjection(p, mulPoints(r, r2)) =
+             mulStandardPoints(applyBesselProjection(p, r), applyBesselProjection(p, r2))) and
+        (forall r: UnitaryPoint;
+           isPointOf(r, Y) ->
+           isInBesselGroup(Y, r) ->
+           isUnipotent(Y, mulPoints(r, inversePoint(inclX(Y, applyBesselProjection(p, r))))))) and
+       ((forall a: StandardPoint; applyBesselProjection(p, inclX(Y, a)) = a) and
+        ((forall r: UnitaryPoint;
+            isPointOf(r, Y) ->
+            isInBesselGroup(Y, r) ->
+            (isUnipotent(Y, r) iff applyBesselProjection(p, r) = ONE_STANDARD_POINT)) and
+         (forall r: UnitaryPoint;
+            isPointOf(r, Y) ->
+            isInBesselGroup(Y, r) ->
+            isInRatBessel(Y, r) ->
+            isRationalStandardPoint(applyBesselProjection(p, r))))))
 
 intheory theExistsBesselGroupProjFact
 
@@ -740,9 +824,20 @@ proof
 qed
 
 // lemma ratCoordMatrix_inclX h : V.ratCoordMatrix (Y.inclX h) = gradedBlocks Y.indexEquiv Y.indexEquiv h.mat 1
-// opaque: Matrix, Y.indexEquiv, V.ratCoordMatrix, Y.inclX, h.mat
+// Not expressed: `h.mat` is the matrix of the point h of the standard definite space on X; `1` is the identity matrix of the string part of Y.
 
-pred theRatCoordMatrixInclXFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+// `h.mat`, `1`, and `gradedBlocks Y.indexEquiv Y.indexEquiv A B`
+
+oper standardPointMatrix(a: StandardPoint) => AdeleMatrix
+oper identityOfStrings(Y: Grading) => AdeleMatrix
+oper gradedBlocks(Y: Grading, a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+
+macro theRatCoordMatrixInclXFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall a: StandardPoint;
+      spaceRatCoordMatrix(gradingSpace(Y), inclX(Y, a)) =
+        gradedBlocks(Y, standardPointMatrix(a), identityOfStrings(Y))
 
 intheory theRatCoordMatrixInclXFact
 
@@ -1261,16 +1356,67 @@ pred theUnfoldingStepOfAGenericFunctionIsGenericHolds(
 intheory theUnfoldingStepOfAGenericFunctionIsGeneric
 
 // lemma constTermAtT_rat_mul (γ : Y.ratBessel) (δ : Y'.ratBessel) g h : Y.constTermAtT Y' α f (γ * g) (δ * h) = Y.constTermAtT Y' α f g h
-// opaque: Y.constTermAtT, Y'.ratBessel, Y.ratBessel
+// Not expressed: the twist α is the sort TwistData; `γ : Y.ratBessel` is a point of the Bessel group with `isInRatBessel`.
 
-pred theConstTermAtTRatMulFactHolds(W: WeilData, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+// `Y'` of shape `Grading V' N X' (s - 1)` over the field E sharing the scalar of Y
+
+macro hasPrimeShape(Yp, Y, E, n2, k2, s) =
+  (gradingField(Yp) = E and
+   gradingRank(Yp) = n2 and
+   gradingExtraRank(Yp) = k2 and
+   gradingStringLength(Yp) = monusNat(s, ONE_NAT) and
+   gradingScalar(Yp) = gradingScalar(Y))
+
+// A twist datum α, a function `f : 𝒮 (V.hom V')`, and `Y.constTermAtT Y' α f g h`, `Y.constTerm d f w`
+
+sort TwistData
+sort HomSchwartzFunction
+
+oper constTermAtT(
+  Y: Grading,
+  Yprime: Grading,
+  alpha: TwistData,
+  f: HomSchwartzFunction,
+  g: UnitaryPoint,
+  h: UnitaryPoint) => complex.Complex
+oper constTerm(
+  Y: Grading,
+  d: WeightFunction,
+  f: HomSchwartzFunction,
+  w: AdeleMatrix) => complex.Complex
+
+macro theConstTermAtTRatMulFactHolds(W, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, weilDataField(W), n, k, s) ->
+    hasPrimeShape(Yprime, Y, weilDataField(W), n2, k2, s) ->
+    forall alpha: TwistData; forall f: HomSchwartzFunction; forall g: UnitaryPoint;
+    forall h: UnitaryPoint; forall gam: UnitaryPoint; forall del: UnitaryPoint;
+      isInRatBessel(Y, gam) ->
+      isInRatBessel(Yprime, del) ->
+      constTermAtT(Y, Yprime, alpha, f, mulPoints(gam, g), mulPoints(del, h)) =
+        constTermAtT(Y, Yprime, alpha, f, g, h)
 
 intheory theConstTermAtTRatMulFact
 
 // lemma Space.mul_mem_ratMatrices {γ δ w} : γ ∈ V.Γ → δ ∈ V'.Γ → w ∈ ratMatrices E ι' ι → V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ) ∈ ratMatrices ..
-// opaque: Matrix, Space.mul_mem_ratMatrices, V'.ratCoordMatrix, V.ratCoordMatrix
+// `w ∈ ratMatrices E ι' ι`, the matrices with entries in the field E
 
-pred theMulMemRatMatricesFactHolds(E: CMField, n: Nat, n2: Nat)
+pred isRationalMatrix(w: AdeleMatrix)
+
+macro theMulMemRatMatricesFactHolds(E, n, n2) =
+  forall V: Space; forall Vprime: Space;
+    (spaceField(V) = E and
+     spaceRank(V) = n and
+     spaceField(Vprime) = E and
+     spaceRank(Vprime) = n2) ->
+    forall g: UnitaryPoint; forall d: UnitaryPoint; forall w: AdeleMatrix;
+      isRationalPoint(V, g) ->
+      isRationalPoint(Vprime, d) ->
+      isMatrixFromTo(w, V, Vprime) ->
+      isRationalMatrix(w) ->
+      isRationalMatrix(
+        mulAdeleMatrix(spaceRatCoordMatrix(Vprime, d),
+          mulAdeleMatrix(w, spaceRatCoordMatrix(V, g))))
 
 intheory theMulMemRatMatricesFact
 
@@ -1336,9 +1482,21 @@ proof
 qed
 
 // lemma constTerm_eq_homBicharacter_mul (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (w w' : Matrix ι' ι (𝔸 E)) (h_deg : HasDegreeGe d Y.gradeOf 1 (w - w')) : Y.constTerm d f w' = V.homBicharacter V' w w' * Y.constTerm d f w
-// opaque: Matrix, adeles, Y.constTerm, V.homBicharacter, Y'.stringReversal, Y.gradeOf
 
-pred theConstTermEqHomBicharacterMulFactHolds(W: WeilData, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+macro theConstTermEqHomBicharacterMulFactHolds(W, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, weilDataField(W), n, k, s) ->
+    hasPrimeShape(Yprime, Y, weilDataField(W), n2, k2, s) ->
+    forall d: WeightFunction;
+      (forall b: BasisIndex;
+         isIndexOf(b, Yprime) -> weightAt(d, stringReversal(Yprime, b)) = negInt(weightAt(d, b))) ->
+      forall f: HomSchwartzFunction; forall w: AdeleMatrix; forall w2: AdeleMatrix;
+        isMatrixFromTo(w, gradingSpace(Y), gradingSpace(Yprime)) ->
+        isMatrixFromTo(w2, gradingSpace(Y), gradingSpace(Yprime)) ->
+        hasDegreeGe(d, gradeWeights(Y), ONE_INT, subAdeleMatrix(w, w2)) ->
+        constTerm(Y, d, f, w2) =
+          complex.mul(homBicharacter(gradingSpace(Y), gradingSpace(Yprime), w, w2),
+            constTerm(Y, d, f, w))
 
 intheory theConstTermEqHomBicharacterMulFact
 
@@ -1751,16 +1909,50 @@ pred theIntegralOverTheBesselGroupUnfoldsHolds(
 intheory theIntegralOverTheBesselGroupUnfolds
 
 // lemma Grading.formAdjoint_apply y a b : V.formAdjoint V' y a b = gradedGram Y.indexEquiv N⁻¹ a (Y.stringReversal a) * star (y (Y'.stringReversal b) (Y.stringReversal a)) * gradedGram Y'.indexEquiv N (Y'.stringReversal b) b
-// opaque: Y'.stringReversal, Y.stringReversal, Grading.formAdjoint_apply, V.formAdjoint, Y'.indexEquiv
+// Not expressed: the gradings Y and Y' share the scalar N; `a` and `b` are basis indices of Y and Y'.
 
-pred theFormAdjointApplyFactHolds(E: CMField, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat, s2: Nat)
+// `x * y`, `star x` and `gradedGram Y.indexEquiv c a b` on adeles
+
+oper mulAdele(x: Adele, y: Adele) => Adele
+oper starAdele(x: Adele) => Adele
+oper gradedGramEntry(Y: Grading, c: CMScalar, a: BasisIndex, b: BasisIndex) => Adele
+
+macro theFormAdjointApplyFactHolds(E, n, n2, k, k2, s, s2) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, E, n, k, s) ->
+    hasShape(Yprime, E, n2, k2, s2) ->
+    gradingScalar(Yprime) = gradingScalar(Y) ->
+    forall y: AdeleMatrix;
+      isMatrixFromTo(y, gradingSpace(Y), gradingSpace(Yprime)) ->
+      forall a: BasisIndex; forall b: BasisIndex;
+        isIndexOf(a, Y) ->
+        isIndexOf(b, Yprime) ->
+        entryAt(formAdjoint(gradingSpace(Y), gradingSpace(Yprime), y), a, b) =
+          mulAdele(
+            mulAdele(gradedGramEntry(Y, inverseScalar(gradingScalar(Y)), a, stringReversal(Y, a)),
+              starAdele(entryAt(y, stringReversal(Yprime, b), stringReversal(Y, a)))),
+            gradedGramEntry(Yprime, gradingScalar(Y), stringReversal(Yprime, b), b))
 
 intheory theFormAdjointApplyFact
 
 // lemma Grading.vecMul_J_apply y : ∀ a, (y ᵥ* V.J.map toAdele) a = y (Y.stringReversal a) * gradedGram Y.indexEquiv N (Y.stringReversal a) a
-// opaque: Y.stringReversal, Grading.vecMul_J_apply, V.J.map, Y.indexEquiv
+// Not expressed: `V.J.map toAdele` is the form matrix of V read as an adelic matrix.
 
-pred theVecMulJApplyFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+// A vector `y : ι → 𝔸 E`, `y ᵥ* V.J.map toAdele` and `y i`
+
+sort AdeleVector
+
+oper vecMulJ(V: Space, y: AdeleVector) => AdeleVector
+oper vectorEntry(y: AdeleVector, i: BasisIndex) => Adele
+
+macro theVecMulJApplyFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall y: AdeleVector; forall a: BasisIndex;
+      isIndexOf(a, Y) ->
+      vectorEntry(vecMulJ(gradingSpace(Y), y), a) =
+        mulAdele(vectorEntry(y, stringReversal(Y, a)),
+          gradedGramEntry(Y, gradingScalar(Y), stringReversal(Y, a), a))
 
 intheory theVecMulJApplyFact
 
@@ -2321,9 +2513,29 @@ pred theBesselGroupUnfoldsTheIntegralAndTheFormLiftSwapsAcrossTheIntegralHolds(W
 intheory theBesselGroupUnfoldsTheIntegralAndTheFormLiftSwapsAcrossTheIntegral
 
 // lemma Grading.agreesWithT_mul_iff {w γ} (hγ : γ ∈ Y.besselGroup) (hw : Y.AgreesWithT Y' w) : ∀ δ, Y.AgreesWithT Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) ↔ δ ∈ Y'.besselGroup
-// opaque: Matrix, Y.AgreesWithT, Grading.agreesWithT_mul_iff, V'.ratCoordMatrix, V.ratCoordMatrix, Y'.besselGroup
+// `Y.AgreesWithT Y' w`
 
-pred theAgreesWithTMulIffFactHolds(E: CMField, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+pred agreesWithT(Y: Grading, Yprime: Grading, w: AdeleMatrix)
+
+macro theAgreesWithTMulIffFactHolds(E, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, E, n, k, s) ->
+    (gradingField(Yprime) = E and
+     gradingRank(Yprime) = n2 and
+     gradingExtraRank(Yprime) = k2 and
+     gradingStringLength(Yprime) = monusNat(s, ONE_NAT) and
+     gradingScalar(Yprime) = gradingScalar(Y)) ->
+    forall g: UnitaryPoint; forall w: AdeleMatrix;
+      isPointOf(g, Y) ->
+      isInBesselGroup(Y, g) ->
+      isMatrixFromTo(w, gradingSpace(Y), gradingSpace(Yprime)) ->
+      agreesWithT(Y, Yprime, w) ->
+      forall d: UnitaryPoint;
+        isPointOfSpace(d, gradingSpace(Yprime)) ->
+        (agreesWithT(Y, Yprime,
+           mulAdeleMatrix(spaceRatCoordMatrix(gradingSpace(Yprime), d),
+             mulAdeleMatrix(w, spaceRatCoordMatrix(gradingSpace(Y), g)))) iff
+         isInBesselGroup(Yprime, d))
 
 intheory theAgreesWithTMulIffFact
 
@@ -2399,9 +2611,26 @@ proof
 qed
 
 // lemma constTerm_congr_rat (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (w w' : ratMatrices E ι' ι) (hw : (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) = w') : Y.constTerm d f w = Y.constTerm d f w'
-// opaque: Y.constTerm, Y'.stringReversal, Y.nonnegMaps
+// Not expressed: `w` and `w'` lie in `ratMatrices E ι' ι` and are equal in the quotient by `Y.nonnegMaps d`, read as the predicate `sameClassModNonnegMaps`.
 
-pred theConstTermCongrRatFactHolds(W: WeilData, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+// `(w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) = w'`
+
+pred sameClassModNonnegMaps(Y: Grading, d: WeightFunction, w: AdeleMatrix, w2: AdeleMatrix)
+
+macro theConstTermCongrRatFactHolds(W, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, weilDataField(W), n, k, s) ->
+    hasPrimeShape(Yprime, Y, weilDataField(W), n2, k2, s) ->
+    forall d: WeightFunction;
+      (forall b: BasisIndex;
+         isIndexOf(b, Yprime) -> weightAt(d, stringReversal(Yprime, b)) = negInt(weightAt(d, b))) ->
+      forall f: HomSchwartzFunction; forall w: AdeleMatrix; forall w2: AdeleMatrix;
+        isMatrixFromTo(w, gradingSpace(Y), gradingSpace(Yprime)) ->
+        isRationalMatrix(w) ->
+        isMatrixFromTo(w2, gradingSpace(Y), gradingSpace(Yprime)) ->
+        isRationalMatrix(w2) ->
+        sameClassModNonnegMaps(Y, d, w, w2) ->
+        constTerm(Y, d, f, w) = constTerm(Y, d, f, w2)
 
 intheory theConstTermCongrRatFact
 
@@ -2448,9 +2677,32 @@ proof
 qed
 
 // lemma Grading.exists_agreesWithT : ∀ w ∈ ratMatrices .., Y.Survives Y' 0 w → ∃ δ ∈ V'.Γ, Y.AgreesWithT Y' (V'.ratCoordMatrix δ * w)
-// opaque: Matrix, Grading.exists_agreesWithT, V'.ratCoordMatrix, Y.AgreesWithT, Y.Survives
+// Not expressed: `ratMatrices ..` is the set of rational matrices from V to V'.
 
-pred theExistsAgreesWithTFactHolds(W: WeilData, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+// The CM field E of the Weil datum, `Y.Survives Y' D w`, the zero weight function `0`
+
+oper weilDataField(W: WeilData) => CMField
+
+pred survives(Y: Grading, Yprime: Grading, d: WeightFunction, w: AdeleMatrix)
+
+const ZERO_WEIGHT: WeightFunction
+
+macro theExistsAgreesWithTFactHolds(W, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, weilDataField(W), n, k, s) ->
+    (gradingField(Yprime) = weilDataField(W) and
+     gradingRank(Yprime) = n2 and
+     gradingExtraRank(Yprime) = k2 and
+     gradingStringLength(Yprime) = monusNat(s, ONE_NAT) and
+     gradingScalar(Yprime) = gradingScalar(Y)) ->
+    forall w: AdeleMatrix;
+      isMatrixFromTo(w, gradingSpace(Y), gradingSpace(Yprime)) ->
+      isRationalMatrix(w) ->
+      survives(Y, Yprime, ZERO_WEIGHT, w) ->
+      exists d: UnitaryPoint;
+        isPointOfSpace(d, gradingSpace(Yprime)) and
+        isRationalPoint(gradingSpace(Yprime), d) and
+        agreesWithT(Y, Yprime, mulAdeleMatrix(spaceRatCoordMatrix(gradingSpace(Yprime), d), w))
 
 intheory theExistsAgreesWithTFact
 
@@ -2462,9 +2714,28 @@ pred theEqOfSurvivesFactHolds(W: WeilData, n: Nat, n2: Nat, k: Nat, k2: Nat, s: 
 intheory theEqOfSurvivesFact
 
 // lemma exists_eichlerMap x y k (h : ∀ p, Y.gradeOf p ≤ 0 ⊔ k → x p = 0) (h' : ∀ q, Y.gradeOf q ≠ -k → y q = 0) : let J := V.J.map (↑); ∃ u ∈ Y.unipotent, V.ratCoordMatrix u = eichlerMap J x y (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y)
-// opaque: Matrix, adeles, Y.gradeOf, V.J.map, V.ratCoordMatrix, Y.unipotent
+// Not expressed: `V.J.map (↑)` is the form matrix of V read as an adelic matrix; the vectors x, y are indexed by the basis of Y.
 
-pred theExistsEichlerMapFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+// `eichlerMap J x y c`, and `toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y`
+
+oper eichlerMap(V: Space, x: AdeleVector, y: AdeleVector, c: Adele) => AdeleMatrix
+oper halfFormValue(V: Space, y: AdeleVector) => Adele
+
+macro theExistsEichlerMapFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall x: AdeleVector; forall y: AdeleVector; forall kk: Int;
+      (forall p: BasisIndex;
+         isIndexOf(p, Y) ->
+         (lessOrEqualInt(gradeOf(Y, p), ZERO_INT) or lessOrEqualInt(gradeOf(Y, p), kk)) ->
+         vectorEntry(x, p) = ZERO_ADELE) ->
+      (forall q: BasisIndex;
+         isIndexOf(q, Y) -> gradeOf(Y, q) != negInt(kk) -> vectorEntry(y, q) = ZERO_ADELE) ->
+      exists u: UnitaryPoint;
+        isPointOf(u, Y) and
+        isUnipotent(Y, u) and
+        spaceRatCoordMatrix(gradingSpace(Y), u) =
+          eichlerMap(gradingSpace(Y), x, y, halfFormValue(gradingSpace(Y), y))
 
 // `exists_unitary_eq_eichlerMap`: lemma exists_unitary_eq_eichlerMap : Jᴴ = J → star x ⬝ᵥ J *ᵥ x = 0 → star u ⬝ᵥ J *ᵥ x = 0 → ς + star ς = star u ⬝ᵥ J *ᵥ u → ∃ e : U J, e = eichlerMap J x u ς
 // opaque: Matrix, U J, eichlerMap, dotProduct, mulVec
@@ -2662,10 +2933,25 @@ proof
       the-of-ker-le-bot-fact-need the-reindex-equiv-fact-need]
 qed
 
-// lemma Grading.hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithStringMap Y' w) (survives : Y.Survives Y' Y'.gradeOf w) : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (w - Y.stringMap Y')
-// opaque: Matrix, adeles, Y'.gradeOf, Grading.hasDegreeGe_of_survives, Y.AgreesWithStringMap, Y.Survives, Y.gradeOf
+// lemma Grading.hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithT Y' w) (H : Y.Survives Y' Y'.gradeOf w) : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (w - Y.stringMap Y')
+// `w - w'`
 
-pred theHasDegreeGeOfSurvivesFactHolds(W: WeilData, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+oper subAdeleMatrix(w: AdeleMatrix, v: AdeleMatrix) => AdeleMatrix
+
+macro theHasDegreeGeOfSurvivesFactHolds(W, n, n2, k, k2, s) =
+  forall Y: Grading; forall Yprime: Grading;
+    hasShape(Y, weilDataField(W), n, k, s) ->
+    (gradingField(Yprime) = weilDataField(W) and
+     gradingRank(Yprime) = n2 and
+     gradingExtraRank(Yprime) = k2 and
+     gradingStringLength(Yprime) = monusNat(s, ONE_NAT) and
+     gradingScalar(Yprime) = gradingScalar(Y)) ->
+    forall w: AdeleMatrix;
+      isMatrixFromTo(w, gradingSpace(Y), gradingSpace(Yprime)) ->
+      agreesWithT(Y, Yprime, w) ->
+      survives(Y, Yprime, gradeWeights(Yprime), w) ->
+      hasDegreeGe(gradeWeights(Yprime), gradeWeights(Y), ZERO_INT,
+        subAdeleMatrix(w, stringMap(Y, Yprime)))
 
 intheory theHasDegreeGeOfSurvivesFact
 

@@ -1,6 +1,10 @@
 // examples/grh-lean/2b4m/new/realplace/complex-shells.b4m — the reference's `New.RealPlace.ComplexShells`.
 // mirrors New.RealPlace.ComplexShells
 
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory top_floor <<< "../filling/top-floor.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory frame_norm <<< "frame-norm.b4m"
 theory complex_gauge <<< "complex-gauge.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
@@ -115,10 +119,57 @@ proof
       the-integral-of-nonnegative-function-is-monotone-linear-and-local]
 qed
 
-// `isCut_complexLevel`: Lean signature: lemma isCut_complexLevel : hF.complexLevel.IsCut F
-// opaque: the vocabulary of the quoted Lean statement
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Gauge = top_floor.Gauge
+sort UnitSequence = top_floor.UnitSequence
 
-pred leanIsCutComplexLevelHolds()
+pred lessOrEqualNat = peano.lessOrEqual
+pred isHead = top_floor.isHead
+pred lessOrEqualReal = real.lessOrEqual
+
+oper mulReal = real.mul
+oper powerReal = real.power
+oper powerNat = peano.power
+oper mulNat = peano.mul
+oper addNat = peano.add
+
+const TWO_NAT = peano.TWO
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = peano.ONE
+const SIX_NAT = numerals.SIX_NAT
+
+oper toReal = real.toReal
+
+// Vocabulary of `IsCutBessel F rep ρ s b F₀ n`, bundled with its data: the real place sizes (with ρ, s, b),
+// the full and cut Bessel functions F₀ and F, the representation, `hF.complexLevel` and its gauges.
+// lost: the index type I of the representation and the shape are carried by the sort CutBessel.
+
+sort CutBessel
+sort ComplexLevel
+sort MeasureValue = top_floor.MeasureValue
+sort BesselWave
+sort HeadForms
+
+const TOP_MEASURE = top_floor.TOP_MEASURE
+
+oper rhoOfCut(h: CutBessel) => Real
+oper sOfCut(h: CutBessel) => Nat
+oper complexLevelOf(h: CutBessel) => ComplexLevel
+oper cutWaveOf(h: CutBessel) => BesselWave
+oper cardIndexOf(h: CutBessel) => Nat
+oper rankOfCut(h: CutBessel) => Nat
+
+// `hF.complexLevel.volumeExponent`, `hF.complexLevel.IsCut F`
+
+oper volumeExponent(l: ComplexLevel) => Nat
+
+pred isCutLevel(l: ComplexLevel, w: BesselWave)
+
+// `isCut_complexLevel`: Lean signature: lemma isCut_complexLevel : hF.complexLevel.IsCut F
+
+macro leanIsCutComplexLevelHolds = forall h: CutBessel; isCutLevel(complexLevelOf(h), cutWaveOf(h))
+
 pred aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm = frame_norm.aPointOfSmallSizeHasAUnipotentTranslateOfSmallNorm
 
 // `isCut_complexLevel`.
@@ -138,10 +189,24 @@ proof
       a-point-of-small-size-has-unipotent-translate-of-small-norm-holds]
 qed
 
-// `lintegral_formMajorant_ne_top`: Lean signature: lemma lintegral_formMajorant_ne_top [Nonempty I] : ∫⁻ x, hF.complexLevel.formMajorant j p q F F x ∂hF.complexLevel.groupMeasure ≠ ∞
-// opaque: the vocabulary of the quoted Lean statement
+// `∫⁻ x, hF.complexLevel.formMajorant j p q F F x ∂hF.complexLevel.groupMeasure`; `j ≤ 𝔰.ϱ`
 
-pred leanLintegralFormMajorantNeTopHolds()
+oper lintegralFormMajorant(
+  l: ComplexLevel,
+  j: Nat,
+  p: UnitSequence,
+  q: UnitSequence,
+  w: BesselWave) => MeasureValue
+oper varrhoOfCut(h: CutBessel) => Nat
+
+// `lintegral_formMajorant_ne_top`: Lean signature: lemma lintegral_formMajorant_ne_top [Nonempty I] : ∫⁻ x, hF.complexLevel.formMajorant j p q F F x ∂hF.complexLevel.groupMeasure ≠ ∞
+
+macro leanLintegralFormMajorantNeTopHolds =
+  forall h: CutBessel; forall j: Nat; forall p, q: UnitSequence;
+    cardIndexOf(h) != ZERO_NAT ->
+    lessOrEqualNat(j, varrhoOfCut(h)) ->
+    lintegralFormMajorant(complexLevelOf(h), j, p, q, cutWaveOf(h)) != TOP_MEASURE
+
 pred leanIsNearOfNeZeroHolds = local_theorem.leanIsNearOfNeZeroHolds
 
 // `lintegral_formMajorant_ne_top`.
@@ -239,9 +304,8 @@ proof
 qed
 
 // `volumeExponent_eq` (`New/RealPlace/ComplexShells`): Lean signature: lemma volumeExponent_eq : hF.complexLevel.volumeExponent = s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanVolumeExponentEqHolds()
+macro leanVolumeExponentEqHolds = forall h: CutBessel; volumeExponent(complexLevelOf(h)) = sOfCut(h)
 
 // `volumeExponent_eq`.
 hole leanVolumeExponentEqInternals: leanVolumeExponentEqHolds()
@@ -255,10 +319,29 @@ proof
     [by cite leanVolumeExponentEqInternals]
 qed
 
-// `exists_gauge_isHead` (`New/RealPlace/ComplexShells`): Lean signature: lemma exists_gauge_isHead j p q K : ∃ L, ∃ h : ρ ≤ L, (hF.gauge h).IsHead j p ∧ (hF.gauge h).IsHead j q ∧ ∀ R ≥ ρ, (∀ l ≤ j, ‖(∏ a ∈ range l, p a).1‖ ≤ R ∧ ‖(∏ a ∈ range l, q a).1‖ ≤ R) → L ^ K ≤ R ^ ((K + 6) * (2 * j + 1)) * (headWeight K j p * headWeight K j q)
-// opaque: the vocabulary of the quoted Lean statement
+// `hF.gauge hL`, `‖∏ a ∈ range l, p a‖`, `headWeight K j p`
 
-pred leanExistsGaugeIsHeadHolds()
+oper gaugeOfCut(h: CutBessel, l: Real) => Gauge
+oper partialProductNorm(p: UnitSequence, l: Nat) => Real
+oper headWeight(k: Nat, j: Nat, p: UnitSequence) => Real
+
+// `exists_gauge_isHead` (`New/RealPlace/ComplexShells`): Lean signature: lemma exists_gauge_isHead j p q K : ∃ L, ∃ h : ρ ≤ L, (hF.gauge h).IsHead j p ∧ (hF.gauge h).IsHead j q ∧ ∀ R ≥ ρ, (∀ l ≤ j, ‖(∏ a ∈ range l, p a).1‖ ≤ R ∧ ‖(∏ a ∈ range l, q a).1‖ ≤ R) → L ^ K ≤ R ^ ((K + 6) * (2 * j + 1)) * (headWeight K j p * headWeight K j q)
+
+macro leanExistsGaugeIsHeadHolds =
+  forall h: CutBessel; forall j: Nat; forall p, q: UnitSequence; forall k: Nat; exists l: Real;
+    (lessOrEqualReal(rhoOfCut(h), l) and
+     isHead(gaugeOfCut(h, l), j, p) and
+     isHead(gaugeOfCut(h, l), j, q) and
+     (forall r: Real;
+        lessOrEqualReal(rhoOfCut(h), r) ->
+        (forall m: Nat;
+           lessOrEqualNat(m, j) ->
+           (lessOrEqualReal(partialProductNorm(p, m), r) and
+            lessOrEqualReal(partialProductNorm(q, m), r))) ->
+        lessOrEqualReal(powerReal(l, k),
+          mulReal(powerReal(r, mulNat(addNat(k, SIX_NAT), addNat(mulNat(TWO_NAT, j), ONE_NAT))),
+            mulReal(headWeight(k, j, p), headWeight(k, j, q))))))
+
 pred theMultipleOfAnElementIsTheSumOfItsTermsAndNsmulOfAProductIsTheNestedMultipleHolds = mathlib_e5.theMultipleOfAnElementIsTheSumOfItsTermsAndNsmulOfAProductIsTheNestedMultipleHolds
 
 // `exists_gauge_isHead`.

@@ -462,7 +462,13 @@ qed
 // `isCuspKernel_paramW`, `exists_spaceY`: the kernel of the parameter paramW is a cusp kernel, and for each j there is a space Y_j with the stated signs and standard lattice property
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theParameterKernelOfTheDataIsACuspKernelAndTheSpaceYExistsHolds(D: Data, j: Nat)
+// Lean: `lemma isCuspKernel_paramW : IsCuspKernel D.h₂ (typeKernel D.paramW s)` and `lemma exists_spaceY : ∃ V : Space D.E _ (D.signsY j), (D.m ≤ j → V.IsStd) ∧ ∀ h, V.J = gradedGram ... ∧ ∃ k, ...`, the second stated by `thereIsASpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrame`.
+
+macro theParameterKernelOfTheDataIsACuspKernelAndTheSpaceYExistsHolds(D, j) =
+  (forall s: Signs;
+     (forall v: InfinitePlace; hasTheGapOfTheDataAtTheInfinitePlace(D, s, v)) ->
+     theTypeKernelOfTheParameterIsACuspKernelOfTheSecondGap(D, s)) and
+  thereIsASpaceWithTheSignsOfTheBlockAndTheStatedGramMatrixAndFrame(D, j)
 
 intheory theParameterKernelOfTheDataIsACuspKernelAndTheSpaceYExists
 
@@ -575,7 +581,20 @@ qed
 // `Data.isCuspKernel_paramW`: the kernel with parameter paramW is a cusp kernel
 // opaque: Data.isCuspKernel_paramW
 
-pred theParameterOfTheTraceKernelIsACuspKernelHolds(D: Data)
+// the type kernel `typeKernel D.paramW s` of the parameter of the data at the signs `s`, and `IsCuspKernel D.h₂ K`
+
+sort TypeKernel
+
+oper typeKernelOfParameter(d: Data, s: Signs) => TypeKernel
+
+pred isCuspKernelOfData(d: Data, k: TypeKernel)
+
+// Lean: `lemma isCuspKernel_paramW : IsCuspKernel D.h₂ (typeKernel D.paramW s)`, for the signs `s` of the space. The instance `hs : ∀ v, (toHCParam s (D.paramW v)).HasGap D.h` is the hypothesis at every infinite place.
+
+macro theParameterOfTheTraceKernelIsACuspKernelHolds(D) =
+  forall s: Signs;
+    (forall v: InfinitePlace; hasTheGapOfTheDataAtTheInfinitePlace(D, s, v)) ->
+    isCuspKernelOfData(D, typeKernelOfParameter(D, s))
 
 intheory theParameterOfTheTraceKernelIsACuspKernel
 
@@ -775,7 +794,23 @@ qed
 // `piIdele_spec` (`Trace/GoodIdempotent`): (source missing)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanPiIdeleSpecHolds(D: Data)
+// `D.piPlaces`, `D.N`, `D.piIdele` and `IsSplitSquarefree P N π`
+
+sort PlaceSetOfData
+sort IdeleOfData
+sort FieldElementOfData
+
+oper piPlacesOf(d: Data) => PlaceSetOfData
+oper levelElementOf(d: Data) => FieldElementOfData
+oper piIdeleOf(d: Data) => IdeleOfData
+
+pred isSplitSquarefreeData(p: PlaceSetOfData, n: FieldElementOfData, pi: IdeleOfData)
+
+// Lean: `lemma piIdele_spec : IsSplitSquarefree D.piPlaces D.N D.piIdele`.
+
+macro leanPiIdeleSpecHolds(D) =
+  isSplitSquarefreeData(piPlacesOf(D), levelElementOf(D), piIdeleOf(D))
+
 pred theCoeStarRingOfIntegersResultHolds = coprime_valuation.theCoeStarRingOfIntegersResultHolds
 pred leanVAlgebraMapEqIntValuationHolds = coprime_valuation.leanVAlgebraMapEqIntValuationHolds
 pred leanIntValuationPiHolds = chosen_place_levels.leanIntValuationPiHolds
@@ -824,7 +859,17 @@ qed
 // `isStd_spaceY` (`New/Trace/GoodIdempotent`): Lean signature: instance isStd_spaceY : (D.spaceY D.m).IsStd
 // opaque: Space.IsStd, Data.spaceY (the chosen space of `Data.exists_spaceY`), instance [V.IsStd]
 
-pred leanIsStdSpaceYHolds(D: Data)
+// the space `D.spaceY k` with signs `D.signsY k` and `Space.IsStd`
+
+sort SpaceOfY
+
+oper spaceYAt(d: Data, k: Nat) => SpaceOfY
+
+pred isStdSpace(v: SpaceOfY)
+
+// Lean: `instance isStd_spaceY : (D.spaceY D.m).IsStd`.
+
+macro leanIsStdSpaceYHolds(D) = isStdSpace(spaceYAt(D, liftCount(D)))
 
 hole leanIsStdSpaceYInternals:
   (forall D: Data; forall j: Nat;

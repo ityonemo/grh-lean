@@ -12,6 +12,264 @@ theory mathlib_p5 <<< "../../mathlib-p5.b4m"
 theory rigidity <<< "rigidity.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 
+// Vocabulary of `Lib/DiscreteSeries/CuspKernel`. The sorts do not carry the spaces, groups and normed spaces of the Lean
+// objects: a function, measure or point over any space is one sort here, and the instance hypotheses on the space
+// (`[BorelSpace G]`, `[PolishSpace G]`, `[(@volume G _).IsHaarMeasure]`) are predicates on the measure.
+
+sort Real = haar.Real
+sort Nat = haar.Nat
+sort Complex = haar.Complex
+sort ExtendedReal = haar.ExtendedReal
+sort UElem = haar.UElem
+sort ComplexMatrix = haar.ComplexMatrix
+sort Measure = haar.Measure
+sort SpaceSet = haar.SpaceSet
+sort ExtFunction = haar.ExtFunction
+sort RealFunction = haar.RealFunction
+sort SpacePoint = haar.SpacePoint
+sort SignFamily = flensted_jensen.SignFamily
+sort IntVector = flensted_jensen.IntVector
+sort EValue = flensted_jensen.EValue
+sort SmoothFunction = flensted_jensen.SmoothFunction
+sort Curve = flensted_jensen.Curve
+
+const ZERO_COMPLEX = haar.ZERO_COMPLEX
+const ZERO_REAL = haar.ZERO_REAL
+const ONE_REAL = haar.ONE_REAL
+const TWO_REAL = haar.TWO_REAL
+const ONE_NAT = flensted_jensen.ONE_NAT
+
+oper normComplex = haar.normComplex
+oper absReal = haar.absReal
+oper mulReal = haar.mulReal
+oper addReal = haar.addReal
+oper toReal = haar.toReal
+oper divideReal = haar.divideReal
+oper ofReal = haar.ofReal
+oper mulExtended = haar.mulExtended
+oper matrixMul = haar.matrixMul
+oper matrixOfU = haar.matrixOfU
+oper lintegralOf = haar.lintegralOf
+oper bochnerIntegralOf = haar.bochnerIntegralOf
+oper haarU = haar.haarU
+oper valueOfFunction = haar.valueOfFunction
+oper signMatrix = flensted_jensen.signMatrix
+oper dsCoeff = flensted_jensen.dsCoeff
+oper rightDeriv = flensted_jensen.rightDeriv
+oper conj = flensted_jensen.conj
+oper fromReal = flensted_jensen.fromReal
+oper mulComplex = flensted_jensen.mulComplex
+oper divideComplex = flensted_jensen.divideComplex
+oper curveValue = flensted_jensen.curveValue
+
+pred lessEqualReal = haar.lessEqualReal
+pred lessEqualExtended = haar.lessEqualExtended
+pred isUOf = haar.isUOf
+pred isRightInvariantMeasure = haar.isRightInvariantMeasure
+pred isMemberOf = haar.isMemberOf
+pred hasGap = flensted_jensen.hasGap
+pred hasLargeGap = flensted_jensen.hasLargeGap
+pred hasMatrixDerivativeAt = flensted_jensen.hasMatrixDerivativeAt
+
+macro sizeOfSigns(eps) = flensted_jensen.sizeOfSigns(eps)
+
+const ZERO_NAT = haar.ZERO_NAT
+
+oper powerReal = haar.powerReal
+
+// `X → ℂ`, `X → E` and `X → ℝ≥0∞` on any space, their values at a point, and measure-theoretic predicates on a measure
+
+sort ComplexFunction
+sort EFunction
+
+pred isIntegrableComplex(nu: Measure, f: ComplexFunction)
+pred isIntegrableE(nu: Measure, f: EFunction)
+pred isBoundedMeasurableE(f: EFunction)
+pred isBoundedMeasurableComplex(f: ComplexFunction)
+pred isContinuousEFunction(f: EFunction)
+pred isAEMeasurable(f: ExtFunction, nu: Measure)
+pred isSFinite(nu: Measure)
+pred isLeftInvariantMeasure(nu: Measure)
+pred isHaarGroupMeasure(nu: Measure)
+
+// `Borel` topological group structure on the carrier of a measure (a `BorelSpace` with `IsTopologicalGroup`)
+
+pred isBorelGroupMeasure(nu: Measure)
+pred isPolishLocallyCompact(nu: Measure)
+pred isMemLpTop(nu: Measure, f: EFunction)
+
+oper applyComplexFunction(f: ComplexFunction, x: SpacePoint) => Complex
+oper applyExtFunction(f: ExtFunction, x: SpacePoint) => ExtendedReal
+oper valueOfEFunction(f: EFunction, g: UElem) => EValue
+oper valueOfEFunctionAt(f: EFunction, x: SpacePoint) => EValue
+oper normOfEValue(v: EValue) => Real
+oper integralWrt(nu: Measure, f: ComplexFunction) => Complex
+oper integralE(nu: Measure, f: EFunction) => EValue
+
+// the group law on points of a group
+
+const IDENTITY_POINT: SpacePoint
+
+oper multiplyPoints(x: SpacePoint, y: SpacePoint) => SpacePoint
+oper inversePoint(x: SpacePoint) => SpacePoint
+
+// `μ.prod ν`, maps `T`, `f ∘ T`, `MeasurePreserving T μ ν`, `Measurable T`
+
+sort SpaceMap
+
+oper productMeasure(nu: Measure, mu: Measure) => Measure
+oper composeFunction(f: EFunction, t: SpaceMap) => EFunction
+
+pred mapPreservesMeasure(t: SpaceMap, mu: Measure, nu: Measure)
+pred isMeasurableMap(t: SpaceMap)
+
+// the iterated integral `∫ k, ∫ g, f (T (k, g)) ∂μ ∂ν`
+
+oper iteratedIntegral(nu: Measure, mu: Measure, f: EFunction, t: SpaceMap) => EValue
+
+// a circle action `T : UnitAddCircle → W → W`, its circle mean `∫ θ, f (T θ x)`, and `IsIdempotentKernel e` against the volume `nu` of its group
+
+sort CircleFamily
+
+pred familyPreservesMeasure(t: CircleFamily, mu: Measure)
+pred isJointlyMeasurableFamily(t: CircleFamily)
+pred isIdempotentKernel(nu: Measure, e: ComplexFunction)
+
+oper meanOverCircle(f: ComplexFunction, t: CircleFamily, x: SpacePoint) => Complex
+oper selfConvolutionIntegrand(e: ComplexFunction, y: SpacePoint) => ComplexFunction
+
+// `fun a ↦ c a * F (j a)`
+
+oper multiplyComposite(c: ComplexFunction, f: ComplexFunction, j: SpaceMap) => ComplexFunction
+
+// the three integrals of `integral_conv`
+
+oper convolutionIntegralFirst(
+  nu: Measure,
+  mu: Measure,
+  k: ComplexFunction,
+  alpha: ComplexFunction,
+  f: EFunction,
+  j: SpaceMap) => EValue
+oper convolutionIntegralSwapped(
+  nu: Measure,
+  mu: Measure,
+  k: ComplexFunction,
+  alpha: ComplexFunction,
+  f: EFunction,
+  j: SpaceMap) => EValue
+oper convolutionIntegralTransported(
+  nu: Measure,
+  mu: Measure,
+  k: ComplexFunction,
+  alpha: ComplexFunction,
+  f: EFunction,
+  j: SpaceMap) => EValue
+
+// `integral_idem_mul_eq_zero`: the subgroup `D ≤ G × ℂˣ`, its membership, the neighbourhoods of 1 and the function `g ↦ ‖e g‖ * ℓ g`
+
+sort GroupSubgroup
+
+pred isInSubgroupPair(d: GroupSubgroup, r: SpacePoint, c: Complex)
+pred isNeighbourhoodOfIdentity(w: SpaceSet)
+pred isBoundedContinuous(f: ComplexFunction)
+
+oper normTimes(e: ComplexFunction, l: RealFunction) => RealFunction
+oper logNormComplex(c: Complex) => Real
+oper kernelTimesTranslate(e: ComplexFunction, f: ComplexFunction, x: SpacePoint) => ComplexFunction
+oper applyBoundedFunction(f: ComplexFunction, x: SpacePoint) => Complex
+
+// `f : ℂ → ℂ`, differentiability on the closed unit disc, `∫ θ : UnitAddCircle, f θ.toCircle`
+
+sort PlaneFunction
+
+pred isDifferentiableOnClosedUnitDisc(f: PlaneFunction)
+
+oper circleIntegral(f: PlaneFunction) => Complex
+oper valueAtComplex(f: PlaneFunction, z: Complex) => Complex
+
+// `fun a ↦ x a • F (y * a)`, `convolve F x`, `convolve x z` on complex functions, `z ·⁻¹`
+
+oper smulTranslate(x: ComplexFunction, f: EFunction, y: SpacePoint) => EFunction
+oper convolve(f: EFunction, x: ComplexFunction) => EFunction
+oper convolveComplex(x: ComplexFunction, z: ComplexFunction) => ComplexFunction
+oper invertFunction(z: ComplexFunction) => ComplexFunction
+
+// `lintegral_sq_convolve_convolve_le`: the subgroup `S`, the measure `ρ` on it and the orbit measure, the squares of norms
+
+pred isOrbitMeasure(nu: Measure, rho: Measure, s: GroupSubgroup)
+pred hasCutoff(rho: Measure)
+pred isInvInvariantMeasure(rho: Measure)
+pred isInSubgroup(x: SpacePoint, s: GroupSubgroup)
+
+oper enormSquaredOf(f: EFunction) => ExtFunction
+oper enormSquaredOfComplex(f: ComplexFunction) => ExtFunction
+oper normSquaredOfComplex(x: ComplexFunction) => RealFunction
+oper smulValue(c: Complex, v: EValue) => EValue
+oper translateByPoint(f: EFunction, s: SpacePoint) => EFunction
+oper multiplyByValue(c: ComplexFunction, f: EFunction, s: SpacePoint) => EFunction
+oper idempotentValueAtOne(psi: ComplexFunction) => Complex
+
+// `Bumps ε`, `smear F α`, `bumpDeriv X α`, `fun y ↦ α.1.1 y⁻¹ • F y`
+
+sort BumpFunction
+
+pred isBumpOf(alpha: BumpFunction, eps: SignFamily)
+pred hasEFunctionDerivativeAt(f: EFunction, gamma: Curve, v: EValue, t: Real)
+
+oper bumpInvSmul(alpha: BumpFunction, f: EFunction) => EFunction
+oper smearOf(f: EFunction, alpha: BumpFunction) => EFunction
+oper bumpDeriv(eps: SignFamily, x: ComplexMatrix, alpha: BumpFunction) => BumpFunction
+oper functionOfSmooth(f: SmoothFunction) => EFunction
+
+// `integral_skew_product`
+
+sort SkewFamily
+
+pred skewFamilyPreservesMeasure(t: SkewFamily, mu: Measure)
+pred isJointlyMeasurableSkewFamily(t: SkewFamily)
+
+oper skewIntegralFunction(nu: Measure, f: EFunction, t: SkewFamily) => EFunction
+oper iteratedProductIntegral(nu: Measure, mu: Measure, f: EFunction) => EValue
+
+// `l.DsModule`, `l.dsGenerator`, `l.dsCoeffSmooth.1`, `l.formalDegree`, `l.dsKernel`, `IsKHighest`, `IsUnitaryCasimirGe`
+
+sort DsElement
+
+pred isDsElementOf(y: DsElement, eps: SignFamily, l: IntVector)
+pred isKHighestInDsAction(eps: SignFamily, l: IntVector, nu: IntVector, v: DsElement)
+pred isUnitaryCasimirGe(eps: SignFamily, l: IntVector)
+pred isDerivedActionToL2(eps: SignFamily, l: IntVector)
+
+oper dsGenerator(eps: SignFamily, l: IntVector) => DsElement
+oper dsCoeffAsFunction(eps: SignFamily, l: IntVector) => EFunction
+oper formalDegree(eps: SignFamily, l: IntVector) => Real
+oper functionOfDs(y: DsElement) => EFunction
+oper valueOfDs(y: DsElement, g: UElem) => Complex
+oper dsNorm(eps: SignFamily, l: IntVector, y: DsElement) => Real
+oper dsKernelTimesNormPower(eps: SignFamily, l: IntVector, c: Nat) => ComplexFunction
+oper dsTimesNormPower(y: DsElement, c: Nat) => ComplexFunction
+oper schurIntegrand(eps: SignFamily, l: IntVector, x: UElem, a: UElem) => ComplexFunction
+oper l2Inner(eps: SignFamily, l: IntVector, y: DsElement, x: UElem, z: DsElement) => Complex
+oper translatedProduct(z: DsElement, y: DsElement, x: UElem) => ComplexFunction
+
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+
+// `ONE` on ℂ, `-x` and `x - y` on ℝ
+
+const ONE_COMPLEX = complex.ONE
+
+oper negReal = real.neg
+oper subReal = haar.subReal
+
+// `a ↦ ψ a⁻¹ * ψ (g * (a * y))`
+
+oper invTranslateIntegrand(psi: ComplexFunction, g: SpacePoint, y: SpacePoint) => ComplexFunction
+
+pred isContinuousFunction = haar.isContinuousFunction
+pred isIntegrableFunction = haar.isIntegrableFunction
+
 // `lintegral_enorm_sq`. For F integrable for ν and in L^∞(ν), ∫⁻ y, ‖F y‖ₑ ^ 2 ∂ν = ofReal (∫ y, ‖F y‖ ^ 2 ∂ν).
 // opaque: the Bochner integral
 
@@ -62,10 +320,15 @@ proof
       the-integral-of-an-integrable-nonnegative-function-nonzero-somewhere-is-positive]
 qed
 
-// lemma integrable_norm_pow_smul_dsKernel
-// opaque: the vocabulary of the quoted Lean statement
+// `integrable_norm_pow_smul_dsKernel`: [Lean: lemma integrable_norm_pow_smul_dsKernel (C := A) (h : (C : ℝ) ≤ A + 1 := by grind) : Integrable fun g ↦ l.dsKernel g * ‖g.1.1‖ ^ C], with `[Nonempty n]` and `hg : l.HasLargeGap A` in scope.
+// Not expressed: the default `C := A`. The function `g ↦ l.dsKernel g * ‖g.1.1‖ ^ C` is the opaque `dsKernelTimesNormPower`, integrated against `haarU`.
 
-pred thePowerOfTheNormTimesTheDiscreteSeriesKernelIsIntegrableHolds()
+macro thePowerOfTheNormTimesTheDiscreteSeriesKernelIsIntegrableHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a, c: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    lessEqualReal(toReal(c), addReal(toReal(a), ONE_REAL)) ->
+    isIntegrableComplex(haarU(signMatrix(eps)), dsKernelTimesNormPower(eps, l, c))
 
 hole thePowerOfTheNormTimesTheDiscreteSeriesKernelIsIntegrableInternals:
   leanExistsSmearDsCoeffSmoothEqHolds() ->
@@ -110,9 +373,13 @@ proof
 qed
 
 // `convolution_self`: lemma IsIdempotentKernel.convolution_self (h : IsIdempotentKernel e) y : ∫ z, e z * e (z⁻¹ * y) = e y
-// opaque: the Bochner integral, IsIdempotentKernel.convolution_self
+// The integral is against the volume `nu` of the group; the integrand `z ↦ e z * e (z⁻¹ * y)` is the opaque `selfConvolutionIntegrand`. Not expressed: the group structure and topology of the carrier of `nu`.
 
-pred theConvolutionSelfFactHolds()
+macro theConvolutionSelfFactHolds =
+  forall nu: Measure; forall e: ComplexFunction;
+    isIdempotentKernel(nu, e) ->
+    forall y: SpacePoint;
+      integralWrt(nu, selfConvolutionIntegrand(e, y)) = applyComplexFunction(e, y)
 
 hole theConvolutionSelfFactInternals: theConvolutionSelfFactHolds()
 
@@ -126,9 +393,12 @@ proof
 qed
 
 // `integrable_bump_inv_smul`: lemma integrable_bump_inv_smul : Integrable fun y ↦ α.1.1 y⁻¹ • F y
-// opaque: integrability
 
-pred theIntegrableBumpInvSmulFactHolds()
+macro theIntegrableBumpInvSmulFactHolds =
+  forall eps: SignFamily; forall f: EFunction; forall alpha: BumpFunction;
+    isContinuousEFunction(f) ->
+    isBumpOf(alpha, eps) ->
+    isIntegrableE(haarU(signMatrix(eps)), bumpInvSmul(alpha, f))
 
 hole theIntegrableBumpInvSmulFactInternals:
   flensted_jensen.theLemmaSmoothUContinuousHolds() ->
@@ -152,9 +422,16 @@ proof
 qed
 
 // `integral_eq_of_circle_mean`: [Lean: lemma integral_eq_of_circle_mean {μ} [SFinite μ] {f g : W → ℂ} {T : UnitAddCircle → _} (hT : ∀ θ, μ.map (T θ) = μ) (hi : Integrable f μ) (h : ∀ x, ∫ θ, f (T θ x) = g x) (c : Measurable T.uncurry]
-// opaque: the vocabulary of the quoted Lean statement
+// `μ[f]` is `integralWrt(mu, f)`; the hypotheses `hT`, `hi`, `h` and `c` are as in the quoted statement. Not expressed: the measurable space `W`.
 
-pred anIntegralOverAGroupInvariantUnderACircleActionIsTheIntegralOfTheCircleMeanHolds()
+macro anIntegralOverAGroupInvariantUnderACircleActionIsTheIntegralOfTheCircleMeanHolds =
+  forall mu: Measure; forall f, g: ComplexFunction; forall t: CircleFamily;
+    isSFinite(mu) ->
+    familyPreservesMeasure(t, mu) ->
+    isIntegrableComplex(mu, f) ->
+    (forall x: SpacePoint; meanOverCircle(f, t, x) = applyComplexFunction(g, x)) ->
+    isJointlyMeasurableFamily(t) ->
+    integralWrt(mu, f) = integralWrt(mu, g)
 
 hole anIntegralOverAGroupInvariantUnderACircleActionIsTheIntegralOfTheCircleMeanInternals:
   theIntegralOfASkewProductFamilyOfMeasurePreservingMapsIsTheIteratedIntegralHolds() ->
@@ -180,9 +457,11 @@ proof
 qed
 
 // `IsBoundedMeasurable.comp`: [Lean: lemma comp (e : M.map f ≤ M) : IndexDvd M (M.map f ⊔ a • M) z → IndexDvd M (N ⊔ a • M) z' → IndexDvd M (N.map f ⊔ a • M) (z * z')]
-// opaque: the vocabulary of the quoted Lean statement
+// The quoted statement replaces a mismatched one: `IsBoundedMeasurable.comp`: [Lean: lemma IsBoundedMeasurable.comp (h : IsBoundedMeasurable F) (j : W → Z) (m : Measurable j := by fun_prop) : IsBoundedMeasurable (F <| j ·)]
 
-pred theLemmaIsBoundedMeasurableCompHolds()
+macro theLemmaIsBoundedMeasurableCompHolds =
+  forall f: EFunction; forall j: SpaceMap;
+    isBoundedMeasurableE(f) -> isMeasurableMap(j) -> isBoundedMeasurableE(composeFunction(f, j))
 
 hole theLemmaIsBoundedMeasurableCompInternals:
   mathlib_g3.aStronglyMeasurableFunctionComposedWithAMeasurableFunctionIsStronglyMeasurableAndAContinuousFunctionIsStronglyMeasurableStatement() ->
@@ -202,9 +481,16 @@ proof
 qed
 
 // `MeasureTheory.MeasurePreserving.fubini`: [Lean: lemma fubini {Y} [MeasurableSpace Y] [NormedSpace ℝ X] {ρ T f} (m : MeasurePreserving T (ν.prod μ) ρ) (h : Integrable f ρ) : Integrable (f ∘ T) (ν.prod μ) ∧ ∫ k, ∫ g, f (T (k, g) : Y) ∂μ ∂ν = (integral ρ f : X)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the measurable space `Y` and the normed space `X`. The iterated integral `∫ k, ∫ g, f (T (k, g)) ∂μ ∂ν` is the opaque `iteratedIntegral`.
 
-pred theLemmaMeasureTheoryMeasurePreservingFubiniHolds()
+macro theLemmaMeasureTheoryMeasurePreservingFubiniHolds =
+  forall nu, mu, rho: Measure; forall t: SpaceMap; forall f: EFunction;
+    isSFinite(mu) ->
+    isSFinite(nu) ->
+    mapPreservesMeasure(t, productMeasure(nu, mu), rho) ->
+    isIntegrableE(rho, f) ->
+    (isIntegrableE(productMeasure(nu, mu), composeFunction(f, t)) and
+     iteratedIntegral(nu, mu, f, t) = integralE(rho, f))
 
 hole theLemmaMeasureTheoryMeasurePreservingFubiniInternals:
   mathlib_g3.anIntegrableFunctionComposedWithAMeasurePreservingMapIsIntegrableAndTheIntegralIsPreservedStatement() ->
@@ -230,9 +516,18 @@ proof
 qed
 
 // `le_of_halving`: [Lean: lemma le_of_halving {X} {f : X → ℝ} {c B} (hB : ∀ x, f x ≤ B) (hc : 0 ≤ c) (h : ∀ M ≥ 0, (∀ x, f x ≤ M) → ∀ x, f x ≤ M / 2 ∨ f x ≤ c) x : f x ≤ c]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLeOfHalvingHolds()
+macro theLemmaLeOfHalvingHolds =
+  forall f: RealFunction; forall c, b: Real;
+    (forall x: SpacePoint; lessEqualReal(valueOfFunction(f, x), b)) ->
+    lessEqualReal(ZERO_REAL, c) ->
+    (forall m: Real;
+       lessEqualReal(ZERO_REAL, m) ->
+       (forall x: SpacePoint; lessEqualReal(valueOfFunction(f, x), m)) ->
+       forall x: SpacePoint;
+         (lessEqualReal(valueOfFunction(f, x), divideReal(m, TWO_REAL)) or
+          lessEqualReal(valueOfFunction(f, x), c))) ->
+    forall x: SpacePoint; lessEqualReal(valueOfFunction(f, x), c)
 
 hole theLemmaLeOfHalvingInternals:
   mathlib_g3.aBoundedAboveRealFunctionIsBelowItsSupremumAndTheSupremumIsAtMostEveryUpperBoundStatement() ->
@@ -252,9 +547,14 @@ proof
 qed
 
 // `IsBoundedMeasurable.integrable_mul_comp`: [Lean: lemma integrable_mul_comp {F : Z → ℂ} (h : IsBoundedMeasurable F) {c} (i : Integrable c ν) j (m : Measurable j]
-// opaque: the vocabulary of the quoted Lean statement
+// The quoted statement is `IsBoundedMeasurable.integrable_mul_comp`: [Lean: lemma IsBoundedMeasurable.integrable_mul_comp {F : Z → ℂ} (h : IsBoundedMeasurable F) {c} (i : Integrable c ν) j (m : Measurable j := by fun_prop) : Integrable (fun a ↦ c a * F (j a)) ν]
 
-pred theLemmaIsBoundedMeasurableIntegrableMulCompHolds()
+macro theLemmaIsBoundedMeasurableIntegrableMulCompHolds =
+  forall nu: Measure; forall f, c: ComplexFunction; forall j: SpaceMap;
+    isBoundedMeasurableComplex(f) ->
+    isIntegrableComplex(nu, c) ->
+    isMeasurableMap(j) ->
+    isIntegrableComplex(nu, multiplyComposite(c, f, j))
 
 hole theLemmaIsBoundedMeasurableIntegrableMulCompInternals:
   theLemmaIsBoundedMeasurableCompHolds() ->
@@ -280,9 +580,19 @@ proof
 qed
 
 // `integral_conv`: [Lean: lemma integral_conv [Group Z] [MeasurableMul₂ Z] [MeasurableInv Z] [μ.IsMulLeftInvariant] [NormedSpace ℂ X] [CompleteSpace X] j {k α : _ → ℂ} (hk : Integrable k ν) (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j]
-// opaque: the vocabulary of the quoted Lean statement
+// The three integrals are `∫ x, k x • ∫ g, α g • F (j x * g) ∂μ ∂ν`, `∫ g, α g • ∫ x, k x • F (j x * g) ∂ν ∂μ` and `∫ g, (∫ x, k x * α ((j x)⁻¹ * g) ∂ν) • F g ∂μ`: the opaque `convolutionIntegralFirst`, `convolutionIntegralSwapped` and `convolutionIntegralTransported`. Not expressed: the group structure of `Z` (`[MeasurableMul₂ Z] [MeasurableInv Z]`) and the normed space `X`.
 
-pred theLemmaIntegralConvHolds()
+macro theLemmaIntegralConvHolds =
+  forall nu, mu: Measure; forall k, alpha: ComplexFunction; forall f: EFunction; forall j: SpaceMap;
+    isLeftInvariantMeasure(mu) ->
+    isIntegrableComplex(nu, k) ->
+    isIntegrableComplex(mu, alpha) ->
+    isBoundedMeasurableE(f) ->
+    isMeasurableMap(j) ->
+    (convolutionIntegralFirst(nu, mu, k, alpha, f, j) =
+       convolutionIntegralSwapped(nu, mu, k, alpha, f, j) and
+     convolutionIntegralFirst(nu, mu, k, alpha, f, j) =
+       convolutionIntegralTransported(nu, mu, k, alpha, f, j))
 
 hole theLemmaIntegralConvInternals:
   theLemmaIsBoundedMeasurableCompHolds() ->
@@ -326,9 +636,40 @@ proof
 qed
 
 // `integral_idem_mul_eq_zero`: [Lean: lemma integral_idem_mul_eq_zero [IsTopologicalGroup G] [SecondCountableTopology G] [LocallyCompactSpace G] [BorelSpace G] [(@volume G _).IsHaarMeasure] (H ℓ : G → ℝ) (D : Subgroup _) (k : IsIdempotentKernel e) (hℓ : Integrable fun g ↦ ‖e g‖ * ℓ g) (hH : Continuous H) (hl : ∀ x g, |H (x * g) - H x| ≤ ℓ g) (hP : ∀ z ∈ D, ∀ g, H (z.1 * g) = -‖z.2.1‖.log + H g) (hb : ∀ W ∈ nhds 1, ∃ c : ℂˣ, ‖c.1‖.log ≠ 0 ∧ ∀ x, ∃ b ∈ W, (x * b * x⁻¹, c) ∈ D) (f : G →ᵇ ℂ) (hN : ∀ r, (r, 1) ∈ D → ∀ g, f (r * g) = f g) x : ∫ g, e g * f (x * g) = 0]
-// opaque: the vocabulary of the quoted Lean statement
+// `G` is the carrier of the Haar measure `nu`: a second countable locally compact Borel topological group (`isHaarGroupMeasure`, `isPolishLocallyCompact`); the elements of `ℂˣ` are nonzero complex numbers; `f : G →ᵇ ℂ` is `isBoundedContinuous`; the function `g ↦ ‖e g‖ * ℓ g` is the opaque `normTimes`.
 
-pred theLemmaIntegralIdemMulEqZeroHolds()
+macro theLemmaIntegralIdemMulEqZeroHolds =
+  forall nu: Measure; forall e, f: ComplexFunction; forall h, l: RealFunction;
+  forall d: GroupSubgroup;
+    isHaarGroupMeasure(nu) ->
+    isPolishLocallyCompact(nu) ->
+    isIdempotentKernel(nu, e) ->
+    isIntegrableFunction(nu, normTimes(e, l)) ->
+    isContinuousFunction(h) ->
+    (forall x, g: SpacePoint;
+       lessEqualReal(
+         absReal(subReal(valueOfFunction(h, multiplyPoints(x, g)), valueOfFunction(h, x))),
+         valueOfFunction(l, g))) ->
+    (forall r: SpacePoint; forall c: Complex;
+       isInSubgroupPair(d, r, c) ->
+       c != ZERO_COMPLEX ->
+       forall g: SpacePoint;
+         valueOfFunction(h, multiplyPoints(r, g)) =
+           addReal(negReal(logNormComplex(c)), valueOfFunction(h, g))) ->
+    (forall w: SpaceSet;
+       isNeighbourhoodOfIdentity(w) ->
+       exists c: Complex;
+         c != ZERO_COMPLEX and
+         logNormComplex(c) != ZERO_REAL and
+         (forall x: SpacePoint; exists b: SpacePoint;
+            isMemberOf(b, w) and
+            isInSubgroupPair(d, multiplyPoints(multiplyPoints(x, b), inversePoint(x)), c))) ->
+    isBoundedContinuous(f) ->
+    (forall r: SpacePoint;
+       isInSubgroupPair(d, r, ONE_COMPLEX) ->
+       forall g: SpacePoint;
+         applyBoundedFunction(f, multiplyPoints(r, g)) = applyBoundedFunction(f, g)) ->
+    forall x: SpacePoint; integralWrt(nu, kernelTimesTranslate(e, f, x)) = ZERO_COMPLEX
 
 hole theLemmaIntegralIdemMulEqZeroInternals:
   theLemmaIntegralConvHolds() ->
@@ -391,9 +732,11 @@ proof
 qed
 
 // `integral_toCircle` (`lib/discrete-series/cusp-kernel.b4m`): `lemma integral_toCircle {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (Metric.closedBall 0 |1|)) : ∫ θ : UnitAddCircle, f θ.toCircle = f 0`
-// opaque: the Bochner integral, Metric.closedBall
+// The integral over `UnitAddCircle` with its Haar probability measure is the opaque `circleIntegral`.
 
-pred theIntegralToCircleResultHolds()
+macro theIntegralToCircleResultHolds =
+  forall f: PlaneFunction;
+    isDifferentiableOnClosedUnitDisc(f) -> circleIntegral(f) = valueAtComplex(f, ZERO_COMPLEX)
 
 hole theIntegralToCircleResultInternals:
   mathlib_d7.aFunctionHoldomorphicOnTheClosedDiskHasCircleAverageEqualToItsCenterValueHolds() ->
@@ -418,9 +761,14 @@ proof
 qed
 
 // `integrable_smul` (`lib/discrete-series/cusp-kernel.b4m`): `lemma integrable_smul y : Integrable fun a ↦ x a • F (y * a)`
-// opaque: integrability
+// The function `a ↦ x a • F (y * a)` is the opaque `smulTranslate`. Not expressed: the group structure and topology of the carrier of `nu`, and the Hilbert space `E`.
 
-pred theIntegrableSmulResultHolds()
+macro theIntegrableSmulResultHolds =
+  forall nu: Measure; forall x: ComplexFunction; forall f: EFunction;
+    isBorelGroupMeasure(nu) ->
+    isIntegrableComplex(nu, x) ->
+    isBoundedMeasurableE(f) ->
+    forall y: SpacePoint; isIntegrableE(nu, smulTranslate(x, f, y))
 
 hole theIntegrableSmulResultInternals:
   theLemmaIsBoundedMeasurableCompHolds() ->
@@ -444,9 +792,16 @@ proof
 qed
 
 // `continuous_convolve`: Lean signature: lemma continuous_convolve : Continuous (convolve F x)
-// opaque: the vocabulary of the quoted Lean statement
+// `nu` is the two-sided Haar measure of a second countable locally compact group (`isHaarGroupMeasure`, `isPolishLocallyCompact`, `isRightInvariantMeasure`). Not expressed: the Hilbert space `E`.
 
-pred leanContinuousConvolveHolds()
+macro leanContinuousConvolveHolds =
+  forall nu: Measure; forall f: EFunction; forall x: ComplexFunction;
+    isHaarGroupMeasure(nu) ->
+    isPolishLocallyCompact(nu) ->
+    isRightInvariantMeasure(nu) ->
+    isBoundedMeasurableE(f) ->
+    isIntegrableComplex(nu, x) ->
+    isContinuousEFunction(convolve(f, x))
 
 hole leanContinuousConvolveInternals:
   mathlib_g3.theIntegralAgainstAnInvariantHaarMeasureIsUnchangedByTranslationAndInversionStatement() ->
@@ -471,9 +826,17 @@ proof
 qed
 
 // `sq_lintegral_le`: Lean signature: lemma sq_lintegral_le {f g h} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (e : ∀ x, h x ^ 2 ≤ f x * g x) : lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g
-// opaque: the vocabulary of the quoted Lean statement
+// The square `h x ^ 2` is `mulExtended(h x, h x)`.
 
-pred leanSqLintegralLeHolds()
+macro leanSqLintegralLeHolds =
+  forall mu: Measure; forall f, g, h: ExtFunction;
+    isAEMeasurable(f, mu) ->
+    isAEMeasurable(g, mu) ->
+    (forall x: SpacePoint;
+       lessEqualExtended(mulExtended(applyExtFunction(h, x), applyExtFunction(h, x)),
+         mulExtended(applyExtFunction(f, x), applyExtFunction(g, x)))) ->
+    lessEqualExtended(mulExtended(lintegralOf(mu, h), lintegralOf(mu, h)),
+      mulExtended(lintegralOf(mu, f), lintegralOf(mu, g)))
 
 hole leanSqLintegralLeInternals:
   mathlib_g3.theLowerIntegralOfTheNormIsTheOfRealOfTheIntegralOfTheNormAndHolderBoundsTheLowerIntegralOfAProductStatement() ->
@@ -493,9 +856,17 @@ proof
 qed
 
 // `convolve_assoc`: Lean signature: lemma convolve_assoc (j : Integrable z) : convolve (convolve F x) z = convolve F (convolve x z)
-// opaque: the vocabulary of the quoted Lean statement
+// The hypotheses are those of the section of `IsBoundedMeasurable`: `nu` is the two-sided Haar measure of a second countable locally compact group, `F` is bounded measurable and `x` is integrable. `convolve x z` on the complex functions is `convolveComplex`.
 
-pred leanConvolveAssocHolds()
+macro leanConvolveAssocHolds =
+  forall nu: Measure; forall f: EFunction; forall x, z: ComplexFunction;
+    isHaarGroupMeasure(nu) ->
+    isPolishLocallyCompact(nu) ->
+    isRightInvariantMeasure(nu) ->
+    isBoundedMeasurableE(f) ->
+    isIntegrableComplex(nu, x) ->
+    isIntegrableComplex(nu, z) ->
+    convolve(convolve(f, x), z) = convolve(f, convolveComplex(x, z))
 
 hole leanConvolveAssocInternals:
   theLemmaIntegralConvHolds() ->
@@ -524,9 +895,16 @@ proof
 qed
 
 // `convolve_right`: Lean signature: lemma convolve_right : IsBoundedMeasurable (convolve F x)
-// opaque: the vocabulary of the quoted Lean statement
+// The hypotheses are those of the section of `IsBoundedMeasurable`: `nu` is the two-sided Haar measure of a second countable locally compact group, `F` is bounded measurable and `x` is integrable.
 
-pred leanConvolveRightHolds()
+macro leanConvolveRightHolds =
+  forall nu: Measure; forall f: EFunction; forall x: ComplexFunction;
+    isHaarGroupMeasure(nu) ->
+    isPolishLocallyCompact(nu) ->
+    isRightInvariantMeasure(nu) ->
+    isBoundedMeasurableE(f) ->
+    isIntegrableComplex(nu, x) ->
+    isBoundedMeasurableE(convolve(f, x))
 
 hole leanConvolveRightInternals:
   leanContinuousConvolveHolds() ->
@@ -560,9 +938,16 @@ proof
 qed
 
 // `exists_smear_dsCoeffSmooth_eq`: Lean signature: lemma exists_smear_dsCoeffSmooth_eq (f : l.DsModule) : ∃ β, (smear l.dsCoeffSmooth.1) β = f
-// opaque: the vocabulary of the quoted Lean statement
+// `[Nonempty n]` is `sizeOfSigns(eps) != ZERO_NAT`; the module `l.DsModule` is the sort `DsElement`, related to `(ε, l)` by `isDsElementOf`.
 
-pred leanExistsSmearDsCoeffSmoothEqHolds()
+macro leanExistsSmearDsCoeffSmoothEqHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    forall y: DsElement;
+      isDsElementOf(y, eps, l) ->
+      exists beta: BumpFunction;
+        isBumpOf(beta, eps) and smearOf(dsCoeffAsFunction(eps, l), beta) = functionOfDs(y)
 
 hole leanExistsSmearDsCoeffSmoothEqInternals:
   theIntegrableBumpInvSmulFactHolds() ->
@@ -629,9 +1014,16 @@ proof
 qed
 
 // `hasDerivAt_smear`: Lean signature: lemma hasDerivAt_smear {γ : ℝ → USign ε} {t X} (h : HasDerivAt (γ · |>.1.1) ((γ t).1 * X) t) : HasDerivAt (smear F hF α <| γ ·) (smear F hF (bumpDeriv X α) (γ t)) t
-// opaque: the vocabulary of the quoted Lean statement
+// `smear F hF α` is `smearOf(f, alpha)`; the derivative of the composite along `γ` is `hasEFunctionDerivativeAt`.
 
-pred leanHasDerivAtSmearHolds()
+macro leanHasDerivAtSmearHolds =
+  forall eps: SignFamily; forall f: EFunction; forall alpha: BumpFunction; forall gamma: Curve;
+  forall t: Real; forall x: ComplexMatrix;
+    isContinuousEFunction(f) ->
+    isBumpOf(alpha, eps) ->
+    hasMatrixDerivativeAt(gamma, matrixMul(matrixOfU(curveValue(gamma, t)), x), t) ->
+    hasEFunctionDerivativeAt(smearOf(f, alpha), gamma,
+      valueOfEFunction(smearOf(f, bumpDeriv(eps, x, alpha)), curveValue(gamma, t)), t)
 
 hole leanHasDerivAtSmearInternals:
   theIntegrableBumpInvSmulFactHolds() ->
@@ -670,9 +1062,16 @@ proof
 qed
 
 // `integrable_convolve`: Lean signature: lemma integrable_convolve (hx : Integrable x) (j : Integrable z) : Integrable (convolve x z)
-// opaque: the vocabulary of the quoted Lean statement
+// `nu` is the right invariant Haar measure of a second countable locally compact group.
 
-pred leanIntegrableConvolveHolds()
+macro leanIntegrableConvolveHolds =
+  forall nu: Measure; forall x, z: ComplexFunction;
+    isHaarGroupMeasure(nu) ->
+    isPolishLocallyCompact(nu) ->
+    isRightInvariantMeasure(nu) ->
+    isIntegrableComplex(nu, x) ->
+    isIntegrableComplex(nu, z) ->
+    isIntegrableComplex(nu, convolveComplex(x, z))
 
 hole leanIntegrableConvolveInternals:
   theIntegralOfASkewProductFamilyOfMeasurePreservingMapsIsTheIteratedIntegralHolds() ->
@@ -702,9 +1101,18 @@ proof
 qed
 
 // `integral_inv_mul_translate`: Lean signature: lemma IsIdempotentKernel.integral_inv_mul_translate [(@volume G _).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G] (K : IsIdempotentKernel ψ) g y : ∫ a, ψ a⁻¹ * ψ (g * (a * y)) = ψ g / ψ 1 * ψ y
-// opaque: the vocabulary of the quoted Lean statement
+// The integrand `a ↦ ψ a⁻¹ * ψ (g * (a * y))` is the opaque `invTranslateIntegrand`; `nu` is the right invariant measure of a second countable locally compact group.
 
-pred leanIntegralInvMulTranslateHolds()
+macro leanIntegralInvMulTranslateHolds =
+  forall nu: Measure; forall psi: ComplexFunction;
+    isHaarGroupMeasure(nu) ->
+    isRightInvariantMeasure(nu) ->
+    isPolishLocallyCompact(nu) ->
+    isIdempotentKernel(nu, psi) ->
+    forall g, y: SpacePoint;
+      integralWrt(nu, invTranslateIntegrand(psi, g, y)) =
+        mulComplex(divideComplex(applyComplexFunction(psi, g), idempotentValueAtOne(psi)),
+          applyComplexFunction(psi, y))
 
 hole leanIntegralInvMulTranslateInternals:
   mathlib_g3.theIntegralAgainstAnInvariantHaarMeasureIsUnchangedByTranslationAndInversionStatement() ->
@@ -724,9 +1132,11 @@ proof
 qed
 
 // `isKHighest_dsGenerator`: Lean signature: /-- For a parameter l = 2λ of gap h, ψ_λ is K-highest of weight Λ in the module D_λ = U(𝔤)ψ_λ. -/ lemma isKHighest_dsGenerator (hg : l.HasGap h) : l.IsKHighest l.dsAction l.lowestKType l.dsGenerator
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsKHighestDsGeneratorHolds()
+macro leanIsKHighestDsGeneratorHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    isKHighestInDsAction(eps, l, flensted_jensen.lowestKType(eps, l), dsGenerator(eps, l))
 
 hole leanIsKHighestDsGeneratorInternals:
   flensted_jensen.theDiscreteSeriesCoefficientIsAnalyticOnTheGroupHolds() ->
@@ -787,9 +1197,18 @@ proof
 qed
 
 // `isUnitaryCasimirGe_dsAction`: Lean signature: lemma isUnitaryCasimirGe_dsAction : IsUnitaryCasimirGe l l.dsAction ∧ ‖l.dsGenerator‖ = 1 ∧ ∀ (y : l.DsModule) g, ‖y.1.1 g‖ ≤ ‖y‖
-// opaque: the vocabulary of the quoted Lean statement
+// `[Nonempty n]` is `sizeOfSigns(eps) != ZERO_NAT`; the norm of `l.DsModule` is `dsNorm`.
 
-pred leanIsUnitaryCasimirGeDsActionHolds()
+macro leanIsUnitaryCasimirGeDsActionHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    (isUnitaryCasimirGe(eps, l) and
+     dsNorm(eps, l, dsGenerator(eps, l)) = ONE_REAL and
+     (forall y: DsElement; forall g: UElem;
+        isDsElementOf(y, eps, l) ->
+        isUOf(g, signMatrix(eps)) ->
+        lessEqualReal(normComplex(valueOfDs(y, g)), dsNorm(eps, l, y))))
 
 hole leanIsUnitaryCasimirGeDsActionInternals:
   leanExistsSmearDsCoeffSmoothEqHolds() ->
@@ -866,9 +1285,38 @@ proof
 qed
 
 // `lintegral_sq_convolve_convolve_le`: Lean signature: lemma lintegral_sq_convolve_convolve_le (j : Integrable z) : ∫⁻ y, ‖convolve (convolve F x) (z ·⁻¹) y‖ₑ ^ 2 ∂ν ≤ .ofReal ((∫ y, ‖x y‖ ^ 2) / d) * (.ofReal d⁻¹ * ∫⁻ y, ‖F y‖ₑ ^ 2 ∂ν) * ∫⁻ y, ‖z y‖ₑ ^ 2
-// opaque: the vocabulary of the quoted Lean statement
+// `G` is the carrier of the Haar measure `vol` (`isHaarGroupMeasure`, `isPolishLocallyCompact`, `isRightInvariantMeasure`); `S` is `s`, `ρ` is `rho`, `ν` is `nu`. `‖F y‖ₑ ^ 2` and `‖z y‖ₑ ^ 2` are the opaque `enormSquaredOf` and `enormSquaredOfComplex`; `z ·⁻¹` is `invertFunction(z)`; `∫ y, ‖x y‖ ^ 2` is the Bochner integral of `normSquaredOfComplex(x)`. Not expressed: the Hilbert space `E`; `hz : Integrable z` is `isIntegrableComplex(vol, z)`.
 
-pred leanLintegralSqConvolveConvolveLeHolds()
+macro leanLintegralSqConvolveConvolveLeHolds =
+  forall vol, nu, rho: Measure; forall s: GroupSubgroup; forall c, x, z, psi: ComplexFunction;
+  forall f: EFunction; forall d: Real;
+    isHaarGroupMeasure(vol) ->
+    isPolishLocallyCompact(vol) ->
+    isRightInvariantMeasure(vol) ->
+    isSFinite(nu) ->
+    isSFinite(rho) ->
+    hasCutoff(rho) ->
+    isInvInvariantMeasure(rho) ->
+    isOrbitMeasure(nu, rho, s) ->
+    (forall t: SpacePoint; normComplex(applyComplexFunction(c, t)) = ONE_REAL) ->
+    isBoundedMeasurableE(f) ->
+    (forall t, y: SpacePoint;
+       isInSubgroup(t, s) ->
+       valueOfEFunctionAt(f, multiplyPoints(t, y)) =
+         smulValue(applyComplexFunction(c, t), valueOfEFunctionAt(f, y))) ->
+    isIntegrableE(nu, f) ->
+    isIntegrableComplex(vol, x) ->
+    isIdempotentKernel(vol, psi) ->
+    idempotentValueAtOne(psi) = fromReal(d) ->
+    convolve(f, psi) = f ->
+    isBoundedMeasurableComplex(psi) ->
+    convolveComplex(psi, x) = x ->
+    isIntegrableComplex(vol, z) ->
+    lessEqualExtended(lintegralOf(nu, enormSquaredOf(convolve(convolve(f, x), invertFunction(z)))),
+      mulExtended(
+        mulExtended(ofReal(divideReal(bochnerIntegralOf(vol, normSquaredOfComplex(x)), d)),
+          mulExtended(ofReal(divideReal(ONE_REAL, d)), lintegralOf(nu, enormSquaredOf(f)))),
+        lintegralOf(vol, enormSquaredOfComplex(z))))
 
 hole leanLintegralSqConvolveConvolveLeInternals:
   leanConvolveAssocHolds() ->
@@ -934,9 +1382,13 @@ proof
 qed
 
 // `norm_dsCoeff_le_one`: Lean signature: /-- For a parameter l = 2λ of any gap h for the signs ε, |ψ_λ(g)| ≤ 1 for every g in U(diag ε). -/ lemma norm_dsCoeff_le_one (hg : l.HasGap h) (g : USign ε) : ‖l.dsCoeff g‖ ≤ 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanNormDsCoeffLeOneHolds()
+macro leanNormDsCoeffLeOneHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall g: UElem;
+      isUOf(g, signMatrix(eps)) ->
+      lessEqualReal(normComplex(dsCoeff(eps, l, matrixOfU(g))), ONE_REAL)
 
 hole leanNormDsCoeffLeOneInternals:
   flensted_jensen.theSquaredCoefficientTimesThePowerOfTheDeterminantIsAtMostOneHolds() ->
@@ -956,9 +1408,15 @@ proof
 qed
 
 // `rightDeriv_smear`: Lean signature: lemma rightDeriv_smear {α f} (e : smear F hF α = f.1) X : smear F hF (bumpDeriv X α) = (rightDeriv ε E X f).1
-// opaque: the vocabulary of the quoted Lean statement
+// `f.1` is `functionOfSmooth(f)`. Not expressed: the complex normed space `E`.
 
-pred leanRightDerivSmearHolds()
+macro leanRightDerivSmearHolds =
+  forall eps: SignFamily; forall bigf: EFunction; forall alpha: BumpFunction;
+  forall f: SmoothFunction; forall x: ComplexMatrix;
+    isContinuousEFunction(bigf) ->
+    isBumpOf(alpha, eps) ->
+    smearOf(bigf, alpha) = functionOfSmooth(f) ->
+    smearOf(bigf, bumpDeriv(eps, x, alpha)) = functionOfSmooth(rightDeriv(eps, x, f))
 
 hole leanRightDerivSmearInternals:
   leanHasDerivAtSmearHolds() ->
@@ -992,9 +1450,17 @@ proof
 qed
 
 // `integral_skew_product`: [Lean: lemma integral_skew_product [NormedSpace ℝ X] {T : W → _} (h : ∀ k, μ.map (T k) = μ) {f} (hf : Integrable f (ν.prod μ)) (t : Measurable T.uncurry) : let A g : X := ∫ k, f (k, T k g) ∂ν; Integrable A μ ∧ integral μ A = ∫ k, ∫ g, f (k, g) ∂μ ∂ν]
-// opaque: the vocabulary of the quoted Lean statement
+// The function `g ↦ ∫ k, f (k, T k g) ∂ν` is the opaque `skewIntegralFunction`; the iterated integral `∫ k, ∫ g, f (k, g) ∂μ ∂ν` is the opaque `iteratedProductIntegral`. Not expressed: the normed space `X`.
 
-pred theIntegralOfASkewProductFamilyOfMeasurePreservingMapsIsTheIteratedIntegralHolds()
+macro theIntegralOfASkewProductFamilyOfMeasurePreservingMapsIsTheIteratedIntegralHolds =
+  forall nu, mu: Measure; forall t: SkewFamily; forall f: EFunction;
+    isSFinite(mu) ->
+    isSFinite(nu) ->
+    skewFamilyPreservesMeasure(t, mu) ->
+    isIntegrableE(productMeasure(nu, mu), f) ->
+    isJointlyMeasurableSkewFamily(t) ->
+    (isIntegrableE(mu, skewIntegralFunction(nu, f, t)) and
+     integralE(mu, skewIntegralFunction(nu, f, t)) = iteratedProductIntegral(nu, mu, f))
 
 hole theIntegralOfASkewProductFamilyOfMeasurePreservingMapsIsTheIteratedIntegralInternals:
   theLemmaMeasureTheoryMeasurePreservingFubiniHolds() ->
@@ -1025,9 +1491,18 @@ proof
 qed
 
 // `dsCoeff_schur_orthogonality`: [Lean: lemma dsCoeff_schur_orthogonality (hg : l.HasLargeGap A) (x a : USign ε) : l.formalDegree * ∫ y, l.dsCoeff (x * y * a :) * conj (l.dsCoeff y) = l.dsCoeff x * l.dsCoeff a]
-// opaque: the vocabulary of the quoted Lean statement
+// `[Nonempty n]` is `sizeOfSigns(eps) != ZERO_NAT`; the integrand `y ↦ l.dsCoeff (x * y * a) * conj (l.dsCoeff y)` is the opaque `schurIntegrand`, integrated against `haarU`.
 
-pred theDiscreteSeriesCoefficientSatisfiesTheProductFormulaOfSchurOrthogonalityHolds()
+macro theDiscreteSeriesCoefficientSatisfiesTheProductFormulaOfSchurOrthogonalityHolds =
+  forall eps: SignFamily; forall l: IntVector; forall b: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, b) ->
+    forall x, a: UElem;
+      isUOf(x, signMatrix(eps)) ->
+      isUOf(a, signMatrix(eps)) ->
+      mulComplex(fromReal(formalDegree(eps, l)),
+        integralWrt(haarU(signMatrix(eps)), schurIntegrand(eps, l, x, a))) =
+        mulComplex(dsCoeff(eps, l, matrixOfU(x)), dsCoeff(eps, l, matrixOfU(a)))
 
 hole theDiscreteSeriesCoefficientSatisfiesTheProductFormulaOfSchurOrthogonalityInternals:
   thePowerOfTheNormTimesTheDiscreteSeriesKernelIsIntegrableHolds() ->
@@ -1081,9 +1556,9 @@ proof
 qed
 
 // `IsBoundedMeasurable.memLp_top`: [Lean: lemma IsBoundedMeasurable.memLp_top (h : IsBoundedMeasurable F) : MemLp F ∞ μ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsBoundedMeasurableMemLpTopHolds()
+macro theLemmaIsBoundedMeasurableMemLpTopHolds =
+  forall mu: Measure; forall f: EFunction; isBoundedMeasurableE(f) -> isMemLpTop(mu, f)
 
 // `IsBoundedMeasurable.memLp_top`: the proof applies `memLp_top_of_bound` to the strong measurability and the bound.
 hole theLemmaIsBoundedMeasurableMemLpTopInternals:
@@ -1104,9 +1579,14 @@ proof
 qed
 
 // `IsBoundedMeasurable.of`: [Lean: lemma IsBoundedMeasurable.of [TopologicalSpace Z] [BorelSpace Z] [SecondCountableTopology Z] (h : ∃ C, ∀ y, ‖F y‖ ≤ C) (c : Continuous F) : IsBoundedMeasurable F]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the topology, Borel σ-algebra and second countability of the domain `Z` of `F`, and the normed group `X`; they are carried by `F`.
 
-pred theLemmaIsBoundedMeasurableOfHolds()
+macro theLemmaIsBoundedMeasurableOfHolds =
+  forall f: EFunction;
+    (exists c: Real; forall y: SpacePoint;
+       lessEqualReal(normOfEValue(valueOfEFunctionAt(f, y)), c)) ->
+    isContinuousEFunction(f) ->
+    isBoundedMeasurableE(f)
 
 // `IsBoundedMeasurable.of`: the proof applies `Continuous.stronglyMeasurable` to the continuity.
 hole theLemmaIsBoundedMeasurableOfInternals:
@@ -1127,9 +1607,16 @@ proof
 qed
 
 // `integrable_norm_pow_smul`: [Lean: lemma integrable_norm_pow_smul (hg : l.HasLargeGap A) (f : l.DsModule) (C := A) (h : (C : ℝ) ≤ A + 1 := by grind) : Integrable fun g ↦ f.1.1 g * ‖g.1.1‖ ^ C  -- with the same-file lemmas exists_decay_bound and memLp (Lib/DiscreteSeries/CuspKernel/SchurOrthogonality)]
-// opaque: HCParam.HasLargeGap, l.DsModule, integrability
+// `[Nonempty n]` is `sizeOfSigns(eps) != ZERO_NAT`; the function `g ↦ f.1.1 g * ‖g.1.1‖ ^ C` is the opaque `dsTimesNormPower`, integrated against `haarU`; the default `C := A` is not expressed.
 
-pred theDiscreteSeriesFunctionsOfAModuleTimesAPowerOfTheNormAreIntegrableHolds()
+macro theDiscreteSeriesFunctionsOfAModuleTimesAPowerOfTheNormAreIntegrableHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a, c: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    forall y: DsElement;
+      isDsElementOf(y, eps, l) ->
+      lessEqualReal(toReal(c), addReal(toReal(a), ONE_REAL)) ->
+      isIntegrableComplex(haarU(signMatrix(eps)), dsTimesNormPower(y, c))
 
 hole theDiscreteSeriesFunctionsOfAModuleTimesAPowerOfTheNormAreIntegrableInternals:
   leanExistsSmearDsCoeffSmoothEqHolds() ->
@@ -1174,9 +1661,24 @@ proof
 qed
 
 // `toL2_spec`: [Lean: lemma toL2_spec (hg : l.HasLargeGap A) : IsDerivedAction rightRegularL2 hg.toL2 l.dsAction ∧ (∀ y g, ⟪hg.toL2 l.dsGenerator, rightRegularL2 g (hg.toL2 y)⟫_ℂ = y.1.1 g) ∧ ∀ y z x, ⟪hg.toL2 y, rightRegularL2 x (hg.toL2 z)⟫_ℂ = l.formalDegree * ∫ g, z.1.1 (g * x) * conj (y.1.1 g)  -- with toL2 and memLp of the same file (Lib/DiscreteSeries/CuspKernel/SchurOrthogonality)]
-// opaque: HCParam.HasLargeGap, IsDerivedAction, rightRegularL2, l.dsAction, l.dsGenerator, HCParam.formalDegree, hg.toL2
+// `⟪hg.toL2 y, rightRegularL2 x (hg.toL2 z)⟫_ℂ` is `l2Inner(eps, l, y, x, z)`; the integrand `g ↦ z.1.1 (g * x) * conj (y.1.1 g)` is the opaque `translatedProduct`, integrated against `haarU`; `IsDerivedAction rightRegularL2 hg.toL2 l.dsAction` is `isDerivedActionToL2`. `[Nonempty n]` is `sizeOfSigns(eps) != ZERO_NAT`.
 
-pred theDiscreteSeriesModuleActionDifferentiatesTheRightRegularRepresentationWithTheStatedInnerProductsHolds()
+macro theDiscreteSeriesModuleActionDifferentiatesTheRightRegularRepresentationWithTheStatedInnerProductsHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    (isDerivedActionToL2(eps, l) and
+     (forall y: DsElement; forall g: UElem;
+        isDsElementOf(y, eps, l) ->
+        isUOf(g, signMatrix(eps)) ->
+        l2Inner(eps, l, dsGenerator(eps, l), g, y) = valueOfDs(y, g)) and
+     (forall y, z: DsElement; forall x: UElem;
+        isDsElementOf(y, eps, l) ->
+        isDsElementOf(z, eps, l) ->
+        isUOf(x, signMatrix(eps)) ->
+        l2Inner(eps, l, y, x, z) =
+          mulComplex(fromReal(formalDegree(eps, l)),
+            integralWrt(haarU(signMatrix(eps)), translatedProduct(z, y, x)))))
 
 hole theDiscreteSeriesModuleActionDifferentiatesTheRightRegularRepresentationWithTheStatedInnerProductsInternals:
   leanExistsSmearDsCoeffSmoothEqHolds() ->

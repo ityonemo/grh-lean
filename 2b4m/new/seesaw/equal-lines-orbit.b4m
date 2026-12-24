@@ -13,6 +13,11 @@ theory adele_idempotent <<< "../../lib/adelic/adele-idempotent.b4m"
 theory peano <<< "std/peano.b4m"
 theory admissible_evaluation <<< "admissible-evaluation.b4m"
 
+sort FinitePlace = local_components.FinitePlace
+sort Int = adele_idempotent.Int
+
+pred lessThanNat = peano.lessThan
+
 sort Nat = peano.Nat
 sort CMField = coprime_valuation.CMField
 sort Grading = admissible_evaluation.Grading
@@ -22,7 +27,37 @@ pred isStablyUnramified = coprime_valuation.isStablyUnramified
 // `mul_apply_string_of_blockTriangular`: Lean signature: lemma mul_apply_string_of_blockTriangular {e : X ⊕ Fin s ≃ ι} {R} [CommRing R] {A B} (h : BlockTriangular (R
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMulApplyStringOfBlockTriangularHolds(s: Nat, n: Nat)
+// a square matrix over a commutative ring `R`, indexed by `ι ≃ X ⊕ Fin s`
+// to relocate to mathlib-lib.b4m
+
+sort FlagMatrix
+
+// `A.BlockTriangular (flagOrder e)`, with the index data `(s, n)` of the equivalence `e : X ⊕ Fin s ≃ ι`
+
+pred isFlagTriangular(s: Nat, n: Nat, a: FlagMatrix)
+
+// `A * B`
+
+oper mulFlagMatrix(a: FlagMatrix, b: FlagMatrix) => FlagMatrix
+
+// `A (e (.inr a)) (e (.inr a))`, an entry of the ring `R`
+
+sort FlagRingElement
+
+oper stringEntry(s: Nat, n: Nat, a: FlagMatrix, i: Nat) => FlagRingElement
+oper mulFlagRing(x: FlagRingElement, y: FlagRingElement) => FlagRingElement
+
+// Lean: `lemma mul_apply_string_of_blockTriangular {e : X ⊕ Fin s ≃ ι} {R} [CommRing R] {A B} (h : BlockTriangular A (flagOrder e)) (h' : BlockTriangular B (flagOrder e)) a : letI i := e (.inr a); (A * B) i i = A i i * B i i`. The parameter n is the cardinality of X; the equivalence e itself is not expressed.
+
+macro leanMulApplyStringOfBlockTriangularHolds(s, n) =
+  forall a, b: FlagMatrix;
+    isFlagTriangular(s, n, a) ->
+    isFlagTriangular(s, n, b) ->
+    forall i: Nat;
+      lessThanNat(i, s) ->
+      stringEntry(s, n, mulFlagMatrix(a, b), i) =
+        mulFlagRing(stringEntry(s, n, a, i), stringEntry(s, n, b, i))
+
 pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
 pred aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds = mathlib_f5.aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds
 
@@ -54,7 +89,21 @@ intheory theStringEntryOfAProductOfFlagTriangularMatricesIsTheProductOfTheString
 // `exists_isAdaptedAt`: Lean signature: lemma Grading.exists_isAdaptedAt : ∃ b β, Y.IsAdaptedAt y b β
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDataExistsIsAdaptedAtHolds(E: CMField, Y: Grading)
+// an element `y : Gf E ι` of the finite adelic group, a basis `b : GL ι (𝔸f E)` and string diagonal `β : Fin s → (𝔸f E)ˣ`
+
+sort FiniteGroupElement
+sort FiniteBasis
+sort StringDiagonal
+
+// `Y.IsAdaptedAt y b β`: `b` is block triangular for `flagOrder`, spans the same `Ô`-lattice as `V.xFin * y`, and has diagonal entry `β i` at the `i`-th string vector
+
+pred isAdaptedAt(y: Grading, g: FiniteGroupElement, b: FiniteBasis, beta: StringDiagonal)
+
+// Lean: `lemma Grading.exists_isAdaptedAt : ∃ b β, Y.IsAdaptedAt y b β`, for all `y : Gf E ι`.
+
+macro leanDataExistsIsAdaptedAtHolds(E, Y) =
+  forall y: FiniteGroupElement; exists b: FiniteBasis; exists beta: StringDiagonal;
+    isAdaptedAt(Y, y, b, beta)
 
 // `exists_isPrimitiveMatrix_mul`: Lean signature: lemma IsValuationPair.exists_isPrimitiveMatrix_mul {X : Matrix n k A} (h : HasLeftInv X) (wt : k → ℕ
 // opaque: the vocabulary of the quoted Lean statement
@@ -120,7 +169,27 @@ intheory everyLatticeHasABasisAdaptedToTheFlag
 // `ideleLogVal_eq`: Lean signature: lemma Grading.IsAdaptedBasis.ideleLogVal_eq (e : g.map (evalAt w) = g'.map (evalAt w)) i : ideleLogVal (β' i) w = ideleLogVal (β i) w
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDataIdeleLogValEqHolds(E: CMField, Y: Grading)
+// `Y.IsAdaptedBasis g b β`, the adapted-basis structure for the lattice of `g`
+
+pred isAdaptedBasis(y: Grading, g: FiniteGroupElement, b: FiniteBasis, beta: StringDiagonal)
+
+// `g.map (evalAt w)`: the image of a finite adelic matrix at the place `w`
+
+oper evalAtPlace(g: FiniteGroupElement, w: FinitePlace) => FiniteGroupElement
+
+// `ideleLogVal (β i) w`
+
+oper stringLogVal(beta: StringDiagonal, i: Nat, w: FinitePlace) => Int
+
+// Lean: `lemma Grading.IsAdaptedBasis.ideleLogVal_eq (e : g.map (evalAt w) = g'.map (evalAt w)) i : ideleLogVal (β' i) w = ideleLogVal (β i) w`, under adapted bases `h`, `h'` of `g`, `g'`; `i` ranges over the string indices.
+
+macro leanDataIdeleLogValEqHolds(E, Y) =
+  forall g, g2: FiniteGroupElement; forall b, b2: FiniteBasis; forall beta, beta2: StringDiagonal;
+    isAdaptedBasis(Y, g, b, beta) ->
+    isAdaptedBasis(Y, g2, b2, beta2) ->
+    forall w: FinitePlace;
+      evalAtPlace(g, w) = evalAtPlace(g2, w) ->
+      forall i: Nat; isStringIndex(Y, i) -> stringLogVal(beta2, i, w) = stringLogVal(beta, i, w)
 
 // `mem_intGL_Ô`: Lean signature: lemma mem_intGL_Ô {g} : g ∈ intGL n (Ô E) ↔ ∀ w, g.map (evalAt w) ∈ Kw ..
 // opaque: the vocabulary of the quoted Lean statement
@@ -193,7 +262,35 @@ intheory theStringValuationsOfTwoAdaptedBasesAgreeWhenTheGradingsAgreeAtAPlace
 // `exists_mem_besselFin`: Lean signature: lemma Grading.IsAdaptedAt.exists_mem_besselFin {E X ι} [Field E] [CMType E] [Fintype ι] [Fintype X] {ε s N} {V : Space E ι ε} [StablyUnram E] {Y : Grading V N X s} {x x' b b' β β'} (h : Y.IsAdaptedAt x b β) (h' : Y.IsAdaptedAt x' b' β') (l : ∀ i w, i ≤ i.rev → ideleLogVal (β' i) w = ideleLogVal (β i) w) : ∃ k ∈ Kf E ι, x' * k * x⁻¹ ∈ Y.besselFin
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanDataExistsMemBesselFinHolds(E: CMField, Y: Grading)
+// `Kf E ι`, the finite maximal compact subgroup, `Y.besselFin`, and the membership `x' * k * x⁻¹ ∈ Y.besselFin`
+
+sort FiniteCompactElement
+
+pred isInKf(k: FiniteCompactElement)
+pred conjugateIsInBesselFin(
+  y: Grading,
+  x: FiniteGroupElement,
+  x2: FiniteGroupElement,
+  k: FiniteCompactElement)
+
+// `i.rev` on the string indices of `Y`, and `i ≤ i.rev`
+
+pred isAtMostItsReverse(y: Grading, i: Nat)
+
+// `i : Fin s`, a string index of the grading `Y : Grading V N X s`
+
+pred isStringIndex(y: Grading, i: Nat)
+
+// Lean: `lemma Grading.IsAdaptedAt.exists_mem_besselFin ... [StablyUnram E] {Y : Grading V N X s} {x x' b b' β β'} (h : Y.IsAdaptedAt x b β) (h' : Y.IsAdaptedAt x' b' β') (l : ∀ i w, i ≤ i.rev → ideleLogVal (β' i) w = ideleLogVal (β i) w) : ∃ k ∈ Kf E ι, x' * k * x⁻¹ ∈ Y.besselFin`
+
+macro leanDataExistsMemBesselFinHolds(E, Y) =
+  isStablyUnramified(E) ->
+  forall x, x2: FiniteGroupElement; forall b, b2: FiniteBasis; forall beta, beta2: StringDiagonal;
+    isAdaptedAt(Y, x, b, beta) ->
+    isAdaptedAt(Y, x2, b2, beta2) ->
+    (forall i: Nat; forall w: FinitePlace;
+       isAtMostItsReverse(Y, i) -> stringLogVal(beta2, i, w) = stringLogVal(beta, i, w)) ->
+    exists k: FiniteCompactElement; isInKf(k) and conjugateIsInBesselFin(Y, x, x2, k)
 
 // `witt_Ô`: Lean signature: lemma witt_Ô (hX : IsPrimitiveMatrix (Ô E) X) (hY : IsPrimitiveMatrix (Ô E) Y) (h : Xᴴ * X = Yᴴ * Y) : ∃ g ∈ Kf E n, g.1.1 * X = Y
 // opaque: the vocabulary of the quoted Lean statement

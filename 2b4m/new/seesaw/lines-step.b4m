@@ -8,6 +8,25 @@ theory groups <<< "../../lib/general/groups.b4m"
 theory unitary <<< "../../lib/adelic/unitary.b4m"
 theory periods <<< "../../lib/weil/periods.b4m"
 theory local_components <<< "../../lib/adelic/local-components.b4m"
+theory integer <<< "std/integer.b4m"
+
+sort Grading = equal_lines_orbit.Grading
+sort FiniteGroupElement = equal_lines_orbit.FiniteGroupElement
+sort FiniteBasis = equal_lines_orbit.FiniteBasis
+sort StringDiagonal = equal_lines_orbit.StringDiagonal
+sort FiniteCompactElement = equal_lines_orbit.FiniteCompactElement
+sort FinitePlace = equal_lines_orbit.FinitePlace
+
+pred isAdaptedAt = equal_lines_orbit.isAdaptedAt
+
+oper stringLogVal = equal_lines_orbit.stringLogVal
+
+pred lessThanInt = integer.lessThan
+pred isStringIndex = equal_lines_orbit.isStringIndex
+
+oper addInt = integer.add
+
+const ZERO_INT = integer.ZERO
 
 sort CMField = coprime_valuation.CMField
 sort Nat = coprime_valuation.Nat
@@ -17,7 +36,62 @@ pred isStablyUnramified = coprime_valuation.isStablyUnramified
 // `ideleLogVal_add_rev_nonpos`: Lean signature: lemma Grading.IsAdaptedAt.ideleLogVal_add_rev_nonpos {x b β P π} [StablyUnram E] (h : Y.IsAdaptedAt x b β) (q : IsSplitSquarefree P N π) (hg : Odd s → ∀ᵉ (n ∈ Y.besselFin) (w : P), ¬∀ a ∈ maxCompactAt X w, (n * x)⁻¹ * (Y.inclXFin a * (n * x)) ∈ maxCompactAt ι w) i w : ideleLogVal (β i) w + ideleLogVal (β i.rev) (star w) ≤ 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIdeleLogValAddRevNonposHolds(E: CMField, s: Nat)
+// `P : Finset (FinPlace E)`, `N : E`, `π : (𝔸f E)ˣ`
+
+sort PlaceSetData
+sort FieldElement
+sort IdeleDatum
+
+// `IsSplitSquarefree P N π`
+
+pred isSplitSquarefree(p: PlaceSetData, n: FieldElement, pi: IdeleDatum)
+
+// `w ∈ P`, `star w`
+
+pred isPlaceOf(p: PlaceSetData, w: FinitePlace)
+
+oper starPlace(w: FinitePlace) => FinitePlace
+
+// `i.rev`, the reversed string index
+
+oper reverseIndex(y: Grading, i: Nat) => Nat
+
+// `Odd s`
+
+pred hasOddStringLength(y: Grading)
+
+// `n ∈ Y.besselFin`
+
+pred isInBesselFinOf(y: Grading, r: FiniteCompactElement)
+
+// `∀ a ∈ maxCompactAt X w, (n * x)⁻¹ * (Y.inclXFin a * (n * x)) ∈ maxCompactAt ι w`
+
+pred conjugatesMaxCompactAt(
+  y: Grading,
+  n: FiniteCompactElement,
+  x: FiniteGroupElement,
+  w: FinitePlace)
+
+// Lean: `lemma Grading.IsAdaptedAt.ideleLogVal_add_rev_nonpos {x b β P π} [StablyUnram E] (h : Y.IsAdaptedAt x b β) (q : IsSplitSquarefree P N π) (hg : Odd s → ∀ᵉ (n ∈ Y.besselFin) (w : P), ¬∀ a ∈ maxCompactAt X w, (n * x)⁻¹ * (Y.inclXFin a * (n * x)) ∈ maxCompactAt ι w) i w : ideleLogVal (β i) w + ideleLogVal (β i.rev) (star w) ≤ 0`. The parameter s is the string length of `Y`.
+
+macro leanIdeleLogValAddRevNonposHolds(E, s) =
+  isStablyUnramified(E) ->
+  forall y: Grading; forall n: FieldElement; forall x: FiniteGroupElement; forall b: FiniteBasis;
+  forall beta: StringDiagonal; forall p: PlaceSetData; forall pi: IdeleDatum;
+    isAdaptedAt(y, x, b, beta) ->
+    isSplitSquarefree(p, n, pi) ->
+    (hasOddStringLength(y) ->
+     forall k: FiniteCompactElement;
+       isInBesselFinOf(y, k) ->
+       forall w: FinitePlace; isPlaceOf(p, w) -> (not conjugatesMaxCompactAt(y, k, x, w))) ->
+    forall i: Nat; forall w: FinitePlace;
+      isStringIndex(y, i) ->
+      (lessThanInt(
+         addInt(stringLogVal(beta, i, w), stringLogVal(beta, reverseIndex(y, i), starPlace(w))),
+         ZERO_INT) or
+       addInt(stringLogVal(beta, i, w), stringLogVal(beta, reverseIndex(y, i), starPlace(w))) =
+         ZERO_INT)
+
 pred leanDataIdeleLogValEqHolds = equal_lines_orbit.leanDataIdeleLogValEqHolds
 
 // `evalAt_apply`: Lean signature: @[simp] lemma evalAt_apply x : evalAt w x = x w

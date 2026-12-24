@@ -38,6 +38,7 @@ theory haar <<< "../discrete-series/haar.b4m"
 theory algebra <<< "../general/algebra.b4m"
 theory mathlib_g5 <<< "../../mathlib-g5.b4m"
 theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
 
 pred theMeasureTheoryIntegralProdSymmMathlibFactHolds = mathlib_e1.theMeasureTheoryIntegralProdSymmMathlibFactHolds
 pred theMeasureTheoryMeasurePreservingIntegralCompPrimeMathlibFactHolds = mathlib_e1.theMeasureTheoryMeasurePreservingIntegralCompPrimeMathlibFactHolds
@@ -163,6 +164,10 @@ oper finOmega(V: WeilSpace, g: FinGroupElement, f: SchwartzFunction) => Schwartz
 pred isInIntegralGroup(E: CMField, g: FinGroupElement)
 pred isInStdLevel(E: CMField, g: FinGroupElement)
 
+// `g ∈ Gf E ι`: the element of `GL ι (𝔸f E)` is a point of the finite adelic unitary group
+
+pred isInFiniteUnitaryGroup(g: FinGroupElement)
+
 // `G E s`: the adelic unitary group, with `V.ω g`, `g⁻¹`, `g.2` (its finite part) and `weilMultiplier g`
 
 sort AdelicGroupElement
@@ -171,13 +176,12 @@ oper omega(V: WeilSpace, g: AdelicGroupElement, f: SchwartzFunction) => Schwartz
 oper invAdelicGroup(g: AdelicGroupElement) => AdelicGroupElement
 oper finPart(g: AdelicGroupElement) => FinGroupElement
 
-// `0 : 𝒮 V`, `S.conjClosure`, `idem S • y`, `(finHeisenberg E ι).β x y`, `selfDualAddChar E a`
+// `0 : 𝒮 V`, `S.conjClosure`, `idem S • y`, `(finHeisenberg E ι).β x y`
 
 oper zeroFunction(V: WeilSpace) => SchwartzFunction
 oper conjClosure(S: FinPlaceSet) => FinPlaceSet
 oper idemSmul(S: FinPlaceSet, y: FinAdeleVector) => FinAdeleVector
 oper finBeta(E: CMField, x: FinAdeleVector, y: FinAdeleVector) => Complex
-oper selfDualAddChar(E: CMField, a: FinAdele) => Complex
 
 // A Heisenberg datum `H` over a locally compact group `W` with Haar measure `μ` and a vacuum
 // function `e` with `he : H.IsVacuum μ e`, bundled as one value; `Model H`, its points `x : W`,
@@ -234,6 +238,101 @@ oper functionalValue(l: SchwartzFunctional, f: SchwartzFunction) => Complex
 
 pred isThetaFunctional(V: WeilSpace, theta: SchwartzFunctional)
 pred isRatInvariant(V: WeilSpace, l: SchwartzFunctional)
+
+// Vocabulary of the integrated representations, orthogonal sums and block decompositions of the
+// Weil construction. Each symbol is undefined.
+
+// `V.heisRep.right (adelicSum E s)`: the `ρ y f` of the finite Heisenberg representation
+// to relocate to lib/weil/fock.b4m
+
+oper heisRepRightRho(V: WeilSpace, y: FinAdeleVector, f: SchwartzFunction) => SchwartzFunction
+
+// `Model (realHeisenberg (realSigns E s))`, `V.integrated v f`, `v 0`, `realVec y`, `realCoord y`,
+// `fun i ↦ (0, (y i).2)`, `realHeisOp y v` and `(y i).fst = 0`
+// to relocate to lib/weil/fock.b4m
+
+sort RealModelVector
+sort RealCoordVector
+
+oper integrated(V: WeilSpace, v: RealModelVector, f: SchwartzFunction) => SchwartzFunction
+oper realModelValueAtZero(v: RealModelVector) => Complex
+oper realVec(y: RealCoordVector) => AdeleVector
+oper realCoord(y: AdeleVector) => RealCoordVector
+oper finiteOnlyVector(y: AdeleVector) => AdeleVector
+oper realHeisOp(y: RealCoordVector, v: RealModelVector) => RealModelVector
+
+pred hasZeroRealComponent(y: AdeleVector, i: Index)
+
+// `V.rawTheta` as a continuous linear functional `𝒮 V →L[ℂ] ℂ`
+// to relocate to lib/weil/fock.b4m
+
+oper rawThetaFunctional(V: WeilSpace) => SchwartzFunctional
+
+// `Space E n s` as an orthogonal sum `V ≃ V₁ ⊕ V₂` along `e : n ≃ n₁ ⊕ n₂` with `s ∘ e = s₁ ⊕ᵥ s₂`,
+// with `boxProd hs f₁ f₂`, `(y₁ ⊕ᵥ y₂) ∘ e.symm`, `x ∘ e ∘ inl` and `x ∘ e ∘ inr`
+// to relocate to lib/adelic/space-basic.b4m
+
+pred isOrthogonalSplit(V: WeilSpace, V1: WeilSpace, V2: WeilSpace)
+
+oper boxProd(
+  V: WeilSpace,
+  V1: WeilSpace,
+  V2: WeilSpace,
+  f1: SchwartzFunction,
+  f2: SchwartzFunction) => SchwartzFunction
+oper sumVector(
+  V: WeilSpace,
+  V1: WeilSpace,
+  V2: WeilSpace,
+  y1: AdeleVector,
+  y2: AdeleVector) => AdeleVector
+oper firstBlock(V: WeilSpace, V1: WeilSpace, V2: WeilSpace, x: AdeleVector) => AdeleVector
+oper secondBlock(V: WeilSpace, V1: WeilSpace, V2: WeilSpace, x: AdeleVector) => AdeleVector
+
+// `g.adeleMatrix.submatrix e e = fromBlocks g₁.adeleMatrix 0 0 g₂.adeleMatrix` and `weilMultiplier g`
+// to relocate to lib/adelic/unitary.b4m
+
+pred isBlockDecomposition(g: AdelicGroupElement, g1: AdelicGroupElement, g2: AdelicGroupElement)
+
+// `g.adeleMatrix.submatrix e e = fromBlocks g₁.adeleMatrix 0 0 g₂.adeleMatrix` for the same `e` as the
+// orthogonal splitting `V ≃ V₁ ⊕ V₂`
+
+pred isSplitBlockDecomposition(
+  V: WeilSpace,
+  V1: WeilSpace,
+  V2: WeilSpace,
+  g: AdelicGroupElement,
+  g1: AdelicGroupElement,
+  g2: AdelicGroupElement)
+
+oper weilMultiplier(g: AdelicGroupElement) => Complex
+
+// `G.val = (fromBlocks g.val 0 0 g'.val).submatrix e e` in `GL n (𝔸f E)`
+// to relocate to lib/adelic/unitary.b4m
+
+pred isFinBlockDecomposition(G: FinGroupElement, g: FinGroupElement, g2: FinGroupElement)
+
+// `FinPlace E`, `b.map (evalAt w)` and `1` in the local group
+// to relocate to lib/adelic/local-components.b4m
+
+sort FinPlace
+sort LocalGroupElement
+
+const IDENTITY_LOCAL: LocalGroupElement
+
+oper atPlace(b: FinGroupElement, w: FinPlace) => LocalGroupElement
+
+// `∀ w ∈ S, Gf.atPlace w g ∈ localIntGL n w` and `integralBox n S`
+// to relocate to lib/adelic/local-components.b4m
+
+pred isIntegralAtPlaces(g: FinGroupElement, S: FinPlaceSet)
+pred isInIntegralBox(S: FinPlaceSet, x: FinAdeleVector)
+
+// `valueAt x v`, the evaluation functional of a Heisenberg model at a point
+// to relocate to lib/weil/fock.b4m
+
+oper valueAtPoint(he: VacuumSetup, x: ModelPoint, v: ModelVector) => Complex
+
 pred theIntegralFiniteAdelesFormAnOpenSet = adele_topology.theIntegralFiniteAdelesFormAnOpenSet
 pred theIntegralFiniteAdelesFormACompactSet = adele_topology.theIntegralFiniteAdelesFormACompactSet
 pred aContinuousLinearMapCommutesWithTheIntegralHolds = mathlib_d1.aContinuousLinearMapCommutesWithTheIntegralHolds
@@ -278,7 +377,10 @@ pred theLemmaMulVecFinVecHolds(E: CMField)
 
 macro theLemmaOmegaMemFinitePartHolds(E) =
   forall V: WeilSpace; forall g: FinGroupElement; forall f: SchwartzFunction;
-    fieldOfSpace(V) = E -> isInFinitePart(f, V) -> isInFinitePart(finOmega(V, g, f), V)
+    fieldOfSpace(V) = E ->
+    isInFiniteUnitaryGroup(g) ->
+    isInFinitePart(f, V) ->
+    isInFinitePart(finOmega(V, g, f), V)
 
 // `rho_finVec_mem_finitePart`: [Lean: lemma rho_finVec_mem_finitePart (hf : f ∈ V.finitePart) : V.ϱ (finVec x) f ∈ V.finitePart]
 // not expressed: the index type n and the signs s of the space
@@ -300,7 +402,12 @@ pred theLemmaJetJetSeriesEqThetaHolds(E: CMField)
 // `IsVacuum.norm_le_one`: [Lean: lemma IsVacuum.norm_le_one (he : H.IsVacuum μ e) : ‖e x‖ ≤ 1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsVacuumNormLeOneHolds()
+// not expressed: the measure, the group structure and the Haar property of the Heisenberg datum, which are recorded by VacuumSetup
+
+macro theLemmaIsVacuumNormLeOneHolds =
+  forall he: VacuumSetup; forall x: ModelPoint;
+    isPointOf(x, he) -> real.lessOrEqual(complex.abs(vacuumFunctionAt(he, x)), real.ONE)
+
 pred aNormOfAnIntegralIsAtMostTheIntegralOfTheNormMathlibFactHolds = mathlib_f1.aNormOfAnIntegralIsAtMostTheIntegralOfTheNormMathlibFactHolds
 
 // `(stdLattice E ι).IsOpen`, for E any number field and ι finite: the standard lattice Ô^ι of the
@@ -559,14 +666,13 @@ macro theFiniteHeisenbergActionComposesHolds(E) =
 
 intheory theFiniteHeisenbergActionComposes
 
-// lemma semichar_add (x y : ι → 𝔸f E) : semichar x * semichar y * (finHeisenberg E ι).β x y = selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) * semichar (x + y)
+// lemma semichar_add (x y : ι → 𝔸f E) : semichar x * semichar y * (finHeisenberg E ι).β x y = psi₀ E (star traceOneAdele * star y ⬝ᵥ x) * semichar (x + y)
 
 macro theSemicharAddFactHolds(E) =
   forall x: FinAdeleVector; forall y: FinAdeleVector;
     complex.mul(complex.mul(semichar(E, x), semichar(E, y)), finBeta(E, x, y)) =
       complex.mul(
-        selfDualAddChar(E,
-          mulFinAdele(starFinAdele(traceOneAdele(E)), finDot(starFinVector(y), x))),
+        psiZero(E, mulFinAdele(starFinAdele(traceOneAdele(E)), finDot(starFinVector(y), x))),
         semichar(E, addFinVector(x, y)))
 
 intheory theSemicharAddFact
@@ -775,7 +881,11 @@ intheory theRhoFinVecFact
 // lemma heisRep_right_rho : (V.heisRep.right (adelicSum E s)).ρ y = V.ϱ (finVec y)
 // opaque: V.heisRep.right
 
-pred theHeisRepRightRhoFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theHeisRepRightRhoFactHolds(E) =
+  forall V: WeilSpace; forall y: FinAdeleVector; forall f: SchwartzFunction;
+    fieldOfSpace(V) = E -> heisRepRightRho(V, y, f) = rho(V, finVec(y), f)
 
 intheory theHeisRepRightRhoFact
 
@@ -897,6 +1007,7 @@ qed
 macro theOmegaVacElemFactHolds(E) =
   forall V: WeilSpace; forall g: FinGroupElement;
     fieldOfSpace(V) = E ->
+    isInFiniteUnitaryGroup(g) ->
     finOmega(V, g, vacElem(V)) =
       scaleFunction(finMultiplier(g),
         finOmega(V, g, projOn(V, ALL_PLACES, finOmega(V, invFinGroup(g), vacElem(V)))))
@@ -1471,14 +1582,28 @@ qed
 // lemma integrated_finHeisOp : V.integrated v (V.finHeisOp y f) = V.finHeisOp y (V.integrated v f)
 // opaque: V.finHeisOp, V.integrated
 
-pred theIntegratedFinHeisOpFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theIntegratedFinHeisOpFactHolds(E) =
+  forall V: WeilSpace; forall v: RealModelVector; forall y: FinAdeleVector;
+  forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    integrated(V, v, finHeisOp(V, y, f)) = finHeisOp(V, y, integrated(V, v, f))
 
 intheory theIntegratedFinHeisOpFact
 
 // lemma rho_integrated {y : n → 𝔸 E} (hy : ∀ i : n, (y i).fst = 0) : V.ϱ y (V.integrated v f) = V.integrated v (V.ϱ y f)
 // opaque: adeles, V.integrated
 
-pred theRhoIntegratedFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theRhoIntegratedFactHolds(E) =
+  forall V: WeilSpace; forall y: AdeleVector; forall v: RealModelVector; forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    (forall i: Index; hasZeroRealComponent(y, i)) ->
+    rho(V, y, integrated(V, v, f)) = integrated(V, v, rho(V, y, f))
 
 intheory theRhoIntegratedFact
 
@@ -1510,7 +1635,11 @@ qed
 // @[simp] lemma valueAt_apply : valueAt x v = v x
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theValueAtApplyFactHolds()
+// not expressed: the Heisenberg datum, measure and vacuum function, which are recorded by VacuumSetup
+
+macro theValueAtApplyFactHolds =
+  forall he: VacuumSetup; forall x: ModelPoint; forall v: ModelVector;
+    isPointOf(x, he) -> isInModel(v, he) -> valueAtPoint(he, x, v) = modelValueAt(v, x)
 
 intheory theValueAtApplyFact
 
@@ -2031,21 +2160,45 @@ qed
 // lemma Space.omega_boxProd (hs : s ∘ e = s₁ ⊕ᵥ s₂) (h_blocks : g.adeleMatrix.submatrix e e = fromBlocks g₁.adeleMatrix 0 0 g₂.adeleMatrix) (f₁ : 𝒮 V₁) (f₂ : 𝒮 V₂) : V.ω g (boxProd hs f₁ f₂) = boxProd hs (V₁.ω g₁ f₁) (V₂.ω g₂ f₂)
 // opaque: Matrix, Space.omega_boxProd, g.adeleMatrix.submatrix
 
-pred theOmegaBoxProdFactHolds(E: CMField)
+// lost: the index types n, n₁, n₂, the equivalence e, the signs s, s₁, s₂, the hypotheses `hs` and `h_blocks`, which are recorded by isOrthogonalSplit and isSplitBlockDecomposition
+
+macro theOmegaBoxProdFactHolds(E) =
+  forall V: WeilSpace; forall V1: WeilSpace; forall V2: WeilSpace; forall g: AdelicGroupElement;
+  forall g1: AdelicGroupElement; forall g2: AdelicGroupElement; forall f1: SchwartzFunction;
+  forall f2: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    fieldOfSpace(V1) = E ->
+    fieldOfSpace(V2) = E ->
+    isOrthogonalSplit(V, V1, V2) ->
+    isInSchwartzSpace(f1, V1) ->
+    isInSchwartzSpace(f2, V2) ->
+    isSplitBlockDecomposition(V, V1, V2, g, g1, g2) ->
+    omega(V, g, boxProd(V, V1, V2, f1, f2)) =
+      boxProd(V, V1, V2, omega(V1, g1, f1), omega(V2, g2, f2))
 
 intheory theOmegaBoxProdFact
 
 // lemma _root_.New.weilMultiplier_fromBlocks (h_blocks : g.adeleMatrix.submatrix e e = fromBlocks g₁.adeleMatrix 0 0 g₂.adeleMatrix) : weilMultiplier g = weilMultiplier g₁ * weilMultiplier g₂
 // opaque: Matrix, g.adeleMatrix.submatrix
 
-pred theWeilMultiplierFromBlocksFactHolds(E: CMField)
+// lost: the index types n, n₁, n₂, the equivalence e and the signs of the block decomposition, which are recorded by isBlockDecomposition
+
+macro theWeilMultiplierFromBlocksFactHolds(E) =
+  forall g: AdelicGroupElement; forall g1: AdelicGroupElement; forall g2: AdelicGroupElement;
+    isBlockDecomposition(g, g1, g2) ->
+    weilMultiplier(g) = complex.mul(weilMultiplier(g1), weilMultiplier(g2))
 
 intheory theWeilMultiplierFromBlocksFact
 
 // lemma glMultiplier_fromBlocks [DecidableEq κ] (g' : GL κ (𝔸f E)) {n : Type*} [Fintype n] [DecidableEq n] (e : n ≃ ι ⊕ κ) {G : GL n (𝔸f E)} (h_block : G.val = (fromBlocks g.val 0 0 g'.val).submatrix e e) : glMultiplier G = glMultiplier g * glMultiplier g'
 // opaque: Fintype, isomorphisms, adeles, finite adeles 𝔸f E, G.val, g'.val, g.val, instance [DecidableEq κ], instance [Fintype n], instance [DecidableEq n]
 
-pred theGlMultiplierFromBlocksFactHolds(E: CMField)
+// lost: the index types ι, κ, n, the equivalence e and the instances, which are recorded by isFinBlockDecomposition
+
+macro theGlMultiplierFromBlocksFactHolds(E) =
+  forall G: FinGroupElement; forall g: FinGroupElement; forall g2: FinGroupElement;
+    isFinBlockDecomposition(G, g, g2) ->
+    glMultiplier(G) = complex.mul(glMultiplier(g), glMultiplier(g2))
 
 intheory theGlMultiplierFromBlocksFact
 
@@ -2249,7 +2402,10 @@ qed
 // lemma isThetaFunctional_rawTheta : V.IsThetaFunctional V.rawTheta
 // opaque: V.IsThetaFunctional, V.rawTheta
 
-pred theIsThetaFunctionalRawThetaFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theIsThetaFunctionalRawThetaFactHolds(E) =
+  forall V: WeilSpace; fieldOfSpace(V) = E -> isThetaFunctional(V, rawThetaFunctional(V))
 
 intheory theIsThetaFunctionalRawThetaFact
 
@@ -2555,21 +2711,38 @@ intheory theExtIntegratedFact
 // lemma exists_rho_integrated_eq (y : n → 𝔸 E) (v : Model (realHeisenberg (realSigns E s))) : ∃ w : Model (realHeisenberg (realSigns E s)), ∀ f : 𝒮 V, V.ϱ y (V.integrated v f) = V.integrated w (V.finHeisenbergOp (finCoord y) f)
 // opaque: V.integrated, V.finHeisOp
 
-pred theExistsRhoIntegratedEqFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theExistsRhoIntegratedEqFactHolds(E) =
+  forall V: WeilSpace; forall y: AdeleVector; forall v: RealModelVector;
+    fieldOfSpace(V) = E ->
+    exists w: RealModelVector; forall f: SchwartzFunction;
+      isInSchwartzSpace(f, V) ->
+      rho(V, y, integrated(V, v, f)) = integrated(V, w, finHeisOp(V, finCoord(y), f))
 
 intheory theExistsRhoIntegratedEqFact
 
 // lemma rho_integrated_realCoord (y : n → 𝔸 E) (v : Model (realHeisenberg (realSigns E s))) (f : 𝒮 V) : V.ϱ y (V.integrated v f) = V.integrated (realHeisenbergOp (realCoord y) v) (V.ϱ (fun i : n ↦ (0, (y i).snd)) f)
 // opaque: V.integrated
 
-pred theRhoIntegratedRealCoordFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theRhoIntegratedRealCoordFactHolds(E) =
+  forall V: WeilSpace; forall y: AdeleVector; forall v: RealModelVector; forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    rho(V, y, integrated(V, v, f)) =
+      integrated(V, realHeisOp(realCoord(y), v), rho(V, finiteOnlyVector(y), f))
 
 intheory theRhoIntegratedRealCoordFact
 
 // `realVec_realCoord_add`: lemma realVec_realCoord_add : realVec (realCoord y) + (fun i : n ↦ (0, (y i).2)) = y
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRealVecRealCoordAddFactHolds(E: CMField)
+// not expressed: the index type n
+
+macro theRealVecRealCoordAddFactHolds(E) =
+  forall y: AdeleVector; addAdeleVector(realVec(realCoord(y)), finiteOnlyVector(y)) = y
 
 intheory theRealVecRealCoordAddFact
 
@@ -3102,7 +3275,13 @@ qed
 // @[simp] lemma projOn_integrated : V.projOn S (V.integrated v f) = V.integrated v (V.projOn S f)
 // opaque: V.integrated, V.projOn
 
-pred theProjOnIntegratedFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theProjOnIntegratedFactHolds(E) =
+  forall V: WeilSpace; forall S: FinPlaceSet; forall v: RealModelVector; forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    projOn(V, S, integrated(V, v, f)) = integrated(V, v, projOn(V, S, f))
 
 intheory theProjOnIntegratedFact
 
@@ -3149,7 +3328,19 @@ qed
 // lemma Space.boxProd_rho (hs : s ∘ e = s₁ ⊕ᵥ s₂) (y₁ : n₁ → 𝔸 E) (y₂ : n₂ → 𝔸 E) (f₁ : 𝒮 V₁) (f₂ : 𝒮 V₂) : boxProd hs (V₁.ϱ y₁ f₁) (V₂.ϱ y₂ f₂) = V.ϱ ((y₁ ⊕ᵥ y₂) ∘ e.symm) (boxProd hs f₁ f₂)
 // opaque: adeles, Space.boxProd_rho, e.symm
 
-pred theBoxProdRhoFactHolds(E: CMField)
+// lost: the index types n, n₁, n₂, the equivalence e, the signs s, s₁, s₂ and the hypothesis `hs`, which are recorded by isOrthogonalSplit
+
+macro theBoxProdRhoFactHolds(E) =
+  forall V: WeilSpace; forall V1: WeilSpace; forall V2: WeilSpace; forall y1: AdeleVector;
+  forall y2: AdeleVector; forall f1: SchwartzFunction; forall f2: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    fieldOfSpace(V1) = E ->
+    fieldOfSpace(V2) = E ->
+    isOrthogonalSplit(V, V1, V2) ->
+    isInSchwartzSpace(f1, V1) ->
+    isInSchwartzSpace(f2, V2) ->
+    boxProd(V, V1, V2, rho(V1, y1, f1), rho(V2, y2, f2)) =
+      rho(V, sumVector(V, V1, V2, y1, y2), boxProd(V, V1, V2, f1, f2))
 
 intheory theBoxProdRhoFact
 
@@ -3195,7 +3386,20 @@ qed
 // lemma Space.rho_boxProd (hs : s ∘ e = s₁ ⊕ᵥ s₂) (x : n → 𝔸 E) (f₁ : 𝒮 V₁) (f₂ : 𝒮 V₂) : V.ϱ x (boxProd hs f₁ f₂) = boxProd hs (V₁.ϱ (x ∘ e ∘ inl) f₁) (V₂.ϱ (x ∘ e ∘ inr) f₂)
 // opaque: adeles, Space.rho_boxProd
 
-pred theRhoBoxProdFactHolds(E: CMField)
+// lost: the index types n, n₁, n₂, the equivalence e, the signs s, s₁, s₂ and the hypothesis `hs`, which are recorded by isOrthogonalSplit
+
+macro theRhoBoxProdFactHolds(E) =
+  forall V: WeilSpace; forall V1: WeilSpace; forall V2: WeilSpace; forall x: AdeleVector;
+  forall f1: SchwartzFunction; forall f2: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    fieldOfSpace(V1) = E ->
+    fieldOfSpace(V2) = E ->
+    isOrthogonalSplit(V, V1, V2) ->
+    isInSchwartzSpace(f1, V1) ->
+    isInSchwartzSpace(f2, V2) ->
+    rho(V, x, boxProd(V, V1, V2, f1, f2)) =
+      boxProd(V, V1, V2, rho(V1, firstBlock(V, V1, V2, x), f1),
+        rho(V2, secondBlock(V, V1, V2, x), f2))
 
 intheory theRhoBoxProdFact
 
@@ -3560,7 +3764,8 @@ intheory theOfMemKfFact
 // lemma finMultiplier_eq_one_of_mem {k} : k ∈ Kf E ι → finMultiplier k = 1
 
 macro theFinMultiplierEqOneOfMemFactHolds(E) =
-  forall k: FinGroupElement; isInStdLevel(E, k) -> finMultiplier(k) = complex.ONE
+  forall k: FinGroupElement;
+    isInFiniteUnitaryGroup(k) -> isInStdLevel(E, k) -> finMultiplier(k) = complex.ONE
 
 intheory theFinMultiplierEqOneOfMemFact
 
@@ -3698,7 +3903,15 @@ qed
 // lemma Space.boxProd_vacElem (hs : s ∘ e = s₁ ⊕ᵥ s₂) : boxProd hs V₁.vacElem V₂.vacElem = V.vacElem
 // opaque: Space.boxProd_vacElem, V.vacElem
 
-pred theBoxProdVacElemFactHolds(E: CMField)
+// lost: the index types n, n₁, n₂, the equivalence e, the signs s, s₁, s₂ and the hypothesis `hs`, which are recorded by isOrthogonalSplit
+
+macro theBoxProdVacElemFactHolds(E) =
+  forall V: WeilSpace; forall V1: WeilSpace; forall V2: WeilSpace;
+    fieldOfSpace(V) = E ->
+    fieldOfSpace(V1) = E ->
+    fieldOfSpace(V2) = E ->
+    isOrthogonalSplit(V, V1, V2) ->
+    boxProd(V, V1, V2, vacElem(V1), vacElem(V2)) = vacElem(V)
 
 intheory theBoxProdVacElemFact
 
@@ -3745,7 +3958,8 @@ intheory theUpsilonMulFinMultiplierFact
 // lemma finMultiplier_inv (g : Gf E ι) : finMultiplier g⁻¹ = conj (finMultiplier g)
 
 macro theFinMultiplierInvFactHolds(E) =
-  forall g: FinGroupElement; finMultiplier(invFinGroup(g)) = complex.conj(finMultiplier(g))
+  forall g: FinGroupElement;
+    isInFiniteUnitaryGroup(g) -> finMultiplier(invFinGroup(g)) = complex.conj(finMultiplier(g))
 
 intheory theFinMultiplierInvFact
 
@@ -3794,7 +4008,13 @@ qed
 // lemma _root_.New.Gf.mulVec_mem_integralBox (g : Gf E n) (hg : ∀ w ∈ S, Gf.atPlace w g ∈ localIntGL n w) {x : n → 𝔸f E} : (g : Matrix n n (𝔸f E)) *ᵥ x ∈ integralBox n S ↔ x ∈ integralBox n S
 // opaque: Matrix, adeles, finite adeles 𝔸f E, Gf.atPlace, Gf.mulVec_mem_integralBox
 
-pred theMulVecMemIntegralBoxFactHolds(E: CMField)
+// lost: the index type n
+
+macro theMulVecMemIntegralBoxFactHolds(E) =
+  forall g: FinGroupElement; forall S: FinPlaceSet; forall x: FinAdeleVector;
+    isInFiniteUnitaryGroup(g) ->
+    isIntegralAtPlaces(g, S) ->
+    (isInIntegralBox(S, mulVecFin(g, x)) iff isInIntegralBox(S, x))
 
 intheory theMulVecMemIntegralBoxFact
 
@@ -3833,7 +4053,15 @@ qed
 // lemma omega_projOn {g : G E s} (hg : ∀ w ∈ S, g.snd.atPlace w ∈ localIntGL n w) (f : 𝒮 V) : V.ω g (V.projOn S f) = V.projOn S (V.ω g f)
 // opaque: V.projOn, g.snd.atPlace
 
-pred theProjOnFactHolds(E: CMField)
+// lost: the index type n and the signs s of the space
+
+macro theProjOnFactHolds(E) =
+  forall V: WeilSpace; forall g: AdelicGroupElement; forall S: FinPlaceSet;
+  forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    isIntegralAtPlaces(finPart(g), S) ->
+    omega(V, g, projOn(V, S, f)) = projOn(V, S, omega(V, g, f))
 
 intheory theProjOnFact
 
@@ -4479,7 +4707,12 @@ intheory theFinMultiplierEqOfSupportedOnFact
 // lemma glMultiplier_mul (h : ∀ w, b.map (evalAt w) = 1 ∨ b'.map (evalAt w) = 1) : glMultiplier (b * b') = glMultiplier b * glMultiplier b'
 // opaque: b'.map, b.map
 
-pred theGlMultiplierMulFactHolds(E: CMField)
+// lost: the index type ι
+
+macro theGlMultiplierMulFactHolds(E) =
+  forall b: FinGroupElement; forall b2: FinGroupElement;
+    (forall w: FinPlace; atPlace(b, w) = IDENTITY_LOCAL or atPlace(b2, w) = IDENTITY_LOCAL) ->
+    glMultiplier(mulFinGroup(b, b2)) = complex.mul(glMultiplier(b), glMultiplier(b2))
 
 intheory theGlMultiplierMulFact
 
@@ -4661,7 +4894,7 @@ qed
 // lemma finMultiplier_ne_zero (g : Gf E ι) : finMultiplier g ≠ 0
 
 macro theFinMultiplierNeZeroFactHolds(E) =
-  forall g: FinGroupElement; finMultiplier(g) != complex.ZERO
+  forall g: FinGroupElement; isInFiniteUnitaryGroup(g) -> finMultiplier(g) != complex.ZERO
 
 intheory theFinMultiplierNeZeroFact
 
@@ -4868,7 +5101,14 @@ qed
 // `integrated_realHeisOp`: lemma integrated_realHeisOp : V.integrated (realHeisOp y v) f = V.Ï± (realVec y) (V.integrated v f)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIntegratedRealHeisOpFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theIntegratedRealHeisOpFactHolds(E) =
+  forall V: WeilSpace; forall y: RealCoordVector; forall v: RealModelVector;
+  forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    integrated(V, realHeisOp(y, v), f) = rho(V, realVec(y), integrated(V, v, f))
 
 intheory theIntegratedRealHeisOpFact
 
@@ -5405,6 +5645,7 @@ qed
 macro leanExistsEqSmulOmegaVacElemHolds(E) =
   forall V: WeilSpace; forall g: FinGroupElement; forall f: SchwartzFunction;
     fieldOfSpace(V) = E ->
+    isInFiniteUnitaryGroup(g) ->
     isInFinitePart(f, V) ->
     (forall y: FinAdeleVector; isInStdLattice(E, y) -> finHeisOp(V, mulVecFin(g, y), f) = f) ->
     exists c: Complex; f = scaleFunction(c, finOmega(V, g, vacElem(V)))
@@ -5438,7 +5679,15 @@ qed
 // `integrated_integrated`: [Lean: @[simp] lemma integrated_integrated : V.integrated v (V.integrated w f) = w 0 • V.integrated v f]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIntegratedIntegratedFactHolds(E: CMField)
+// not expressed: the index type n and the signs s of the space
+
+macro theIntegratedIntegratedFactHolds(E) =
+  forall V: WeilSpace; forall v: RealModelVector; forall w: RealModelVector;
+  forall f: SchwartzFunction;
+    fieldOfSpace(V) = E ->
+    isInSchwartzSpace(f, V) ->
+    integrated(V, v, integrated(V, w, f)) =
+      scaleFunction(realModelValueAtZero(w), integrated(V, v, f))
 
 // `integrated_integrated`.
 hole theIntegratedIntegratedFactInternals:

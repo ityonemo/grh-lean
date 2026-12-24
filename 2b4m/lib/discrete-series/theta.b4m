@@ -17,11 +17,216 @@ theory gln <<< "../gln/schur-module.b4m"
 theory mathlib_e6 <<< "../../mathlib-e6.b4m"
 theory mathlib_k3 <<< "../../mathlib-k3.b4m"
 theory mathlib_p5 <<< "../../mathlib-p5.b4m"
+theory integer <<< "std/integer.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Int = integer.Int
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+
+const ZERO_INT = integer.ZERO
+
+oper addInt = integer.add
+oper mulInt = integer.mul
+oper negInt = integer.neg
+oper subInt = integer.sub
+
+pred lessThanInt = integer.lessThan
+pred lessThanNat = peano.lessThan
+
+// Vocabulary of the theta correspondence (`Lib/DiscreteSeries/Theta/OscillatorDefs`): `T : FockDualPair ε ε' ι` with row index type `R`, column
+// index type `C` and variable index type `R × C`; `l l' : HCParam`; polynomials are `MvPolynomial (R × C) ℂ`.
+// The index types, their finiteness and the sign vectors `ε`, `ε'` are carried by the pair `T` and are not tracked as arguments.
+// to relocate to lib/discrete-series/theta-defs.b4m
+
+sort FockDualPair
+sort HCParameter
+sort FockPolynomial
+sort RowIndex
+sort ColumnIndex
+sort VariableIndex
+sort WeightVector
+sort SignUnit
+sort OscillatorSign
+sort RowFunction
+sort ColumnFunction
+sort PolySubmodule
+sort LieElement
+
+// Lean: an element of the column Lie algebra (the row Lie algebra of `T.swap`); `LieElement` is an element of the row Lie algebra.
+
+sort ColumnLieElement
+
+const ZERO_POLY: FockPolynomial
+const POSITIVE_SIGN: SignUnit
+const TWO_INT: Int
+
+oper swapPair(T: FockDualPair) => FockDualPair
+oper negateSign(s: SignUnit) => SignUnit
+oper signTimesInt(s: SignUnit, x: Int) => Int
+oper addPoly(p: FockPolynomial, q: FockPolynomial) => FockPolynomial
+oper negPoly(p: FockPolynomial) => FockPolynomial
+oper scalarMulPoly(c: Complex, p: FockPolynomial) => FockPolynomial
+oper variableTimes(b: VariableIndex, p: FockPolynomial) => FockPolynomial
+oper pderivAt(b: VariableIndex, p: FockPolynomial) => FockPolynomial
+oper varEquiv(T: FockDualPair, r: RowIndex, c: ColumnIndex) => VariableIndex
+oper intAsComplex(x: Int) => Complex
+oper raiseOp(eta: OscillatorSign, a: VariableIndex, p: FockPolynomial) => FockPolynomial
+oper lowerOp(eta: OscillatorSign, a: VariableIndex, p: FockPolynomial) => FockPolynomial
+
+// Lean: `T.oscRows.E a b P`, `T.oscRows X P`, `T.polarisation P a b s`, `T.fockLaplacian a b P`.
+
+oper oscRowsE(T: FockDualPair, a: RowIndex, b: RowIndex, p: FockPolynomial) => FockPolynomial
+oper oscRowsAct(T: FockDualPair, X: LieElement, p: FockPolynomial) => FockPolynomial
+oper polarisation(
+  T: FockDualPair,
+  p: FockPolynomial,
+  a: RowIndex,
+  b: RowIndex,
+  s: SignUnit) => FockPolynomial
+oper fockLaplacian(T: FockDualPair, a: RowIndex, b: RowIndex, p: FockPolynomial) => FockPolynomial
+
+// Lean: `Derivation ℂ (MvPolynomial R ℂ) _`, families of matrices `M t`, `N t` indexed by `t : L` with `Matrix (I t) (I t) _`, `det`, the product over `t`.
+// The index types `L`, `I t` are not tracked.
+
+sort PolyDerivation
+sort IndexedMatrixFamily
+sort LayerIndex
+sort EntryIndex
+
+oper applyDerivation(D: PolyDerivation, p: FockPolynomial) => FockPolynomial
+oper familyEntry(
+  M: IndexedMatrixFamily,
+  t: LayerIndex,
+  k: EntryIndex,
+  i: EntryIndex) => FockPolynomial
+oper rowMixedEntry(
+  N: IndexedMatrixFamily,
+  M: IndexedMatrixFamily,
+  t: LayerIndex,
+  i: EntryIndex,
+  k: EntryIndex) => FockPolynomial
+oper traceSum(N: IndexedMatrixFamily) => Complex
+oper productOfDeterminants(M: IndexedMatrixFamily) => FockPolynomial
+
+// Lean: `s : Equiv.Perm _`, `w : R × C → ℕ`, the matched-pair weight function and the layering maps `ρ`, `κ` built from `w` and `s`.
+
+sort VariablePermutation
+sort VariableWeight
+
+oper matchedWeightFunction(T: FockDualPair, l: HCParameter, l2: HCParameter) => VariableWeight
+oper layeringRowMapOf(T: FockDualPair, w: VariableWeight, s: VariablePermutation) => LayeringMap
+oper layeringColumnMapOf(T: FockDualPair, w: VariableWeight) => LayeringMap
+
+// Lean: `(ite (ε' a = ε' b) 1 T.σ : ℂ)` for columns a, b, `∑ r, lowerOp T.η (T.varEquiv (r, a)) * raiseOp T.η (T.varEquiv (r, b))` applied to P, `(T.γ' : ℂ)`,
+// `(T.vacuumWeight (ε a) : ℂ)`.
+
+oper columnCrossFactor(T: FockDualPair, a: ColumnIndex, b: ColumnIndex) => Complex
+oper lowerRaiseSum(
+  T: FockDualPair,
+  a: ColumnIndex,
+  b: ColumnIndex,
+  p: FockPolynomial) => FockPolynomial
+oper swapOscRowsE(
+  T: FockDualPair,
+  a: ColumnIndex,
+  b: ColumnIndex,
+  p: FockPolynomial) => FockPolynomial
+oper gammaPrimeScalar(T: FockDualPair) => Complex
+oper vacuumWeightAt(T: FockDualPair, a: RowIndex) => Complex
+
+// Lean: `ε a = ε b`, `ε' a = ε' b`, `T.varSign (a, c)`, `T.γ`, `card R`, `card C`, `card ι`.
+
+pred sameRowSign(T: FockDualPair, a: RowIndex, b: RowIndex)
+
+oper varSign(T: FockDualPair, a: RowIndex, c: ColumnIndex) => SignUnit
+oper gammaInt(T: FockDualPair) => Int
+oper cardRowsMinusColumns(T: FockDualPair) => Int
+oper cardColumnsMinusRows(T: FockDualPair) => Int
+oper cardColumnsInt(T: FockDualPair) => Int
+oper cardIotaNat(T: FockDualPair) => Nat
+
+// Lean: `l r`, `l.lowestKType`, `T.centredParam l r`, `T.relWeight l r`, `l.HasLargeGap A`, `l.HasGap h`, `l.Injective`, `l.rootCone`.
+
+oper paramAt(l: HCParameter, r: RowIndex) => Int
+oper lowestKTypeAt(l: HCParameter, r: RowIndex) => Int
+oper lowestKTypeWeight(l: HCParameter) => WeightVector
+oper centredParam(T: FockDualPair, l: HCParameter, r: RowIndex) => Int
+oper relWeight(T: FockDualPair, l: HCParameter, r: RowIndex) => Int
+
+// Lean: `T.swap.relWeight l' c`.
+
+oper relWeightColumn(T: FockDualPair, l2: HCParameter, c: ColumnIndex) => Int
+oper absInt(x: Int) => Int
+oper centredParamColumn(T: FockDualPair, l2: HCParameter, c: ColumnIndex) => Int
+oper signedGapSum(T: FockDualPair, l: HCParameter, r: RowIndex) => Int
+oper varSignSum(T: FockDualPair, r: RowIndex) => Int
+oper applyRowFunction(F: RowFunction, r: RowIndex) => Int
+oper applyColumnFunction(G: ColumnFunction, c: ColumnIndex) => Int
+oper sumOverRows(F: RowFunction) => Int
+oper sumOverColumns(G: ColumnFunction) => Int
+
+pred hasLargeGap(l: HCParameter, A: Nat)
+pred hasGap(l: HCParameter, h: Nat)
+pred isInjectiveParameter(l: HCParameter)
+pred weightOffsetInRootCone(l: HCParameter, nu: WeightVector)
+
+oper weightShift(nu: WeightVector, a: RowIndex, b: RowIndex) => WeightVector
+
+// Lean: `IsMatch`, `IsMatchedPair`, `IsJointHarmonic`, `IsPreJointHarmonic`, `IsJointHighest`, `IsKHighest`, `IsHarmonic`, `IsRowHarmonic`,
+// `IsCompactPrimitive`, `IsLayering` and the products of determinants of a layering.
+
+pred isMatch(T: FockDualPair, l: HCParameter, l2: HCParameter)
+pred isMatchedPair(T: FockDualPair, l: HCParameter, l2: HCParameter, r: RowIndex, c: ColumnIndex)
+pred isJointHarmonic(T: FockDualPair, l: HCParameter, l2: HCParameter, p: FockPolynomial)
+pred isPreJointHarmonic(T: FockDualPair, l: HCParameter, l2: HCParameter, p: FockPolynomial)
+pred isJointHighest(
+  T: FockDualPair,
+  l: HCParameter,
+  l2: HCParameter,
+  p: FockPolynomial,
+  nu: WeightVector,
+  nu2: WeightVector)
+pred isKHighestRows(T: FockDualPair, l: HCParameter, nu: WeightVector, p: FockPolynomial)
+pred isHarmonic(T: FockDualPair, p: FockPolynomial)
+pred isRowHarmonic(T: FockDualPair, p: FockPolynomial)
+pred isCompactPrimitive(T: FockDualPair, l: HCParameter, p: FockPolynomial)
+
+sort LayeringMap
+
+pred isLayering(
+  T: FockDualPair,
+  l: HCParameter,
+  nu: WeightVector,
+  rho: LayeringMap,
+  kappa: LayeringMap)
+
+oper layeringProductDet(T: FockDualPair, rho: LayeringMap, kappa: LayeringMap) => FockPolynomial
+oper layeringProductDetOfTranspose(
+  T: FockDualPair,
+  rho: LayeringMap,
+  kappa: LayeringMap) => FockPolynomial
+
+// Lean: `innerProductSpace` Fischer inner product `⟪P, Q⟫ = fockPairing ℂ (map conj P) Q`, `perpInDegree j G`, `polyDegreeLE k`, `N ≤ G.comap f`, `G ∈ invtSubmodule`, `G = ⊤`.
+
+oper fischerInner(p: FockPolynomial, q: FockPolynomial) => Complex
+oper perpInDegree(j: Int, G: PolySubmodule) => PolySubmodule
+oper polyDegreeLE(k: Int) => PolySubmodule
+
+pred memSubmodule(p: FockPolynomial, G: PolySubmodule)
+pred isSubmoduleOf(G: PolySubmodule, H: PolySubmodule)
+pred isInvariantUnderSwapAction(T: FockDualPair, X: ColumnLieElement, G: PolySubmodule)
+pred isWholeSpace(G: PolySubmodule)
 
 // `isPreJointHarmonic`: Lean signature: omit [Fintype ι] in lemma FockDualPair.IsJointHighest.isPreJointHarmonic {Φ ν} : T.IsJointHighest l l' Φ l.lowestKType ν → T.IsPreJointHarmonic l l' Φ
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the instance `[Fintype ι]` is dropped (omitted in Lean); the polynomial ring and the sign data are carried by `T`.
 
-pred leanIsPreJointHarmonicHolds()
+macro leanIsPreJointHarmonicHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall Phi: FockPolynomial;
+  forall nu: WeightVector;
+    isJointHighest(T, l, l2, Phi, lowestKTypeWeight(l), nu) -> isPreJointHarmonic(T, l, l2, Phi)
+
 pred aSumOverASetIsTheSumOverItsNonzeroTermsHolds = mathlib_l5.aSumOverASetIsTheSumOverItsNonzeroTermsHolds
 
 // `isPreJointHarmonic`.
@@ -42,9 +247,17 @@ proof
 qed
 
 // `canonical_commutation`: [Lean: omit [Fintype R] in lemma canonical_commutation η (a b : R) P : raiseOp η a (raiseOp η b P) = raiseOp η b (raiseOp η a P) ∧ lowerOp η a (lowerOp η b P) = lowerOp η b (lowerOp η a P) ∧ lowerOp η a (raiseOp η b P) = raiseOp η b (lowerOp η a P) + ite (a = b) P 0]
-// opaque: raiseOp, lowerOp
+// Lost: the instance `[Fintype R]` is dropped (omitted in Lean); `R` is the sort `VariableIndex`; `ite (a = b) P 0` is split into the two cases `a = b` and `a != b`.
 
-pred theCanonicalCommutationFactHolds()
+macro theCanonicalCommutationFactHolds =
+  forall eta: OscillatorSign; forall a: VariableIndex; forall b: VariableIndex;
+  forall P: FockPolynomial;
+    raiseOp(eta, a, raiseOp(eta, b, P)) = raiseOp(eta, b, raiseOp(eta, a, P)) and
+    lowerOp(eta, a, lowerOp(eta, b, P)) = lowerOp(eta, b, lowerOp(eta, a, P)) and
+    ((a = b) ->
+     lowerOp(eta, a, raiseOp(eta, b, P)) = addPoly(raiseOp(eta, b, lowerOp(eta, a, P)), P)) and
+    ((a != b) -> lowerOp(eta, a, raiseOp(eta, b, P)) = raiseOp(eta, b, lowerOp(eta, a, P)))
+
 pred thePartialDerivativesOfAMultivariatePolynomialCommuteHolds = mathlib_j2.thePartialDerivativesOfAMultivariatePolynomialCommuteHolds
 
 hole theCanonicalCommutationFactInternals:
@@ -63,9 +276,19 @@ proof
 qed
 
 // `swap_oscRows_E`: [Lean: omit [Fintype ι] in lemma FockDualPair.swap_oscRows_E a b : T.swap.oscRows.E a b = (ite (ε' a = ε' b) 1 T.σ : ℂ) • -∑ r, lowerOp T.η (T.varEquiv (r, a)) * raiseOp T.η (T.varEquiv (r, b)) + ite (a = b) ↑T.γ' 0]
-// opaque: finite sums over a Finset, T.varEquiv, T.swap.oscRows.E
+// Lost: `[Fintype ι]` is dropped (omitted in Lean); the equation is stated on each polynomial `P`, the operators `E a b` and the sum of products of
+// operators being applied to `P`; `ite (ε' a = ε' b) 1 T.σ` is `columnCrossFactor(T, a, b)`; the sum over `r` is `lowerRaiseSum`; `ite (a = b) ↑T.γ' 0` is split in two cases.
 
-pred theSwapOscRowsEFactHolds()
+macro theSwapOscRowsEFactHolds =
+  forall T: FockDualPair; forall a: ColumnIndex; forall b: ColumnIndex; forall P: FockPolynomial;
+    ((a = b) ->
+     swapOscRowsE(T, a, b, P) =
+       addPoly(scalarMulPoly(columnCrossFactor(T, a, b), negPoly(lowerRaiseSum(T, a, b, P))),
+         scalarMulPoly(gammaPrimeScalar(T), P))) and
+    ((a != b) ->
+     swapOscRowsE(T, a, b, P) =
+       scalarMulPoly(columnCrossFactor(T, a, b), negPoly(lowerRaiseSum(T, a, b, P))))
+
 pred aFiniteSumDistributesOverScalarsNegationsDifferencesAndConstantsHolds = mathlib_j2.aFiniteSumDistributesOverScalarsNegationsDifferencesAndConstantsHolds
 
 hole theSwapOscRowsEFactInternals:
@@ -85,9 +308,12 @@ proof
 qed
 
 // `IsMatch.hasLargeGap`: [Lean: lemma IsMatch.hasLargeGap {R C ι} [Fintype R] [Fintype C] [Fintype ι] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (hm : IsMatch T l l') {A} (h : A ≤ card ι := by simp) : l.HasLargeGap A]
-// opaque: IsMatch, l.HasLargeGap
+// Lost: the instances `[Fintype R] [Fintype C] [Fintype ι]` and the sign vectors `ε`, `ε'` are carried by `T`; `A ≤ card ι` is `not lessThanNat(cardIotaNat(T), A)`.
 
-pred leanHasLargeGapHolds()
+macro leanHasLargeGapHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall A: Nat;
+    isMatch(T, l, l2) -> (not lessThanNat(cardIotaNat(T), A)) -> hasLargeGap(l, A)
+
 pred aParameterWithAGapHasEverySmallerGapHolds = rigidity.aParameterWithAGapHasEverySmallerGapHolds
 pred theCardinalityOfAFiniteTypeIsInvariantUnderAnEquivalenceHolds = mathlib_d5.theCardinalityOfAFiniteTypeIsInvariantUnderAnEquivalenceHolds
 
@@ -112,9 +338,12 @@ proof
 qed
 
 // `IsMatch.swap`: [Lean: lemma IsMatch.swap {R C ι} [Fintype R] [Fintype C] {ε ε'} {T : @FockDualPair R C ε ε' ι} {l' l} : IsMatch T l l' → IsMatch T.swap l' l]
-// opaque: IsMatch, FockDualPair.swap
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`.
 
-pred theMatchedParametersAreMatchedForTheSwappedDataHolds()
+macro theMatchedParametersAreMatchedForTheSwappedDataHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter;
+    isMatch(T, l, l2) -> isMatch(swapPair(T), l2, l)
+
 pred theUnitsOfTheIntegersAreOneAndMinusOneAndNeverEqualTheirNegativesHolds = mathlib_j2.theUnitsOfTheIntegersAreOneAndMinusOneAndNeverEqualTheirNegativesHolds
 
 hole theMatchedParametersAreMatchedForTheSwappedDataInternals:
@@ -135,9 +364,23 @@ proof
 qed
 
 // `oscRows_E_eq_polarisation_sub`: [Lean: lemma oscRows_E_eq_polarisation_sub {R C ι} [Fintype R] [Fintype C] {ε ε'} {T : @FockDualPair R C ε ε' ι} {a b P} (q : ε a = ε b) : T.oscRows.E a b P = T.polarisation P a b 1 - T.polarisation P b a (-1) + ite (a = b) (T.vacuumWeight (ε a) : ℂ) 0 • P]
-// opaque: FockDualPair.oscRows, FockDualPair.polarisation, FockDualPair.vacuumWeight
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `T.vacuumWeight (ε a)` is `vacuumWeightAt(T, a)` cast to `ℂ`;
+// `ite (a = b) (…) 0 • P` is split into the cases `a = b` and `a != b`.
 
-pred theRowOperatorIsADifferenceOfPolarisationsPlusTheVacuumWeightHolds()
+macro theRowOperatorIsADifferenceOfPolarisationsPlusTheVacuumWeightHolds =
+  forall T: FockDualPair; forall a: RowIndex; forall b: RowIndex; forall P: FockPolynomial;
+    sameRowSign(T, a, b) ->
+    (((a = b) ->
+      oscRowsE(T, a, b, P) =
+        addPoly(
+          addPoly(polarisation(T, P, a, b, POSITIVE_SIGN),
+            negPoly(polarisation(T, P, b, a, negateSign(POSITIVE_SIGN)))),
+          scalarMulPoly(vacuumWeightAt(T, a), P))) and
+     ((a != b) ->
+      oscRowsE(T, a, b, P) =
+        addPoly(polarisation(T, P, a, b, POSITIVE_SIGN),
+          negPoly(polarisation(T, P, b, a, negateSign(POSITIVE_SIGN))))))
+
 pred aConstantPolynomialTimesAPolynomialIsTheScalarMultipleAndConditionalSumsSplitHolds = mathlib_j2.aConstantPolynomialTimesAPolynomialIsTheScalarMultipleAndConditionalSumsSplitHolds
 
 hole theRowOperatorIsADifferenceOfPolarisationsPlusTheVacuumWeightInternals:
@@ -159,9 +402,24 @@ proof
 qed
 
 // `IsMatch.sum_cols_le_sum_rows`: [Lean: lemma IsMatch.sum_cols_le_sum_rows {R C ι} [Fintype R] [Fintype C] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (hm : IsMatch T l l') (F : R → ℤ) (G : C → ℤ) (e : (∀ r c, T.IsMatchedPair l l' r c → G c ≤ F r) ∧ (∀ r, |T.centredParam l r| < card R - card C → 0 ≤ F r) ∧ ∀ c, |T.swap.centredParam l' c| < card C - card R → G c ≤ 0) : ∑ c, G c ≤ ∑ r, F r]
-// opaque: IsMatch, FockDualPair.IsMatchedPair, FockDualPair.centredParam
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `F : R → ℤ` and `G : C → ℤ` are the sorts `RowFunction`
+// and `ColumnFunction`; the sums over `R` and `C` are `sumOverRows` and `sumOverColumns`; `|x| < card R - card C` is `lessThanInt(absInt(x), cardRowsMinusColumns(T))`.
 
-pred theSumOverTheColumnsIsAtMostTheSumOverTheRowsForMatchedParametersHolds()
+macro theSumOverTheColumnsIsAtMostTheSumOverTheRowsForMatchedParametersHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall F: RowFunction;
+  forall G: ColumnFunction;
+    isMatch(T, l, l2) ->
+    (forall r: RowIndex; forall c: ColumnIndex;
+       isMatchedPair(T, l, l2, r, c) ->
+       (not lessThanInt(applyRowFunction(F, r), applyColumnFunction(G, c)))) ->
+    (forall r: RowIndex;
+       lessThanInt(absInt(centredParam(T, l, r)), cardRowsMinusColumns(T)) ->
+       (not lessThanInt(applyRowFunction(F, r), ZERO_INT))) ->
+    (forall c: ColumnIndex;
+       lessThanInt(absInt(centredParamColumn(T, l2, c)), cardColumnsMinusRows(T)) ->
+       (not lessThanInt(ZERO_INT, applyColumnFunction(G, c)))) ->
+    (not lessThanInt(sumOverRows(F), sumOverColumns(G)))
+
 pred aDoubleSumOverFiniteSetsExchangesHolds = mathlib_l5.aDoubleSumOverFiniteSetsExchangesHolds
 pred aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds = mathlib_f5.aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds
 
@@ -192,9 +450,16 @@ proof
 qed
 
 // `HCParam.HasGap.two_mul_lowestKType_sub_vacuumWeight`: [Lean: lemma HCParam.HasGap.two_mul_lowestKType_sub_vacuumWeight {R C ι} [Fintype R] [Fintype C] {ε ε' l} {T : @FockDualPair R C ε ε' ι} {h} r (g : l.HasGap h) : 2 * T.relWeight l r = l r + ∑ j, ε r * ε j * (l j - l r).sign - (2 * T.γ - (card C - ∑ c, (T.varSign (r, c) : ℤ)))]
-// opaque: FockDualPair.relWeight, FockDualPair.varSign, l.HasGap
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; the gap hypothesis `l.HasGap h`
+// is the predicate `hasGap`; `∑ j, ε r * ε j * (l j - l r).sign` is `signedGapSum`; `card C - ∑ c, varSign (r, c)` is `cardColumnsInt(T)` minus `varSignSum(T, r)`.
 
-pred twiceTheRelativeWeightIsTheSumOfSignsMinusTheVacuumTermHolds()
+macro twiceTheRelativeWeightIsTheSumOfSignsMinusTheVacuumTermHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall h: Nat; forall r: RowIndex;
+    hasGap(l, h) ->
+    mulInt(TWO_INT, relWeight(T, l, r)) =
+      subInt(addInt(paramAt(l, r), signedGapSum(T, l, r)),
+        subInt(mulInt(TWO_INT, gammaInt(T)), subInt(cardColumnsInt(T), varSignSum(T, r))))
+
 pred theTwoMulLowestKTypeResultHolds = rigidity.theTwoMulLowestKTypeResultHolds
 
 hole twiceTheRelativeWeightIsTheSumOfSignsMinusTheVacuumTermInternals:
@@ -219,9 +484,14 @@ proof
 qed
 
 // `IsMatch.lowestKType_sub_vacuumWeight_eq_neg`: [Lean: lemma IsMatch.lowestKType_sub_vacuumWeight_eq_neg {R C ι} [Fintype R] [Fintype C] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (hm : IsMatch T l l') {r c} (e : T.IsMatchedPair l l' r c) : T.relWeight l r = -T.swap.relWeight l' c]
-// opaque: IsMatch, FockDualPair.relWeight, FockDualPair.IsMatchedPair
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`.
 
-pred theRelativeWeightsOfAMatchedPairAreNegativesOfEachOtherHolds()
+macro theRelativeWeightsOfAMatchedPairAreNegativesOfEachOtherHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall r: RowIndex;
+  forall c: ColumnIndex;
+    isMatch(T, l, l2) ->
+    isMatchedPair(T, l, l2, r, c) ->
+    relWeight(T, l, r) = negInt(relWeightColumn(T, l2, c))
 
 hole theRelativeWeightsOfAMatchedPairAreNegativesOfEachOtherInternals:
   theSumOverTheColumnsIsAtMostTheSumOverTheRowsForMatchedParametersHolds() ->
@@ -250,9 +520,16 @@ proof
 qed
 
 // `IsMatch.sign_mul_lowestKType_sub_nonneg`: [Lean: lemma IsMatch.sign_mul_lowestKType_sub_nonneg {R C ι} [Fintype R] [Fintype C] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (hm : IsMatch T l l') r (s : ℤˣ) (e : card C - card R < ↑s * T.centredParam l r) : 0 ≤ s * T.relWeight l r]
-// opaque: IsMatch, FockDualPair.relWeight, FockDualPair.centredParam
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `s : ℤˣ` is the sort `SignUnit`;
+// `card C - card R < ↑s * T.centredParam l r` is `lessThanInt(cardColumnsMinusRows(T), signTimesInt(s, centredParam(T, l, r)))`.
 
-pred theSignedRelativeWeightIsNonnegativeAtLargeCentredParametersHolds()
+macro theSignedRelativeWeightIsNonnegativeAtLargeCentredParametersHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall r: RowIndex;
+  forall s: SignUnit;
+    isMatch(T, l, l2) ->
+    lessThanInt(cardColumnsMinusRows(T), signTimesInt(s, centredParam(T, l, r))) ->
+    (not lessThanInt(signTimesInt(s, relWeight(T, l, r)), ZERO_INT))
+
 pred anIntegerIntervalHasAsManyElementsAsItsLengthAndAnInjectionBoundsCardinalitiesHolds = mathlib_j2.anIntegerIntervalHasAsManyElementsAsItsLengthAndAnInjectionBoundsCardinalitiesHolds
 
 hole theSignedRelativeWeightIsNonnegativeAtLargeCentredParametersInternals:
@@ -286,9 +563,16 @@ proof
 qed
 
 // `derivation_prod_det`: [Lean: omit [Fintype R] in lemma derivation_prod_det {L} [Fintype L] {I : L → Type} [∀ t, Fintype (I t)] {R} (D : Derivation ℂ (MvPolynomial R ℂ) _) (N M : ∀ t, Matrix (I t) _ _) (h : ∀ t i k, D (M t k i) = ∑ j, N t i j • M t k j) : D (∏ t, det (M t)) = (∑ t, ∑ i, N t i i) * ∏ t, det (M t)]
-// opaque: Derivation, Matrix.det
+// Lost: the instance `[Fintype R]` is dropped (omitted in Lean); `[Fintype L]`, `[∀ t, Fintype (I t)]` and the index types are not tracked;
+// `∑ j, N t i j • M t k j` is `rowMixedEntry(N, M, t, i, k)`; `∑ t, ∑ i, N t i i` is `traceSum(N)`; `∏ t, det (M t)` is `productOfDeterminants(M)`.
 
-pred aDerivationOfAProductOfDeterminantsIsTheTraceTimesTheProductHolds()
+macro aDerivationOfAProductOfDeterminantsIsTheTraceTimesTheProductHolds =
+  forall D: PolyDerivation; forall N: IndexedMatrixFamily; forall M: IndexedMatrixFamily;
+    (forall t: LayerIndex; forall i: EntryIndex; forall k: EntryIndex;
+       applyDerivation(D, familyEntry(M, t, k, i)) = rowMixedEntry(N, M, t, i, k)) ->
+    applyDerivation(D, productOfDeterminants(M)) =
+      scalarMulPoly(traceSum(N), productOfDeterminants(M))
+
 pred aDerivationOfAFiniteProductIsTheSumOfTheProductsWithOneFactorDifferentiatedHolds = mathlib_j2.aDerivationOfAFiniteProductIsTheSumOfTheProductsWithOneFactorDifferentiatedHolds
 pred theDeterminantOfAMatrixWhoseColumnIsAnUpdatedSumIsTheSumOfTheDeterminantsOfTheUpdatesHolds = mathlib_g1.theDeterminantOfAMatrixWhoseColumnIsAnUpdatedSumIsTheSumOfTheDeterminantsOfTheUpdatesHolds
 pred theDeterminantOfAMatrixOfIndependentVariablesIsNonzeroAndRenamingIsInjectiveHolds = mathlib_j2.theDeterminantOfAMatrixOfIndependentVariablesIsNonzeroAndRenamingIsInjectiveHolds
@@ -329,9 +613,15 @@ proof
 qed
 
 // `IsLayering.isKHighest_and_isHarmonic`: [Lean: omit [Fintype ι] in lemma IsLayering.isKHighest_and_isHarmonic {T l ν ρ κ} (H : IsLayering T l ν ρ κ) {P} (hP : P = ∏ t, det (of fun i j ↦ X (T.varEquiv (ρ t i, κ t j)))ᵀ) : l.IsKHighest T.oscRows ν P ∧ T.swap.IsHarmonic P]
-// opaque: IsLayering, HCParam.IsKHighest, FockDualPair.oscRows, FockDualPair.IsHarmonic
+// Lost: `[Fintype ι]` is dropped (omitted in Lean); the layering data `ρ`, `κ` of `IsLayering T l ν ρ κ` are the sorts `LayeringMap` and `LayeringMap`;
+// `∏ t, det (of fun i j ↦ X (T.varEquiv (ρ t i, κ t j)))ᵀ` is `layeringProductDetOfTranspose`; `l.IsKHighest T.oscRows ν P` is `isKHighestRows`.
 
-pred theProductOfMinorsOfALayeringIsKHighestAndHarmonicHolds()
+macro theProductOfMinorsOfALayeringIsKHighestAndHarmonicHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall nu: WeightVector; forall rho: LayeringMap;
+  forall kappa: LayeringMap; forall P: FockPolynomial;
+    isLayering(T, l, nu, rho, kappa) ->
+    P = layeringProductDetOfTranspose(T, rho, kappa) ->
+    (isKHighestRows(T, l, nu, P) and isHarmonic(swapPair(T), P))
 
 hole theProductOfMinorsOfALayeringIsKHighestAndHarmonicInternals:
   aDerivationOfAProductOfDeterminantsIsTheTraceTimesTheProductHolds() ->
@@ -372,9 +662,17 @@ proof
 qed
 
 // `IsLayering.joint_highest_prod_det`: [Lean: omit [Fintype ι] in lemma IsLayering.joint_highest_prod_det {T l ν ρ κ} (H : IsLayering T l ν ρ κ) {l' ν'} (H' : IsLayering T.swap l' ν' κ ρ) {P} (hP : P = ∏ t, det (of fun i j ↦ X (T.varEquiv (ρ t i, κ t j)))) : T.IsJointHighest l l' P ν ν']
-// opaque: IsLayering, FockDualPair.IsJointHighest
+// Lost: `[Fintype ι]` is dropped (omitted in Lean); the layering data are the sorts `LayeringMap` and `LayeringMap`; `∏ t, det (of fun i j ↦ X (T.varEquiv (ρ t i, κ t j)))`
+// is `layeringProductDet`; `T.IsJointHighest l l' P ν ν'` is `isJointHighest`.
 
-pred theJointHighestProdDetFactHolds()
+macro theJointHighestProdDetFactHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall nu: WeightVector; forall rho: LayeringMap;
+  forall kappa: LayeringMap; forall l2: HCParameter; forall nu2: WeightVector;
+  forall P: FockPolynomial;
+    isLayering(T, l, nu, rho, kappa) ->
+    isLayering(swapPair(T), l2, nu2, kappa, rho) ->
+    P = layeringProductDet(T, rho, kappa) ->
+    isJointHighest(T, l, l2, P, nu, nu2)
 
 hole theJointHighestProdDetFactInternals:
   theProductOfMinorsOfALayeringIsKHighestAndHarmonicHolds() ->
@@ -402,9 +700,16 @@ proof
 qed
 
 // `IsMatch.isLayering`: [Lean: lemma IsMatch.isLayering {R C ι} [Fintype R] [Fintype C] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (hm : IsMatch T l l') (s : Equiv.Perm _) {w} (hw : w = (fun (r, c) ↦ ite (T.IsMatchedPair l l' r c) (T.relWeight l r).natAbs 0) ∘ T.varEquiv.symm) : IsLayering T l l.lowestKType (fun (t : Fin (univ.sup w) × _) (x : {x // t.1 < w x ∧ s ((T.varEquiv.symm x).map ε ε') = t.2}) ↦ (T.varEquiv.symm x).1) fun _ x ↦ (T.varEquiv.symm x).2]
-// opaque: IsMatch, IsLayering, FockDualPair.IsMatchedPair, FockDualPair.relWeight
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; the layering maps `ρ`, `κ` of the conclusion are
+// `layeringRowMapOf(T, w, s)` and `layeringColumnMapOf(T, w)`, built from the weight `w` of the matched pairs.
 
-pred aMatchOfParametersHasLayersOfItsMatchedPairsHolds()
+macro aMatchOfParametersHasLayersOfItsMatchedPairsHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter;
+  forall s: VariablePermutation; forall w: VariableWeight;
+    isMatch(T, l, l2) ->
+    w = matchedWeightFunction(T, l, l2) ->
+    isLayering(T, l, lowestKTypeWeight(l), layeringRowMapOf(T, w, s), layeringColumnMapOf(T, w))
+
 pred aSumOverTheImageOfAnInjectiveMapOnASetIsTheSumOverTheSetHolds = mathlib_d2.aSumOverTheImageOfAnInjectiveMapOnASetIsTheSumOverTheSetHolds
 pred theLowestKTypeIsKDominantForTheNegatedParameterHolds = flensted_jensen.theLowestKTypeIsKDominantForTheNegatedParameterHolds
 
@@ -447,9 +752,11 @@ proof
 qed
 
 // `IsMatch.exists_isJointHarmonic`: [Lean: lemma IsMatch.exists_isJointHarmonic {R C ι} [Fintype R] [Fintype C] [Fintype ι] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (hm : IsMatch T l l') : ∃ Φ, IsJointHarmonic T l l' Φ]
-// opaque: IsMatch, IsJointHarmonic
+// Lost: the instances `[Fintype R] [Fintype C] [Fintype ι]` and the sign vectors `ε`, `ε'` are carried by `T`.
 
-pred aMatchOfParametersHasAJointHarmonicHolds()
+macro aMatchOfParametersHasAJointHarmonicHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter;
+    isMatch(T, l, l2) -> (exists Phi: FockPolynomial; isJointHarmonic(T, l, l2, Phi))
 
 hole aMatchOfParametersHasAJointHarmonicInternals:
   theJointHighestProdDetFactHolds() ->
@@ -657,9 +964,11 @@ proof
 qed
 
 // `IsJointHarmonic.swap`: [Lean: lemma IsJointHarmonic.swap (h : IsJointHarmonic T l l' P) : IsJointHarmonic T.swap l' l P  -- with {R C ι} [Fintype R] [Fintype C] {ε ε'} {T : @FockDualPair R C ε ε' ι} (Lib/DiscreteSeries/Theta/FischerDecomposition)]
-// opaque: IsJointHarmonic, FockDualPair.swap, FockDualPair.IsJointHighest
+// Lost: the instances `[Fintype R] [Fintype C] [Fintype ι]` and the sign vectors `ε`, `ε'` are carried by `T`.
 
-pred aJointHarmonicOfAMatchedPairIsAJointHarmonicOfTheSwappedPairHolds()
+macro aJointHarmonicOfAMatchedPairIsAJointHarmonicOfTheSwappedPairHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall P: FockPolynomial;
+    isJointHarmonic(T, l, l2, P) -> isJointHarmonic(swapPair(T), l2, l, P)
 
 hole aJointHarmonicOfAMatchedPairIsAJointHarmonicOfTheSwappedPairInternals:
   theMatchedParametersAreMatchedForTheSwappedDataHolds() ->
@@ -680,9 +989,12 @@ proof
 qed
 
 // `inner_X_mul`: [Lean: lemma inner_X_mul : ⟪X b * P, Q⟫_ℂ = ⟪P, pderiv b Q⟫_ℂ ∧ ⟪P, X b * Q⟫_ℂ = ⟪pderiv b P, Q⟫_ℂ  -- for the Fischer inner product space structure on MvPolynomial ι ℂ, ⟪P, Q⟫ = fockPairing ℂ (map conj P) Q, defined by the scoped instances NormedAddCommGroup and InnerProductSpace ℂ (Lib/DiscreteSeries/Theta/FischerDecomposition)]
-// opaque: MvPolynomial ι ℂ, the Fischer inner product (fockPairing), MvPolynomial.pderiv
+// Lost: the Fischer inner product space structure on `MvPolynomial ι ℂ` (`⟪P, Q⟫ = fockPairing ℂ (map conj P) Q`) is the oper `fischerInner`.
 
-pred theFischerInnerProductOnThePolynomialsMovesAVariableMultiplicationToTheDerivativeInThatVariableHolds()
+macro theFischerInnerProductOnThePolynomialsMovesAVariableMultiplicationToTheDerivativeInThatVariableHolds =
+  forall b: VariableIndex; forall P: FockPolynomial; forall Q: FockPolynomial;
+    fischerInner(variableTimes(b, P), Q) = fischerInner(P, pderivAt(b, Q)) and
+    fischerInner(P, variableTimes(b, Q)) = fischerInner(pderivAt(b, P), Q)
 
 hole theFischerInnerProductOnThePolynomialsMovesAVariableMultiplicationToTheDerivativeInThatVariableInternals:
   algebra.theFockPairingMulXFactHolds() ->
@@ -723,9 +1035,18 @@ proof
 qed
 
 // `fockLaplacian_eq_zero`: [Lean: lemma fockLaplacian_eq_zero (ih : ∀ k < j, polyDegreeLE k ≤ G) (h : P ∈ perpInDegree j G) (o : ε a ≠ ε b) (s : Q = T.fockLaplacian a b P) (g : Q ∈ G → T.oscRows.E b a Q ∈ G) : Q = 0  -- polyDegreeLE j = restrictSupport {d | d.degree ≤ j}, perpInDegree j G = (polyDegreeLE j ⊓ G)ᗮ ⊓ polyDegreeLE j, orthogonality for the Fischer inner product, with the same-file lemma glOp_mem_polyDegreeLE (Lib/DiscreteSeries/Theta/FischerDecomposition)]
-// opaque: FockDualPair.fockLaplacian, FockDualPair.oscRows, Submodule.orthogonal, MvPolynomial.restrictSupport
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `polyDegreeLE k ≤ G` is `isSubmoduleOf(polyDegreeLE(k), G)`;
+// `perpInDegree j G` is the oper `perpInDegree` (orthogonality for the Fischer inner product); `∀ k < j` ranges over `k : Int`.
 
-pred aPolynomialOrthogonalToTheLowerDegreePartOfASubmoduleHasVanishingLaplaciansForTheOppositeSignsHolds()
+macro aPolynomialOrthogonalToTheLowerDegreePartOfASubmoduleHasVanishingLaplaciansForTheOppositeSignsHolds =
+  forall T: FockDualPair; forall a: RowIndex; forall b: RowIndex; forall j: Int;
+  forall G: PolySubmodule; forall P: FockPolynomial; forall Q: FockPolynomial;
+    (forall k: Int; lessThanInt(k, j) -> isSubmoduleOf(polyDegreeLE(k), G)) ->
+    memSubmodule(P, perpInDegree(j, G)) ->
+    (not sameRowSign(T, a, b)) ->
+    Q = fockLaplacian(T, a, b, P) ->
+    (memSubmodule(Q, G) -> memSubmodule(oscRowsE(T, b, a, Q), G)) ->
+    Q = ZERO_POLY
 
 hole aPolynomialOrthogonalToTheLowerDegreePartOfASubmoduleHasVanishingLaplaciansForTheOppositeSignsInternals:
   theFischerInnerProductOnThePolynomialsMovesAVariableMultiplicationToTheDerivativeInThatVariableHolds() ->
@@ -754,9 +1075,16 @@ proof
 qed
 
 // `fockLaplacian_eq_zero_of_isKHighest`: [Lean: lemma fockLaplacian_eq_zero_of_isKHighest (W : l.IsKHighest T.oscRows ν P) (H : ∀ a b, ε a ≠ ε b → l.IsKHighest T.oscRows (ν + single a 1 - single b 1) (T.fockLaplacian a b P) → T.fockLaplacian a b P = 0) : T.IsRowHarmonic P  (Lib/DiscreteSeries/Theta/FischerDecomposition)]
-// opaque: HCParam.IsKHighest, FockDualPair.oscRows, FockDualPair.fockLaplacian, FockDualPair.IsRowHarmonic
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `ν + single a 1 - single b 1` is `weightShift(ν, a, b)`.
 
-pred aKHighestPolynomialWhoseLaplaciansAreNotKHighestHasVanishingLaplaciansHolds()
+macro aKHighestPolynomialWhoseLaplaciansAreNotKHighestHasVanishingLaplaciansHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall nu: WeightVector; forall P: FockPolynomial;
+    isKHighestRows(T, l, nu, P) ->
+    (forall a: RowIndex; forall b: RowIndex;
+       (not sameRowSign(T, a, b)) ->
+       isKHighestRows(T, l, weightShift(nu, a, b), fockLaplacian(T, a, b, P)) ->
+       fockLaplacian(T, a, b, P) = ZERO_POLY) ->
+    isRowHarmonic(T, P)
 
 hole aKHighestPolynomialWhoseLaplaciansAreNotKHighestHasVanishingLaplaciansInternals:
   groups.theIntWeightInductionFactHolds() ->
@@ -781,9 +1109,17 @@ proof
 qed
 
 // `mapsTo_perpInDegree`: [Lean: lemma mapsTo_perpInDegree (h : ε a = ε b) (S : N ≤ G.comap (T.oscRows.E b a)) : Set.MapsTo (T.oscRows.E a b) (perpInDegree j G) (perpInDegree j N)  (Lib/DiscreteSeries/Theta/FischerDecomposition)]
-// opaque: FockDualPair.oscRows, Submodule.orthogonal, MvPolynomial.restrictSupport, Set.MapsTo
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `N ≤ G.comap (T.oscRows.E b a)` is the pointwise condition
+// that `E b a` sends `N` into `G`; `Set.MapsTo` is the implication on members.
 
-pred aWeightOperatorOfEqualSignsMapsTheOrthogonalPartOfOneSubmoduleIntoTheOrthogonalPartOfAnotherHolds()
+macro aWeightOperatorOfEqualSignsMapsTheOrthogonalPartOfOneSubmoduleIntoTheOrthogonalPartOfAnotherHolds =
+  forall T: FockDualPair; forall a: RowIndex; forall b: RowIndex; forall j: Int;
+  forall G: PolySubmodule; forall N: PolySubmodule;
+    sameRowSign(T, a, b) ->
+    (forall x: FockPolynomial; memSubmodule(x, N) -> memSubmodule(oscRowsE(T, b, a, x), G)) ->
+    (forall P: FockPolynomial;
+       memSubmodule(P, perpInDegree(j, G)) ->
+       memSubmodule(oscRowsE(T, a, b, P), perpInDegree(j, N)))
 
 hole aWeightOperatorOfEqualSignsMapsTheOrthogonalPartOfOneSubmoduleIntoTheOrthogonalPartOfAnotherInternals:
   theRowOperatorIsADifferenceOfPolarisationsPlusTheVacuumWeightHolds() ->
@@ -812,9 +1148,10 @@ proof
 qed
 
 // `eq_zero_of_mem_perpInDegree`: [Lean: lemma eq_zero_of_mem_perpInDegree (h : P ∈ perpInDegree j N) : P ∈ N → P = 0  (Lib/DiscreteSeries/Theta/FischerDecomposition)]
-// opaque: Submodule.orthogonal, MvPolynomial.restrictSupport
 
-pred aPolynomialOrthogonalToASubmoduleAndInItIsZeroHolds()
+macro aPolynomialOrthogonalToASubmoduleAndInItIsZeroHolds =
+  forall j: Int; forall N: PolySubmodule; forall P: FockPolynomial;
+    memSubmodule(P, perpInDegree(j, N)) -> memSubmodule(P, N) -> P = ZERO_POLY
 
 hole aPolynomialOrthogonalToASubmoduleAndInItIsZeroInternals:
   theFischerInnerProductOnThePolynomialsMovesAVariableMultiplicationToTheDerivativeInThatVariableHolds() ->
@@ -838,9 +1175,26 @@ proof
 qed
 
 // `polarisation_eq_of_isCompactPrimitive`: [Lean: lemma polarisation_eq_of_isCompactPrimitive {P} (hl : l.Injective) (h : T.oscRows.IsCompactPrimitive l P) (hP : T.swap.IsRowHarmonic P) a (s : ℤˣ) : (∀ b, ε a = ε b → s * l b < s * l a → T.polarisation P a b s = 0) ∧ (T.oscRows.E a a P = (l.lowestKType a : ℂ) • P → let k := s * T.relWeight l a; 0 ≤ k → T.polarisation P a a s = (k : ℂ) • P ∧ ∀ c, T.varSign (a, c) = -s → pderiv (T.varEquiv (a, c)) P = 0)  (Lib/DiscreteSeries/Theta/JointHarmonicUnique)]
-// opaque: FockDualPair.oscRows, FockDualPair.polarisation, FockDualPair.relWeight, FockDualPair.varSign, GlModule.IsCompactPrimitive, FockDualPair.IsRowHarmonic
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`; `l.Injective` is `isInjectiveParameter`; `s * l b < s * l a` is
+// `lessThanInt(signTimesInt(s, paramAt(l, b)), signTimesInt(s, paramAt(l, a)))`; `0 ≤ k` is `not lessThanInt(k, ZERO_INT)`; `(l.lowestKType a : ℂ) • P` is
+// `scalarMulPoly(intAsComplex(lowestKTypeAt(l, a)), P)`; `T.oscRows.IsCompactPrimitive l P` is `isCompactPrimitive`.
 
-pred theDerivativeOfAPolynomialKilledByTheCompactRaisingOperatorsAndTheColumnLaplaciansIsDeterminedByThePolarisationsHolds()
+macro theDerivativeOfAPolynomialKilledByTheCompactRaisingOperatorsAndTheColumnLaplaciansIsDeterminedByThePolarisationsHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall P: FockPolynomial; forall a: RowIndex;
+  forall s: SignUnit;
+    isInjectiveParameter(l) ->
+    isCompactPrimitive(T, l, P) ->
+    isRowHarmonic(swapPair(T), P) ->
+    ((forall b: RowIndex;
+        sameRowSign(T, a, b) ->
+        lessThanInt(signTimesInt(s, paramAt(l, b)), signTimesInt(s, paramAt(l, a))) ->
+        polarisation(T, P, a, b, s) = ZERO_POLY) and
+     (oscRowsE(T, a, a, P) = scalarMulPoly(intAsComplex(lowestKTypeAt(l, a)), P) ->
+      (not lessThanInt(signTimesInt(s, relWeight(T, l, a)), ZERO_INT)) ->
+      (polarisation(T, P, a, a, s) =
+         scalarMulPoly(intAsComplex(signTimesInt(s, relWeight(T, l, a))), P) and
+       (forall c: ColumnIndex;
+          varSign(T, a, c) = negateSign(s) -> pderivAt(varEquiv(T, a, c), P) = ZERO_POLY))))
 
 hole theDerivativeOfAPolynomialKilledByTheCompactRaisingOperatorsAndTheColumnLaplaciansIsDeterminedByThePolarisationsInternals:
   theRowOperatorIsADifferenceOfPolarisationsPlusTheVacuumWeightHolds() ->
@@ -877,9 +1231,15 @@ proof
 qed
 
 // `IsMatch.unique`: [Lean: lemma IsMatch.unique {P Q} (hm : IsMatch T l l') (hP : T.IsPreJointHarmonic l l' P) (hQ : T.IsPreJointHarmonic l l' Q) : ∃ c : ℂ, P = c • Q  -- with {R C ι} [Fintype R] [Fintype C] {ε ε' l l'} {T : @FockDualPair R C ε ε' ι} (Lib/DiscreteSeries/Theta/JointHarmonicUnique)]
-// opaque: IsMatch, FockDualPair.IsPreJointHarmonic
+// Lost: the instances `[Fintype R] [Fintype C]` and the sign vectors `ε`, `ε'` are carried by `T`.
 
-pred twoPreJointHarmonicPolynomialsOfMatchedParametersAreProportionalHolds()
+macro twoPreJointHarmonicPolynomialsOfMatchedParametersAreProportionalHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall P: FockPolynomial;
+  forall Q: FockPolynomial;
+    isMatch(T, l, l2) ->
+    isPreJointHarmonic(T, l, l2, P) ->
+    isPreJointHarmonic(T, l, l2, Q) ->
+    (exists c: Complex; P = scalarMulPoly(c, Q))
 
 hole twoPreJointHarmonicPolynomialsOfMatchedParametersAreProportionalInternals:
   theDerivativeOfAPolynomialKilledByTheCompactRaisingOperatorsAndTheColumnLaplaciansIsDeterminedByThePolarisationsHolds() ->
@@ -912,9 +1272,28 @@ proof
 qed
 
 // `IsJointHarmonic.howe_argument`: [Lean: lemma IsJointHarmonic.howe_argument {R C ι} [Fintype R] [Fintype C] [Fintype ι] {ε ε' l l' y} {T : @FockDualPair R C ε ε' ι} (hΦ : IsJointHarmonic T l l' y) G (hG : ∀ X, G ∈ (T.swap.oscRows X).invtSubmodule) (h0 : y ∈ G) (hc : ∀ {ν} P X, l.IsKHighest T.oscRows ν P → ν - l.lowestKType ∉ l.rootCone → T.oscRows X P ∈ G) (K : ∀ a b {P}, ε a = ε b → l b < l a → T.oscRows.E b a P ∈ G) (L : ∀ a {P}, T.oscRows.E a a P - (l.lowestKType a : ℂ) • P ∈ G) : G = ⊤  (Lib/DiscreteSeries/Theta/HoweArgument)]
-// opaque: IsJointHarmonic, FockDualPair.oscRows, HCParam.IsKHighest, HCParam.rootCone, Module.End.invtSubmodule
+// Lost: the instances `[Fintype R] [Fintype C] [Fintype ι]` and the sign vectors `ε`, `ε'` are carried by `T`; `G ∈ (T.swap.oscRows X).invtSubmodule` is
+// `isInvariantUnderSwapAction`; `ν - l.lowestKType ∉ l.rootCone` is `not weightOffsetInRootCone(l, ν)`; `G = ⊤` is `isWholeSpace`.
 
-pred aJointHarmonicTogetherWithTheImagesOfTheRowOperatorsGeneratesTheWholeFockSpaceOfPolynomialsHolds()
+macro aJointHarmonicTogetherWithTheImagesOfTheRowOperatorsGeneratesTheWholeFockSpaceOfPolynomialsHolds =
+  forall T: FockDualPair; forall l: HCParameter; forall l2: HCParameter; forall y: FockPolynomial;
+  forall G: PolySubmodule;
+    isJointHarmonic(T, l, l2, y) ->
+    (forall X: ColumnLieElement; isInvariantUnderSwapAction(T, X, G)) ->
+    memSubmodule(y, G) ->
+    (forall nu: WeightVector; forall P: FockPolynomial; forall X: LieElement;
+       isKHighestRows(T, l, nu, P) ->
+       (not weightOffsetInRootCone(l, nu)) ->
+       memSubmodule(oscRowsAct(T, X, P), G)) ->
+    (forall a: RowIndex; forall b: RowIndex; forall P: FockPolynomial;
+       sameRowSign(T, a, b) ->
+       lessThanInt(paramAt(l, b), paramAt(l, a)) ->
+       memSubmodule(oscRowsE(T, b, a, P), G)) ->
+    (forall a: RowIndex; forall P: FockPolynomial;
+       memSubmodule(
+         addPoly(oscRowsE(T, a, a, P),
+           negPoly(scalarMulPoly(intAsComplex(lowestKTypeAt(l, a)), P))), G)) ->
+    isWholeSpace(G)
 
 hole aJointHarmonicTogetherWithTheImagesOfTheRowOperatorsGeneratesTheWholeFockSpaceOfPolynomialsInternals:
   aWeightOperatorOfEqualSignsMapsTheOrthogonalPartOfOneSubmoduleIntoTheOrthogonalPartOfAnotherHolds() ->

@@ -6,6 +6,7 @@ theory mathlib_d5 <<< "../../mathlib-d5.b4m"
 theory groups <<< "../../lib/general/groups.b4m"
 theory mathlib_l5 <<< "../../mathlib-l5.b4m"
 theory magnitudes <<< "../data/magnitudes.b4m"
+theory peano <<< "std/peano.b4m"
 
 pred theCardinalityOfAFiniteTypeIsInvariantUnderAnEquivalenceHolds = mathlib_d5.theCardinalityOfAFiniteTypeIsInvariantUnderAnEquivalenceHolds
 pred quantifyingOverAnEquivalentTypeIsTheSame = groups.quantifyingOverAnEquivalentTypeIsTheSame
@@ -254,10 +255,78 @@ proof
       the-cardinality-of-a-finite-type-is-invariant-under-an-equivalence]
 qed
 
-// `paramsCorrespond_grid`: the parameters at adjacent grid indices correspond
-// opaque: ParamsCorrespond, D.gridWeight, D.gridParam, D.gridSigns, the Bool binders d and z, the index equation e
+// Vocabulary of `New/Exchange/GridParameters`: the grids `Data.gridParam`, `Data.gridSigns`, `Data.gridWeight`, the Bool binders
+// `z`, `d`, `ParamsCorrespond`, `negIf`.
+// to relocate to new/exchange/grid-parameters.b4m (its Lean mirror); near-duplicates of lib/siegel-weil/sharp-data.b4m
 
-pred theParametersOfTheGridCorrespondAtAdjacentRanksHolds(D: Data, o: Nat, i: Nat, j: Nat)
+// `Bool`: `GRID_TRUE`, `GRID_FALSE`, `!z`, `z.toNat`
+
+sort GridFlag
+
+const GRID_TRUE: GridFlag
+const GRID_FALSE: GridFlag
+
+oper notFlag(z: GridFlag) => GridFlag
+oper flagToNat(z: GridFlag) => Nat
+
+macro isFlag(z) = z = GRID_TRUE or z = GRID_FALSE
+
+sort SignFamily
+sort ParameterFamily
+sort PlaceWeight
+
+oper monusNat = peano.monus
+oper succ = peano.succ
+
+const ZERO_NAT = peano.ZERO
+
+// `a / b` on natural numbers, total in Lean
+
+oper divideNat(a: Nat, b: Nat) => Nat
+
+// `negCount`, `1 : n → ℤˣ`
+
+oper negCount(eps: SignFamily) => Nat
+oper unitSigns(eps: SignFamily) => SignFamily
+
+// `D.gridSigns z o i j`, `D.gridParam z o i j`, `D.gridWeight c l (D.GridIndex z i j)`
+
+oper gridSigns(D: Data, z: GridFlag, o: Nat, i: Nat, j: Nat) => SignFamily
+oper gridParam(D: Data, z: GridFlag, o: Nat, i: Nat, j: Nat) => ParameterFamily
+oper gridWeight(D: Data, c: GridFlag, l: Nat, z: GridFlag, i: Nat, j: Nat) => PlaceWeight
+
+// `negIf d l`
+
+oper negIf(d: GridFlag, l: ParameterFamily) => ParameterFamily
+
+// `ParamsCorrespond γ γ' l l' s s'`
+
+pred paramsCorrespond(
+  gamma: PlaceWeight,
+  gamma2: PlaceWeight,
+  l: ParameterFamily,
+  l2: ParameterFamily,
+  s: SignFamily,
+  s2: SignFamily)
+
+// `paramsCorrespond_grid`: the parameters at adjacent grid indices correspond
+// Lost: the index types `D.GridIndex z i j` are recorded by the arguments of `gridWeight`; the tuple equation `e` is the
+// two cases of `bif d then … else …`; the parameter `l` at each place τ is the family `gridParam`.
+
+macro theParametersOfTheGridCorrespondAtAdjacentRanksHolds(D, o, i, j) =
+  forall d: GridFlag; forall z: GridFlag; forall c: GridFlag; forall l: Nat; forall i2: Nat;
+  forall j2: Nat;
+    isFlag(d) ->
+    isFlag(z) ->
+    isFlag(c) ->
+    ((d = GRID_TRUE and c = z and l = i and i2 = succ(i) and j2 = j) or
+     (d = GRID_FALSE and c = notFlag(z) and l = addNat(j, o) and i2 = i and j2 = succ(j))) ->
+    lessOrEqualNat(i2, liftCount(D)) ->
+    lessOrEqualNat(j2, liftCount(D)) ->
+    (o = ZERO_NAT or i2 = ZERO_NAT) ->
+    paramsCorrespond(gridWeight(D, c, l, z, i, j), gridWeight(D, c, l, z, i2, j2),
+      negIf(d, gridParam(D, z, o, i, j)), negIf(d, gridParam(D, z, o, i2, j2)),
+      gridSigns(D, z, o, i, j), gridSigns(D, z, o, i2, j2))
 
 intheory theParametersOfTheGridCorrespondAtAdjacentRanks
 
@@ -303,9 +372,13 @@ proof
 qed
 
 // `card_neg_gridSigns` (`new/exchange/grid-parameters.b4m`): `lemma card_neg_gridSigns z i j : negCount (D.gridSigns z 0 i j) = (D.m - j + z.toNat) / 2`
-// opaque: D.gridSigns, z.toNat, negCount
+// Lost: `D.m - j` is truncated natural subtraction; `z` is a Bool.
 
-pred theCardNegGridSignsResultHolds(D: Data, i: Nat, j: Nat)
+macro theCardNegGridSignsResultHolds(D, i, j) =
+  forall z: GridFlag;
+    isFlag(z) ->
+    negCount(gridSigns(D, z, ZERO_NAT, i, j)) =
+      divideNat(addNat(monusNat(liftCount(D), j), flagToNat(z)), TWO_NAT)
 
 intheory theCardNegGridSignsResult
 
@@ -328,9 +401,13 @@ proof
 qed
 
 // `gridSigns_eq_one` (`new/exchange/grid-parameters.b4m`): `lemma gridSigns_eq_one (h : D.m ≤ j) : D.gridSigns z 0 i j = 1`
-// opaque: D.gridSigns, the Bool binder z
+// Lost: `z` is a Bool.
 
-pred theGridSignsEqOneResultHolds(D: Data, i: Nat, j: Nat)
+macro theGridSignsEqOneResultHolds(D, i, j) =
+  forall z: GridFlag;
+    isFlag(z) ->
+    lessOrEqualNat(liftCount(D), j) ->
+    gridSigns(D, z, ZERO_NAT, i, j) = unitSigns(gridSigns(D, z, ZERO_NAT, i, j))
 
 intheory theGridSignsEqOneResult
 

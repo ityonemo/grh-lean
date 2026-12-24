@@ -21,6 +21,399 @@ theory point_class <<< "../cohomology/point-class.b4m"
 theory local <<< "local.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 
+// Vocabulary for the discrete-module cohomology of the Lean statements below. The ambient profinite group Γ, its
+// topology and the coefficient ring R = ℤ are implicit in every symbol and not recorded.
+
+// `Subgroup Γ` (open, normal or finite index where a statement says so)
+
+sort Subgroup
+
+pred isOpenSubgroup(u: Subgroup)
+pred isNormalSubgroup(u: Subgroup)
+pred hasFiniteIndex(u: Subgroup)
+
+// `IsCyclic (Γ ⧸ U.1)`
+
+pred hasCyclicQuotient(u: Subgroup)
+
+// `U.index`
+
+oper index(u: Subgroup) => Nat
+
+// `V.index` for V a subgroup of U: the index of V in U
+
+oper relativeIndex(v: Subgroup, u: Subgroup) => Nat
+
+// `g ∈ U`
+
+pred subgroupMember(g: GroupElement, u: Subgroup)
+
+// `W ≤ U`
+
+pred subgroupLe(w: Subgroup, u: Subgroup)
+
+// `V.Normal` for V a subgroup of U: V is normal in U
+
+pred isNormalIn(v: Subgroup, u: Subgroup)
+
+// `U.subgroupOf V`
+
+oper subgroupOf(u: Subgroup, v: Subgroup) => Subgroup
+
+// `((↑) ⁻¹' I)`: the preimage of a subset of Γ under the inclusion of P
+
+oper subgroupPreimage(p: Subgroup, i: GroupSubset) => GroupSubset
+
+// `g : Γ`
+
+sort GroupElement
+
+const ONE_GROUP: GroupElement
+
+oper groupMul(g: GroupElement, h: GroupElement) => GroupElement
+oper groupInv(g: GroupElement) => GroupElement
+
+// `I : Set Γ`
+
+sort GroupSubset
+
+pred inGroupSubset(g: GroupElement, i: GroupSubset)
+
+// `Γ ⧸ U.1` and its elements
+
+sort Coset
+
+oper cosetOf(g: GroupElement, u: Subgroup) => Coset
+
+pred isCosetOf(x: Coset, u: Subgroup)
+
+// `g • x` for the action of Γ on Γ ⧸ U.1
+
+oper cosetAct(g: GroupElement, x: Coset) => Coset
+
+// `s : Γ ⧸ U.1 → Γ`
+
+sort CosetSection
+
+oper sectionValue(s: CosetSection, x: Coset) => GroupElement
+
+// `DiscreteModule ℤ Γ`
+
+sort DiscreteModule
+
+// `M.restrictTo U`
+
+oper restrictTo(m: DiscreteModule, u: Subgroup) => DiscreteModule
+
+// `M.funModule U`
+
+oper funModule(m: DiscreteModule, u: Subgroup) => DiscreteModule
+
+// `x : M`
+
+sort ModuleElement
+
+pred inModule(x: ModuleElement, m: DiscreteModule)
+
+// `x ∈ M.H0`
+
+pred isInvariantIn(m: DiscreteModule, x: ModuleElement)
+
+// `M.ρ g x`
+
+oper moduleAct(m: DiscreteModule, g: GroupElement, x: ModuleElement) => ModuleElement
+oper moduleSub(x: ModuleElement, y: ModuleElement) => ModuleElement
+oper moduleZero(m: DiscreteModule) => ModuleElement
+
+// `n • x`
+
+oper nsmulModule(n: Nat, x: ModuleElement) => ModuleElement
+
+// `F ⟦1⟧`: the value at the trivial coset of an element of `M.funModule U`
+
+oper evalAtBase(m: DiscreteModule, u: Subgroup, f: ModuleElement) => ModuleElement
+
+// `(M.ρ ·.out y)`: the function gU ↦ ρ(out(gU)) y, an element of `M.funModule U`
+
+oper foldedFunction(m: DiscreteModule, u: Subgroup, y: ModuleElement) => ModuleElement
+
+// `M.sum U F`: the sum of the values of F over Γ ⧸ U
+
+oper sumOfValues(m: DiscreteModule, u: Subgroup, f: ModuleElement) => ModuleElement
+
+// `fun _ ↦ m` as an element of `M.funModule U`
+
+oper constFunction(m: DiscreteModule, u: Subgroup, x: ModuleElement) => ModuleElement
+
+// `M.corestrictH0 U y`
+
+oper corestrictH0(m: DiscreteModule, u: Subgroup, y: ModuleElement) => ModuleElement
+
+// `α : M.H2`
+
+sort H2Class
+
+pred isH2ClassOf(a: H2Class, m: DiscreteModule)
+
+oper h2Zero(m: DiscreteModule) => H2Class
+oper nsmulH2(n: Nat, a: H2Class) => H2Class
+oper negH2(a: H2Class) => H2Class
+oper subH2(a: H2Class, b: H2Class) => H2Class
+
+// `M.resH2 U α`
+
+oper resH2(m: DiscreteModule, u: Subgroup, a: H2Class) => H2Class
+
+// `M.shapiroH2 U β`
+
+oper shapiroH2(m: DiscreteModule, u: Subgroup, b: H2Class) => H2Class
+
+// `(M.sum U).mapH2 β`
+
+oper sumMapH2(m: DiscreteModule, u: Subgroup, b: H2Class) => H2Class
+
+// `S : AddSubgroup M.H2`
+
+sort H2Subgroup
+
+pred isSubgroupOfH2(s: H2Subgroup, m: DiscreteModule)
+pred inH2Subgroup(a: H2Class, s: H2Subgroup)
+
+// `f : Z1 M.ρ`: a continuous 1-cocycle
+
+sort Cocycle1
+
+pred isCocycleOf(f: Cocycle1, m: DiscreteModule)
+
+oper cocycleValue(f: Cocycle1, g: GroupElement) => ModuleElement
+
+// `z : Z2 M.ρ`: a continuous 2-cocycle, and its class `⟦z⟧`
+
+sort Cocycle2
+
+pred isCocycle2Of(z: Cocycle2, m: DiscreteModule)
+
+oper cocycle2Value(z: Cocycle2, g: GroupElement, h: GroupElement) => ModuleElement
+oper cocycleClass(z: Cocycle2) => H2Class
+
+// `χ : QZChar Γ`: a continuous character Γ → ℚ/ℤ
+
+sort QZCharacter
+sort QZElement
+
+const ZERO_QZ: QZElement
+
+oper qzValue(chi: QZCharacter, g: GroupElement) => QZElement
+oper nsmulQZ(n: Nat, a: QZElement) => QZElement
+
+// `ker χ`
+
+oper characterKernel(chi: QZCharacter) => Subgroup
+
+// `cyclicClass ρ χ w`
+
+oper cyclicClass(m: DiscreteModule, chi: QZCharacter, w: ModuleElement) => H2Class
+
+// `QZChar.ofZModCocycle n ξ`
+
+oper ofZModCocycle(n: Nat, xi: Cocycle1) => QZCharacter
+
+// `QZChar.comap (subgroupIncl U) χ`
+
+oper restrictCharacter(u: Subgroup, chi: QZCharacter) => QZCharacter
+
+// `Ω`, `K`, `L`: fields, with the units of Ω as a discrete module
+// to relocate to mathlib.b4m
+
+sort AlgebraicField
+
+pred isAlgebraicallyClosed(w: AlgebraicField)
+
+// `CharZero Ω`
+
+pred hasCharacteristicZero(w: AlgebraicField)
+
+// `IsProGalois Γ K Ω`
+
+pred isProGaloisOver(k: AlgebraicField, w: AlgebraicField)
+
+// `IsProGalois U.1 L Ω`: L is the fixed field of the subgroup U
+
+pred isFixedFieldOf(l: AlgebraicField, u: Subgroup)
+
+// `Module.Finite K L` and `Algebra.IsSeparable K L`
+
+pred isFiniteSeparable(k: AlgebraicField, l: AlgebraicField)
+
+// `IsLocalGalois Γ L A`
+
+pred isLocalGalois(l: AlgebraicField)
+
+// `Kˣ`
+
+sort FieldUnit
+
+pred isUnitOf(x: FieldUnit, k: AlgebraicField)
+
+// `Algebra.norm K z`
+
+oper normUnit(z: FieldUnit) => FieldUnit
+
+// `unitsModule Γ`
+
+oper unitsModule(w: AlgebraicField) => DiscreteModule
+
+// `ofBase Γ Ω (.ofMul x)`
+
+oper ofBase(x: FieldUnit) => ModuleElement
+
+// `x : Ω`
+
+sort FieldElement
+
+// `(x.toMul).1`
+
+oper underlyingElement(x: ModuleElement) => FieldElement
+
+// `g • a` for the action of Γ on Ω
+
+oper galoisAct(g: GroupElement, a: FieldElement) => FieldElement
+
+// `(ZMod n)ˣ`
+
+sort ModularUnitElement
+
+const ONE_MODULAR_UNIT: ModularUnitElement
+
+// `cycCharMod Ω n g`
+
+oper cycCharMod(n: Nat, g: GroupElement) => ModularUnitElement
+
+// `(rootPowHom Ω n).1 (f.1 g)`, as an element of the units module
+
+oper rootPower(n: Nat, f: Cocycle1, g: GroupElement) => ModuleElement
+
+// `(ξ.1 h).val`
+
+oper zmodValue(xi: Cocycle1, h: GroupElement) => Nat
+
+// A finite abelian group Y and the vectors over ℤ/ℓ^r indexed by a finite type ι
+// to relocate to mathlib.b4m
+
+sort AbelianGroup
+sort AbelianGroupElement
+
+pred inAbelianGroup(x: AbelianGroupElement, y: AbelianGroup)
+pred isFiniteAbelianGroup(y: AbelianGroup)
+
+// `Y ≃+ Additive Lˣ`
+
+pred isIsomorphicToUnits(y: AbelianGroup, l: AlgebraicField)
+
+// `.card (Submodule.torsionBy ℕ Y ℓ)`
+
+oper torsionCard(y: AbelianGroup, l: Nat) => Nat
+
+// `cokerKerIndex (l : End ℤ Y)`
+
+oper cokerKerIndex(y: AbelianGroup, l: Nat) => Nat
+
+// `Nat.card (_ ⧸ Ideal.span {(l : valRingBelow L A)})`
+
+oper residueCardModulo(f: AlgebraicField, l: Nat) => Nat
+
+sort IndexType
+sort IndexElement
+
+pred isIndexOf(e: IndexElement, idx: IndexType)
+
+// `Fintype.card ι`
+
+oper indexCard(idx: IndexType) => Nat
+
+// `t : Fin k → ι`
+
+sort IndexSelection
+
+pred isIndexSelection(t: IndexSelection, k: Nat, idx: IndexType)
+
+oper selectionIndex(t: IndexSelection, j: Nat) => IndexElement
+
+sort ModularScalar
+
+const ZERO_MODULAR: ModularScalar
+
+// `IsUnit a` in `ZMod (ℓ ^ r)`
+
+pred isModularUnit(a: ModularScalar, l: Nat, r: Nat)
+
+// `n : ι → ZMod (ℓ ^ r)`
+
+sort ModularVector
+
+pred isModularVector(n: ModularVector, idx: IndexType, l: Nat, r: Nat)
+
+oper vectorEntry(n: ModularVector, e: IndexElement) => ModularScalar
+
+// `p : Y →+ ι → ZMod (ℓ ^ r)`
+
+sort ModularHomomorphism
+
+pred isModularHomomorphism(p: ModularHomomorphism, y: AbelianGroup, idx: IndexType, l: Nat, r: Nat)
+
+// `p x ⬝ᵥ n`
+
+oper modularDot(p: ModularHomomorphism, x: AbelianGroupElement, n: ModularVector) => ModularScalar
+
+// `X : Type` with a `MulAction Γ X`, its points and functions X → V
+
+sort GSet
+sort GSetPoint
+
+pred inGSet(p: GSetPoint, x: GSet)
+
+oper pointAct(g: GroupElement, p: GSetPoint) => GSetPoint
+
+sort PointFunction
+
+oper functionValue(f: PointFunction, p: GSetPoint) => ModuleElement
+
+// `x : κ → X` and `m : κ → V`
+
+sort PointFamily
+
+oper familyPoint(xf: PointFamily, j: IndexElement) => GSetPoint
+
+// `Bijective (Quotient.mk (orbitRel Γ X) ∘ x)`
+
+pred isOrbitRepresentatives(xf: PointFamily, idx: IndexType, x: GSet)
+
+sort ModuleFamily
+
+oper familyElement(mf: ModuleFamily, j: IndexElement) => ModuleElement
+
+// `(f, z) ∈ V.trivialisedCocycles X I`
+
+pred isTrivialisedCocycle(f: PointFunction, z: Cocycle1, v: DiscreteModule, x: GSet, i: GroupSubset)
+
+// the corestricted pair of a trivialised cocycle for an open subgroup P of finite index
+
+oper corestrictFunction(c: DiscreteModule, p: Subgroup, f: PointFunction) => PointFunction
+oper corestrictCocycle(c: DiscreteModule, p: Subgroup, z: Cocycle1) => Cocycle1
+
+// `b : M →+ N →+ W` with `e`: an equivariant biadditive pairing, its flip, and the cup product on 1-cocycles
+
+sort BiadditivePairing
+
+pred isEquivariantPairing(
+  b: BiadditivePairing,
+  m: DiscreteModule,
+  n: DiscreteModule,
+  w: DiscreteModule)
+
+oper flipPairing(b: BiadditivePairing) => BiadditivePairing
+oper cupProduct(b: BiadditivePairing, x: Cocycle1, y: Cocycle1) => H2Class
+
 // `cocycle_apply_inv`: [Lean: lemma cocycle_apply_inv g : c g⁻¹ = -(ρ g⁻¹ • c g)]
 // opaque: the vocabulary of the quoted Lean statement
 
@@ -136,9 +529,25 @@ proof
 qed
 
 // `exists_primitive_relation`: Let ℓ be prime, r > 0, Y a finite abelian group, p: Y → (ℤ/ℓ^r)^ι additive, t: Fin k → ι, and #Y[ℓ]·ℓ^{k+1} ≤ ℓ^{|ι|}. Then some vector n with a unit entry vanishes at all t(j) and is orthogonal to p(Y). [Lean: lemma exists_primitive_relation {Y ι} [Fact ℓ.Prime] [AddCommGroup Y] [Fintype ι] (p : Y →+ ι → ZMod (ℓ ^ r)) (t : Fin k → ι) (hr : 0 < r) (h : .card (Submodule.torsionBy ℕ Y ℓ) * ℓ ^ (k + 1) ≤ ℓ ^ Fintype.card ι) : Finite Y → ∃ n, (∀ x, p x ⬝ᵥ n = 0) ∧ (∀ j, n (t j) = 0) ∧ ∃ i, IsUnit (n i)]
-// opaque: Fin n, Fintype, ZMod, Fintype.card, Submodule.torsionBy, instance [Fact ℓ.Prime], instance [AddCommGroup Y], instance [Fintype ι]
+// Not expressed: the instance structure [AddCommGroup Y] and [Fintype ι]; Y, ι, p and t are opaque sorts with the predicates above, and `Finite Y` is the premise `isFiniteAbelianGroup(y)`.
 
-pred theLemmaExistsPrimitiveRelationHolds(k: Nat, r: Nat, i: Nat, l: Nat)
+macro theLemmaExistsPrimitiveRelationHolds(k, r, i, l) =
+  mathlib_lib.isPrime(l) ->
+  r != peano.ZERO ->
+  forall y: AbelianGroup; forall idx: IndexType; forall p: ModularHomomorphism;
+  forall t: IndexSelection;
+    isModularHomomorphism(p, y, idx, l, r) ->
+    isIndexSelection(t, k, idx) ->
+    peano.lessOrEqual(peano.mul(torsionCard(y, l), peano.power(l, peano.succ(k))),
+      peano.power(l, indexCard(idx))) ->
+    isFiniteAbelianGroup(y) ->
+    exists n: ModularVector;
+      isModularVector(n, idx, l, r) and
+      (forall x: AbelianGroupElement;
+         inAbelianGroup(x, y) -> modularDot(p, x, n) = ZERO_MODULAR) and
+      (forall j: Nat;
+         peano.lessThan(j, k) -> vectorEntry(n, selectionIndex(t, j)) = ZERO_MODULAR) and
+      (exists e: IndexElement; isIndexOf(e, idx) and isModularUnit(vectorEntry(n, e), l, r))
 
 hole theLemmaExistsPrimitiveRelationInternals:
   mathlib_g6.theIndexOfASubgroupUnderASurjectiveHomomorphismIsPreservedForSubgroupsContainingTheKernelHolds() ->
@@ -189,9 +598,14 @@ proof
 qed
 
 // `exists_ker_eq_of_isCyclic`: [Lean: lemma QZChar.exists_ker_eq_of_isCyclic [U.Normal] (h : IsCyclic (Γ ⧸ U.1)) : ∃ χ, ker χ = U.1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure of Γ.
 
-pred theLemmaExistsKerEqOfIsCyclicHolds()
+macro theLemmaExistsKerEqOfIsCyclicHolds =
+  forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    isNormalSubgroup(u) ->
+    hasCyclicQuotient(u) ->
+    exists chi: QZCharacter; characterKernel(chi) = u
 
 hole theLemmaExistsKerEqOfIsCyclicInternals:
   (forall n: groups.Nat;
@@ -216,9 +630,19 @@ proof
 qed
 
 // `cyclicClass_eq_zero_iff_norm`: [Lean: lemma cyclicClass_eq_zero_iff_norm {χ : QZChar Γ} [J : IsProGalois (QZChar.ker χ) L Ω] x : cyclicClass _ χ (ofBase Γ Ω (.ofMul x)) = 0 ↔ ∃ z : Lˣ, z.map (Algebra.norm K) = x]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure [IsProGalois (QZChar.ker χ) L Ω], the tower [IsScalarTower K L Ω] and [Module.Finite K L]; they are the predicates `isProGaloisOver`, `isFixedFieldOf` and `isFiniteSeparable`.
 
-pred theLemmaCyclicClassEqZeroIffNormHolds()
+macro theLemmaCyclicClassEqZeroIffNormHolds =
+  forall w: AlgebraicField; forall k: AlgebraicField; forall l: AlgebraicField;
+    isAlgebraicallyClosed(w) ->
+    isProGaloisOver(k, w) ->
+    isFiniteSeparable(k, l) ->
+    forall chi: QZCharacter;
+      isFixedFieldOf(l, characterKernel(chi)) ->
+      forall x: FieldUnit;
+        isUnitOf(x, k) ->
+        (cyclicClass(unitsModule(w), chi, ofBase(x)) = h2Zero(unitsModule(w)) iff
+         (exists z: FieldUnit; isUnitOf(z, l) and normUnit(z) = x))
 
 hole theLemmaCyclicClassEqZeroIffNormInternals:
   theLemmaCorestrictH0OfBaseEqNormHolds() ->
@@ -245,9 +669,25 @@ proof
 qed
 
 // `exists_kummer_cocycle`: [Lean: lemma _root_.exists_kummer_cocycle [IsAlgClosed Ω] [CharZero Ω] {n} [NeZero n] (e : ∀ g : Γ₁, cycCharMod Ω n g = 1) (x : (unitsModule Γ₁).H0) : ∃ᵉ (a) (f : Z1 (.trivial ℤ Γ₁ _)), n • a = x.1 ∧ ∀ b, n • b = x.1 → ∀ g, (rootPowHom Ω n).1 (f.1 g) = unitsRep g b - b]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the trivial ℤ-module structure on ℤ/n of the cocycle f is the predicate `isCocycleOf(f, ·)` of the trivial module.
 
-pred theLemmaExistsKummerCocycleHolds(n: Nat)
+macro theLemmaExistsKummerCocycleHolds(n) =
+  forall w: AlgebraicField; forall k: AlgebraicField;
+    isAlgebraicallyClosed(w) ->
+    hasCharacteristicZero(w) ->
+    isProGaloisOver(k, w) ->
+    n != peano.ZERO ->
+    (forall g: GroupElement; cycCharMod(n, g) = ONE_MODULAR_UNIT) ->
+    forall x: ModuleElement;
+      isInvariantIn(unitsModule(w), x) ->
+      exists a: ModuleElement;
+        inModule(a, unitsModule(w)) and
+        nsmulModule(n, a) = x and
+        (exists f: Cocycle1; forall b: ModuleElement;
+           inModule(b, unitsModule(w)) ->
+           nsmulModule(n, b) = x ->
+           forall g: GroupElement;
+             rootPower(n, f, g) = moduleSub(moduleAct(unitsModule(w), g, b), b))
 
 hole theLemmaExistsKummerCocycleInternals:
   (forall N: places.Nat; N != mathlib.ZERO_NAT -> places.theLemmaCycCharModEqOneIffHolds(N)) ->
@@ -271,9 +711,25 @@ proof
 qed
 
 // `exists_mem_of_orbit_reps`: [Lean: lemma trivialisedCocycles.exists_mem_of_orbit_reps {V : DiscreteModule R G} {κ x} (hx : Bijective (Quotient.mk (orbitRel G X) ∘ x)) {z} (hz : z ∈ Z1 V.ρ) (hI : ∀ g ∈ I, z g = 0) (m : κ → V) (h : ∀ i g, g • x i = x i → z g = V.ρ g (m i) - m i) : ∃ f, (f, z) ∈ V.trivialisedCocycles X I ∧ ∀ i, f (x i) = m i]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type κ is the sort `IndexType`; the Γ-set X and the families x, m are opaque sorts.
 
-pred theLemmaExistsMemOfOrbitRepsHolds()
+macro theLemmaExistsMemOfOrbitRepsHolds =
+  forall v: DiscreteModule; forall x: GSet; forall i: GroupSubset; forall idx: IndexType;
+  forall xf: PointFamily;
+    isOrbitRepresentatives(xf, idx, x) ->
+    forall z: Cocycle1;
+      isCocycleOf(z, v) ->
+      (forall g: GroupElement; inGroupSubset(g, i) -> cocycleValue(z, g) = moduleZero(v)) ->
+      forall mf: ModuleFamily;
+        (forall j: IndexElement; forall g: GroupElement;
+           isIndexOf(j, idx) ->
+           pointAct(g, familyPoint(xf, j)) = familyPoint(xf, j) ->
+           cocycleValue(z, g) =
+             moduleSub(moduleAct(v, g, familyElement(mf, j)), familyElement(mf, j))) ->
+        exists f: PointFunction;
+          isTrivialisedCocycle(f, z, v, x, i) and
+          (forall j: IndexElement;
+             isIndexOf(j, idx) -> functionValue(f, familyPoint(xf, j)) = familyElement(mf, j))
 
 hole theLemmaExistsMemOfOrbitRepsInternals: theLemmaExistsMemOfOrbitRepsHolds()
 
@@ -287,9 +743,15 @@ proof
 qed
 
 // `exists_nsmul`: [Lean: lemma _root_.DiscreteUnits.exists_nsmul [IsAlgClosed Ω] {n} (hn : n ≠ 0) : ∃ y, n • y = x]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure of Γ acting on Ω.
 
-pred theLemmaExistsNsmulHolds(n: Nat)
+macro theLemmaExistsNsmulHolds(n) =
+  forall w: AlgebraicField;
+    isAlgebraicallyClosed(w) ->
+    n != peano.ZERO ->
+    forall x: ModuleElement;
+      inModule(x, unitsModule(w)) ->
+      exists y: ModuleElement; inModule(y, unitsModule(w)) and nsmulModule(n, y) = x
 
 hole theLemmaExistsNsmulInternals: forall n: Nat; n != peano.ZERO -> theLemmaExistsNsmulHolds(n)
 
@@ -303,9 +765,18 @@ proof
 qed
 
 // `corestrictH0_ofBase_eq_norm`: [Lean: lemma corestrictH0_ofBase_eq_norm U [J : IsProGalois U.1 L Ω] (y : Lˣ) : (unitsModule Γ).corestrictH0 U (ofBase _ Ω (.ofMul y)) = ofBase Γ Ω (.ofMul (y.map (Algebra.norm K)))]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the tower [IsScalarTower K L Ω]; the equation is in the discrete module of units of Ω.
 
-pred theLemmaCorestrictH0OfBaseEqNormHolds()
+macro theLemmaCorestrictH0OfBaseEqNormHolds =
+  forall w: AlgebraicField; forall k: AlgebraicField; forall l: AlgebraicField;
+    isAlgebraicallyClosed(w) ->
+    isProGaloisOver(k, w) ->
+    isFiniteSeparable(k, l) ->
+    forall u: Subgroup;
+      isOpenSubgroup(u) ->
+      isFixedFieldOf(l, u) ->
+      forall y: FieldUnit;
+        isUnitOf(y, l) -> corestrictH0(unitsModule(w), u, ofBase(y)) = ofBase(normUnit(y))
 
 hole theLemmaCorestrictH0OfBaseEqNormInternals:
   places.theLemmaEqFixingSubgroupOfIsProGaloisHolds() -> theLemmaCorestrictH0OfBaseEqNormHolds()
@@ -323,9 +794,20 @@ proof
 qed
 
 // `cyclicClass_corestrictH0`: [Lean: lemma cyclicClass_corestrictH0 χ w {v : M.H0} (e : M.corestrictH0 U w = v) α (a : M.resH2 _ α = cyclicClass _ (QZChar.comap (subgroupIncl U) χ) w) : cyclicClass _ χ v = U.index • α]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaCyclicClassCorestrictH0Holds()
+macro theLemmaCyclicClassCorestrictH0Holds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall chi: QZCharacter; forall w: ModuleElement;
+      isInvariantIn(restrictTo(m, u), w) ->
+      forall v: ModuleElement;
+        isInvariantIn(m, v) ->
+        corestrictH0(m, u, w) = v ->
+        forall alpha: H2Class;
+          isH2ClassOf(alpha, m) ->
+          resH2(m, u, alpha) = cyclicClass(restrictTo(m, u), restrictCharacter(u, chi), w) ->
+          cyclicClass(m, chi, v) = nsmulH2(index(u), alpha)
 
 hole theLemmaCyclicClassCorestrictH0Internals:
   theLemmaMapH2SumEqIndexSmulHolds() -> theLemmaCyclicClassCorestrictH0Holds()
@@ -342,10 +824,25 @@ proof
     [using specialize theLemmaCyclicClassCorestrictH0Internals s1]
 qed
 
-// `cyclicClass_spec`: [Lean: lemma QZChar.cyclicClass_spec χ : let U]
-// opaque: the vocabulary of the quoted Lean statement
+// `cyclicClass_spec`: [Lean: lemma QZChar.cyclicClass_spec χ : let U := OpenSubgroup.mk _ (isOpen_ker χ); (∀ x, (unitsModule Γ).resH2 U x = 0 ↔ ∃ w : Kˣ, x = cyclicClass _ χ (ofBase Γ Ω (.ofMul w))) ∧ ∀ w : (unitsModule Γ).H0, cyclicClass _ χ w = 0 ↔ ∃ y, corestrictH0 U y = w.1]
+// Not expressed: the instance structure [IsProGalois Γ K Ω]; `OpenSubgroup.mk _ (isOpen_ker χ)` is `characterKernel(chi)`, which is open.
 
-pred theLemmaCyclicClassSpecHolds()
+macro theLemmaCyclicClassSpecHolds =
+  forall w: AlgebraicField; forall k: AlgebraicField;
+    isProGaloisOver(k, w) ->
+    forall chi: QZCharacter;
+      (forall x: H2Class;
+         isH2ClassOf(x, unitsModule(w)) ->
+         (resH2(unitsModule(w), characterKernel(chi), x) =
+            h2Zero(restrictTo(unitsModule(w), characterKernel(chi))) iff
+          (exists a: FieldUnit;
+             isUnitOf(a, k) and x = cyclicClass(unitsModule(w), chi, ofBase(a))))) and
+      (forall y: ModuleElement;
+         isInvariantIn(unitsModule(w), y) ->
+         (cyclicClass(unitsModule(w), chi, y) = h2Zero(unitsModule(w)) iff
+          (exists z: ModuleElement;
+             isInvariantIn(restrictTo(unitsModule(w), characterKernel(chi)), z) and
+             corestrictH0(unitsModule(w), characterKernel(chi), z) = y)))
 
 hole theLemmaCyclicClassSpecInternals:
   theLemmaCyclicClassCorestrictH0Holds() ->
@@ -383,10 +880,19 @@ proof
     [using specialize theLemmaCyclicClassSpecInternals s1 s2 s3 s4 s5 s6]
 qed
 
-// `resH2_cyclicClass_eq_zero`: [Lean: lemma resH2_cyclicClass_eq_zero {χ k r} : ∀ {w : M.H0}, (k : ℕ) • r = ↑w → (∀ g : U', M.ρ g r = r ∧ k • χ.1 g = 0) → M.resH2 U' (cyclicClass _ χ w) = 0 | ⟨_, _⟩, rfl, h => (by erw [map_nsmul (cyclicClass _ (QZChar.comap _ χ)) k ⟨r, (h · |>.1)⟩, ← AddMonoidHom.flip_apply, ← map_nsmul, bot_le (a]
-// opaque: the vocabulary of the quoted Lean statement
+// `resH2_cyclicClass_eq_zero`: [Lean: lemma resH2_cyclicClass_eq_zero {χ k r} : ∀ {w : M.H0}, (k : ℕ) • r = ↑w → (∀ g : U', M.ρ g r = r ∧ k • χ.1 g = 0) → M.resH2 U' (cyclicClass _ χ w) = 0]
+// Not expressed: the instance structure of Γ; the subgroup U' is an arbitrary subgroup of Γ.
 
-pred theLemmaResH2CyclicClassEqZeroHolds(k: Nat)
+macro theLemmaResH2CyclicClassEqZeroHolds(k) =
+  forall m: DiscreteModule; forall u: Subgroup; forall chi: QZCharacter; forall r: ModuleElement;
+    inModule(r, m) ->
+    forall w: ModuleElement;
+      isInvariantIn(m, w) ->
+      nsmulModule(k, r) = w ->
+      (forall g: GroupElement;
+         subgroupMember(g, u) ->
+         (moduleAct(m, g, r) = r and nsmulQZ(k, qzValue(chi, g)) = ZERO_QZ)) ->
+      resH2(m, u, cyclicClass(m, chi, w)) = h2Zero(restrictTo(m, u))
 
 hole theLemmaResH2CyclicClassEqZeroInternals: forall k: Nat; theLemmaResH2CyclicClassEqZeroHolds(k)
 
@@ -400,9 +906,15 @@ proof
 qed
 
 // `index_smul_eq_zero_of_resH2`: [Lean: lemma index_smul_eq_zero_of_resH2 {x} : M.resH2 U x = 0 → U.index • x = 0]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaIndexSmulEqZeroOfResH2Holds()
+macro theLemmaIndexSmulEqZeroOfResH2Holds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall x: H2Class;
+      isH2ClassOf(x, m) ->
+      resH2(m, u, x) = h2Zero(restrictTo(m, u)) ->
+      nsmulH2(index(u), x) = h2Zero(m)
 
 hole theLemmaIndexSmulEqZeroOfResH2Internals:
   theLemmaMapH2SumEqIndexSmulHolds() -> theLemmaIndexSmulEqZeroOfResH2Holds()
@@ -420,9 +932,19 @@ proof
 qed
 
 // `corestrict_mem`: [Lean: lemma trivialisedCocycles.corestrict_mem [IsTopologicalGroup G] (P : OpenSubgroup G) [Fintype (G ⧸ P.1)] (hI : ∀ g ∈ I, g ∈ P ∧ ∀ s, s⁻¹ * g * s ∈ I) {p} : p ∈ (C.restrictTo P).trivialisedCocycles X ((↑) ⁻¹' I) → (fun y ↦ ∑ x : G ⧸ P.1, C.ρ x.out (p.1 (x.out⁻¹ • y)), fun g ↦ ∑ x, C.ρ x.out (p.2 ⟨_, QuotientGroup.leftRel_apply.1 (mk_eq_iff_out.1 (Quotient.mk_smul_out _ g⁻¹ x))⟩)) ∈ C.trivialisedCocycles X I]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the explicit formulas of the corestricted pair (y ↦ ∑ x : G ⧸ P, C.ρ x.out (p.1 (x.out⁻¹ • y)) and g ↦ ∑ x, C.ρ x.out (p.2 ⟨_, _⟩)), which are the opaque `corestrictFunction` and `corestrictCocycle`; the pair p is its two components f and z.
 
-pred theLemmaCorestrictMemHolds()
+macro theLemmaCorestrictMemHolds =
+  forall c: DiscreteModule; forall x: GSet; forall i: GroupSubset; forall p: Subgroup;
+    isOpenSubgroup(p) ->
+    hasFiniteIndex(p) ->
+    (forall g: GroupElement;
+       inGroupSubset(g, i) ->
+       (subgroupMember(g, p) and
+        (forall s: GroupElement; inGroupSubset(groupMul(groupMul(groupInv(s), g), s), i)))) ->
+    forall f: PointFunction; forall z: Cocycle1;
+      isTrivialisedCocycle(f, z, restrictTo(c, p), x, subgroupPreimage(p, i)) ->
+      isTrivialisedCocycle(corestrictFunction(c, p, f), corestrictCocycle(c, p, z), c, x, i)
 
 hole theLemmaCorestrictMemInternals: theLemmaCorestrictMemHolds()
 
@@ -436,9 +958,15 @@ proof
 qed
 
 // `cokerKerIndex_local_units`: [Lean: lemma cokerKerIndex_local_units {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω} (h : IsLocalGalois Γ L A) (l : ℕ) [NeZero l] {Y} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) : cokerKerIndex (l : End ℤ Y) ≠ 0 ∧ cokerKerIndex (l : End ℤ Y) = l * Nat.card (_ ⧸ Ideal.span {(l : valRingBelow L A)})]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure [Group Γ], [TopologicalSpace Γ], [MulSemiringAction Γ Ω] and the valuation subring A; they are the predicate `isLocalGalois`.
 
-pred theLemmaCokerKerIndexLocalUnitsHolds(l: Nat)
+macro theLemmaCokerKerIndexLocalUnitsHolds(l) =
+  forall f: AlgebraicField; forall y: AbelianGroup;
+    isLocalGalois(f) ->
+    l != peano.ZERO ->
+    isIsomorphicToUnits(y, f) ->
+    (cokerKerIndex(y, l) != peano.ZERO and
+     cokerKerIndex(y, l) = peano.mul(l, residueCardModulo(f, l)))
 
 hole theLemmaCokerKerIndexLocalUnitsInternals:
   (forall l: Nat; l != peano.ZERO -> greenberg_wiles.theLemmaCokerKerIndexEqPowFinrankHolds(l)) ->
@@ -479,10 +1007,17 @@ proof
     [using specialize theLemmaCokerKerIndexLocalUnitsInternals s1 s2 s3 s4 s5 s6]
 qed
 
-// `hilbert90_unitsRep`: [Lean: lemma _root_.hilbert90_unitsRep (f : SubmoduleElem (M]
-// opaque: the vocabulary of the quoted Lean statement
+// `hilbert90_unitsRep`: [Lean: lemma _root_.hilbert90_unitsRep (f : SubmoduleElem (M := Γ' → DiscreteUnits Ω) (Z1 unitsRep)) : ∃ m, ∀ g, f.1 g = unitsRep g m - m]
+// Not expressed: the instance structure [Group Γ'], [MulSemiringAction Γ' Ω]; the submodule element f is a continuous 1-cocycle of the units module.
 
-pred theLemmaHilbert90UnitsRepHolds()
+macro theLemmaHilbert90UnitsRepHolds =
+  forall w: AlgebraicField; forall k: AlgebraicField;
+    isProGaloisOver(k, w) ->
+    forall f: Cocycle1;
+      isCocycleOf(f, unitsModule(w)) ->
+      exists m: ModuleElement;
+        inModule(m, unitsModule(w)) and
+        (forall g: GroupElement; cocycleValue(f, g) = moduleSub(moduleAct(unitsModule(w), g, m), m))
 
 hole theLemmaHilbert90UnitsRepInternals:
   places.theLemmaExistsOpenNormalSubgroupApplyEqHolds() ->
@@ -513,9 +1048,30 @@ proof
 qed
 
 // `mem_of_prime_step`: [Lean: lemma mem_of_prime_step (S : AddSubgroup _) {α} {W : OpenSubgroup Γ} [W.Normal] (w : M.resH2 W α = 0) (h : ∀ U (V : OpenSubgroup U.1) [V.Normal], W ≤ U → W.1.subgroupOf U ≤ V → V.index.Prime → ∀ s ∈ S, (M.restrictTo U).resH2 V (M.resH2 _ (α - s)) = 0 → ∃ s ∈ S, M.resH2 U (α - s) = 0) : α ∈ S]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure of Γ; `V : OpenSubgroup U.1` is a subgroup of Γ that is open and contained in U, and `W.1.subgroupOf U ≤ V` is `W ≤ V`.
 
-pred theLemmaMemOfPrimeStepHolds()
+macro theLemmaMemOfPrimeStepHolds =
+  forall m: DiscreteModule; forall s: H2Subgroup; forall alpha: H2Class; forall w: Subgroup;
+    isSubgroupOfH2(s, m) ->
+    isH2ClassOf(alpha, m) ->
+    isOpenSubgroup(w) ->
+    isNormalSubgroup(w) ->
+    resH2(m, w, alpha) = h2Zero(restrictTo(m, w)) ->
+    (forall u: Subgroup; forall v: Subgroup;
+       isOpenSubgroup(u) ->
+       isOpenSubgroup(v) ->
+       subgroupLe(v, u) ->
+       isNormalIn(v, u) ->
+       subgroupLe(w, u) ->
+       subgroupLe(w, v) ->
+       mathlib_lib.isPrime(relativeIndex(v, u)) ->
+       forall t: H2Class;
+         inH2Subgroup(t, s) ->
+         resH2(restrictTo(m, u), v, resH2(m, u, subH2(alpha, t))) =
+           h2Zero(restrictTo(restrictTo(m, u), v)) ->
+         exists t2: H2Class;
+           inH2Subgroup(t2, s) and resH2(m, u, subH2(alpha, t2)) = h2Zero(restrictTo(m, u))) ->
+    inH2Subgroup(alpha, s)
 
 hole theLemmaMemOfPrimeStepInternals:
   theLemmaIndexSmulEqZeroOfResH2Holds() -> theLemmaResH2SwapHolds() -> theLemmaMemOfPrimeStepHolds()
@@ -536,9 +1092,16 @@ proof
 qed
 
 // `mapH2_sum_eq_index_smul`: [Lean: lemma mapH2_sum_eq_index_smul β α : M.resH2 _ α = M.shapiroH2 U β → (M.sum _).mapH2 β = U.index • α]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaMapH2SumEqIndexSmulHolds()
+macro theLemmaMapH2SumEqIndexSmulHolds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall beta: H2Class; forall alpha: H2Class;
+      isH2ClassOf(beta, funModule(m, u)) ->
+      isH2ClassOf(alpha, m) ->
+      resH2(m, u, alpha) = shapiroH2(m, u, beta) ->
+      sumMapH2(m, u, beta) = nsmulH2(index(u), alpha)
 
 hole theLemmaMapH2SumEqIndexSmulInternals:
   theLemmaIndexSmulEqSumConstHolds() ->
@@ -561,9 +1124,16 @@ proof
 qed
 
 // `shapiroH2_injective`: [Lean: lemma shapiroH2_injective : Injective (M.shapiroH2 U)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaShapiroH2InjectiveHolds()
+macro theLemmaShapiroH2InjectiveHolds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall b1: H2Class; forall b2: H2Class;
+      isH2ClassOf(b1, funModule(m, u)) ->
+      isH2ClassOf(b2, funModule(m, u)) ->
+      shapiroH2(m, u, b1) = shapiroH2(m, u, b2) ->
+      b1 = b2
 
 hole theLemmaShapiroH2InjectiveInternals:
   theLemmaExistsCosetSectionHolds() ->
@@ -586,9 +1156,14 @@ proof
 qed
 
 // `shapiro_H0`: [Lean: lemma shapiro_H0 (F : (M.funModule U).H0) : ∃ y : (M.restrictTo U).H0, (M.ρ ·.out y) = F.1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaShapiroH0Holds()
+macro theLemmaShapiroH0Holds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall f: ModuleElement;
+      isInvariantIn(funModule(m, u), f) ->
+      exists y: ModuleElement; isInvariantIn(restrictTo(m, u), y) and foldedFunction(m, u, y) = f
 
 hole theLemmaShapiroH0Internals: theLemmaFunModuleApplyOneHolds() -> theLemmaShapiroH0Holds()
 
@@ -605,9 +1180,21 @@ proof
 qed
 
 // `shapiro_H1`: [Lean: lemma shapiro_H1 (F : Z1 (M.funModule U).ρ) m (h : ∀ u : U.1, F.1 u ⟦1⟧ = M.ρ u m - m) : ∃ n, ∀ g, F.1 g = ρ _ g n - n]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaShapiroH1Holds()
+macro theLemmaShapiroH1Holds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall f: Cocycle1; forall x: ModuleElement;
+      isCocycleOf(f, funModule(m, u)) ->
+      inModule(x, m) ->
+      (forall g: GroupElement;
+         subgroupMember(g, u) ->
+         evalAtBase(m, u, cocycleValue(f, g)) = moduleSub(moduleAct(m, g, x), x)) ->
+      exists n: ModuleElement;
+        inModule(n, funModule(m, u)) and
+        (forall g: GroupElement;
+           cocycleValue(f, g) = moduleSub(moduleAct(funModule(m, u), g, n), n))
 
 hole theLemmaShapiroH1Internals: theLemmaShapiroH1Holds()
 
@@ -621,9 +1208,12 @@ proof
 qed
 
 // `val_unitsRep`: [Lean: @[simp] lemma _root_.DiscreteUnits.val_unitsRep (g : Γ) : (unitsRep g x).toMul.1 = g • x.toMul]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure [MulSemiringAction Γ Ω] and [SMulCommClass Γ K Ω].
 
-pred theLemmaValUnitsRepHolds()
+macro theLemmaValUnitsRepHolds =
+  forall w: AlgebraicField; forall g: GroupElement; forall x: ModuleElement;
+    inModule(x, unitsModule(w)) ->
+    underlyingElement(moduleAct(unitsModule(w), g, x)) = galoisAct(g, underlyingElement(x))
 
 hole theLemmaValUnitsRepInternals: theLemmaValUnitsRepHolds()
 
@@ -637,9 +1227,13 @@ proof
 qed
 
 // `index_smul_eq_sum_const`: [Lean: lemma index_smul_eq_sum_const m : U.index • m = M.sum U fun _ ↦ m]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaIndexSmulEqSumConstHolds()
+macro theLemmaIndexSmulEqSumConstHolds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall x: ModuleElement;
+      inModule(x, m) -> nsmulModule(index(u), x) = sumOfValues(m, u, constFunction(m, u, x))
 
 hole theLemmaIndexSmulEqSumConstInternals: theLemmaIndexSmulEqSumConstHolds()
 
@@ -653,9 +1247,15 @@ proof
 qed
 
 // `resH2_swap`: [Lean: lemma resH2_swap {U V α} : (M.restrictTo V).resH2 (subgroupOf U V) (M.resH2 _ α) = 0 → (M.restrictTo U).resH2 (V.subgroupOf U) (M.resH2 _ α) = 0]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance structure of Γ; `U.subgroupOf V` is a subgroup of V, recorded as a subgroup of Γ.
 
-pred theLemmaResH2SwapHolds()
+macro theLemmaResH2SwapHolds =
+  forall m: DiscreteModule; forall u: Subgroup; forall v: Subgroup; forall alpha: H2Class;
+    isH2ClassOf(alpha, m) ->
+    resH2(restrictTo(m, v), subgroupOf(u, v), resH2(m, v, alpha)) =
+      h2Zero(restrictTo(restrictTo(m, v), subgroupOf(u, v))) ->
+    resH2(restrictTo(m, u), subgroupOf(v, u), resH2(m, u, alpha)) =
+      h2Zero(restrictTo(restrictTo(m, u), subgroupOf(v, u)))
 
 hole theLemmaResH2SwapInternals: theLemmaResH2SwapHolds()
 
@@ -669,9 +1269,16 @@ proof
 qed
 
 // `funModule_apply_one`: [Lean: lemma funModule_apply_one (u : U.1) F : (M.funModule U).ρ u F ⟦1⟧ = (M.restrictTo U).ρ u (F ⟦1⟧)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaFunModuleApplyOneHolds()
+macro theLemmaFunModuleApplyOneHolds =
+  forall m: DiscreteModule; forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    forall g: GroupElement; forall f: ModuleElement;
+      subgroupMember(g, u) ->
+      inModule(f, funModule(m, u)) ->
+      evalAtBase(m, u, moduleAct(funModule(m, u), g, f)) =
+        moduleAct(restrictTo(m, u), g, evalAtBase(m, u, f))
 
 hole theLemmaFunModuleApplyOneInternals: theLemmaFunModuleApplyOneHolds()
 
@@ -685,9 +1292,21 @@ proof
 qed
 
 // `exists_coset_section`: [Lean: lemma exists_coset_section : ∃ s : Γ ⧸ U.1 → Γ, (∀ g ∈ U.1, s g = 1) ∧ (∀ x, (s x)⁻¹ • x = ⟦1⟧) ∧ ∀ x g, (s x)⁻¹ * g * s (g⁻¹ • x) ∈ U.1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the compactness and topological-group structure of Γ.
 
-pred theLemmaExistsCosetSectionHolds()
+macro theLemmaExistsCosetSectionHolds =
+  forall u: Subgroup;
+    isOpenSubgroup(u) ->
+    exists s: CosetSection;
+      (forall g: GroupElement;
+         subgroupMember(g, u) -> sectionValue(s, cosetOf(g, u)) = ONE_GROUP) and
+      (forall x: Coset;
+         isCosetOf(x, u) -> cosetAct(groupInv(sectionValue(s, x)), x) = cosetOf(ONE_GROUP, u)) and
+      (forall x: Coset; forall g: GroupElement;
+         isCosetOf(x, u) ->
+         subgroupMember(
+           groupMul(groupMul(groupInv(sectionValue(s, x)), g),
+             sectionValue(s, cosetAct(groupInv(g), x))), u))
 
 hole theLemmaExistsCosetSectionInternals: theLemmaExistsCosetSectionHolds()
 
@@ -701,10 +1320,22 @@ proof
 qed
 
 // `kummer_cup_eq_neg_cyclicClass` (`Lib/ClassField/GaloisCohomology/SylowReduction`): [Lean: lemma _root_.kummer_cup_eq_neg_cyclicClass {n} [NeZero n] {w a} (ha : n • a = ↑w) ξ z (hz : ∀ g h, z.1 (g, h) = (ξ.1 h).val • (unitsRep g a - a)) : ⟦z⟧ = -cyclicClass (@unitsRep Γ' Ω _ _ _) (QZChar.ofZModCocycle n ξ) w]
-// opaque: cyclicClass, unitsRep, QZChar.ofZModCocycle
+// Not expressed: the instance structure [IsProGalois Γ' K Ω]; the character ξ is a continuous 1-cocycle of the trivial module ℤ/n, as a `Cocycle1`.
 
-pred theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitHolds(
-  n: Nat)
+macro theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitHolds(n) =
+  forall w: AlgebraicField; forall k: AlgebraicField;
+    isProGaloisOver(k, w) ->
+    n != peano.ZERO ->
+    forall u: ModuleElement; forall a: ModuleElement;
+      isInvariantIn(unitsModule(w), u) ->
+      inModule(a, unitsModule(w)) ->
+      nsmulModule(n, a) = u ->
+      forall xi: Cocycle1; forall z: Cocycle2;
+        isCocycle2Of(z, unitsModule(w)) ->
+        (forall g: GroupElement; forall h: GroupElement;
+           cocycle2Value(z, g, h) =
+             nsmulModule(zmodValue(xi, h), moduleSub(moduleAct(unitsModule(w), g, a), a))) ->
+        cocycleClass(z) = negH2(cyclicClass(unitsModule(w), ofZModCocycle(n, xi), u))
 
 hole theTwoCocycleOfARootOfAnInvariantUnitHasClassMinusTheCyclicClassOfTheCharacterCupTheUnitInternals:
   forall n: Nat;
@@ -727,9 +1358,16 @@ proof
 qed
 
 // `cupProduct_flip` (`Lib/ClassField/GaloisCohomology/CupProduct`): [Lean: lemma cupProduct_flip : ∀ x y, cupProduct _ _ _ b.flip (swap <| e ·) y x = -cupProduct W M N b e x y]
-// opaque: cupProduct
+// Not expressed: the instance structure [CommRing R], [CommRing R'], [CommRing S] of the three modules.
 
-pred theCupProductIsAnticommutativeWhenTheBilinearFormIsFlippedHolds()
+macro theCupProductIsAnticommutativeWhenTheBilinearFormIsFlippedHolds =
+  forall w: DiscreteModule; forall m: DiscreteModule; forall n: DiscreteModule;
+  forall b: BiadditivePairing;
+    isEquivariantPairing(b, m, n, w) ->
+    forall x: Cocycle1; forall y: Cocycle1;
+      isCocycleOf(x, m) ->
+      isCocycleOf(y, n) ->
+      cupProduct(flipPairing(b), y, x) = negH2(cupProduct(b, x, y))
 
 hole theCupProductIsAnticommutativeWhenTheBilinearFormIsFlippedInternals:
   theCupProductIsAnticommutativeWhenTheBilinearFormIsFlippedHolds()

@@ -11,6 +11,7 @@ theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
 theory local_components <<< "../../lib/adelic/local-components.b4m"
 theory mathlib <<< "../../mathlib.b4m"
+theory complex <<< "std/complex.b4m"
 
 sort Nat = number_theory.Nat
 sort CMField = number_theory.CMField
@@ -24,7 +25,56 @@ macro isPrime(n) = mathlib.isPrime(n)
 pred theClassIntegralOfAFiniteLinearCombinationOfTranslatesIsTheCombinationOfTheClassIntegralsStatement = class_mean.theClassIntegralOfAFiniteLinearCombinationOfTranslatesIsTheCombinationOfTheClassIntegralsStatement
 pred thePairWeilNameOnFactHolds = dual_pair.thePairWeilNameOnFactHolds
 pred anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement = number_theory.anElementOfASemilocalProductIsIntegralExactlyWhenEveryComponentIsStatement
-pred theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds(E: CMField, N: Nat)
+
+// a finite set `P` of finite places of `E`, finite places `w`, their conjugates `star w`, and the data of `IsSplitLevel P N`
+
+sort PlaceFinset
+sort FinitePlace
+sort ValuationValue
+
+const EXP_MINUS_ONE: ValuationValue
+
+pred inPlaceFinset(p: PlaceFinset, w: FinitePlace)
+
+oper starPlace(w: FinitePlace) => FinitePlace
+oper normOfFinitePlace(w: FinitePlace) => Nat
+
+// `↑N ∈ w.1`, and `v (N : LocField w)`
+
+pred primeLiesInFinitePlace(n: Nat, w: FinitePlace)
+
+oper valuationOfNatural(n: Nat, w: FinitePlace) => ValuationValue
+
+// Lean: `class IsSplitLevel (P : Finset (FinPlace E)) (N : outParam ℕ)`: `P` is disjoint from its conjugate, each `w ∈ P` has norm `N` and `v N = exp (-1)`, and the places dividing `N` are exactly those of `P ∪ P̄`.
+
+macro isSplitLevel(p, n) =
+  (forall w: FinitePlace; inPlaceFinset(p, w) -> (not inPlaceFinset(p, starPlace(w)))) and
+  ((forall w: FinitePlace; inPlaceFinset(p, w) -> normOfFinitePlace(w) = n) and
+   ((forall w: FinitePlace; inPlaceFinset(p, w) -> valuationOfNatural(n, w) = EXP_MINUS_ONE) and
+    (forall w: FinitePlace;
+       primeLiesInFinitePlace(n, w) iff (inPlaceFinset(p, w) or inPlaceFinset(p, starPlace(w))))))
+
+// finite adeles, residue families `y : P → ZMod N`, and the operations of the statement
+
+sort FiniteAdele
+sort ResidueFamily
+
+// `idem P * (z - residueOverN y)` and `idem P * (N * z)` read as elements, and `∈ Ô E`
+
+oper idemTimesDifference(p: PlaceFinset, n: Nat, z: FiniteAdele, y: ResidueFamily) => FiniteAdele
+oper idemTimesScaled(p: PlaceFinset, n: Nat, z: FiniteAdele) => FiniteAdele
+
+pred isIntegralFiniteAdele(z: FiniteAdele)
+
+// Lean: `lemma exists_sub_residueOverN_mem_iff z : ∃ b, ∀ y : P → ZMod N, idem P * (z - residueOverN y) ∈ Ô E ↔ idem P * (N * z) ∈ Ô E ∧ b = y`, for `P` satisfying `IsSplitLevel` for a prime `N`.
+
+macro theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlaceHolds(E, N) =
+  isPrime(N) ->
+  forall p: PlaceFinset;
+    isSplitLevel(p, N) ->
+    forall z: FiniteAdele; exists b: ResidueFamily; forall y: ResidueFamily;
+      isIntegralFiniteAdele(idemTimesDifference(p, N, z, y)) iff
+      (isIntegralFiniteAdele(idemTimesScaled(p, N, z)) and b = y)
 
 intheory theSubtractionOfAResidueOfTheLevelExistsInTheLatticeOfAPlace
 
@@ -162,7 +212,12 @@ qed
 // `disjoint_star`: [Lean: lemma disjoint_star : Set.IsConjDisjoint (E]
 // opaque: Set, Set.IsConjDisjoint
 
-pred theSplitPlacesAreDisjointFromTheirConjugatesHolds(E: CMField)
+// Lean: `lemma disjoint_star : Set.IsConjDisjoint (E := E) P`, where `Set.IsConjDisjoint S := Disjoint S (star ⁻¹' S)`, for `P` with `IsSplitLevel P N`.
+
+macro theSplitPlacesAreDisjointFromTheirConjugatesHolds(E) =
+  forall p: PlaceFinset; forall n: Nat;
+    isSplitLevel(p, n) ->
+    forall w: FinitePlace; inPlaceFinset(p, w) -> (not inPlaceFinset(p, starPlace(w)))
 
 intheory theSplitPlacesAreDisjointFromTheirConjugates
 
@@ -182,7 +237,12 @@ qed
 // `natCast_mem`: [Lean: lemma natCast_mem : ∀ w ∈ P, ↑N ∈ w.1]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLevelIsInEveryPlaceOfTheSplitSetHolds(E: CMField, N: Nat)
+// Lean: `lemma natCast_mem : ∀ w ∈ P, ↑N ∈ w.1`, for `P` with `IsSplitLevel P N` and `Fact N.Prime`.
+
+macro theLevelIsInEveryPlaceOfTheSplitSetHolds(E, N) =
+  isPrime(N) ->
+  forall p: PlaceFinset;
+    isSplitLevel(p, N) -> forall w: FinitePlace; inPlaceFinset(p, w) -> primeLiesInFinitePlace(N, w)
 
 intheory theLevelIsInEveryPlaceOfTheSplitSet
 
@@ -241,7 +301,22 @@ intheory thePairWeilOperatorSendsANamedOperatorToTheNamedTransformedOperator
 // `embedGL_mem_supportedOn` (`New/Seesaw/NamesAtSplitLevel`): Lean signature: lemma embedGL_mem_supportedOn : embedGL g ∈ supportedOn n P
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanEmbedGLMemSupportedOnHolds(E: CMField, n: Nat)
+// the elements `g : GL n (LocProd P)` of the general linear group over the product of the completions at `P`, and `embedGL g`, the finite adelic element placing the `w`-component at the split place `w`
+
+sort LocalGLElement
+sort FiniteGLElement
+
+oper embedGL(p: PlaceFinset, g: LocalGLElement) => FiniteGLElement
+
+// `x ∈ supportedOn n P`
+
+pred isSupportedOnPlaces(n: Nat, p: PlaceFinset, x: FiniteGLElement)
+
+// Lean: `lemma embedGL_mem_supportedOn : embedGL g ∈ supportedOn n P`, for `P` with `IsSplitLevel P N`. The parameter n is the size of the matrices.
+
+macro leanEmbedGLMemSupportedOnHolds(E, n) =
+  forall p: PlaceFinset; forall nn: Nat;
+    isSplitLevel(p, nn) -> forall g: LocalGLElement; isSupportedOnPlaces(n, p, embedGL(p, g))
 
 // `atSplits_mem_supportedOn`: Lean signature: lemma atSplits_mem_supportedOn g : atSplits hS g ∈ supportedOn n S
 // opaque: the vocabulary of the quoted Lean statement
@@ -409,7 +484,33 @@ qed
 // `exists_inclGL_eq`: Lean signature: lemma exists_inclGL_eq {f} {g : GL n (LocProd P)} (a : Λ.liftFn f g ≠ 0) (b : liftFn f ↑g⁻¹ ≠ 0) : ∃ k, f (reductionGL k).1 ≠ 0 ∧ inclGL k = g
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsInclGLEqHolds(W: WeilData, n: Nat, N: Nat)
+// functions `f` of residue matrices and their lifts `h.liftFn f` evaluated at an element `g`, with the lift of `f` at `g⁻¹`
+
+sort Complex = complex.Complex
+sort ResidueMatrixFunction
+sort IntegralGLElement
+
+const ZERO_RESIDUE_VALUE: Complex
+
+oper liftFnAt(p: PlaceFinset, f: ResidueMatrixFunction, g: LocalGLElement) => Complex
+oper liftFnAtInverse(f: ResidueMatrixFunction, g: LocalGLElement) => Complex
+
+// `f (reductionGL k).1`, `inclGL k`
+
+oper residueFunctionAtReduction(f: ResidueMatrixFunction, k: IntegralGLElement) => Complex
+oper inclGL(p: PlaceFinset, k: IntegralGLElement) => LocalGLElement
+
+// Lean: `lemma exists_inclGL_eq {f} {g : GL n (LocProd P)} (a : Λ.liftFn f g ≠ 0) (b : liftFn f ↑g⁻¹ ≠ 0) : ∃ k, f (reductionGL k).1 ≠ 0 ∧ inclGL k = g`, for `P` with `IsSplitLevel P N`; `n` is the matrix size.
+
+macro leanExistsInclGLEqHolds(W, n, N) =
+  forall p: PlaceFinset;
+    isSplitLevel(p, N) ->
+    forall f: ResidueMatrixFunction; forall g: LocalGLElement;
+      liftFnAt(p, f, g) != ZERO_RESIDUE_VALUE ->
+      liftFnAtInverse(f, g) != ZERO_RESIDUE_VALUE ->
+      exists k: IntegralGLElement;
+        residueFunctionAtReduction(f, k) != ZERO_RESIDUE_VALUE and inclGL(p, k) = g
+
 pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds = groups.aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds
 
 // `exists_inclGL_eq`.

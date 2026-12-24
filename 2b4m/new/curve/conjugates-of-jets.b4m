@@ -38,11 +38,37 @@ theory class_reps <<< "../../lib/adelic/class-reps.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory formal_parameter <<< "formal-parameter.b4m"
 theory sigma <<< "../../lib/cm/sigma.b4m"
+theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 
 // `smul_mem_raises`: If the kernel of the datum Φ multiplies the gauges at ι, read at d and d', by at most c (`Kernel.raises`), then that of zΦ multiplies them by at most ‖ι(z)‖·c. [Lean: lemma _root_.Kernel.smul_mem_raises {c' Φ d d' z} (h : Φ ∈ k.raises d d' c) (H : ‖ιₚ z‖ * c ≤ c') : z • Φ ∈ k.raises d d' c']
-// opaque: k.raises, Kernel.raises, Kernel.smul_mem_raises
+// Not expressed: the index types n, n2 of the finite adelic points d, d' are the cardinalities n, n2; `Kernel.raises` and `ιₚ` are the opers below.
 
-pred theLemmaSmulMemRaisesHolds(n: Nat, n2: Nat, iota: PadicPlace)
+// A theta kernel `k`, `Φ ∈ k.raises d d' c` at the p-adic place ι, `z • Φ`, and `‖ιₚ z‖`
+
+sort ThetaKernel
+
+pred inRaises(
+  k: ThetaKernel,
+  iota: PadicPlace,
+  d: integral_away.FinitePoint,
+  d2: integral_away.FinitePoint,
+  c: real.Real,
+  phi: mixed_model.Datum)
+
+oper scaleDatumByComplex(z: complex.Complex, phi: mixed_model.Datum) => mixed_model.Datum
+oper padicNormOfComplex(iota: PadicPlace, z: complex.Complex) => real.Real
+
+macro theLemmaSmulMemRaisesHolds(n, n2, iota) =
+  forall k: ThetaKernel; forall d: integral_away.FinitePoint; forall d2: integral_away.FinitePoint;
+  forall c: real.Real; forall c2: real.Real; forall phi: mixed_model.Datum;
+  forall z: complex.Complex;
+    inRaises(k, iota, d, d2, c, phi) ->
+    real.lessOrEqual(real.mul(padicNormOfComplex(iota, z), c), c2) ->
+    inRaises(k, iota, d, d2, c2, scaleDatumByComplex(z, phi))
+
 pred theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar = cusp_forms.theWeylGaugeIsHomogeneousForTheLocalNormOfTheScalar
 
 hole theLemmaSmulMemRaisesInternals:
@@ -66,9 +92,49 @@ proof
 qed
 
 // `finHeisOp_mem_standardData`: The module `Parameters.standardData` of standard data for V and δ at a p-adic place is stable under the operators `Space.finHeisOp` x, for finite adelic vectors x with δx integral at every place above p. [Lean: lemma finHeisOp_mem_standardData {P s n} [Fintype n] {ε} {V : Space (E P s) n ε} {p : ℕ} [q : Fact p.Prime] [PadicPlace p] {δ f x} (h : x ∈ integralAfter δ (↑p ∈ ·.1)) : f ∈ standardData V δ → V.finHeisOp x f ∈ standardData V δ]
-// opaque: Fintype, Parameters.standardData, Space.finHeisOp, V.finHeisOp, p.Prime
+// Not expressed: the instances `[Fact p.Prime] [PadicPlace p]` are the quantified `PadicPlace` element ι, with prime p; the space V is `Space (E P s) n ε` with the signs ε.
 
-pred theLemmaFinHeisOpMemStandardDataHolds(P: Parameters, s: Nat, n: Nat, iota: PadicPlace)
+// `V : Space (P.E s) n ε`
+
+pred isSpaceOverParameters(V: mixed_model.Space, P: Parameters, s: Nat, card: Nat)
+
+// `f ∈ standardData V δ` at the p-adic place ι
+
+pred inStandardData(
+  V: mixed_model.Space,
+  delta: mathlib_dataexist.RingInteger,
+  iota: PadicPlace,
+  f: mixed_model.Datum)
+
+// `x ∈ integralAfter δ S`, `S : FinPlace E → Prop`, and `S := (↑p ∈ ·.1)`
+
+sort PlacePredicate
+
+pred inIntegralAfter(
+  P: Parameters,
+  s: Nat,
+  x: mixed_model.FinAdeleVector,
+  delta: mathlib_dataexist.RingInteger,
+  S: PlacePredicate)
+
+oper placesAbovePrime(p: Nat) => PlacePredicate
+
+// `V.finHeisOp x f`
+
+oper finHeisOp(
+  V: mixed_model.Space,
+  x: mixed_model.FinAdeleVector,
+  f: mixed_model.Datum) => mixed_model.Datum
+
+macro theLemmaFinHeisOpMemStandardDataHolds(P, s, n, iota) =
+  forall v: mixed_model.Space;
+    isSpaceOverParameters(v, P, s, n) ->
+    forall delta: mathlib_dataexist.RingInteger; forall f: mixed_model.Datum;
+    forall x: mixed_model.FinAdeleVector;
+      inIntegralAfter(P, s, x, delta, placesAbovePrime(mathlib_lib.primeOfPadicPlace(iota))) ->
+      inStandardData(v, delta, iota, f) ->
+      inStandardData(v, delta, iota, finHeisOp(v, x, f))
+
 pred theFiniteHeisenbergActionComposesHolds = construction.theFiniteHeisenbergActionComposesHolds
 pred aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds = mathlib_f5.aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds
 
@@ -689,9 +755,23 @@ proof
 qed
 
 // `omega_mem_standardData` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma omega_mem_standardData {ε} {V : Space (E P s) n ε} {p : ℕ} [q : Fact p.Prime] [PadicPlace p] {δ f g} (hg : g ∈ integralAbove n p) (hf : f ∈ standardData V δ) : V.ω (1, g) f ∈ standardData V δ
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instances `[Fact p.Prime] [PadicPlace p]` are the quantified `PadicPlace` element ι, with prime p; the signs ε of the space V.
 
-pred leanOmegaMemStandardDataHolds(P: Parameters, s: Nat, n: Nat, iota: PadicPlace)
+// `V.ω (1, g) f` for a finite point g of the unitary group
+
+oper omegaFinite(
+  V: mixed_model.Space,
+  g: integral_away.FinitePoint,
+  f: mixed_model.Datum) => mixed_model.Datum
+
+macro leanOmegaMemStandardDataHolds(P, s, n, iota) =
+  forall v: mixed_model.Space;
+    isSpaceOverParameters(v, P, s, n) ->
+    forall delta: mathlib_dataexist.RingInteger; forall f: mixed_model.Datum;
+    forall g: integral_away.FinitePoint;
+      integral_away.isIntegralAboveThePrime(g, mathlib_lib.primeOfPadicPlace(iota)) ->
+      inStandardData(v, delta, iota, f) ->
+      inStandardData(v, delta, iota, omegaFinite(v, g, f))
 
 // `omega_mem_standardData`.
 hole leanOmegaMemStandardDataInternals:
@@ -769,9 +849,16 @@ proof
 qed
 
 // `of_integral` (`New/Curve/ConjugatesOfJets`): Lean signature: lemma integralAfter.of_integral {n} [Fintype n] {δ S} : stdLattice (E P s) n ≤ integralAfter δ S
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n is its cardinality.
 
-pred leanOfIntegralHolds(P: Parameters, s: Nat, n: Nat)
+// `x ∈ stdLattice (E P s) n`
+
+pred inStdLattice(P: Parameters, s: Nat, card: Nat, x: mixed_model.FinAdeleVector)
+
+macro leanOfIntegralHolds(P, s, n) =
+  forall delta: mathlib_dataexist.RingInteger; forall S: PlacePredicate;
+  forall x: mixed_model.FinAdeleVector;
+    inStdLattice(P, s, n, x) -> inIntegralAfter(P, s, x, delta, S)
 
 // `of_integral`.
 hole leanOfIntegralInternals:

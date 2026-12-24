@@ -15,7 +15,261 @@ theory analysis <<< "../general/analysis.b4m"
 theory rigidity <<< "rigidity.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory valuation_pair <<< "../general/valuation-pair.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
 
+// Vocabulary of `Lib/DiscreteSeries/FlenstedJensen`. The sorts do not carry the index types of the Lean objects: a sign
+// family `ε : n → ℤˣ`, an integer vector `l : n → ℤ` or a matrix over any index is one sort here, and the relating
+// predicates and operations (`indexOfSigns`, `isParamOf`) tie an object to the index it depends on.
+
+sort Real = haar.Real
+sort Nat = haar.Nat
+sort Complex = haar.Complex
+sort ComplexMatrix = haar.ComplexMatrix
+sort UElem = haar.UElem
+sort UHom = haar.UHom
+sort Measure = haar.Measure
+sort SpaceSet = haar.SpaceSet
+sort RealFunction = haar.RealFunction
+sort IndexPoint = haar.IndexPoint
+sort IndexType = haar.IndexType
+
+const ZERO_COMPLEX = haar.ZERO_COMPLEX
+const ZERO_REAL = haar.ZERO_REAL
+const ONE_REAL = haar.ONE_REAL
+const TWO_REAL = haar.TWO_REAL
+const ZERO_NAT = haar.ZERO_NAT
+const TWO_NAT = haar.TWO_NAT
+const ONE_MATRIX = haar.ONE_MATRIX
+
+oper normComplex = haar.normComplex
+oper absReal = haar.absReal
+oper mulReal = haar.mulReal
+oper powerReal = haar.powerReal
+oper mulNat = haar.mulNat
+oper toReal = haar.toReal
+oper divideReal = haar.divideReal
+oper ofReal = haar.ofReal
+oper mulExtended = haar.mulExtended
+oper normMatrix = haar.normMatrix
+oper determinant = haar.determinant
+oper matrixMul = haar.matrixMul
+oper matrixSub = haar.matrixSub
+oper addMatrix = haar.addMatrix
+oper conjugateTranspose = haar.conjugateTranspose
+oper inverseMatrix = haar.inverseMatrix
+oper matrixOfU = haar.matrixOfU
+oper inverseU = haar.inverseU
+oper mulU = haar.mulU
+oper measureOfSet = haar.measureOfSet
+oper bochnerIntegralOf = haar.bochnerIntegralOf
+oper lintegralOf = haar.lintegralOf
+oper cardinalityOf = haar.cardinalityOf
+oper normBallAtOne = haar.normBallAtOne
+oper translatedBall = haar.translatedBall
+oper realMeasureOfSet = haar.realMeasureOfSet
+
+pred lessThanReal = haar.lessThanReal
+pred lessEqualReal = haar.lessEqualReal
+pred lessEqualExtended = haar.lessEqualExtended
+pred isUOf = haar.isUOf
+pred isUHomInto = haar.isUHomInto
+pred isRightInvariantMeasure = haar.isRightInvariantMeasure
+pred isIntegrableFunction = haar.isIntegrableFunction
+pred isAccretive = haar.isAccretive
+pred isMemberOf = haar.isMemberOf
+
+oper conj = complex.conj
+oper negComplex = complex.neg
+oper subComplex = complex.sub
+oper mulComplex = complex.mul
+oper fromReal = complex.fromReal
+
+const IMAGINARY_UNIT = complex.i
+
+oper addNat = peano.add
+
+const TWO_THOUSAND: Real = toReal(mulNat(TWO_NAT, numerals.THOUSAND_NAT))
+const TWO_HUNDRED: Real = toReal(mulNat(TWO_NAT, numerals.HUNDRED_NAT))
+const HUNDRED = numerals.HUNDRED
+const FOUR = numerals.FOUR
+const ONE_NAT = numerals.ONE_NAT
+const FIVE_NAT = numerals.FIVE_NAT
+const SIX_NAT = numerals.SIX_NAT
+const EIGHT_NAT = numerals.EIGHT_NAT
+
+// `ε : n → ℤˣ` (and `a : α → ℤˣ`), its index type, `card n`, `-a`, `1 : n → ℤˣ`, `a ⊕ᵥ b`, `negCount a` and the matrix `signMatrix ε`
+
+sort SignFamily
+
+oper signMatrix(eps: SignFamily) => ComplexMatrix
+oper indexOfSigns(eps: SignFamily) => IndexType
+oper negateSigns(a: SignFamily) => SignFamily
+oper unitSigns(eps: SignFamily) => SignFamily
+oper sumSigns(a: SignFamily, b: SignFamily) => SignFamily
+oper negCount(a: SignFamily) => Nat
+
+macro sizeOfSigns(eps) = cardinalityOf(indexOfSigns(eps))
+
+// `e : α ≃ β` with `b ∘ e = a`
+
+sort IndexEquiv
+
+pred isIndexEquivBetween(e: IndexEquiv, a: SignFamily, b: SignFamily)
+pred transportsSigns(e: IndexEquiv, a: SignFamily, b: SignFamily)
+
+// `l : n → ℤ`: an integer vector (a parameter or a weight), its index, its entries and the operations on it
+
+sort IntVector
+
+pred isVectorOver(l: IntVector, n: IndexType)
+pred isInjectiveVector(l: IntVector)
+pred entryLess(l: IntVector, i: IndexPoint, j: IndexPoint)
+pred sameSign(eps: SignFamily, i: IndexPoint, j: IndexPoint)
+
+oper negVector(l: IntVector) => IntVector
+oper subVector(l: IntVector, m: IntVector) => IntVector
+oper paramAddRho(l: IntVector) => IntVector
+oper entryAsComplex(w: IntVector, i: IndexPoint) => Complex
+
+// `HCParam ε`: the vector `l` is a parameter for the signs `ε`
+
+pred isParamOf(l: IntVector, eps: SignFamily)
+
+// `l.HasGap h`, `l.HasLargeGap A` (gap `500 n³ + A`), `∀ a, |l a| ≤ L` and `Nonempty n`
+
+pred hasGap(eps: SignFamily, l: IntVector, h: Real)
+pred hasBoundedEntries(l: IntVector, bound: Nat)
+
+oper gapThreshold(eps: SignFamily, a: Nat) => Real
+
+macro hasLargeGap(eps, l, a) = hasGap(eps, l, gapThreshold(eps, a))
+
+// `weightMinors w g`, `l.dsCoeff g`, `l.lowestKType`, `kTypeNormSq`, `l.casimirValue`, `blockDiagPart ε g`, `l.flenstedJensen g z`
+
+oper weightMinors(w: IntVector, g: ComplexMatrix) => Complex
+oper dsCoeff(eps: SignFamily, l: IntVector, g: ComplexMatrix) => Complex
+oper lowestKType(eps: SignFamily, l: IntVector) => IntVector
+oper kTypeNormSq(eps: SignFamily, nu: IntVector) => Real
+oper casimirValue(eps: SignFamily, l: IntVector) => Real
+oper blockDiagPart(eps: SignFamily, g: ComplexMatrix) => ComplexMatrix
+oper flenstedJensen(eps: SignFamily, l: IntVector, g: ComplexMatrix, z: ComplexMatrix) => Complex
+oper divideComplex(a: Complex, b: Complex) => Complex
+
+// `k ∈ maxCompactU ε`, `a ∈ blockDiagAlg ε`, `z.1.1.PosDef`, `IsKDominant ε o w`, `β ∈ l.rootCone`, `IsBorelMatrix o b`
+
+pred isInMaxCompactU(k: UElem, eps: SignFamily)
+pred isInBlockDiagAlg(eps: SignFamily, a: ComplexMatrix)
+pred isPositiveDefinite(a: ComplexMatrix)
+pred isKDominant(eps: SignFamily, o: IntVector, w: IntVector)
+pred inRootCone(l: IntVector, beta: IntVector)
+pred isBorelMatrix(o: IntVector, b: ComplexMatrix)
+
+oper diagChar(w: IntVector, b: ComplexMatrix) => Complex
+
+// `∫ k, conj (weightMinors ν k.1) * l.dsCoeff ↑(x * k * b) ∂haarK ε`
+
+oper kIntegral(eps: SignFamily, l: IntVector, nu: IntVector, x: UElem, b: UElem) => Complex
+
+// `∫ u, weightMinors Λ (p * u.1) * conj (weightMinors Λ (q * u)) / weightMinors (-paramAddRho l) (u.1.1.1ᴴ * z * u) ∂haarK ε`
+
+oper polarIntegral(eps: SignFamily, l: IntVector, p: UElem, q: UElem, z: UElem) => Complex
+
+// `l.dsCoeff <| j ·` on a homomorphism `j : S →* USign ε`: the functions `s ↦ ‖l.dsCoeff (j s)‖ ^ 2` and `s ↦ 4 * ‖l.dsCoeff (j s)‖ ^ 2`
+
+oper squaredDsCoeffOn(eps: SignFamily, l: IntVector, h: UHom) => RealFunction
+oper fourSquaredDsCoeffOn(eps: SignFamily, l: IntVector, h: UHom) => RealFunction
+
+// `SmoothU ε E` and its elements, `rightDeriv ε E X f`, `casimirK 1 f`, `l.dsCoeffSmooth`, values of a smooth function at `g`
+
+sort SmoothFunction
+sort EValue
+
+pred isSmoothUOf(f: SmoothFunction, eps: SignFamily)
+pred hasContinuousUnderlying(f: SmoothFunction)
+
+oper rightDeriv(eps: SignFamily, x: ComplexMatrix, f: SmoothFunction) => SmoothFunction
+oper casimirK(eps: SignFamily, f: SmoothFunction) => SmoothFunction
+oper dsCoeffSmooth(eps: SignFamily, l: IntVector) => SmoothFunction
+oper scaleSmooth(c: Complex, f: SmoothFunction) => SmoothFunction
+oper valueOfSmooth(f: SmoothFunction, g: UElem) => EValue
+oper valueOfComplexSmooth(f: SmoothFunction, g: UElem) => Complex
+
+// functions on matrices with values in `E` or `ℂ`, their complex Fréchet derivatives and analyticity
+
+sort MatrixFunction
+sort ScalarMatrixFunction
+sort MatrixDerivative
+sort MatrixFunctional
+sort MatrixMapOfMatrices
+
+pred hasFDerivAtMatrix(f: MatrixFunction, d: MatrixDerivative, a: ComplexMatrix)
+pred hasScalarFDerivAt(f: ScalarMatrixFunction, d: MatrixFunctional, a: ComplexMatrix)
+pred isAnalyticAtMatrix(f: ScalarMatrixFunction, a: ComplexMatrix)
+pred isAnalyticMapAt(c: MatrixMapOfMatrices, a: ComplexMatrix)
+pred isNeighbourhoodOfMatrix(u: SpaceSet, a: ComplexMatrix)
+pred isMatrixIn(a: ComplexMatrix, u: SpaceSet)
+
+oper dsCoeffFunction(eps: SignFamily, l: IntVector) => ScalarMatrixFunction
+oper applyMatrixFunction(f: MatrixFunction, a: ComplexMatrix) => EValue
+oper applyScalarFunction(f: ScalarMatrixFunction, a: ComplexMatrix) => Complex
+oper applyDerivative(d: MatrixDerivative, a: ComplexMatrix) => EValue
+oper applyFunctional(d: MatrixFunctional, a: ComplexMatrix) => Complex
+oper applyMatrixMapMatrix(c: MatrixMapOfMatrices, a: ComplexMatrix) => ComplexMatrix
+oper scaleComplexMatrix(t: Complex, a: ComplexMatrix) => ComplexMatrix
+oper unitPlusSingle(t: Complex, i: IndexPoint, j: IndexPoint) => ComplexMatrix
+
+pred entryLessEqual(o: IntVector, i: IndexPoint, j: IndexPoint)
+
+// curves `γ : ℝ → USign ε` and `g * expU (t • Y)`, the Lie algebra `unitaryLie J`
+
+sort Curve
+sort LieElement
+
+pred hasMatrixDerivativeAt(gamma: Curve, v: ComplexMatrix, t: Real)
+pred hasEDerivativeAt(f: SmoothFunction, gamma: Curve, v: EValue, t: Real)
+pred isUnitaryLieOf(y: LieElement, j: ComplexMatrix)
+
+oper curveValue(gamma: Curve, t: Real) => UElem
+oper matrixOfLie(y: LieElement) => ComplexMatrix
+oper expCurve(g: UElem, y: LieElement) => Curve
+oper unitaryLiePart(eps: SignFamily, x: ComplexMatrix) => ComplexMatrix
+
+// `f' =ᶠ[𝓝 g] L ∘ f` on `USign ε` and `L : E →L[ℂ] ℂ`
+
+sort EFunctional
+
+pred isNeighbourhoodOfU(s: SpaceSet, g: UElem)
+pred isUMember(h: UElem, s: SpaceSet)
+
+oper applyClm(l: EFunctional, v: EValue) => Complex
+
+// `IsAnalyticFamily` and the family `x ↦ k ↦ weightMinors Λ (a x * k) * conj (weightMinors Λ k) / weightMinors (-paramAddRho l) (...)`
+
+sort FamilyOfFunctions
+
+pred isAnalyticFamilyAt(fam: FamilyOfFunctions, a: ComplexMatrix)
+
+oper flenstedFamily(eps: SignFamily, l: IntVector, a: MatrixMapOfMatrices) => FamilyOfFunctions
+
+// `Fin (card n)`, `e : Fin (card n) ≃ n` and the order of `Fin`
+
+sort FinPoint
+sort FinEquiv
+
+pred isFinEquivFor(e: FinEquiv, n: IndexType)
+pred finLessThan(a: FinPoint, b: FinPoint)
+
+oper applyFinEquiv(e: FinEquiv, a: FinPoint) => IndexPoint
+
+// `{s | ‖(j s).1.1‖ ≤ r}`
+
+oper normBallOfImage(h: UHom, r: Real) => SpaceSet
+
+// `u i j = 0`
+
+pred entryIsZero(u: ComplexMatrix, i: IndexPoint, j: IndexPoint)
 pred aFunctionOfBoundedDerivativeOnAConvexSetIsConstantAndAnalyticFamiliesDifferentiateUnderTheIntegralHolds = mathlib_j5.aFunctionOfBoundedDerivativeOnAConvexSetIsConstantAndAnalyticFamiliesDifferentiateUnderTheIntegralHolds
 pred theBlockDiagonalPartOfAMatrixLiesInTheBlockDiagonalAlgebraHolds = linear_algebra.theBlockDiagonalPartOfAMatrixLiesInTheBlockDiagonalAlgebraHolds
 pred theConjugateOfAnIntegralIsTheIntegralOfTheConjugateAndATriangularProductHasTheDiagonalProductOfMinorsHolds = mathlib_j5.theConjugateOfAnIntegralIsTheIntegralOfTheConjugateAndATriangularProductHasTheDiagonalProductOfMinorsHolds
@@ -92,9 +346,29 @@ proof
 qed
 
 // `measure_ball_le_integral_dsCoeff`: [Lean: lemma measure_ball_le_integral_dsCoeff {S} [Group.{0} S] [MeasurableSpace S] [MeasurableMul S] (ν : Measure S) [ν.IsMulRightInvariant] (j : S →* USign ε) (i : Integrable (‖l.dsCoeff <| j ·‖ ^ 2) ν) r (hr : r ≥ 1) : ν {s | ‖(j s).1.1‖ ≤ r} ≤ .ofReal ((2000 * (card n + L + 1) ^ 6 * r ^ 2) ^ (2 * card n ^ 2)) * .ofReal (∫ s, 4 * ‖l.dsCoeff (j s)‖ ^ 2 ∂ν)]
-// opaque: the vocabulary of the quoted Lean statement
+// The group S, its topology and σ-algebra are carried by `nu` and `h`; `Nonempty n` is `sizeOfSigns(eps) != ZERO_NAT`. The integrability hypothesis and the integral are on the real functions `s ↦ ‖l.dsCoeff (j s)‖ ^ 2` and `s ↦ 4 * ‖l.dsCoeff (j s)‖ ^ 2`, the opaque `squaredDsCoeffOn` and `fourSquaredDsCoeffOn`.
 
-pred theMeasureOfABallIsBoundedByTheIntegralOfTheCoefficientHolds()
+macro theMeasureOfABallIsBoundedByTheIntegralOfTheCoefficientHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a, ll: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    hasBoundedEntries(l, ll) ->
+    forall nu: Measure; forall h: UHom;
+      isRightInvariantMeasure(nu) ->
+      isUHomInto(h, signMatrix(eps)) ->
+      isIntegrableFunction(nu, squaredDsCoeffOn(eps, l, h)) ->
+      forall r: Real;
+        lessEqualReal(ONE_REAL, r) ->
+        lessEqualExtended(measureOfSet(nu, normBallOfImage(h, r)),
+          mulExtended(
+            ofReal(
+              powerReal(
+                mulReal(
+                  mulReal(TWO_THOUSAND,
+                    powerReal(toReal(addNat(addNat(sizeOfSigns(eps), ll), ONE_NAT)), SIX_NAT)),
+                  powerReal(r, TWO_NAT)),
+                mulNat(TWO_NAT, mulNat(sizeOfSigns(eps), sizeOfSigns(eps))))),
+            ofReal(bochnerIntegralOf(nu, fourSquaredDsCoeffOn(eps, l, h)))))
 
 hole theMeasureOfABallIsBoundedByTheIntegralOfTheCoefficientInternals:
   haar.theMeasureOfABallOfAHomomorphismImageIsBoundedByTheMeasureOfASmallerBallByACoveringArgumentHolds() ->
@@ -125,9 +399,17 @@ proof
 qed
 
 // `norm_dsCoeff_sq_mul_det_pow_le_one`: [Lean: lemma norm_dsCoeff_sq_mul_det_pow_le_one : ‖l.dsCoeff g‖ ^ 2 * ‖(blockDiagPart ε g).det‖ ^ c ≤ 1]
-// opaque: the vocabulary of the quoted Lean statement
+// `c ≤ h` compares the natural number `c` with the real number `h`.
 
-pred theSquaredCoefficientTimesThePowerOfTheDeterminantIsAtMostOneHolds()
+macro theSquaredCoefficientTimesThePowerOfTheDeterminantIsAtMostOneHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real; forall c: Nat;
+    hasGap(eps, l, h) ->
+    lessEqualReal(toReal(c), h) ->
+    forall g: UElem;
+      isUOf(g, signMatrix(eps)) ->
+      lessEqualReal(
+        mulReal(powerReal(normComplex(dsCoeff(eps, l, matrixOfU(g))), TWO_NAT),
+          powerReal(normComplex(determinant(blockDiagPart(eps, matrixOfU(g)))), c)), ONE_REAL)
 
 hole theSquaredCoefficientTimesThePowerOfTheDeterminantIsAtMostOneInternals:
   theDiscreteSeriesCoefficientOfAPolarProductIsTheCoefficientOfTheCompactFactorsAndThePositiveFactorHolds() ->
@@ -178,9 +460,14 @@ proof
 qed
 
 // `dsCoeff_of_mem_maxCompactU`: [Lean: lemma dsCoeff_of_mem_maxCompactU {k} (hk : k ∈ maxCompactU ε) : l.dsCoeff k = weightMinors l.lowestKType k]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaDsCoeffOfMemMaxCompactUHolds()
+macro theLemmaDsCoeffOfMemMaxCompactUHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall k: UElem;
+      isUOf(k, signMatrix(eps)) ->
+      isInMaxCompactU(k, eps) ->
+      dsCoeff(eps, l, matrixOfU(k)) = weightMinors(lowestKType(eps, l), matrixOfU(k))
 
 hole theLemmaDsCoeffOfMemMaxCompactUInternals:
   (forall n: holomorphic.Nat; forall Phi: holomorphic.Nat;
@@ -216,9 +503,13 @@ proof
 qed
 
 // `dsCoeff_inv`: [Lean: lemma dsCoeff_inv : l.dsCoeff ↑g⁻¹ = conj (l.dsCoeff g)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaDsCoeffInvHolds()
+macro theLemmaDsCoeffInvHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall g: UElem;
+      isUOf(g, signMatrix(eps)) ->
+      dsCoeff(eps, l, matrixOfU(inverseU(g))) = conj(dsCoeff(eps, l, matrixOfU(g)))
 
 hole theLemmaDsCoeffInvInternals:
   linear_algebra.theExistsPolarFactHolds() ->
@@ -247,9 +538,11 @@ proof
 qed
 
 // `SmoothU.continuous`: [Lean: @[fun_prop] lemma SmoothU.continuous : ∀ f : SmoothU ε E, Continuous f.1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the complex normed space `E` of values.
 
-pred theLemmaSmoothUContinuousHolds()
+macro theLemmaSmoothUContinuousHolds =
+  forall eps: SignFamily; forall f: SmoothFunction;
+    isSmoothUOf(f, eps) -> hasContinuousUnderlying(f)
 
 hole theLemmaSmoothUContinuousInternals:
   mathlib_g3.aSmoothFunctionOfAMatrixIsDifferentiableAndHenceContinuousAndTheEntryMapIsContinuousStatement() ->
@@ -269,9 +562,10 @@ proof
 qed
 
 // `negCount_neg_add` (`lib/discrete-series/flensted-jensen.b4m`): `lemma negCount_neg_add : negCount (-a) + negCount a = card α`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theNegCountNegAddResultHolds()
+macro theNegCountNegAddResultHolds =
+  forall a: SignFamily;
+    addNat(negCount(negateSigns(a)), negCount(a)) = cardinalityOf(indexOfSigns(a))
 
 hole theNegCountNegAddResultInternals:
   mathlib_g3.theCardinalityOfTheSubtypeOfAPredicateAndOfItsComplementSumToTheCardinalityOfTheTypeStatement() ->
@@ -291,9 +585,12 @@ proof
 qed
 
 // `exists_equiv_of_card_neg` (`lib/discrete-series/flensted-jensen.b4m`): `lemma exists_equiv_of_card_neg {a} (h : card α = card β) (h' : negCount a = negCount b) : ∃ e : α ≃ β, b ∘ e = a`
-// opaque: isomorphisms
 
-pred theExistsEquivOfCardNegResultHolds()
+macro theExistsEquivOfCardNegResultHolds =
+  forall a, b: SignFamily;
+    cardinalityOf(indexOfSigns(a)) = cardinalityOf(indexOfSigns(b)) ->
+    negCount(a) = negCount(b) ->
+    exists e: IndexEquiv; isIndexEquivBetween(e, a, b) and transportsSigns(e, a, b)
 
 hole theExistsEquivOfCardNegResultInternals:
   mathlib_g3.aFunctionToAFiniteTypeIsConjugateToAnotherByABijectionWhenTheFibresHaveEqualCardinalitiesStatement() ->
@@ -313,9 +610,9 @@ proof
 qed
 
 // `negCount_sumElim`: Lean signature: @[simp] lemma negCount_sumElim : negCount (a ⊕ᵥ b) = negCount a + negCount b
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanNegCountSumElimHolds()
+macro leanNegCountSumElimHolds =
+  forall a, b: SignFamily; negCount(sumSigns(a, b)) = addNat(negCount(a), negCount(b))
 
 hole leanNegCountSumElimInternals:
   mathlib_g3.theCardinalityOfASumTypeIsTheSumOfTheCardinalitiesAndOfAnIsomorphicTypeIsEqualStatement() ->
@@ -335,9 +632,21 @@ proof
 qed
 
 // `integral_conj_weightMinors_mul_dsCoeff`: [Lean: lemma integral_conj_weightMinors_mul_dsCoeff (hg : HasGap l h) (x b : USign ε) {ν} (hν : IsKDominant ε (-l) ν) (hz : ν = l.lowestKType ∨ ν - l.lowestKType ∉ l.rootCone) : ∫ k, conj (weightMinors ν k.1) * l.dsCoeff ↑(x * k * b) ∂haarK ε = if ν = l.lowestKType then l.lowestKType.kTypeNormSq * (l.dsCoeff x * l.dsCoeff b) else 0]
-// opaque: the vocabulary of the quoted Lean statement
+// The conditional `if ν = l.lowestKType then c * (ψ x * ψ b) else 0` is two implications. The integral over `haarK ε` is the opaque `kIntegral`.
 
-pred theIntegralOfTheConjugateWeightMinorTimesTheDiscreteSeriesCoefficientOverTheMaximalCompactSubgroupIsTheLowestKTypeProjectionHolds()
+macro theIntegralOfTheConjugateWeightMinorTimesTheDiscreteSeriesCoefficientOverTheMaximalCompactSubgroupIsTheLowestKTypeProjectionHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall x, b: UElem; forall nu: IntVector;
+      isUOf(x, signMatrix(eps)) ->
+      isUOf(b, signMatrix(eps)) ->
+      isKDominant(eps, negVector(l), nu) ->
+      (nu = lowestKType(eps, l) or (not inRootCone(l, subVector(nu, lowestKType(eps, l))))) ->
+      ((nu = lowestKType(eps, l) ->
+        kIntegral(eps, l, nu, x, b) =
+          mulComplex(fromReal(kTypeNormSq(eps, lowestKType(eps, l))),
+            mulComplex(dsCoeff(eps, l, matrixOfU(x)), dsCoeff(eps, l, matrixOfU(b))))) and
+       (nu != lowestKType(eps, l) -> kIntegral(eps, l, nu, x, b) = ZERO_COMPLEX))
 
 hole theIntegralOfTheConjugateWeightMinorTimesTheDiscreteSeriesCoefficientOverTheMaximalCompactSubgroupIsTheLowestKTypeProjectionInternals:
   (forall n: holomorphic.Nat; holomorphic.theExistsAnalyticPathLemmaHolds(n)) ->
@@ -500,9 +809,10 @@ proof
 qed
 
 // `HCParam.analyticAt_dsCoeff`: [Lean: lemma HCParam.analyticAt_dsCoeff : AnalyticAt ℂ l.dsCoeff g]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theDiscreteSeriesCoefficientIsAnalyticOnTheGroupHolds()
+macro theDiscreteSeriesCoefficientIsAnalyticOnTheGroupHolds =
+  forall eps: SignFamily; forall l: IntVector; forall g: UElem;
+    isUOf(g, signMatrix(eps)) -> isAnalyticAtMatrix(dsCoeffFunction(eps, l), matrixOfU(g))
 
 hole theDiscreteSeriesCoefficientIsAnalyticOnTheGroupInternals:
   theNormalisedIntegrandOfTheDiscreteSeriesCoefficientIsAnAnalyticFamilyAtTheBlockDiagonalSplittingHolds() ->
@@ -533,9 +843,19 @@ proof
 qed
 
 // `rightDeriv_eq_fderiv`: [Lean: lemma rightDeriv_eq_fderiv {f F g} {D : _ →L[ℂ] _} (hF : HasFDerivAt F D g.1.1) (h : ∀ g, F g.1.1 = f.1 g) X : (rightDeriv ε E X f).1 g = D (g * X)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the complex normed space `E` of values.
 
-pred theRightDerivativeOfASmoothFunctionAlongACurveIsItsFrechetDerivativeAppliedToTheTangentHolds()
+macro theRightDerivativeOfASmoothFunctionAlongACurveIsItsFrechetDerivativeAppliedToTheTangentHolds =
+  forall eps: SignFamily; forall f: SmoothFunction; forall bigf: MatrixFunction;
+  forall d: MatrixDerivative; forall g: UElem;
+    isSmoothUOf(f, eps) ->
+    isUOf(g, signMatrix(eps)) ->
+    hasFDerivAtMatrix(bigf, d, matrixOfU(g)) ->
+    (forall k: UElem;
+       isUOf(k, signMatrix(eps)) ->
+       applyMatrixFunction(bigf, matrixOfU(k)) = valueOfSmooth(f, k)) ->
+    forall x: ComplexMatrix;
+      valueOfSmooth(rightDeriv(eps, x, f), g) = applyDerivative(d, matrixMul(matrixOfU(g), x))
 
 hole theRightDerivativeOfASmoothFunctionAlongACurveIsItsFrechetDerivativeAppliedToTheTangentInternals:
   aComplexTangentVectorIsTheUnitaryLiePartPlusTheImaginaryUnitTimesTheUnitaryLiePartOfItsMultipleHolds() ->
@@ -570,9 +890,28 @@ proof
 qed
 
 // `fderiv_eq_of_borel_equivariant`: [Lean: lemma fderiv_eq_of_borel_equivariant {f o w D i j} (hf : HasFDerivAt (𝕜 := ℂ) f D s) (hY : o j ≤ o i) (m : ε i = ε j) (c : _ → _) (h : ∀ᶠ x in nhds s, ∀ b ∈ blockDiagAlg ε, IsBorelMatrix (-o) b → x = c b → f x = diagChar w b * f s) (e : ∀ t : ℂ, s + t • v = c (1 + t • single i j 1) := by simp [mul_add, add_mul, -smul_single]) : D v = ite (i = j) (w i : ℂ) 0 * f s]
-// opaque: the vocabulary of the quoted Lean statement
+// "Eventually in nhds s" is a neighbourhood of `s`; `ite (i = j) (w i) 0 * f s` is two implications. `o j ≤ o i` is `entryLessEqual(o, j, i)`. The map `c` is on matrices.
 
-pred theDerivativeOfAFunctionEquivariantUnderTheBorelSubgroupIsTheCharacterTimesTheFunctionHolds()
+macro theDerivativeOfAFunctionEquivariantUnderTheBorelSubgroupIsTheCharacterTimesTheFunctionHolds =
+  forall eps: SignFamily; forall f: ScalarMatrixFunction; forall o, w: IntVector;
+  forall d: MatrixFunctional; forall i, j: IndexPoint; forall s, v: ComplexMatrix;
+  forall c: MatrixMapOfMatrices;
+    hasScalarFDerivAt(f, d, s) ->
+    entryLessEqual(o, j, i) ->
+    sameSign(eps, i, j) ->
+    (exists u: SpaceSet;
+       isNeighbourhoodOfMatrix(u, s) and
+       (forall x: ComplexMatrix; forall b: ComplexMatrix;
+          isMatrixIn(x, u) ->
+          isInBlockDiagAlg(eps, b) ->
+          isBorelMatrix(negVector(o), b) ->
+          x = applyMatrixMapMatrix(c, b) ->
+          applyScalarFunction(f, x) = mulComplex(diagChar(w, b), applyScalarFunction(f, s)))) ->
+    (forall t: Complex;
+       addMatrix(s, scaleComplexMatrix(t, v)) = applyMatrixMapMatrix(c, unitPlusSingle(t, i, j))) ->
+    ((i = j ->
+      applyFunctional(d, v) = mulComplex(entryAsComplex(w, i), applyScalarFunction(f, s))) and
+     (i != j -> applyFunctional(d, v) = ZERO_COMPLEX))
 
 hole theDerivativeOfAFunctionEquivariantUnderTheBorelSubgroupIsTheCharacterTimesTheFunctionInternals:
   mathlib_k2.theLineDerivativeOfAFrechetDifferentiableFunctionIsUniqueAndTheProductRuleHoldsForFiniteProductsOfIntegerPowersStatement() ->
@@ -593,9 +932,14 @@ proof
 qed
 
 // `hasDerivAt_curve`: [Lean: lemma hasDerivAt_curve f {γ : ℝ → USign ε} {t} (h : HasDerivAt (γ · |>.1.1) ((γ t).1 * X) t) : HasDerivAt (f.1.1 ∘ γ) (rightDeriv f (γ t) X) t]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the complex normed space `E` of values.
 
-pred aCurveWithTangentGammaTimesXHasTheRightDerivativeOfASmoothFunctionAsItsDerivativeHolds()
+macro aCurveWithTangentGammaTimesXHasTheRightDerivativeOfASmoothFunctionAsItsDerivativeHolds =
+  forall eps: SignFamily; forall f: SmoothFunction; forall gamma: Curve; forall t: Real;
+  forall x: ComplexMatrix;
+    isSmoothUOf(f, eps) ->
+    hasMatrixDerivativeAt(gamma, matrixMul(matrixOfU(curveValue(gamma, t)), x), t) ->
+    hasEDerivativeAt(f, gamma, valueOfSmooth(rightDeriv(eps, x, f), curveValue(gamma, t)), t)
 
 hole aCurveWithTangentGammaTimesXHasTheRightDerivativeOfASmoothFunctionAsItsDerivativeInternals:
   mathlib_k2.theChainRuleAndUniquenessOfDerivativesForCurvesThroughFrechetDifferentiableMapsStatement() ->
@@ -620,9 +964,14 @@ proof
 qed
 
 // `hasDerivAt_expU`: [Lean: lemma hasDerivAt_expU (Y : unitaryLie J) g t : let γ (t : ℝ) := (g * expU (t • Y)); HasDerivAt (γ · |>.1.1) ((γ t).1 * Y) t]
-// opaque: the vocabulary of the quoted Lean statement
+// The curve `t ↦ g * expU (t • Y)` is the opaque `expCurve`.
 
-pred theExponentialCurveOfAnElementOfTheUnitaryLieAlgebraHasTangentGammaTimesXHolds()
+macro theExponentialCurveOfAnElementOfTheUnitaryLieAlgebraHasTangentGammaTimesXHolds =
+  forall j: ComplexMatrix; forall y: LieElement; forall g: UElem; forall t: Real;
+    isUnitaryLieOf(y, j) ->
+    isUOf(g, j) ->
+    hasMatrixDerivativeAt(expCurve(g, y),
+      matrixMul(matrixOfU(curveValue(expCurve(g, y), t)), matrixOfLie(y)), t)
 
 hole theExponentialCurveOfAnElementOfTheUnitaryLieAlgebraHasTangentGammaTimesXInternals:
   mathlib_k2.theCurveOfTheExponentialOfAScaledMatrixHasTheExponentialTimesTheMatrixAsDerivativeStatement() ->
@@ -643,9 +992,16 @@ proof
 qed
 
 // `hasDerivAt_rightDeriv_expU`: [Lean: lemma hasDerivAt_rightDeriv_expU f g Y t : let γ (t : ℝ) := g * expU (t • Y); HasDerivAt (f.1.1 ∘ γ) (rightDeriv f (γ t) Y) t]
-// opaque: the vocabulary of the quoted Lean statement
+// The curve `t ↦ g * expU (t • Y)` is the opaque `expCurve`. Not expressed: the complex normed space `E` of values.
 
-pred theRightDerivativeOfASmoothFunctionAlongTheExponentialCurveIsTheDerivativeOfTheCompositeHolds()
+macro theRightDerivativeOfASmoothFunctionAlongTheExponentialCurveIsTheDerivativeOfTheCompositeHolds =
+  forall eps: SignFamily; forall f: SmoothFunction; forall g: UElem; forall y: LieElement;
+  forall t: Real;
+    isSmoothUOf(f, eps) ->
+    isUOf(g, signMatrix(eps)) ->
+    isUnitaryLieOf(y, signMatrix(eps)) ->
+    hasEDerivativeAt(f, expCurve(g, y),
+      valueOfSmooth(rightDeriv(eps, matrixOfLie(y), f), curveValue(expCurve(g, y), t)), t)
 
 hole theRightDerivativeOfASmoothFunctionAlongTheExponentialCurveIsTheDerivativeOfTheCompositeInternals:
   aCurveWithTangentGammaTimesXHasTheRightDerivativeOfASmoothFunctionAsItsDerivativeHolds() ->
@@ -670,9 +1026,10 @@ proof
 qed
 
 // `HCParam.HasGap.isKDominant_lowestKType`: [Lean: lemma HCParam.HasGap.isKDominant_lowestKType : IsKDominant ε (-l) l.lowestKType]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLowestKTypeIsKDominantForTheNegatedParameterHolds()
+macro theLowestKTypeIsKDominantForTheNegatedParameterHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) -> isKDominant(eps, negVector(l), lowestKType(eps, l))
 
 hole theLowestKTypeIsKDominantForTheNegatedParameterInternals:
   rigidity.theTwoMulLowestKTypeResultHolds() ->
@@ -698,9 +1055,12 @@ proof
 qed
 
 // `casimir_dsCoeffSmooth`: [Lean: lemma casimir_dsCoeffSmooth {l : @HCParam n ε} [hg : l.HasGap h] : (rightDeriv ε ℂ).casimirK 1 l.dsCoeffSmooth = (l.casimirValue : ℂ) • l.dsCoeffSmooth]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theDiscreteSeriesCoefficientSmoothFunctionHasCasimirValueTheCasimirValueOfTheParameterHolds()
+macro theDiscreteSeriesCoefficientSmoothFunctionHasCasimirValueTheCasimirValueOfTheParameterHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    casimirK(eps, dsCoeffSmooth(eps, l)) =
+      scaleSmooth(fromReal(casimirValue(eps, l)), dsCoeffSmooth(eps, l))
 
 hole theDiscreteSeriesCoefficientSmoothFunctionHasCasimirValueTheCasimirValueOfTheParameterInternals:
   theNormalisedIntegrandOfTheDiscreteSeriesCoefficientIsAnAnalyticFamilyAtTheBlockDiagonalSplittingHolds() ->
@@ -798,9 +1158,13 @@ proof
 qed
 
 // `eq_unitaryLiePart_add_I_smul`: [Lean: lemma eq_unitaryLiePart_add_I_smul X : X = unitaryLiePart X + I • unitaryLiePart (-I • X)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aComplexTangentVectorIsTheUnitaryLiePartPlusTheImaginaryUnitTimesTheUnitaryLiePartOfItsMultipleHolds()
+macro aComplexTangentVectorIsTheUnitaryLiePartPlusTheImaginaryUnitTimesTheUnitaryLiePartOfItsMultipleHolds =
+  forall eps: SignFamily; forall x: ComplexMatrix;
+    x =
+      addMatrix(unitaryLiePart(eps, x),
+        scaleComplexMatrix(IMAGINARY_UNIT,
+          unitaryLiePart(eps, scaleComplexMatrix(negComplex(IMAGINARY_UNIT), x))))
 
 hole aComplexTangentVectorIsTheUnitaryLiePartPlusTheImaginaryUnitTimesTheUnitaryLiePartOfItsMultipleInternals:
   aComplexTangentVectorIsTheUnitaryLiePartPlusTheImaginaryUnitTimesTheUnitaryLiePartOfItsMultipleHolds()
@@ -816,9 +1180,21 @@ proof
 qed
 
 // `dsCoeff_polar`: [Lean: lemma dsCoeff_polar (p q : maxCompactU ε) {z : USign ε} (hz : z.1.1.PosDef) : l.dsCoeff (p * z * q⁻¹ :) = (∫ u, weightMinors l.lowestKType (p * u.1) * conj (weightMinors l.lowestKType (q * u)) / weightMinors (-paramAddRho l) (u.1.1.1ᴴ * z * u) ∂haarK ε) / l.lowestKType.kTypeNormSq]
-// opaque: the vocabulary of the quoted Lean statement
+// The integral over `haarK ε` is the opaque `polarIntegral`; `p`, `q` lie in `maxCompactU ε`.
 
-pred theDiscreteSeriesCoefficientOfAPolarProductIsTheCoefficientOfTheCompactFactorsAndThePositiveFactorHolds()
+macro theDiscreteSeriesCoefficientOfAPolarProductIsTheCoefficientOfTheCompactFactorsAndThePositiveFactorHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall p, q, z: UElem;
+      isUOf(p, signMatrix(eps)) ->
+      isUOf(q, signMatrix(eps)) ->
+      isUOf(z, signMatrix(eps)) ->
+      isInMaxCompactU(p, eps) ->
+      isInMaxCompactU(q, eps) ->
+      isPositiveDefinite(matrixOfU(z)) ->
+      dsCoeff(eps, l, matrixOfU(mulU(mulU(p, z), inverseU(q)))) =
+        divideComplex(polarIntegral(eps, l, p, q, z),
+          fromReal(kTypeNormSq(eps, lowestKType(eps, l))))
 
 hole theDiscreteSeriesCoefficientOfAPolarProductIsTheCoefficientOfTheCompactFactorsAndThePositiveFactorInternals:
   theDiscreteSeriesCoefficientIsTheNormalisedIntegralAtAnyAccretiveSplittingHolds() ->
@@ -854,9 +1230,20 @@ proof
 qed
 
 // `half_le_norm_dsCoeff`: [Lean: lemma half_le_norm_dsCoeff {β : ℝ} (b : card n + L + 1 ≤ β) {g : USign ε} (h : ‖g.1.1 - 1‖ ≤ (200 * β ^ 5)⁻¹) : 2⁻¹ ≤ ‖l.dsCoeff g‖]
-// opaque: the vocabulary of the quoted Lean statement
+// `Nonempty n` is `sizeOfSigns(eps) != ZERO_NAT`; `card n + L + 1 ≤ β` compares a natural number with a real number.
 
-pred theDiscreteSeriesCoefficientIsAtLeastHalfOnTheBallOfTheIdentityOfBoundedSizeHolds()
+macro theDiscreteSeriesCoefficientIsAtLeastHalfOnTheBallOfTheIdentityOfBoundedSizeHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a, ll: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    hasBoundedEntries(l, ll) ->
+    forall beta: Real;
+      lessEqualReal(toReal(addNat(addNat(sizeOfSigns(eps), ll), ONE_NAT)), beta) ->
+      forall g: UElem;
+        isUOf(g, signMatrix(eps)) ->
+        lessEqualReal(normMatrix(matrixSub(matrixOfU(g), ONE_MATRIX)),
+          divideReal(ONE_REAL, mulReal(TWO_HUNDRED, powerReal(beta, FIVE_NAT)))) ->
+        lessEqualReal(divideReal(ONE_REAL, TWO_REAL), normComplex(dsCoeff(eps, l, matrixOfU(g))))
 
 hole theDiscreteSeriesCoefficientIsAtLeastHalfOnTheBallOfTheIdentityOfBoundedSizeInternals:
   theDiscreteSeriesCoefficientIsLipschitzWithTheExplicitConstantHolds() ->
@@ -882,9 +1269,12 @@ proof
 qed
 
 // `weightMinors_unitary_inv`: [Lean: lemma weightMinors_unitary_inv w : weightMinors w g.1.1⁻¹ = conj (weightMinors w g)]
-// opaque: the vocabulary of the quoted Lean statement
+// `g.1.1⁻¹` is the inverse of the matrix of `g`.
 
-pred theMinorsOfTheInverseOfAUnitaryMatrixAreTheConjugatesOfTheMinorsHolds()
+macro theMinorsOfTheInverseOfAUnitaryMatrixAreTheConjugatesOfTheMinorsHolds =
+  forall eps: SignFamily; forall g: UElem; forall w: IntVector;
+    isUOf(g, signMatrix(eps)) ->
+    weightMinors(w, inverseMatrix(matrixOfU(g))) = conj(weightMinors(w, matrixOfU(g)))
 
 hole theMinorsOfTheInverseOfAUnitaryMatrixAreTheConjugatesOfTheMinorsInternals:
   linear_algebra.theConjugateOfTheWeightMinorsIsTheWeightMinorsOfTheConjugateTransposeHolds() ->
@@ -915,10 +1305,12 @@ proof
 qed
 
 // `one_le_cast_card` (`Lib/DiscreteSeries/FlenstedJensen/RightDerivatives`): Lean signature: lemma one_le_cast_card n [Fintype n] [Nonempty n] : (1 : ℝ) ≤ Fintype.card n
-// opaque: the vocabulary of the quoted Lean statement
 
 pred aNonzeroNaturalNumberIsAtLeastOneHolds = mathlib_h4.aNonzeroNaturalNumberIsAtLeastOneHolds
-pred leanOneLeCastCardHolds()
+
+macro leanOneLeCastCardHolds =
+  forall n: IndexType;
+    cardinalityOf(n) != ZERO_NAT -> lessEqualReal(ONE_REAL, toReal(cardinalityOf(n)))
 
 hole leanOneLeCastCardInternals:
   aNonzeroNaturalNumberIsAtLeastOneHolds() -> leanOneLeCastCardHolds()
@@ -936,9 +1328,16 @@ proof
 qed
 
 // `exists_equiv_fin_lt_iff` (`Lib/DiscreteSeries/FlenstedJensen/CasimirOnPsi`): Lean signature: lemma exists_equiv_fin_lt_iff (hl : l.Injective) : ∃ e : Fin (Fintype.card n) ≃ n, ∀ a b, l (e a) < l (e b) ↔ a < b
-// opaque: the vocabulary of the quoted Lean statement
+// `l : n → ℤ` is `isVectorOver(l, n)`; `e` is an equivalence `Fin (card n) ≃ n`.
 
-pred leanExistsEquivFinLtIffHolds()
+macro leanExistsEquivFinLtIffHolds =
+  forall n: IndexType; forall l: IntVector;
+    isVectorOver(l, n) ->
+    isInjectiveVector(l) ->
+    exists e: FinEquiv;
+      isFinEquivFor(e, n) and
+      (forall a, b: FinPoint;
+         entryLess(l, applyFinEquiv(e, a), applyFinEquiv(e, b)) iff finLessThan(a, b))
 
 hole leanExistsEquivFinLtIffInternals:
   mathlib_k2.aFiniteLinearlyOrderedTypeIsOrderIsomorphicToTheFinOfItsCardinalityStatement() ->
@@ -957,9 +1356,11 @@ proof
 qed
 
 // `HasGap.paramAddRho_lt_iff` (`Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`): Lean signature: lemma HCParam.HasGap.paramAddRho_lt_iff {i j} : paramAddRho l i < paramAddRho l j ↔ l i < l j
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanParamAddRhoLtIffHolds()
+macro leanParamAddRhoLtIffHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall i, j: IndexPoint; entryLess(paramAddRho(l), i, j) iff entryLess(l, i, j)
 
 hole leanParamAddRhoLtIffInternals:
   mathlib_p5.aSumOverAFiniteSetOfTermsEachAtMostTheCorrespondingTermWithOneStrictlySmallerIsStrictlySmallerAndASumOfIndicatorsIsACountHolds() ->
@@ -978,9 +1379,18 @@ proof
 qed
 
 // `Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`: Lean signature: lemma flenstedJensen_eq_of_accretive {g a b} (ha : a ∈ blockDiagAlg ε) (h1 : (a⁻¹ * g).IsAccretive) (hb : b ∈ blockDiagAlg ε) (h2 : (b⁻¹ * g).IsAccretive) : l.flenstedJensen b (b⁻¹ * g) = l.flenstedJensen a (a⁻¹ * g)
-// opaque: the vocabulary of the quoted Lean statement
+// The Lean lemma includes the gap hypothesis `hg : l.HasGap h`.
 
-pred leanFlenstedJensenEqOfAccretiveHolds()
+macro leanFlenstedJensenEqOfAccretiveHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall g, a, b: ComplexMatrix;
+      isInBlockDiagAlg(eps, a) ->
+      isAccretive(matrixMul(inverseMatrix(a), g)) ->
+      isInBlockDiagAlg(eps, b) ->
+      isAccretive(matrixMul(inverseMatrix(b), g)) ->
+      flenstedJensen(eps, l, b, matrixMul(inverseMatrix(b), g)) =
+        flenstedJensen(eps, l, a, matrixMul(inverseMatrix(a), g))
 
 hole leanFlenstedJensenEqOfAccretiveInternals:
   mathlib_j5.aFunctionOfBoundedDerivativeOnAConvexSetIsConstantAndAnalyticFamiliesDifferentiateUnderTheIntegralHolds() ->
@@ -1092,9 +1502,17 @@ proof
 qed
 
 // `Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`: Lean signature: lemma dsCoeff_eq_flenstedJensen {g : USign ε} {a} (ha : a ∈ blockDiagAlg ε) (h : (a⁻¹ * g).IsAccretive) : l.dsCoeff g = l.flenstedJensen a (a⁻¹ * g)
-// opaque: the vocabulary of the quoted Lean statement
+// The Lean lemma includes the gap hypothesis `hg : l.HasGap h`.
 
-pred leanDsCoeffEqFlenstedJensenHolds()
+macro leanDsCoeffEqFlenstedJensenHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall g: UElem; forall a: ComplexMatrix;
+      isUOf(g, signMatrix(eps)) ->
+      isInBlockDiagAlg(eps, a) ->
+      isAccretive(matrixMul(inverseMatrix(a), matrixOfU(g))) ->
+      dsCoeff(eps, l, matrixOfU(g)) =
+        flenstedJensen(eps, l, a, matrixMul(inverseMatrix(a), matrixOfU(g)))
 
 hole leanDsCoeffEqFlenstedJensenInternals:
   leanFlenstedJensenEqOfAccretiveHolds() ->
@@ -1118,9 +1536,19 @@ proof
 qed
 
 // `Lib/General/LinearAlgebra/FramedCoefficient`: Lean signature: lemma flenstedJensen_shift_eq_conj (hg : l.HasGap h) {u} (hu : ∀ i j, ¬(l i < l j ∧ ε i = ε j) → u i j = 0) (a : X.IsAccretive) (b : ((1 - u) * X).IsAccretive) : l.flenstedJensen 1 ((1 - u) * X)ᴴ = conj (l.flenstedJensen 1 X)
-// opaque: the vocabulary of the quoted Lean statement
+// `1 - u` is `ONE_MATRIX` minus `u`; the matrix `X` has accretive `1 - u` times `X`. Matrices are over the index type of `ε`; `u i j = 0` is the vanishing of the entry, written with the opaque `entryIsZero`.
 
-pred leanFlenstedJensenShiftEqConjHolds()
+macro leanFlenstedJensenShiftEqConjHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall u, x: ComplexMatrix;
+      (forall i, j: IndexPoint;
+         (not (entryLess(l, i, j) and sameSign(eps, i, j))) -> entryIsZero(u, i, j)) ->
+      isAccretive(x) ->
+      isAccretive(matrixMul(matrixSub(ONE_MATRIX, u), x)) ->
+      flenstedJensen(eps, l, ONE_MATRIX,
+        conjugateTranspose(matrixMul(matrixSub(ONE_MATRIX, u), x))) =
+        conj(flenstedJensen(eps, l, ONE_MATRIX, x))
 
 hole leanFlenstedJensenShiftEqConjInternals:
   leanFlenstedJensenEqOfAccretiveHolds() ->
@@ -1149,9 +1577,15 @@ proof
 qed
 
 // `isAnalyticFamily_flenstedJensen` (`Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`): [Lean: lemma isAnalyticFamily_flenstedJensen (l : HCParam ε) {a} (h : AnalyticAt ℂ a g.1.1) (e : a g = blockDiagPart ε g) : IsAnalyticFamily (fun x (k : maxCompactU ε) ↦ weightMinors l.lowestKType (a x * k) * conj (weightMinors l.lowestKType k) / weightMinors (-paramAddRho l) (k.1.1.1ᴴ * ((a x)⁻¹ * x) * k)) g]
-// opaque: IsAnalyticFamily, weightMinors, maxCompactU, HCParam.lowestKType, paramAddRho
+// The family `x ↦ k ↦ weightMinors Λ (a x * k) * conj (weightMinors Λ k) / weightMinors (-paramAddRho l) (kᴴ * ((a x)⁻¹ * x) * k)` is the opaque `flenstedFamily`.
 
-pred theNormalisedIntegrandOfTheDiscreteSeriesCoefficientIsAnAnalyticFamilyAtTheBlockDiagonalSplittingHolds()
+macro theNormalisedIntegrandOfTheDiscreteSeriesCoefficientIsAnAnalyticFamilyAtTheBlockDiagonalSplittingHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a: MatrixMapOfMatrices; forall g: UElem;
+    isParamOf(l, eps) ->
+    isUOf(g, signMatrix(eps)) ->
+    isAnalyticMapAt(a, matrixOfU(g)) ->
+    applyMatrixMapMatrix(a, matrixOfU(g)) = blockDiagPart(eps, matrixOfU(g)) ->
+    isAnalyticFamilyAt(flenstedFamily(eps, l, a), matrixOfU(g))
 
 hole theNormalisedIntegrandOfTheDiscreteSeriesCoefficientIsAnAnalyticFamilyAtTheBlockDiagonalSplittingInternals:
   analysis.aFamilyAnalyticAtEachPointOfACompactIndexedCurveIsAnAnalyticFamilyHolds() ->
@@ -1202,9 +1636,10 @@ proof
 qed
 
 // `HCParam.HasGap.isKDominant_neg_paramAddRho` (`Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`): [Lean: lemma HCParam.HasGap.isKDominant_neg_paramAddRho (hg : l.HasGap h) : IsKDominant 1 l (-paramAddRho l)]
-// opaque: IsKDominant, paramAddRho, HCParam.HasGap
 
-pred theShiftedParameterWithNegativeSignIsKDominantForAParameterWithAGapHolds()
+macro theShiftedParameterWithNegativeSignIsKDominantForAParameterWithAGapHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) -> isKDominant(unitSigns(eps), l, negVector(paramAddRho(l)))
 
 hole theShiftedParameterWithNegativeSignIsKDominantForAParameterWithAGapInternals:
   leanParamAddRhoLtIffHolds() ->
@@ -1225,9 +1660,18 @@ proof
 qed
 
 // `flenstedJensen_eq_of_accretive` (`Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`): [Lean: lemma flenstedJensen_eq_of_accretive (hg : l.HasGap h) {g a b} (ha : a ∈ blockDiagAlg ε) (h1 : (a⁻¹ * g).IsAccretive) (hb : b ∈ blockDiagAlg ε) (h2 : (b⁻¹ * g).IsAccretive) : l.flenstedJensen b (b⁻¹ * g) = l.flenstedJensen a (a⁻¹ * g)]
-// opaque: HCParam.flenstedJensen, blockDiagAlg, Matrix.IsAccretive
+// The Lean lemma includes the gap hypothesis `hg : l.HasGap h`.
 
-pred theNormalisedIntegralOfTheDiscreteSeriesCoefficientDoesNotDependOnTheAccretiveSplittingHolds()
+macro theNormalisedIntegralOfTheDiscreteSeriesCoefficientDoesNotDependOnTheAccretiveSplittingHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall g, a, b: ComplexMatrix;
+      isInBlockDiagAlg(eps, a) ->
+      isAccretive(matrixMul(inverseMatrix(a), g)) ->
+      isInBlockDiagAlg(eps, b) ->
+      isAccretive(matrixMul(inverseMatrix(b), g)) ->
+      flenstedJensen(eps, l, b, matrixMul(inverseMatrix(b), g)) =
+        flenstedJensen(eps, l, a, matrixMul(inverseMatrix(a), g))
 
 hole theNormalisedIntegralOfTheDiscreteSeriesCoefficientDoesNotDependOnTheAccretiveSplittingInternals:
   linear_algebra.anAccretiveMatrixTimesAnInverseHasNonzeroDeterminantAndItsInverseTimesTheFactorIsAccretiveHolds() ->
@@ -1342,9 +1786,17 @@ proof
 qed
 
 // `dsCoeff_eq_flenstedJensen` (`Lib/DiscreteSeries/FlenstedJensen/FlenstedJensenInvariance`): [Lean: lemma dsCoeff_eq_flenstedJensen (hg : l.HasGap h) {g : USign ε} {a} (ha : a ∈ blockDiagAlg ε) (h : (a⁻¹ * g).IsAccretive) : l.dsCoeff g = l.flenstedJensen a (a⁻¹ * g)]
-// opaque: HCParam.dsCoeff, HCParam.flenstedJensen, blockDiagAlg, Matrix.IsAccretive
+// The Lean lemma includes the gap hypothesis `hg : l.HasGap h`.
 
-pred theDiscreteSeriesCoefficientIsTheNormalisedIntegralAtAnyAccretiveSplittingHolds()
+macro theDiscreteSeriesCoefficientIsTheNormalisedIntegralAtAnyAccretiveSplittingHolds =
+  forall eps: SignFamily; forall l: IntVector; forall h: Real;
+    hasGap(eps, l, h) ->
+    forall g: UElem; forall a: ComplexMatrix;
+      isUOf(g, signMatrix(eps)) ->
+      isInBlockDiagAlg(eps, a) ->
+      isAccretive(matrixMul(inverseMatrix(a), matrixOfU(g))) ->
+      dsCoeff(eps, l, matrixOfU(g)) =
+        flenstedJensen(eps, l, a, matrixMul(inverseMatrix(a), matrixOfU(g)))
 
 hole theDiscreteSeriesCoefficientIsTheNormalisedIntegralAtAnyAccretiveSplittingInternals:
   theNormalisedIntegralOfTheDiscreteSeriesCoefficientDoesNotDependOnTheAccretiveSplittingHolds() ->
@@ -1370,9 +1822,23 @@ proof
 qed
 
 // `norm_dsCoeff_sub_le` (`Lib/DiscreteSeries/FlenstedJensen/TailBounds`): [Lean: lemma norm_dsCoeff_sub_le (hL : ∀ a, |l a| ≤ L) (x g : USign ε) [Nonempty n] [hg : HasLargeGap l B] : ‖l.dsCoeff (x * g :) - l.dsCoeff x‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖g.1.1 - 1‖]
-// opaque: HCParam.dsCoeff, HCParam.HasLargeGap, USign
+// `Nonempty n` is `sizeOfSigns(eps) != ZERO_NAT`; `‖g.1.1 - 1‖` is the operator norm.
 
-pred theDiscreteSeriesCoefficientIsLipschitzWithTheExplicitConstantHolds()
+macro theDiscreteSeriesCoefficientIsLipschitzWithTheExplicitConstantHolds =
+  forall eps: SignFamily; forall l: IntVector; forall a, ll: Nat;
+    sizeOfSigns(eps) != ZERO_NAT ->
+    hasLargeGap(eps, l, a) ->
+    hasBoundedEntries(l, ll) ->
+    forall x, g: UElem;
+      isUOf(x, signMatrix(eps)) ->
+      isUOf(g, signMatrix(eps)) ->
+      lessEqualReal(
+        normComplex(
+          subComplex(dsCoeff(eps, l, matrixOfU(mulU(x, g))), dsCoeff(eps, l, matrixOfU(x)))),
+        mulReal(
+          mulReal(HUNDRED,
+            powerReal(toReal(addNat(addNat(sizeOfSigns(eps), ll), ONE_NAT)), FIVE_NAT)),
+          normMatrix(matrixSub(matrixOfU(g), ONE_MATRIX))))
 
 hole theDiscreteSeriesCoefficientIsLipschitzWithTheExplicitConstantInternals:
   cusp_kernel.leanNormDsCoeffLeOneHolds() ->
@@ -1441,9 +1907,24 @@ proof
 qed
 
 // `rightDeriv_comp_clm` (`Lib/DiscreteSeries/FlenstedJensen/RightDerivatives`): [Lean: lemma rightDeriv_comp_clm {f f' g} (L : E →L[ℂ] ℂ) (h : f'.1 =ᶠ[𝓝 g] L ∘ f.1) : (rightDeriv ε ℂ X f').1 =ᶠ[𝓝 g] L ∘ (rightDeriv ε E X f).1]
-// opaque: rightDeriv, Filter.EventuallyEq
+// "`=ᶠ[𝓝 g]`" is equality on a neighbourhood of `g`; `f'` is `ℂ`-valued and `f` is `E`-valued.
 
-pred theRightDerivativeOfASmoothFunctionOfATangentCompositeWithALinearFunctionalIsTheCompositeOfTheRightDerivativesHolds()
+macro theRightDerivativeOfASmoothFunctionOfATangentCompositeWithALinearFunctionalIsTheCompositeOfTheRightDerivativesHolds =
+  forall eps: SignFamily; forall x: ComplexMatrix; forall f, fprime: SmoothFunction;
+  forall g: UElem; forall l: EFunctional;
+    isSmoothUOf(f, eps) ->
+    isSmoothUOf(fprime, eps) ->
+    isUOf(g, signMatrix(eps)) ->
+    (exists s: SpaceSet;
+       isNeighbourhoodOfU(s, g) and
+       (forall k: UElem;
+          isUMember(k, s) -> valueOfComplexSmooth(fprime, k) = applyClm(l, valueOfSmooth(f, k)))) ->
+    (exists s: SpaceSet;
+       isNeighbourhoodOfU(s, g) and
+       (forall k: UElem;
+          isUMember(k, s) ->
+          valueOfComplexSmooth(rightDeriv(eps, x, fprime), k) =
+            applyClm(l, valueOfSmooth(rightDeriv(eps, x, f), k))))
 
 hole theRightDerivativeOfASmoothFunctionOfATangentCompositeWithALinearFunctionalIsTheCompositeOfTheRightDerivativesInternals:
   theRightDerivativeOfASmoothFunctionAlongTheExponentialCurveIsTheDerivativeOfTheCompositeHolds() ->

@@ -2,6 +2,9 @@
 
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory geometry <<< "../general/geometry.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
 
 pred aMorphismIsLocallyQuasiFiniteExactlyWhenItsFibresAreFiniteHolds = mathlib_e2.aMorphismIsLocallyQuasiFiniteExactlyWhenItsFibresAreFiniteHolds
 pred aMorphismIsAClosedImmersionExactlyWhenItIsProperAndAMonomorphismHolds = mathlib_e2.aMorphismIsAClosedImmersionExactlyWhenItIsProperAndAMonomorphismHolds
@@ -9,7 +12,40 @@ pred aMorphismIsAClosedImmersionExactlyWhenItIsProperAndAMonomorphismHolds = mat
 // lemma pairing_comp [AddObj B] (f : B ⟶ A) [IsAdditive f] (x y : T ⟶ B) : (c.pull f.left).pairing x y = c.pairing (x ≫ f) (y ≫ f)
 // opaque: c.pairing, c.pull, f.left, instance [AddObj B], instance [IsAdditive f]
 
-pred thePairingCompFactHolds()
+// lost: the base scheme S and the test scheme T are not sorts of their own; `T ⟶ B` are the opaque sort SchemePoint, tied to its source and target by `isPointOf`
+
+// the objects `A B T : Over S` and the group objects among them, morphisms `f : B ⟶ A`, classes `c : Pic A.left`, `Pic.pull`, `Pic.pairing`
+
+sort SchemeObject
+sort SchemeMorphism
+sort SchemePoint
+sort PicClass
+sort SchemeValue
+
+pred isAdditiveObject(a: SchemeObject)
+pred isAdditiveMorphism(f: SchemeMorphism)
+pred isMorphismBetween(f: SchemeMorphism, source: SchemeObject, target: SchemeObject)
+pred isPointOf(x: SchemePoint, test: SchemeObject, target: SchemeObject)
+pred isPicClassOn(c: PicClass, a: SchemeObject)
+
+oper pullPicClass(c: PicClass, f: SchemeMorphism) => PicClass
+oper picPairing(c: PicClass, x: SchemePoint, y: SchemePoint) => SchemeValue
+oper composePoint(x: SchemePoint, f: SchemeMorphism) => SchemePoint
+
+macro thePairingCompFactHolds =
+  forall t: SchemeObject; forall a: SchemeObject; forall b: SchemeObject;
+    isAdditiveObject(a) ->
+    isAdditiveObject(b) ->
+    forall f: SchemeMorphism;
+      isMorphismBetween(f, b, a) ->
+      isAdditiveMorphism(f) ->
+      forall c: PicClass;
+        isPicClassOn(c, a) ->
+        forall x: SchemePoint; forall y: SchemePoint;
+          isPointOf(x, t, b) ->
+          isPointOf(y, t, b) ->
+          picPairing(pullPicClass(c, f), x, y) =
+            picPairing(c, composePoint(x, f), composePoint(y, f))
 
 intheory thePairingCompFact
 
@@ -47,7 +83,28 @@ qed
 // opaque: A.hom, B.hom, N.IsProjEmbedding, N.picClass, f.left, instance [IsSeparated B.hom]
 // opaque: B.hom, A.hom, N.IsProjEmbedding, N.picClass, f.left, instance [IsSeparated B.hom]
 
-pred theLocallyQuasiFiniteOfPullPicClassFactHolds()
+// lost: the index type ι of the line bundle N is not a sort; the structure maps `A.hom`, `B.hom` are carried by `isSeparatedOverBase`, `isProjEmbedding`
+
+sort LineBundle
+
+pred isSeparatedOverBase(b: SchemeObject)
+pred isProjEmbedding(n: LineBundle, a: SchemeObject)
+pred isLocallyQuasiFinite(f: SchemeMorphism)
+
+oper linePicClass(n: LineBundle) => PicClass
+oper nsmulPicClass(m: Nat, c: PicClass) => PicClass
+
+macro theLocallyQuasiFiniteOfPullPicClassFactHolds =
+  forall a: SchemeObject; forall b: SchemeObject;
+    isSeparatedOverBase(b) ->
+    forall c: PicClass; forall m: Nat; forall n: LineBundle;
+      isPicClassOn(c, b) ->
+      isProjEmbedding(n, a) ->
+      forall f: SchemeMorphism;
+        isMorphismBetween(f, a, b) ->
+        m != peano.ZERO ->
+        pullPicClass(c, f) = nsmulPicClass(m, linePicClass(n)) ->
+        isLocallyQuasiFinite(f)
 
 intheory theLocallyQuasiFiniteOfPullPicClassFact
 
@@ -145,7 +202,37 @@ qed
 // lemma H0_ext {r s : L.H0 R} (h_agree : ∀ {i : ι}, (r.val i).IsRegularOn (L.opens i) → (s.val i).IsRegularOn (L.opens i) → ∀ (B : CommRingCat) (t : Spec B ⟶ X.left), LandsIn t (L.opens i) → r.val i B t = s.val i B t) : r = s
 // opaque: L.opens, r.val, s.val, L.H0, X.left
 
-pred theH0ExtFactHolds()
+// lost: the index type ι and the rings R, B as sorts (the ring is the opaque sort CommRingObject); `L.H0 R` is the opaque sort GlobalSection, with `isGlobalSectionOf` tying a section to L
+
+sort GlobalSection
+sort CommRingObject
+sort SectionIndex
+sort SectionFunction
+sort OpenSubscheme
+
+pred isGlobalSectionOf(s: GlobalSection, l: LineBundle)
+pred isRegularOn(g: SectionFunction, u: OpenSubscheme)
+pred landsIn(t: SchemeMorphism, u: OpenSubscheme)
+
+oper sectionComponent(s: GlobalSection, i: SectionIndex) => SectionFunction
+oper bundleOpens(l: LineBundle, i: SectionIndex) => OpenSubscheme
+oper evaluateSection(
+  s: GlobalSection,
+  i: SectionIndex,
+  b: CommRingObject,
+  t: SchemeMorphism) => SchemeValue
+
+macro theH0ExtFactHolds =
+  forall l: LineBundle; forall r: GlobalSection; forall s: GlobalSection;
+    isGlobalSectionOf(r, l) ->
+    isGlobalSectionOf(s, l) ->
+    (forall i: SectionIndex;
+       isRegularOn(sectionComponent(r, i), bundleOpens(l, i)) ->
+       isRegularOn(sectionComponent(s, i), bundleOpens(l, i)) ->
+       forall b: CommRingObject; forall t: SchemeMorphism;
+         landsIn(t, bundleOpens(l, i)) ->
+         evaluateSection(r, i, b, t) = evaluateSection(s, i, b, t)) ->
+    r = s
 
 intheory theH0ExtFact
 
@@ -163,7 +250,27 @@ qed
 // lemma IsSectionLift.exists_eq_smul {Ψ : L.H0 R → L'.H0 R'} [AddObj X'] (hX : HasConstFunctions X'.hom) (hΦ_lift : IsSectionLift L' L f Φ) (hΨ_lift : IsSectionLift L' L f Ψ) : ∃ c : R', ∀ s : L.H0 R, Φ s = c • Ψ s
 // opaque: IsSectionLift.exists_eq_smul, X'.hom, instance [AddObj X']
 
-pred theExistsEqSmulFactHolds()
+// lost: the rings R, R' and the scheme structure maps `X'.hom`; the source ring element c : R' is the opaque sort RingElement and the action `c • -` is `scaleSection`
+
+sort RingElement
+sort SectionMap
+
+pred isSectionLift(l2: LineBundle, l: LineBundle, f: SchemeMorphism, phi: SectionMap)
+pred hasConstFunctions(x: SchemeObject)
+
+oper applySectionMap(phi: SectionMap, s: GlobalSection) => GlobalSection
+oper scaleSection(c: RingElement, s: GlobalSection) => GlobalSection
+
+macro theExistsEqSmulFactHolds =
+  forall l: LineBundle; forall l2: LineBundle; forall f: SchemeMorphism; forall x2: SchemeObject;
+    isAdditiveObject(x2) ->
+    hasConstFunctions(x2) ->
+    forall phi: SectionMap; forall psi: SectionMap;
+      isSectionLift(l2, l, f, phi) ->
+      isSectionLift(l2, l, f, psi) ->
+      exists c: RingElement; forall s: GlobalSection;
+        isGlobalSectionOf(s, l) ->
+        applySectionMap(phi, s) = scaleSection(c, applySectionMap(psi, s))
 
 intheory theExistsEqSmulFact
 
@@ -249,7 +356,12 @@ qed
 // lemma exists_isSectionLift (h_cls : N.picClass = L.picClass.pull F.left) : ∃ Φ : L.H0 R →ₗ[R] N.H0 R, IsSectionLift N L F.left Φ
 // opaque: LinearMap, L.picClass.pull, N.picClass
 
-pred theExistsIsSectionLiftFactHolds()
+// lost: the local ring R and the linear structure (`Φ` is R-linear) of the opaque sort SectionMap; the index types of L, N
+
+macro theExistsIsSectionLiftFactHolds =
+  forall l: LineBundle; forall n: LineBundle; forall f: SchemeMorphism;
+    linePicClass(n) = pullPicClass(linePicClass(l), f) ->
+    exists phi: SectionMap; isSectionLift(n, l, f, phi)
 
 intheory theExistsIsSectionLiftFact
 
@@ -312,7 +424,20 @@ qed
 // lemma isSectionLift_pullSections : IsSectionLift M L f (pullSections φ hf e)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIsSectionLiftPullSectionsFactHolds()
+// lost: the rings R, R' and the scheme structure maps (carried by `liesOverRingMap`); the semilinearity of `pullSections φ hf e`
+
+sort RingMap
+
+pred liesOverRingMap(f: SchemeMorphism, phi: RingMap)
+
+oper pullBundle(l: LineBundle, f: SchemeMorphism) => LineBundle
+oper pullSections(phi: RingMap, l: LineBundle, f: SchemeMorphism, m: LineBundle) => SectionMap
+
+macro theIsSectionLiftPullSectionsFactHolds =
+  forall l: LineBundle; forall m: LineBundle; forall f: SchemeMorphism; forall phi: RingMap;
+    liesOverRingMap(f, phi) ->
+    m = pullBundle(l, f) ->
+    isSectionLift(m, l, f, pullSections(phi, l, f, m))
 
 intheory theIsSectionLiftPullSectionsFact
 
@@ -372,7 +497,19 @@ qed
 // lemma pullSections_coordSection (i : ι) : pullSections φ hf e (coordSection h i) = coordSection (e ▸ h.pull f) i
 // opaque: h.pull
 
-pred thePullSectionsCoordSectionFactHolds()
+// lost: the proofs `hf`, `h : L.IsLinearSystem` and the transported proof `e ▸ h.pull f` (the coordinate section of M is that of the pulled-back linear system)
+
+pred isLinearSystem(l: LineBundle)
+
+oper coordSection(l: LineBundle, i: SectionIndex) => GlobalSection
+
+macro thePullSectionsCoordSectionFactHolds =
+  forall l: LineBundle; forall m: LineBundle; forall f: SchemeMorphism; forall phi: RingMap;
+    liesOverRingMap(f, phi) ->
+    m = pullBundle(l, f) ->
+    isLinearSystem(l) ->
+    forall i: SectionIndex;
+      applySectionMap(pullSections(phi, l, f, m), coordSection(l, i)) = coordSection(m, i)
 
 intheory thePullSectionsCoordSectionFact
 
@@ -390,7 +527,20 @@ qed
 // lemma pull_nsmul_eq_sq_smul (hc : c.ParallelogramLaw) (m : ℕ) : Pic.pull (m • 𝟙 A).left c = m ^ 2 • c
 // opaque: c.ParallelogramLaw
 
-pred thePullNsmulEqSqSmulFactHolds()
+// lost: the local ring R of the base `Spec R`; `m ^ 2` is `mul(m, m)` in ℕ
+
+pred isOverLocalRing(a: SchemeObject)
+pred hasParallelogramLaw(c: PicClass)
+
+oper nsmulIdentity(m: Nat, a: SchemeObject) => SchemeMorphism
+
+macro thePullNsmulEqSqSmulFactHolds =
+  forall a: SchemeObject; forall c: PicClass; forall m: Nat;
+    isAdditiveObject(a) ->
+    isOverLocalRing(a) ->
+    isPicClassOn(c, a) ->
+    hasParallelogramLaw(c) ->
+    pullPicClass(c, nsmulIdentity(m, a)) = nsmulPicClass(peano.mul(m, m), c)
 
 intheory thePullNsmulEqSqSmulFact
 

@@ -144,11 +144,27 @@ proof
     [using specialize theEnergyOfTheDifferenceFromTheCutIsSmallInternals absolute summable residue]
 qed
 
+sort InfUnitary = setup.InfUnitary
+sort RatUnitary = setup.RatUnitary
+sort InfinitePlace = setup.InfinitePlace
+
+oper ratToInf = setup.ratToInf
+
+// `(S.ratToInf γ)⁻¹ * y`; `S.besselKernel γ y ≠ 0`; `InCut (y v) S.b` for the component of y at v
+
+oper mulInf(x: InfUnitary, y: InfUnitary) => InfUnitary
+oper inverseInf(x: InfUnitary) => InfUnitary
+
+pred besselKernelNonzero(S: Filling, g: RatUnitary, y: InfUnitary)
+pred inCut = box_partition.inCut
+
 // `InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b` when `S.besselKernel γ y ≠ 0`: a point
 // at which the kernel does not vanish is in the cut at every infinite place
-// opaque: S.b, S.besselKernel, S.ratToInf
 
-pred aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S: Filling)
+macro aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCutHolds(S) =
+  forall g: RatUnitary; forall y: InfUnitary;
+    besselKernelNonzero(S, g, y) ->
+    forall v: InfinitePlace; (inCut(S, v, y) and inCut(S, v, mulInf(inverseInf(ratToInf(S, g)), y)))
 
 intheory aBesselKernelThatDoesNotVanishHasItsArgumentsInTheCut
 
@@ -206,12 +222,58 @@ proof
       besselKernelThat classCutoffsSum besselKernelHas]
 qed
 
+sort Real = setup.Real
+sort Nat = setup.Nat
+
+oper mulNat = setup.mulNat
+oper powerNat = setup.powerNat
+oper succNat = setup.succNat
+
+const TWO_NAT = setup.TWO_NAT
+
+oper powerReal = setup.powerReal
+oper divideReal = setup.divideReal
+oper mulReal = setup.mulReal
+
+const ONE_REAL = setup.ONE_REAL
+const TWO_REAL = setup.TWO_REAL
+
+pred lessThanReal = setup.lessThanReal
+
+oper unipCovolume = setup.unipCovolume
+
+macro lessOrEqualReal(a, b) = lessThanReal(a, b) or a = b
+
+// `S.b`, `𝔰.k`, `numInfPlaces E`, `S.IsNear γ`, `S.termDiscNorm γ`, `S.classSize ⊤ x`, and
+// `∏ v, cellMass (S.ratToInf γ v) (S.besselSys v).deg S.boxSize (card (S.besselSys v).I)`
+
+oper levelB(S: Filling) => Real
+oper kOfFilling(S: Filling) => Nat
+oper infinitePlaceCount(S: Filling) => Nat
+
+pred isNear = near_terms.isNear
+
+oper termDiscNorm(S: Filling, g: RatUnitary) => Real
+oper topClassSize(S: Filling, x: Real) => Real
+oper cellMassProduct(S: Filling, g: RatUnitary) => Real
+
 // for a near γ with x = ∏_v|𝗀_v(γ)| ≥ 1 and a the top-level class size at x: b^(−k³f) ≤ a, and
 // the product over infinite places of the open-cell masses at γ is at most (νa/2)²
-// opaque: finite products over a Finset
-// opaque: Finset, finite products over a Finset
 
-pred aNearTermHasALargeClassSizeAndASmallCellMassHolds(S: Filling)
+macro aNearTermHasALargeClassSizeAndASmallCellMassHolds(S) =
+  isAdmissibleFilling(S) ->
+  forall g: RatUnitary;
+    isNear(S, g) ->
+    lessOrEqualReal(ONE_REAL, termDiscNorm(S, g)) ->
+    (lessOrEqualReal(
+       divideReal(ONE_REAL,
+         powerReal(levelB(S),
+           mulNat(powerNat(kOfFilling(S), succNat(TWO_NAT)), infinitePlaceCount(S)))),
+       topClassSize(S, termDiscNorm(S, g))) and
+     lessOrEqualReal(cellMassProduct(S, g),
+       powerReal(
+         divideReal(mulReal(unipCovolume(S), topClassSize(S, termDiscNorm(S, g))), TWO_REAL),
+         TWO_NAT)))
 
 intheory aNearTermHasALargeClassSizeAndASmallCellMass
 

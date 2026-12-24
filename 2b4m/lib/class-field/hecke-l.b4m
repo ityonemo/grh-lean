@@ -19,6 +19,12 @@ theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory rational_points <<< "../adelic/rational-points.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
 theory twisting_data <<< "../../new/twisted-hecke/twisting-data.b4m"
+theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
 
 pred aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds = adele_topology.aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds
 pred theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement = coprime_valuation.theResidueCardinalityOfAFinitePlaceHasTheBasicBoundsStatement
@@ -34,6 +40,451 @@ sort FinitePlace = coprime_valuation.FinitePlace
 oper fieldOfPlace = coprime_valuation.fieldOfPlace
 
 pred isCMField = coprime_valuation.isCMField
+
+sort Nat = mathlib.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort RealToComplexFn = mathlib.RealToComplexFn
+
+const ONE_REAL = mathlib.ONE_REAL
+const ZERO_NAT = mathlib.ZERO_NAT
+
+oper numberFieldOf = mathlib_lib.numberFieldOf
+oper starPlace = mathlib_dataexist.starPlace
+oper placeNorm = mathlib_dataexist.placeNorm
+oper applyRealToComplex = mathlib.applyRealToComplex
+oper toReal = real.toReal
+oper absComplex = complex.abs
+oper reOfComplex = complex.re
+
+macro isPrime(n) = mathlib.isPrime(n)
+macro lessOrEqualReal(x, y) = real.lessOrEqual(x, y)
+
+pred lessThanReal = real.lessThan
+
+// -- finite ideles and S-ideles ----------------------------------------------------------------
+
+// `S : Set (FinPlace K)`: a set of finite places of a number field
+
+sort PlaceSet
+
+oper fieldOfPlaceSet(s: PlaceSet) => NumberField
+
+// `v ∈ S`
+
+pred isInPlaceSet(v: FinitePlace, s: PlaceSet)
+
+// `S.Finite`
+
+pred isFinitePlaceSet(s: PlaceSet)
+
+// `S = ∅`
+
+pred isEmptyPlaceSet(s: PlaceSet)
+
+// `(𝔸f K)ˣ`: a finite idele of a number field
+
+sort FiniteIdele
+
+oper fieldOfIdele(a: FiniteIdele) => NumberField
+
+// the identity idele `1`
+
+const ONE_IDELE: FiniteIdele
+
+// an element of the completion K_v of K at a finite place
+
+sort LocalElement
+
+// `(LocField v)ˣ`: a unit of the completion
+
+sort LocalUnit
+
+pred isLocalUnitOf(y: LocalUnit, w: FinitePlace)
+
+// `x.1`
+
+oper unitValue(x: LocalUnit) => LocalElement
+
+// `1` in K_v
+
+const ONE_LOCAL_ELEMENT: LocalElement
+
+// `1` in K_v^×
+
+const ONE_LOCAL_UNIT: LocalUnit
+
+// the value group `ℤₘ₀` of the valuation of a local field
+
+sort LocalValue
+
+// `Valued.v z`: the valuation of an element of K_v
+
+oper localValuationOf(w: FinitePlace, z: LocalElement) => LocalValue
+
+// `exp n` in `ℤₘ₀`
+
+oper expLocalValue(n: integer.Int) => LocalValue
+
+// `1` in `ℤₘ₀`
+
+const ONE_LOCAL_VALUE: LocalValue
+
+// `a.1 v`: the component of a finite idele at v
+
+oper idelicComponent(v: FinitePlace, a: FiniteIdele) => LocalElement
+
+// `locIdele v x`: the finite idele with component x at v and 1 elsewhere
+
+oper locIdele(v: FinitePlace, x: LocalUnit) => FiniteIdele
+
+// `ideleAt v a`: the component of a finite idele at v, in K_v^×
+
+oper ideleAt(v: FinitePlace, a: FiniteIdele) => LocalUnit
+
+// `a ∈ idelesUnitOff S`: the components of a at all places outside S are units; Lean:
+// `idelesUnitOff S := ⨅ v ∉ S, ((map Valued.v.toMonoidHom).comp (ideleAt v)).ker`
+
+pred isInIdelesUnitOff(a: FiniteIdele, s: PlaceSet)
+
+// `a ∈ (Ô K).units`: a is a unit of the finite integral adeles
+
+pred isUnitOfIntegralFiniteAdeles(a: FiniteIdele)
+
+// a set of finite ideles
+
+sort IdeleSet
+
+// `SetLike.coe (idelesUnitOff S)`
+
+oper idelesUnitOffSet(s: PlaceSet) => IdeleSet
+
+pred isInIdeleSet(a: FiniteIdele, u: IdeleSet)
+pred isCompactIdeleSet(u: IdeleSet)
+pred isOpenIdeleSet(u: IdeleSet)
+
+// a subgroup `H : Subgroup (𝔸f K)ˣ`
+
+sort IdeleSubgroup
+
+pred isInIdeleSubgroup(a: FiniteIdele, h: IdeleSubgroup)
+
+// `IsClosed H.carrier`
+
+pred isClosedIdeleSubgroup(h: IdeleSubgroup)
+
+// a set of units of K_v
+
+sort LocalUnitSet
+
+pred isOpenLocalUnitSet(u: LocalUnitSet)
+
+// `ideleAt v ⁻¹' u`
+
+oper ideleAtPreimage(v: FinitePlace, u: LocalUnitSet) => IdeleSet
+
+// -- Euler products ----------------------------------------------------------------------------
+
+// `a : FinPlace K → ℂ`
+
+sort PlaceFamily
+
+// `a v`
+
+oper placeFamilyAt(a: PlaceFamily, v: FinitePlace) => Complex
+
+// `eulerProd a s`: the Euler product exp(−∑_v log(1 − a_v q_v^{−s})) at a real s
+
+oper eulerProd(a: PlaceFamily, s: Real) => Complex
+
+// `-(a v * v.q ^ (-s : ℂ))`
+
+oper eulerTerm(a: PlaceFamily, s: Real, v: FinitePlace) => Complex
+
+// `log (1 + w)`
+
+oper logOnePlus(w: Complex) => Complex
+
+// `1 + w ∈ slitPlane`
+
+pred isInSlitPlane(z: Complex)
+
+// `1 + w`
+
+oper onePlus(w: Complex) => Complex
+
+// `fun v ↦ log (1 + -(a v * v.q ^ (-s : ℂ)))`
+
+oper logFactorFamily(a: PlaceFamily, s: Real) => PlaceFamily
+
+// `∑' v, f v`
+
+oper sumOverPlaces(f: PlaceFamily) => Complex
+
+// `Summable f`
+
+pred isSummablePlaceFamily(f: PlaceFamily)
+
+// `ContinuousAt (-∑' v, l · v) s`: the real function s ↦ −∑_v log(1 + w_v(s)) is continuous at s
+
+pred isContinuousAtNegLogSum(a: PlaceFamily, s: Real)
+
+// `fun v ↦ (1 - a v * v.q ^ (-s : ℂ))⁻¹`
+
+oper eulerFactorInverseFamily(a: PlaceFamily, s: Real) => PlaceFamily
+
+// `HasProd f c`
+
+pred hasProdPlaceFamily(f: PlaceFamily, c: Complex)
+
+// `2 / v.q.minFac ^ 2`
+
+oper twoOverMinFacSquared(v: FinitePlace) => Real
+
+// `2 * v.q ^ (-σ)`
+
+oper twoTimesPlaceNormPower(v: FinitePlace, sigma: Real) => Real
+
+// `ite v.q.Prime w 0`: w at places of prime norm and 0 elsewhere
+
+oper onPrimeNormPlaces(v: FinitePlace, w: Complex) => Complex
+
+// `P s := ∏ w ∈ Q, (1 - a w * w.q ^ (-s))`
+
+oper finiteProductFactors(a: PlaceFamily, q: PlaceSet, s: Real) => Complex
+
+// `AnalyticAt ℝ (P ∘ ofReal) 1`
+
+pred isAnalyticAtOneFiniteProduct(a: PlaceFamily, q: PlaceSet)
+
+// `indicator Qᶜ a`
+
+oper indicatorOffSet(a: PlaceFamily, q: PlaceSet) => PlaceFamily
+
+// `∑ v ∈ u, (v.q.minFac ^ 2 : ℝ)⁻¹`
+
+oper sumInverseMinFacSquared(u: PlaceSet) => Real
+
+// `finrank ℚ K`
+
+oper degreeOverRationals(kk: NumberField) => Nat
+
+// `Ideal (𝓞 K)`, with its family `fun I ↦ absNorm I ^ (-s)`
+
+sort IdealFamily
+
+oper absNormPowerFamily(kk: NumberField, s: Real) => IdealFamily
+
+// `Summable (absNorm · ^ (-s) : Ideal (𝓞 K) → ℝ)`
+
+pred isSummableIdealFamily(f: IdealFamily)
+
+// `χ : Ideal (𝓞 K) →* ℂ`
+
+sort IdealCharacter
+sort Ideal
+
+oper applyIdealCharacter(chi: IdealCharacter, i: Ideal) => Complex
+
+// `χ ·.1`: the character read as a family on places
+
+oper placeFamilyOfCharacter(chi: IdealCharacter) => PlaceFamily
+
+// `fun I ↦ χ I * I.absNorm ^ (-s : ℂ)`
+
+sort IdealComplexFamily
+
+oper idealSeries(chi: IdealCharacter, s: Real) => IdealComplexFamily
+
+// `HasSum f c`
+
+pred hasSumIdealFamily(f: IdealComplexFamily, c: Complex)
+
+// `HasPrimeDensity a l`: ∑ a_v q_v^{−s} over v of prime norm equals −l log(s − 1) + O(1) as s ↓ 1
+
+pred hasPrimeDensity(a: PlaceFamily, l: Complex)
+
+// `(s - 1) ^ l * eulerProd a s`
+
+oper scaledEulerProd(a: PlaceFamily, l: Complex, s: Real) => Complex
+
+// `fun _ ↦ c`
+
+oper constantFamily(kk: NumberField, c: Complex) => PlaceFamily
+
+// `fun v ↦ c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard`
+
+oper degreeOneCountFamily(c: Complex, kk: NumberField, l: NumberField) => PlaceFamily
+
+// `[Algebra K L]`
+
+pred isNumberFieldExtension(kk: NumberField, l: NumberField)
+
+// `ContinuousOn (eulerProd a) (.Ici 1)`
+
+pred isContinuousOnFromOne(a: PlaceFamily)
+
+// `ψ : (𝔸f K)ˣ →* ℂˣ`
+
+sort IdeleCharacter
+
+const TRIVIAL_IDELE_CHARACTER: IdeleCharacter
+
+// `ψ ^ 2`
+
+oper squareCharacter(psi: IdeleCharacter) => IdeleCharacter
+
+// `n : InfinitePlace K → ℤ`: the type of a Hecke character
+
+sort InfinityType
+
+const ZERO_INFINITY_TYPE: InfinityType
+
+// `IsHeckeOfType ψ n`: ψ has open kernel and ψ(x) ∏_w (Φ_w(x)/|Φ_w(x)|)^{n_w} = 1 on K^×
+
+pred isHeckeOfType(psi: IdeleCharacter, n: InfinityType)
+
+// `heckeCoeff ψ S`
+
+oper heckeCoeff(psi: IdeleCharacter, s: PlaceSet) => PlaceFamily
+
+const ZERO_REAL = mathlib.ZERO_REAL
+const ZERO = complex.ZERO
+
+oper addReal = real.add
+oper subReal = real.sub
+oper absReal = real.abs
+oper mulComplex = complex.mul
+oper subComplex = complex.sub
+oper negComplex = complex.neg
+oper expComplex = complex.exp
+
+// `(m : ℂ)` for a natural number m
+
+oper natToComplex(m: Nat) => Complex
+
+// `ψ x` for an idele character ψ into ℂˣ, read in ℂ
+
+oper applyIdeleCharacter(psi: IdeleCharacter, a: FiniteIdele) => Complex
+
+// `CharUnramifiedAt ψ v`: ψ is trivial on the local units at v
+
+macro isCharUnramifiedAt(psi, w) =
+  forall u: LocalUnit;
+    isLocalUnitOf(u, w) ->
+    localValuationOf(w, unitValue(u)) = ONE_LOCAL_VALUE ->
+    applyIdeleCharacter(psi, locIdele(w, u)) = complex.ONE
+
+// `AnalyticAt ℝ f 1`
+
+pred isAnalyticAtOne(f: RealToComplexFn)
+
+// `(mixedSpace K)ˣ × (𝔸f K)ˣ`: an idele of K with its infinite part
+
+sort ModuleIdele
+
+// `ideleModule a`
+
+oper ideleModule(a: ModuleIdele) => Real
+
+// `a ∈ principalIdeles K`
+
+pred isPrincipalModuleIdele(a: ModuleIdele)
+
+// `(ENNReal.ofReal (ideleModule a)⁻¹)`
+
+oper inverseIdeleModule(a: ModuleIdele) => Real
+
+// `MeasurePreserving (a.map val val * ·) volume (c • volume)`
+
+pred isMeasurePreservingIdeleMul(a: ModuleIdele, c: Real)
+
+// `adelicTent r d <| a.map val val * ·`
+
+sort AdeleFunction
+
+oper adelicTentMul(r: Real, d: FiniteIdele, a: ModuleIdele) => AdeleFunction
+
+// `HasCompactSupport f`
+
+pred hasCompactSupport(f: AdeleFunction)
+
+// `DiscreteTopology (principalIdeles K)`
+
+pred isDiscretePrincipalIdeles(kk: NumberField)
+
+// `Θ r b := ∑' γ : principalIdeles K, adelicTent r d ((↑γ * b).map val val)`
+
+oper thetaSum(r: Real, d: FiniteIdele, b: ModuleIdele) => Real
+
+// `r / 3`
+
+oper oneThirdOf(r: Real) => Real
+
+// `l ^ δ` for real l and δ
+
+oper powerRealExponent(l: Real, delta: Real) => Real
+oper mulReal = real.mul
+
+// -- unitary characters of a CM field ---------------------------------------------------------
+
+// `AutChar E`: a character of U(1)(𝔸) trivial on E
+
+sort AutCharacter
+
+oper fieldOfAutChar(nu: AutCharacter) => CMField
+
+// `HeckeChar E`: a unitary Hecke character of E
+
+sort HeckeCharacter
+
+oper fieldOfHeckeCharacter(chi: HeckeCharacter) => CMField
+
+// `ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ`: the tame part
+
+sort TameCharacter
+
+// a character of the residue field at a place
+
+sort ResidueCharacter
+
+const TRIVIAL_RESIDUE_CHARACTER: ResidueCharacter
+
+oper tamePartAt(psi: TameCharacter, w: FinitePlace) => ResidueCharacter
+
+// `ν.HasWeight e ψ`: ν has weight e and tame part ψ
+
+pred hasWeight(nu: AutCharacter, e: InfinityType, psi: TameCharacter)
+
+// `ν.baseChange`
+
+oper baseChange(nu: AutCharacter) => HeckeCharacter
+
+// `χ.finPart`
+
+oper finPart(chi: HeckeCharacter) => IdeleCharacter
+
+// `(mixedSpace E)ˣ`: the infinite part of an idele
+
+sort InfiniteIdele
+
+oper fieldOfInfiniteIdele(z: InfiniteIdele) => CMField
+
+// `χ.1 (.map (.inl ..) z)`
+
+oper heckeAtInfinity(chi: HeckeCharacter, z: InfiniteIdele) => Complex
+
+// `∏ w, (z.1 w / ‖z.1 w‖) ^ n w`
+
+oper infinitePhaseProduct(z: InfiniteIdele, n: InfinityType) => Complex
+
+// `2 • e`
+
+oper doubleType(e: InfinityType) => InfinityType
+
+// `.conjClosure S`
+
+oper conjClosure(s: PlaceSet) => PlaceSet
 
 // What this file proves:
 
@@ -388,9 +839,13 @@ qed
 
 // `idelesUnitOff_mono`: {T} : S ⊆ T → idelesUnitOff S ≤ idelesUnitOff T; for S ⊆ T, the subgroup of ideles
 // that are units outside S lies in the subgroup of ideles that are units outside T.
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K: NumberField)
+macro theIdelesThatAreUnitsOffASetIncreaseWithTheSetHolds(K) =
+  forall s: PlaceSet; forall t: PlaceSet;
+    fieldOfPlaceSet(s) = K ->
+    fieldOfPlaceSet(t) = K ->
+    (forall v: FinitePlace; isInPlaceSet(v, s) -> isInPlaceSet(v, t)) ->
+    forall a: FiniteIdele; fieldOfIdele(a) = K -> isInIdelesUnitOff(a, s) -> isInIdelesUnitOff(a, t)
 
 hole theIdelesThatAreUnitsOffASetIncreaseWithTheSetInternals:
   mathlib_l2.aMeetOverASmallerIndexSetIsLargerStatement() ->
@@ -411,9 +866,13 @@ qed
 
 // `coe_idelesUnitOff_empty` (`Lib/ClassField/HeckeL/EulerProduct`): the ideles that are units
 // outside the empty set of places are exactly the units of the finite integral adeles Ô K.
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K: NumberField)
+macro theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesHolds(K) =
+  forall s: PlaceSet;
+    fieldOfPlaceSet(s) = K ->
+    isEmptyPlaceSet(s) ->
+    forall a: FiniteIdele;
+      fieldOfIdele(a) = K -> (isInIdelesUnitOff(a, s) iff isUnitOfIntegralFiniteAdeles(a))
 
 hole theIdelesThatAreUnitsOffTheEmptySetAreTheUnitsOfTheFiniteIntegralAdelesInternals:
   mathlib_l2.anElementOfASubringIsAUnitOfTheSubringExactlyWhenItAndItsInverseLieInTheSubringStatement() ->
@@ -503,9 +962,17 @@ proof
 qed
 
 // `finite_idele_val_ne_one`: a finite idele of a number field has valuation different from one at only finitely many finite places
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K: NumberField)
+macro aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K) =
+  forall a: FiniteIdele;
+    fieldOfIdele(a) = K ->
+    exists s: PlaceSet;
+      fieldOfPlaceSet(s) = K and
+      isFinitePlaceSet(s) and
+      (forall v: FinitePlace;
+         fieldOfPlace(v) = K ->
+         localValuationOf(v, idelicComponent(v, a)) != ONE_LOCAL_VALUE ->
+         isInPlaceSet(v, s))
 
 intheory aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlaces
 
@@ -702,9 +1169,51 @@ proof
 qed
 
 // `IsHolOfWeight.sum` (`Lib/DiscreteSeries/Holomorphic/MinorEquivariance`): lemma IsHolOfWeight.sum {ι T} {f : ι → _} (c : ι → ℂ) (h : ∀ i, IsHolOfWeight ε o u (f i)) : IsHolOfWeight ε o u (∑ i ∈ T, c i * f i ·)
-// opaque: the vocabulary of the quoted Lean statement
+// the weight data (ε, o, u) of a holomorphic function on matrices
 
-pred theIsHolOfWeightSumFactHolds()
+sort HolWeightData
+
+// a function of matrices valued in ℂ
+
+sort HolFunction
+
+// `ι`, the index type of a family of functions, and a family `f : ι → _`
+
+sort FunctionFamily
+sort FamilyIndex
+
+pred isIndexOf(i: FamilyIndex, f: FunctionFamily)
+
+oper familyMember(f: FunctionFamily, i: FamilyIndex) => HolFunction
+
+// `c : ι → ℂ`
+
+sort CoefficientFamily
+
+// `T : Finset ι`
+
+sort IndexSet
+
+pred isIndexSetOf(t: IndexSet, f: FunctionFamily)
+
+// `∑ i ∈ T, c i * f i ·`
+
+oper weightedSumFunction(c: CoefficientFamily, f: FunctionFamily, t: IndexSet) => HolFunction
+
+// `IsHolOfWeight ε o u F`: F extends analytically along the blocks of the Borel decomposition and transforms by the diagonal character of u
+// Not expressed: the matrix size n and the index type Φ of u, carried by the sort HolWeightData.
+
+pred isHolOfWeight(w: HolWeightData, g: HolFunction)
+
+// `IsHolOfWeight.sum`: [Lean: lemma IsHolOfWeight.sum {ι T} {f : ι → _} (c : ι → ℂ) (h : ∀ i, IsHolOfWeight ε o u (f i)) : IsHolOfWeight ε o u (∑ i ∈ T, c i * f i ·)]
+// Not expressed: the index type ι is carried by the sort FunctionFamily.
+
+macro theIsHolOfWeightSumFactHolds =
+  forall w: HolWeightData; forall f: FunctionFamily; forall c: CoefficientFamily;
+  forall t: IndexSet;
+    isIndexSetOf(t, f) ->
+    (forall i: FamilyIndex; isIndexOf(i, f) -> isHolOfWeight(w, familyMember(f, i))) ->
+    isHolOfWeight(w, weightedSumFunction(c, f, t))
 
 hole theIsHolOfWeightSumFactInternals:
   mathlib_g6.aFiniteSumOfFunctionsAnalyticAtAPointIsAnalyticAtThePointHolds() ->
@@ -723,9 +1232,17 @@ proof
 qed
 
 // `mem_idelesUnitOff` (`lib/class-field/hecke-l.b4m`): `@[simp] lemma mem_idelesUnitOff : a ∈ idelesUnitOff S ↔ ∀ v ∉ S, Valued.v (a.1 v) = 1`
-// opaque: Valued.v
 
-pred theMemIdelesUnitOffResultHolds(K: NumberField)
+macro theMemIdelesUnitOffResultHolds(K) =
+  forall s: PlaceSet;
+    fieldOfPlaceSet(s) = K ->
+    forall a: FiniteIdele;
+      fieldOfIdele(a) = K ->
+      (isInIdelesUnitOff(a, s) iff
+       (forall v: FinitePlace;
+          fieldOfPlace(v) = K ->
+          (not isInPlaceSet(v, s)) ->
+          localValuationOf(v, idelicComponent(v, a)) = ONE_LOCAL_VALUE))
 
 hole theMemIdelesUnitOffResultInternals: forall K: NumberField; theMemIdelesUnitOffResultHolds(K)
 
@@ -739,10 +1256,16 @@ proof
 qed
 
 // `baseChange_apply_inf` (`lib/class-field/hecke-l.b4m`): `lemma baseChange_apply_inf z : ν.baseChange.1 (.map (.inl ..) z) = ∏ w, (z.1 w / ‖z.1 w‖) ^ (2 • e) w`
-// opaque: finite products over a Finset
-// opaque: Finset, finite products over a Finset
+// Not expressed: the instance data `[CMType E]` of the chosen embeddings.
 
-pred theBaseChangeApplyInfResultHolds(E: CMField)
+macro theBaseChangeApplyInfResultHolds(E) =
+  forall nu: AutCharacter;
+    fieldOfAutChar(nu) = E ->
+    forall e: InfinityType; forall psi: TameCharacter;
+      hasWeight(nu, e, psi) ->
+      forall z: InfiniteIdele;
+        fieldOfInfiniteIdele(z) = E ->
+        heckeAtInfinity(baseChange(nu), z) = infinitePhaseProduct(z, doubleType(e))
 
 hole theBaseChangeApplyInfResultInternals:
   hecke_character.theLemmaCoeDivStarHolds() ->
@@ -761,9 +1284,21 @@ proof
 qed
 
 // `L_ne_zero` (`lib/class-field/hecke-l.b4m`): `lemma L_ne_zero (hS : S.Finite) (he : e ≠ 0) {s} : 1 ≤ s → ν.L S s ≠ 0`
-// opaque: S.Finite
+// `ν.L S s := eulerProd (heckeCoeff ν.baseChange.finPart (.conjClosure S)) s` is written out.
+// Not expressed: the instance data `[CMType E]` of the chosen embeddings.
 
-pred theLNeZeroResultHolds(E: CMField)
+macro theLNeZeroResultHolds(E) =
+  forall nu: AutCharacter;
+    fieldOfAutChar(nu) = E ->
+    forall e: InfinityType; forall psi: TameCharacter;
+      hasWeight(nu, e, psi) ->
+      forall s: PlaceSet;
+        fieldOfPlaceSet(s) = numberFieldOf(E) ->
+        isFinitePlaceSet(s) ->
+        e != ZERO_INFINITY_TYPE ->
+        forall x: Real;
+          lessOrEqualReal(ONE_REAL, x) ->
+          eulerProd(heckeCoeff(finPart(baseChange(nu)), conjClosure(s)), x) != ZERO
 
 hole theLNeZeroResultInternals:
   (forall K: NumberField; theLemmaEulerProdNeZeroHolds(K)) ->
@@ -790,9 +1325,12 @@ proof
 qed
 
 // `ne_one` (`lib/class-field/hecke-l.b4m`): `lemma ne_one [IsCMField K] (hn : n ≠ 0) : ψ ≠ 1`
-// opaque: the idele character ψ of 𝔸f K, the weight n
+// Not expressed: the choice of infinite places `[PlaceEmbedding K]`.
 
-pred theNeOneResultHolds(K: NumberField)
+macro theNeOneResultHolds(K) =
+  isCMField(K) ->
+  forall psi: IdeleCharacter; forall n: InfinityType;
+    isHeckeOfType(psi, n) -> n != ZERO_INFINITY_TYPE -> psi != TRIVIAL_IDELE_CHARACTER
 
 hole theNeOneResultInternals:
   mathlib_g6.aContinuousFunctionConstantOnASetIsConstantOnItsClosureHolds() ->
@@ -811,9 +1349,18 @@ proof
 qed
 
 // `charUnramifiedAt`: Lean signature: lemma charUnramifiedAt : CharUnramifiedAt ν.baseChange.finPart w
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance data `[CMType E]` of the chosen embeddings.
 
-pred leanCharUnramifiedAtHolds(E: CMField)
+macro leanCharUnramifiedAtHolds(E) =
+  forall nu: AutCharacter;
+    fieldOfAutChar(nu) = E ->
+    forall e: InfinityType; forall psi: TameCharacter;
+      hasWeight(nu, e, psi) ->
+      forall w: FinitePlace;
+        fieldOfPlace(w) = numberFieldOf(E) ->
+        tamePartAt(psi, w) = TRIVIAL_RESIDUE_CHARACTER ->
+        tamePartAt(psi, starPlace(w)) = TRIVIAL_RESIDUE_CHARACTER ->
+        isCharUnramifiedAt(finPart(baseChange(nu)), w)
 
 hole leanCharUnramifiedAtInternals:
   (forall E: hecke_character.CMField;
@@ -836,9 +1383,11 @@ proof
 qed
 
 // `hasPrimeDensity_card_degree_one`: [Lean: lemma hasPrimeDensity_card_degree_one L [Field L] [NumberField L] [Algebra K L] c : HasPrimeDensity (fun v ↦ c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) c]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasPrimeDensityCardDegreeOneHolds(K: NumberField)
+macro theLemmaHasPrimeDensityCardDegreeOneHolds(K) =
+  forall l: NumberField;
+    isNumberFieldExtension(K, l) ->
+    forall c: Complex; hasPrimeDensity(degreeOneCountFamily(c, K, l), c)
 
 hole theLemmaHasPrimeDensityCardDegreeOneInternals:
   (forall K: mathlib_g6.NumberField; forall L: mathlib_g6.NumberField;
@@ -866,9 +1415,9 @@ proof
 qed
 
 // `hasPrimeDensity_const`: [Lean: lemma hasPrimeDensity_const c : HasPrimeDensity (fun _ : FinPlace K ↦ c) c]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasPrimeDensityConstHolds(K: NumberField)
+macro theLemmaHasPrimeDensityConstHolds(K) =
+  forall c: Complex; hasPrimeDensity(constantFamily(K, c), c)
 
 hole theLemmaHasPrimeDensityConstInternals:
   (forall K: mathlib_g6.NumberField;
@@ -897,9 +1446,10 @@ proof
 qed
 
 // `isCompact_idelesUnitOff_empty`: [Lean: lemma isCompact_idelesUnitOff_empty : IsCompact (SetLike.coe (@idelesUnitOff K _ _ ∅))]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsCompactIdelesUnitOffEmptyHolds(K: NumberField)
+macro theLemmaIsCompactIdelesUnitOffEmptyHolds(K) =
+  forall s: PlaceSet;
+    fieldOfPlaceSet(s) = K -> isEmptyPlaceSet(s) -> isCompactIdeleSet(idelesUnitOffSet(s))
 
 hole theLemmaIsCompactIdelesUnitOffEmptyInternals:
   mathlib_d2.aSubringOfAMatrixRingOverACompactSetIsACompactGroupOfUnitsHolds() ->
@@ -925,9 +1475,16 @@ proof
 qed
 
 // `mem_of_locIdele_mem`: [Lean: lemma mem_of_locIdele_mem {H : Subgroup _} (h : IsClosed H.carrier) (ha : ∀ v, locIdele v (ideleAt v a) ∈ H) : a ∈ H]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the number field of the subgroup H, carried by the ideles it contains.
 
-pred theLemmaMemOfLocIdeleMemHolds(K: NumberField)
+macro theLemmaMemOfLocIdeleMemHolds(K) =
+  forall h: IdeleSubgroup;
+    isClosedIdeleSubgroup(h) ->
+    forall a: FiniteIdele;
+      fieldOfIdele(a) = K ->
+      (forall v: FinitePlace;
+         fieldOfPlace(v) = K -> isInIdeleSubgroup(locIdele(v, ideleAt(v, a)), h)) ->
+      isInIdeleSubgroup(a, h)
 
 hole theLemmaMemOfLocIdeleMemInternals:
   (forall K: NumberField; theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K)) ->
@@ -956,9 +1513,13 @@ proof
 qed
 
 // `locIdele_mem_idelesUnitOff`: [Lean: lemma locIdele_mem_idelesUnitOff {x} (h : Valued.v x.1 = 1) {S} : locIdele v x ∈ idelesUnitOff S]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLocIdeleMemIdelesUnitOffHolds(K: NumberField, v: FinitePlace)
+macro theLemmaLocIdeleMemIdelesUnitOffHolds(K, v) =
+  fieldOfPlace(v) = K ->
+  forall x: LocalUnit;
+    isLocalUnitOf(x, v) ->
+    localValuationOf(v, unitValue(x)) = ONE_LOCAL_VALUE ->
+    forall s: PlaceSet; fieldOfPlaceSet(s) = K -> isInIdelesUnitOff(locIdele(v, x), s)
 
 hole theLemmaLocIdeleMemIdelesUnitOffInternals:
   forall K: NumberField; forall v: FinitePlace;
@@ -977,9 +1538,17 @@ proof
 qed
 
 // `eulerProd_eq_exp`: [Lean: @[local simp] lemma eulerProd_eq_exp (hs : 1 < s) : let l (s : ℝ) v]
-// opaque: the vocabulary of the quoted Lean statement
+// `let l (s : ℝ) v := log (1 + -(a v * v.q ^ (-s : ℂ)))`, with `l s` the oper logFactorFamily.
 
-pred theLemmaEulerProdEqExpHolds(K: NumberField)
+macro theLemmaEulerProdEqExpHolds(K) =
+  forall a: PlaceFamily;
+    (forall v: FinitePlace;
+       fieldOfPlace(v) = K -> lessOrEqualReal(absComplex(placeFamilyAt(a, v)), ONE_REAL)) ->
+    forall s: Real;
+      lessThanReal(ONE_REAL, s) ->
+      (eulerProd(a, s) = expComplex(negComplex(sumOverPlaces(logFactorFamily(a, s)))) and
+       isSummablePlaceFamily(logFactorFamily(a, s)) and
+       isContinuousAtNegLogSum(a, s))
 
 hole theLemmaEulerProdEqExpInternals:
   (forall K: NumberField; forall v: FinitePlace;
@@ -1004,9 +1573,14 @@ proof
 qed
 
 // `hasSum_eulerProd`: [Lean: lemma hasSum_eulerProd (χ : Ideal (𝓞 K) →* ℂ) (hχ : ∀ I, ‖χ I‖ ≤ 1) (hs : 1 < s) : HasSum (fun I ↦ χ I * I.absNorm ^ (-s : ℂ)) (eulerProd (χ ·.1) s)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the number field of the ideal sort Ideal, carried by the oper absNormPowerFamily.
 
-pred theLemmaHasSumEulerProdHolds(K: NumberField)
+macro theLemmaHasSumEulerProdHolds(K) =
+  forall chi: IdealCharacter;
+    (forall i: Ideal; lessOrEqualReal(absComplex(applyIdealCharacter(chi, i)), ONE_REAL)) ->
+    forall s: Real;
+      lessThanReal(ONE_REAL, s) ->
+      hasSumIdealFamily(idealSeries(chi, s), eulerProd(placeFamilyOfCharacter(chi), s))
 
 hole theLemmaHasSumEulerProdInternals:
   (forall K: NumberField; theLemmaHasProdEulerProdHolds(K)) ->
@@ -1029,9 +1603,9 @@ proof
 qed
 
 // `isOpen_idelesUnitOff`: [Lean: lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsOpenIdelesUnitOffHolds(K: NumberField)
+macro theLemmaIsOpenIdelesUnitOffHolds(K) =
+  forall s: PlaceSet; fieldOfPlaceSet(s) = K -> isOpenIdeleSet(idelesUnitOffSet(s))
 
 hole theLemmaIsOpenIdelesUnitOffInternals:
   (forall K: NumberField;
@@ -1052,9 +1626,16 @@ proof
 qed
 
 // `norm_heckeCoeff_le`: [Lean: lemma norm_heckeCoeff_le v : ‖heckeCoeff ψ S v‖ ≤ 1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the choice of infinite places `[PlaceEmbedding K]`.
 
-pred theLemmaNormHeckeCoeffLeHolds(K: NumberField)
+macro theLemmaNormHeckeCoeffLeHolds(K) =
+  forall psi: IdeleCharacter; forall n: InfinityType;
+    isHeckeOfType(psi, n) ->
+    forall s: PlaceSet;
+      fieldOfPlaceSet(s) = K ->
+      forall v: FinitePlace;
+        fieldOfPlace(v) = K ->
+        lessOrEqualReal(absComplex(placeFamilyAt(heckeCoeff(psi, s), v)), ONE_REAL)
 
 hole theLemmaNormHeckeCoeffLeInternals:
   gauss_sum.theNormEqOneResultHolds() -> forall K: NumberField; theLemmaNormHeckeCoeffLeHolds(K)
@@ -1072,9 +1653,16 @@ proof
 qed
 
 // `eulerProd_ne_zero`: [Lean: lemma eulerProd_ne_zero (h2 : ψ ^ 2 ≠ 1) {s} (hs : 1 ≤ s) : eulerProd (heckeCoeff ψ S) s ≠ 0]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the choice of infinite places `[PlaceEmbedding K]`.
 
-pred theLemmaEulerProdNeZeroHolds(K: NumberField)
+macro theLemmaEulerProdNeZeroHolds(K) =
+  forall psi: IdeleCharacter; forall n: InfinityType;
+    isHeckeOfType(psi, n) ->
+    forall s: PlaceSet;
+      fieldOfPlaceSet(s) = K ->
+      isFinitePlaceSet(s) ->
+      squareCharacter(psi) != TRIVIAL_IDELE_CHARACTER ->
+      forall x: Real; lessOrEqualReal(ONE_REAL, x) -> eulerProd(heckeCoeff(psi, s), x) != ZERO
 
 hole theLemmaEulerProdNeZeroInternals:
   (forall K: NumberField; theLemmaExistsHasPrimeDensityHolds(K)) ->
@@ -1105,9 +1693,13 @@ proof
 qed
 
 // `isHeckeOfType`: [Lean: lemma isHeckeOfType : IsHeckeOfType ν.baseChange.finPart (2 • e)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance data `[CMType E]` of the chosen embeddings.
 
-pred theLemmaIsHeckeOfTypeHolds(E: CMField)
+macro theLemmaIsHeckeOfTypeHolds(E) =
+  forall nu: AutCharacter;
+    fieldOfAutChar(nu) = E ->
+    forall e: InfinityType; forall psi: TameCharacter;
+      hasWeight(nu, e, psi) -> isHeckeOfType(finPart(baseChange(nu)), doubleType(e))
 
 hole theLemmaIsHeckeOfTypeInternals:
   (forall E: CMField; theBaseChangeApplyInfResultHolds(E)) ->
@@ -1130,9 +1722,23 @@ proof
 qed
 
 // `hasPrimeDensity_of_tendsto`: [Lean: lemma hasPrimeDensity_of_tendsto {c} (hc : c ≠ 0) (h : Tendsto (fun s ↦ (s - 1) ^ l * eulerProd a s) (𝓝[>] 1) (𝓝 c)) : HasPrimeDensity a l]
-// opaque: the vocabulary of the quoted Lean statement
+// `Tendsto … (𝓝[>] 1) (𝓝 c)` is written as the ε-δ condition on real s in (1, 1 + δ).
 
-pred theLemmaHasPrimeDensityOfTendstoHolds(K: NumberField)
+macro theLemmaHasPrimeDensityOfTendstoHolds(K) =
+  forall a: PlaceFamily;
+    (forall v: FinitePlace;
+       fieldOfPlace(v) = K -> lessOrEqualReal(absComplex(placeFamilyAt(a, v)), ONE_REAL)) ->
+    forall l: Complex; forall c: Complex;
+      c != ZERO ->
+      (forall eps: Real;
+         lessThanReal(ZERO_REAL, eps) ->
+         exists delta: Real;
+           lessThanReal(ZERO_REAL, delta) and
+           (forall s: Real;
+              lessThanReal(ONE_REAL, s) ->
+              lessThanReal(s, addReal(ONE_REAL, delta)) ->
+              lessThanReal(absComplex(subComplex(scaledEulerProd(a, l, s), c)), eps))) ->
+      hasPrimeDensity(a, l)
 
 hole theLemmaHasPrimeDensityOfTendstoInternals:
   (forall K: NumberField; theLemmaEulerProdEqExpHolds(K)) ->
@@ -1162,9 +1768,22 @@ proof
 qed
 
 // `exists_finset_cover_mulSupport_ideleAt`: [Lean: lemma exists_finset_cover_mulSupport_ideleAt {U} (h : IsOpen U) (e : 1 ∈ U) : ∃ T : Finset (FinPlace K), (idelesUnitOff ∅).carrier \ U ⊆ ⋃ v ∈ T, (ideleAt v).ker.carrierᶜ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K: NumberField)
+macro theLemmaExistsFinsetCoverMulSupportIdeleAtHolds(K) =
+  forall e: PlaceSet;
+    fieldOfPlaceSet(e) = K ->
+    isEmptyPlaceSet(e) ->
+    forall u: IdeleSet;
+      isOpenIdeleSet(u) ->
+      isInIdeleSet(ONE_IDELE, u) ->
+      exists t: PlaceSet;
+        fieldOfPlaceSet(t) = K and
+        isFinitePlaceSet(t) and
+        (forall a: FiniteIdele;
+           fieldOfIdele(a) = K ->
+           isInIdelesUnitOff(a, e) ->
+           (not isInIdeleSet(a, u)) ->
+           exists v: FinitePlace; isInPlaceSet(v, t) and ideleAt(v, a) != ONE_LOCAL_UNIT)
 
 hole theLemmaExistsFinsetCoverMulSupportIdeleAtInternals:
   (forall K: NumberField; forall v: FinitePlace;
@@ -1190,9 +1809,12 @@ proof
 qed
 
 // `ideleAt_locIdele_of_ne`: [Lean: @[simp] lemma ideleAt_locIdele_of_ne (h : w ≠ v) x : ideleAt w (locIdele v x) = 1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIdeleAtLocIdeleOfNeHolds(K: NumberField, w: FinitePlace, v: FinitePlace)
+macro theLemmaIdeleAtLocIdeleOfNeHolds(K, w, v) =
+  fieldOfPlace(w) = K ->
+  fieldOfPlace(v) = K ->
+  w != v ->
+  forall x: LocalUnit; isLocalUnitOf(x, v) -> ideleAt(w, locIdele(v, x)) = ONE_LOCAL_UNIT
 
 hole theLemmaIdeleAtLocIdeleOfNeInternals:
   (forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
@@ -1217,9 +1839,23 @@ proof
 qed
 
 // `log_euler_factor_bounds`: [Lean: lemma log_euler_factor_bounds {σ} (hσ : 1 ≤ σ) (hs : σ ≤ s) v : let w]
-// opaque: the vocabulary of the quoted Lean statement
+// `let w := -(a v * v.q ^ (-s : ℂ))`, with `w` the oper eulerTerm.
 
-pred theLemmaLogEulerFactorBoundsHolds(K: NumberField, v: FinitePlace)
+macro theLemmaLogEulerFactorBoundsHolds(K, v) =
+  fieldOfPlace(v) = K ->
+  forall a: PlaceFamily;
+    (forall u: FinitePlace;
+       fieldOfPlace(u) = K -> lessOrEqualReal(absComplex(placeFamilyAt(a, u)), ONE_REAL)) ->
+    forall sigma: Real; forall s: Real;
+      lessOrEqualReal(ONE_REAL, sigma) ->
+      lessOrEqualReal(sigma, s) ->
+      (lessOrEqualReal(
+         absComplex(
+           subComplex(logOnePlus(eulerTerm(a, s, v)), onPrimeNormPlaces(v, eulerTerm(a, s, v)))),
+         twoOverMinFacSquared(v)) and
+       isInSlitPlane(onePlus(eulerTerm(a, s, v))) and
+       lessOrEqualReal(absComplex(logOnePlus(eulerTerm(a, s, v))),
+         twoTimesPlaceNormPower(v, sigma)))
 
 hole theLemmaLogEulerFactorBoundsInternals:
   (forall T: mathlib_g6.TwistingData;
@@ -1245,9 +1881,9 @@ proof
 qed
 
 // `summable_absNorm_rpow`: [Lean: lemma summable_absNorm_rpow (hs : 1 < s) : Summable (absNorm · ^ (-s) : Ideal (𝓞 K) → ℝ)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSummableAbsNormRpowHolds(K: NumberField)
+macro theLemmaSummableAbsNormRpowHolds(K) =
+  forall s: Real; lessThanReal(ONE_REAL, s) -> isSummableIdealFamily(absNormPowerFamily(K, s))
 
 hole theLemmaSummableAbsNormRpowInternals:
   (forall K: mathlib_g6.NumberField;
@@ -1268,9 +1904,14 @@ proof
 qed
 
 // `hasProd_eulerProd`: [Lean: lemma hasProd_eulerProd (hs : 1 < s) : HasProd (fun v ↦ (1 - a v * v.q ^ (-s : ℂ))⁻¹) (eulerProd a s)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasProdEulerProdHolds(K: NumberField)
+macro theLemmaHasProdEulerProdHolds(K) =
+  forall a: PlaceFamily;
+    (forall v: FinitePlace;
+       fieldOfPlace(v) = K -> lessOrEqualReal(absComplex(placeFamilyAt(a, v)), ONE_REAL)) ->
+    forall s: Real;
+      lessThanReal(ONE_REAL, s) ->
+      hasProdPlaceFamily(eulerFactorInverseFamily(a, s), eulerProd(a, s))
 
 hole theLemmaHasProdEulerProdInternals:
   (forall K: NumberField; theLemmaEulerProdEqExpHolds(K)) ->
@@ -1295,9 +1936,21 @@ proof
 qed
 
 // `exists_hasPrimeDensity`: [Lean: lemma exists_hasPrimeDensity (h0 : ψ ≠ 1) : ContinuousOn (eulerProd (heckeCoeff ψ S)) (.Ici 1) ∧ ∃ m : ℕ, (m = 0 → ∀ s ≥ 1, eulerProd (heckeCoeff ψ S) s ≠ 0) ∧ HasPrimeDensity (heckeCoeff ψ S) (-m)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the choice of infinite places `[PlaceEmbedding K]`.
 
-pred theLemmaExistsHasPrimeDensityHolds(K: NumberField)
+macro theLemmaExistsHasPrimeDensityHolds(K) =
+  forall psi: IdeleCharacter; forall n: InfinityType;
+    isHeckeOfType(psi, n) ->
+    forall s: PlaceSet;
+      fieldOfPlaceSet(s) = K ->
+      isFinitePlaceSet(s) ->
+      psi != TRIVIAL_IDELE_CHARACTER ->
+      (isContinuousOnFromOne(heckeCoeff(psi, s)) and
+       (exists m: Nat;
+          (m = ZERO_NAT ->
+           forall x: Real;
+             lessOrEqualReal(ONE_REAL, x) -> eulerProd(heckeCoeff(psi, s), x) != ZERO) and
+          hasPrimeDensity(heckeCoeff(psi, s), negComplex(natToComplex(m)))))
 
 hole theLemmaExistsHasPrimeDensityInternals:
   (forall K: NumberField; theLemmaEulerProdEqExpHolds(K)) ->
@@ -1328,9 +1981,21 @@ proof
 qed
 
 // `re_le_re`: [Lean: lemma HasPrimeDensity.re_le_re : HasPrimeDensity a l → HasPrimeDensity b l' → (∀ᶠ v in cofinite, v.q.Prime → (a v).re ≤ (b v).re) → l.re ≤ l'.re | ⟨_, X, h⟩, ⟨_, Y, k⟩, e => not_lt.1 (fun H ↦ not_isBoundedUnder_of_tendsto_atTop (.add_atTop (continuousWithinAt (by fun_prop (disch]
-// opaque: the vocabulary of the quoted Lean statement
+// `∀ᶠ v in cofinite` is written as: outside some finite set of places.
 
-pred theLemmaReLeReHolds(K: NumberField)
+macro theLemmaReLeReHolds(K) =
+  forall a: PlaceFamily; forall b: PlaceFamily; forall l: Complex; forall l2: Complex;
+    hasPrimeDensity(a, l) ->
+    hasPrimeDensity(b, l2) ->
+    (exists t: PlaceSet;
+       fieldOfPlaceSet(t) = K and
+       isFinitePlaceSet(t) and
+       (forall v: FinitePlace;
+          fieldOfPlace(v) = K ->
+          (not isInPlaceSet(v, t)) ->
+          isPrime(placeNorm(v)) ->
+          lessOrEqualReal(reOfComplex(placeFamilyAt(a, v)), reOfComplex(placeFamilyAt(b, v))))) ->
+    lessOrEqualReal(reOfComplex(l), reOfComplex(l2))
 
 hole theLemmaReLeReInternals: forall K: NumberField; theLemmaReLeReHolds(K)
 
@@ -1344,9 +2009,15 @@ proof
 qed
 
 // `isHeckeOfType_finPart`: [Lean: lemma HeckeChar.isHeckeOfType_finPart (h : ∀ z, χ.1 (.map (.inl ..) z) = ∏ w, (z.1 w / ‖z.1 w‖) ^ n w) : IsHeckeOfType χ.finPart n]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance data `[CMType E]` of the chosen embeddings.
 
-pred theLemmaIsHeckeOfTypeFinPartHolds(E: CMField)
+macro theLemmaIsHeckeOfTypeFinPartHolds(E) =
+  forall chi: HeckeCharacter;
+    fieldOfHeckeCharacter(chi) = E ->
+    forall n: InfinityType;
+      (forall z: InfiniteIdele;
+         fieldOfInfiniteIdele(z) = E -> heckeAtInfinity(chi, z) = infinitePhaseProduct(z, n)) ->
+      isHeckeOfType(finPart(chi), n)
 
 hole theLemmaIsHeckeOfTypeFinPartInternals:
   unitary.theCharEventuallyEqOneFactHolds() ->
@@ -1365,9 +2036,12 @@ proof
 qed
 
 // `sum_inv_minFac_sq_le_finrank`: [Lean: lemma sum_inv_minFac_sq_le_finrank (u : Finset (FinPlace K)) : ∑ v ∈ u, (v.q.minFac ^ 2 : ℝ)⁻¹ ≤ finrank ℚ K]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaSumInvMinFacSqLeFinrankHolds(K: NumberField)
+macro theLemmaSumInvMinFacSqLeFinrankHolds(K) =
+  forall u: PlaceSet;
+    fieldOfPlaceSet(u) = K ->
+    isFinitePlaceSet(u) ->
+    lessOrEqualReal(sumInverseMinFacSquared(u), toReal(degreeOverRationals(K)))
 
 hole theLemmaSumInvMinFacSqLeFinrankInternals:
   (forall T: mathlib_g6.TwistingData;
@@ -1390,9 +2064,11 @@ proof
 qed
 
 // `continuous_ideleAt`: [Lean: @[fun_prop] lemma continuous_ideleAt : Continuous (ideleAt v)]
-// opaque: the vocabulary of the quoted Lean statement
+// `Continuous (ideleAt v)` is written as: the preimage of every open set of K_v^× is open.
 
-pred theLemmaContinuousIdeleAtHolds(K: NumberField, v: FinitePlace)
+macro theLemmaContinuousIdeleAtHolds(K, v) =
+  fieldOfPlace(v) = K ->
+  forall u: LocalUnitSet; isOpenLocalUnitSet(u) -> isOpenIdeleSet(ideleAtPreimage(v, u))
 
 hole theLemmaContinuousIdeleAtInternals:
   (forall w: adele_topology.FinitePlace; adele_topology.leanContinuousEvalAtHolds(w)) ->
@@ -1415,9 +2091,12 @@ proof
 qed
 
 // `locIdele_of_ne`: [Lean: @[simp] lemma locIdele_of_ne (h : w ≠ v) x : (locIdele v x).1 w = 1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLocIdeleOfNeHolds(K: NumberField, w: FinitePlace, v: FinitePlace)
+macro theLemmaLocIdeleOfNeHolds(K, w, v) =
+  fieldOfPlace(w) = K ->
+  fieldOfPlace(v) = K ->
+  w != v ->
+  forall x: LocalUnit; isLocalUnitOf(x, v) -> idelicComponent(w, locIdele(v, x)) = ONE_LOCAL_ELEMENT
 
 hole theLemmaLocIdeleOfNeInternals:
   forall K: NumberField; forall w: FinitePlace; forall v: FinitePlace;
@@ -1436,9 +2115,24 @@ proof
 qed
 
 // `exists_analyticAt_one_eulerProd`: [Lean: lemma exists_analyticAt_one_eulerProd (h0 : ψ ≠ 1) : ∃ F, AnalyticAt ℝ F 1 ∧ ∀ᶠ s in nhds 1, 1 < s → F s = eulerProd (heckeCoeff ψ S) s]
-// opaque: the vocabulary of the quoted Lean statement
+// `∀ᶠ s in nhds 1, 1 < s → F s = …` is written as: for some δ > 0 and all s with |s − 1| < δ.
+// Not expressed: the choice of infinite places `[PlaceEmbedding K]`.
 
-pred theLemmaExistsAnalyticAtOneEulerProdHolds(K: NumberField)
+macro theLemmaExistsAnalyticAtOneEulerProdHolds(K) =
+  forall psi: IdeleCharacter; forall n: InfinityType;
+    isHeckeOfType(psi, n) ->
+    forall s: PlaceSet;
+      fieldOfPlaceSet(s) = K ->
+      isFinitePlaceSet(s) ->
+      psi != TRIVIAL_IDELE_CHARACTER ->
+      exists f: RealToComplexFn;
+        isAnalyticAtOne(f) and
+        (exists delta: Real;
+           lessThanReal(ZERO_REAL, delta) and
+           (forall x: Real;
+              lessThanReal(absReal(subReal(x, ONE_REAL)), delta) ->
+              lessThanReal(ONE_REAL, x) ->
+              applyRealToComplex(f, x) = eulerProd(heckeCoeff(psi, s), x)))
 
 hole theLemmaExistsAnalyticAtOneEulerProdInternals:
   (forall K: NumberField; theLemmaEulerProdEraseHolds(K)) ->
@@ -1478,9 +2172,21 @@ proof
 qed
 
 // `eulerProd_erase`: [Lean: lemma eulerProd_erase Q : let P s]
-// opaque: the vocabulary of the quoted Lean statement
+// `let P s := ∏ w ∈ Q, (1 - a w * w.q ^ (-s))`, with `P s` the oper finiteProductFactors.
 
-pred theLemmaEulerProdEraseHolds(K: NumberField)
+macro theLemmaEulerProdEraseHolds(K) =
+  forall a: PlaceFamily;
+    (forall v: FinitePlace;
+       fieldOfPlace(v) = K -> lessOrEqualReal(absComplex(placeFamilyAt(a, v)), ONE_REAL)) ->
+    forall q: PlaceSet;
+      fieldOfPlaceSet(q) = K ->
+      isFinitePlaceSet(q) ->
+      (isAnalyticAtOneFiniteProduct(a, q) and
+       finiteProductFactors(a, q, ONE_REAL) != ZERO and
+       (forall s: Real;
+          lessThanReal(ONE_REAL, s) ->
+          eulerProd(indicatorOffSet(a, q), s) =
+            mulComplex(eulerProd(a, s), finiteProductFactors(a, q, s))))
 
 hole theLemmaEulerProdEraseInternals:
   (forall K: NumberField; theLemmaHasProdEulerProdHolds(K)) ->
@@ -1505,9 +2211,22 @@ proof
 qed
 
 // `exists_abs_sub_thetaSum_le`: [Lean: lemma exists_abs_sub_thetaSum_le (h : 0 < r) (hr : r < 1) : let Θ r b]
-// opaque: the vocabulary of the quoted Lean statement
+// `let Θ r b := ∑' γ : principalIdeles K, …`, with `Θ r b` the oper thetaSum.
 
-pred theLemmaExistsAbsSubThetaSumLeHolds(K: NumberField)
+macro theLemmaExistsAbsSubThetaSumLeHolds(K) =
+  forall r: Real; forall d: FiniteIdele;
+    fieldOfIdele(d) = K ->
+    lessThanReal(ZERO_REAL, r) ->
+    lessThanReal(r, ONE_REAL) ->
+    (isDiscretePrincipalIdeles(K) and
+     (exists delta: Real;
+        lessThanReal(ZERO_REAL, delta) and
+        (exists c: Real; forall l: Real;
+           lessThanReal(ZERO_REAL, l) ->
+           exists i: Real; forall b: ModuleIdele;
+             ideleModule(b) = l ->
+             lessOrEqualReal(absReal(subReal(i, thetaSum(oneThirdOf(r), d, b))),
+               mulReal(mulReal(c, powerRealExponent(l, delta)), absReal(thetaSum(r, d, b)))))))
 
 hole theLemmaExistsAbsSubThetaSumLeInternals:
   (forall K: rational_points.NumberField; rational_points.theLemmaExistsHasFundDomainHolds(K)) ->
@@ -1539,9 +2258,10 @@ proof
 qed
 
 // `ideleModule_pos`: [Lean: @[simp] lemma ideleModule_pos : 0 < ideleModule a]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the number field K of the idele pair, carried by the sort ModuleIdele.
 
-pred theLemmaIdeleModulePosHolds(K: NumberField)
+macro theLemmaIdeleModulePosHolds(K) =
+  forall a: ModuleIdele; lessThanReal(ZERO_REAL, ideleModule(a))
 
 hole theLemmaIdeleModulePosInternals:
   (forall E: adelic_abs.NumberField; adelic_abs.theIdeleAbsPosLemmaStatement(E)) ->
@@ -1560,9 +2280,10 @@ proof
 qed
 
 // `ideleModule_principal_eq_one`: [Lean: @[simp] lemma ideleModule_principal_eq_one : ∀ γ : principalIdeles K, ideleModule γ.1 = 1]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the number field K of the idele pair, carried by the sort ModuleIdele.
 
-pred theLemmaIdeleModulePrincipalEqOneHolds(K: NumberField)
+macro theLemmaIdeleModulePrincipalEqOneHolds(K) =
+  forall a: ModuleIdele; isPrincipalModuleIdele(a) -> ideleModule(a) = ONE_REAL
 
 hole theLemmaIdeleModulePrincipalEqOneInternals:
   forall K: NumberField; theLemmaIdeleModulePrincipalEqOneHolds(K)
@@ -1578,9 +2299,10 @@ proof
 qed
 
 // `hasCompactSupport_adelicTent_mul`: [Lean: lemma hasCompactSupport_adelicTent_mul : HasCompactSupport (adelicTent r d <| a.map val val * ·)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasCompactSupportAdelicTentMulHolds(K: NumberField)
+macro theLemmaHasCompactSupportAdelicTentMulHolds(K) =
+  forall r: Real; forall d: FiniteIdele;
+    fieldOfIdele(d) = K -> forall a: ModuleIdele; hasCompactSupport(adelicTentMul(r, d, a))
 
 hole theLemmaHasCompactSupportAdelicTentMulInternals:
   groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
@@ -1600,9 +2322,9 @@ proof
 qed
 
 // `measurePreserving_idele_mul`: [Lean: lemma measurePreserving_idele_mul : MeasurePreserving (a.map val val * ·) volume (ENNReal.ofReal (ideleModule a)⁻¹ • volume)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMeasurePreservingIdeleMulHolds(K: NumberField)
+macro theLemmaMeasurePreservingIdeleMulHolds(K) =
+  forall a: ModuleIdele; isMeasurePreservingIdeleMul(a, inverseIdeleModule(a))
 
 hole theLemmaMeasurePreservingIdeleMulInternals:
   mathlib_g6.theLemmaGenIndexEqInvDistribHaarCharHolds() ->

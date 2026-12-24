@@ -20,10 +20,53 @@ sort CMBase
 
 oper cmFieldOfBase(B: CMBase) => CMField
 
-// lemma IsFrameFor.conj_iff : IsFrameFor (zᴴ * β * z.val) x ↔ IsFrameFor β (toFinGL z * x)
-// opaque: IsFrameFor.conj_iff
+// Vocabulary of the quoted statements; the field `E` and the index type `n` are not tracked as type parameters of the sorts.
+// An invertible finite adelic matrix `x : GL n (𝔸f E)`.
 
-pred theConjIffFactHolds(B: CMBase)
+sort AdelicFrame
+
+// A matrix `β : Matrix n n E`.
+
+sort FieldMatrix
+
+// An invertible matrix `z : GL n E`.
+
+sort InvertibleFieldMatrix
+
+// An element `c : E`.
+
+sort FieldElement
+
+// `IsFrameFor β x`: `xᴴ * β.map (algebraMap ..) * x = finAdeleIncl ℚ E ε • 1` for a unit `ε` of the profinite integers.
+
+pred isFrameFor(b: FieldMatrix, x: AdelicFrame)
+
+// `zᴴ * β * z.1`.
+
+oper conjugateTransposeProduct(z: InvertibleFieldMatrix, b: FieldMatrix) => FieldMatrix
+
+// `toFinGL z`, the diagonal embedding of `GL n E` in `GL n (𝔸f E)`.
+
+oper toFinGL(z: InvertibleFieldMatrix) => AdelicFrame
+
+// The product in `GL n (𝔸f E)`.
+
+oper frameProduct(x: AdelicFrame, g: AdelicFrame) => AdelicFrame
+
+// `c • β`.
+
+oper scaleMatrix(c: FieldElement, b: FieldMatrix) => FieldMatrix
+
+// `c • 1`.
+
+oper scalarMatrix(c: FieldElement) => FieldMatrix
+
+// lemma IsFrameFor.conj_iff : IsFrameFor (zᴴ * β * z.val) x ↔ IsFrameFor β (toFinGL z * x)
+// lost: the field `E` (with its CM base) and the index type `n` are not tracked.
+
+macro theConjIffFactHolds(B) =
+  forall b: FieldMatrix; forall x: AdelicFrame; forall z: InvertibleFieldMatrix;
+    (isFrameFor(conjugateTransposeProduct(z, b), x) iff isFrameFor(b, frameProduct(toFinGL(z), x)))
 
 intheory theConjIffFact
 
@@ -59,9 +102,11 @@ proof
 qed
 
 // lemma IsFrameFor.conj_iff : IsFrameFor (zᴴ * β * z.val) x ↔ IsFrameFor β (toFinGL z * x)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the field `E` (with its CM base) and the index type `n` are not tracked.
 
-pred aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B: CMBase)
+macro aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIsHolds(B) =
+  forall b: FieldMatrix; forall x: AdelicFrame; forall z: InvertibleFieldMatrix;
+    (isFrameFor(conjugateTransposeProduct(z, b), x) iff isFrameFor(b, frameProduct(toFinGL(z), x)))
 
 intheory aFrameForAConjugateIsAFrameExactlyWhenTheConjugateOfTheFrameIs
 
@@ -100,10 +145,12 @@ proof
 qed
 
 // lemma IsFrameFor.mul_iff {c : E} {g : GL n (𝔸f E)} (hx : IsFrameFor β x) : IsFrameFor (c • β) (x * g) ↔ IsFrameFor (c • 1) g
-// opaque: IsFrameFor, finite adeles 𝔸f E, GL n (𝔸f E), the unit group of the profinite integers
+// lost: the field `E` and the index type `n` are not tracked; the number-field and CM hypotheses on `E` are carried by the caller.
 
-pred theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(
-  E: NumberField)
+macro theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalarHolds(E) =
+  forall b: FieldMatrix; forall x: AdelicFrame; forall c: FieldElement; forall g: AdelicFrame;
+    isFrameFor(b, x) ->
+    (isFrameFor(scaleMatrix(c, b), frameProduct(x, g)) iff isFrameFor(scalarMatrix(c), g))
 
 intheory theFrameOfAScalarMultipleOfAFormTimesAMatrixIsAFrameExactlyWhenTheMatrixIsAFrameOfTheScalar
 

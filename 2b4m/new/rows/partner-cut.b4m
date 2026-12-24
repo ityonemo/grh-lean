@@ -3,11 +3,52 @@
 theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory mathlib_d1 <<< "../../mathlib-d1.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Complex = complex.Complex
+
+oper mulComplex = complex.mul
+
+const ZERO_COMPLEX = complex.ZERO
 
 // `columnDatum_mul_ite_eq`: Let F be invariant under left multiplication by H = `rowStabilizer`, z square. Then `columnDatum` at the columns e of z, times F(y) if `FixesColsOff` e z and 0 if not, equals χ(det z)F(z⁻¹y) for z ∈ H and 0 otherwise. [Lean: lemma columnDatum_mul_ite_eq {F : _ → ℂ} (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y, F (A.1 * y) = F y) (y : Matrix N a R) z : columnDatum χ φ w e (z.submatrix id e) * ite (FixesColsOff e z) (F y) 0 = ite (∃ Z ∈ rowStabilizer φ w e, Z = z) (χ z.det * F (z⁻¹ * y)) 0]
 // opaque: Matrix, z.det, z.submatrix
 
-pred theLemmaColumnDatumMulIteEqHolds()
+// matrices `y : Matrix N a R`, square matrices `z`, functions `F : Matrix → ℂ`, the row stabilizer `rowStabilizer φ w e`, the column datum `columnDatum χ φ w e`, `FixesColsOff e z`, the character `χ` and `z.det`
+
+sort PartnerMatrix
+sort PartnerFunction
+sort ColumnChoice
+
+oper applyFunction(f: PartnerFunction, y: PartnerMatrix) => Complex
+oper mulMatrix(a: PartnerMatrix, b: PartnerMatrix) => PartnerMatrix
+oper invMatrix(a: PartnerMatrix) => PartnerMatrix
+oper submatrixAtColumns(z: PartnerMatrix, e: ColumnChoice) => PartnerMatrix
+oper columnDatum(e: ColumnChoice, m: PartnerMatrix) => Complex
+oper characterOfDeterminant(z: PartnerMatrix) => Complex
+
+pred inRowStabilizer(e: ColumnChoice, a: PartnerMatrix)
+pred fixesColsOff(e: ColumnChoice, z: PartnerMatrix)
+
+// Lean: `lemma columnDatum_mul_ite_eq {F : _ → ℂ} (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y, F (A.1 * y) = F y) (y : Matrix N a R) z : columnDatum χ φ w e (z.submatrix id e) * ite (FixesColsOff e z) (F y) 0 = ite (∃ Z ∈ rowStabilizer φ w e, Z = z) (χ z.det * F (z⁻¹ * y)) 0`.
+// Not expressed: the data χ, φ, w as parameters of the stabilizer, the ring R and the index types.
+
+macro theLemmaColumnDatumMulIteEqHolds =
+  forall e: ColumnChoice; forall f: PartnerFunction;
+    (forall a: PartnerMatrix;
+       inRowStabilizer(e, a) ->
+       forall y: PartnerMatrix; applyFunction(f, mulMatrix(a, y)) = applyFunction(f, y)) ->
+    forall y, z: PartnerMatrix;
+      ((fixesColsOff(e, z) and inRowStabilizer(e, z)) ->
+       mulComplex(columnDatum(e, submatrixAtColumns(z, e)), applyFunction(f, y)) =
+         mulComplex(characterOfDeterminant(z), applyFunction(f, mulMatrix(invMatrix(z), y)))) and
+      (((not fixesColsOff(e, z)) and inRowStabilizer(e, z)) ->
+       mulComplex(columnDatum(e, submatrixAtColumns(z, e)), ZERO_COMPLEX) =
+         mulComplex(characterOfDeterminant(z), applyFunction(f, mulMatrix(invMatrix(z), y)))) and
+      ((fixesColsOff(e, z) and (not inRowStabilizer(e, z))) ->
+       mulComplex(columnDatum(e, submatrixAtColumns(z, e)), applyFunction(f, y)) = ZERO_COMPLEX) and
+      (((not fixesColsOff(e, z)) and (not inRowStabilizer(e, z))) ->
+       mulComplex(columnDatum(e, submatrixAtColumns(z, e)), ZERO_COMPLEX) = ZERO_COMPLEX)
 
 intheory theLemmaColumnDatumMulIteEq
 

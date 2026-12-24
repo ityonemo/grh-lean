@@ -13,6 +13,11 @@ theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory period_rings <<< "../../lib/padic-hodge/period-rings.b4m"
 theory tate_sen <<< "../../lib/padic-hodge/tate-sen.b4m"
+theory integer <<< "std/integer.b4m"
+
+sort Int = integer.Int
+
+oper negInt = integer.neg
 
 pred aMatrixWithEntriesInASubringHasDeterminantInTheSubringHolds = algebra.aMatrixWithEntriesInASubringHasDeterminantInTheSubringHolds
 pred aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds = mathlib_l3.aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds
@@ -191,7 +196,29 @@ qed
 // `tateTwist_smul`: [Lean: lemma tateTwist_smul {A} {h : PadicPlaceEmbedding E A ℓ} c g (x : Unit → ↑O) : tateTwist ℓ E O c g.1 • x = cyclotomicGp (h.toGp g) ^ (-c : ℤ) • x]
 // opaque: h.toGp, the coefficient ring O, the integer exponent c, the twist, the embedding h, instance [UnramCMField E] stated outside
 
-pred theLemmaTateTwistSmulHolds(E: CMField, ell: Nat)
+sort TwistVector
+
+// `tateTwist ℓ E O c g.1 • x` and `cyclotomicGp (h.toGp g) ^ (-c : ℤ) • x`
+
+oper tateTwistAction(
+  ell: Nat,
+  o: CoefficientRing,
+  c: Int,
+  g: EmbeddingGroupElement,
+  x: TwistVector) => TwistVector
+oper cyclotomicPowerAction(
+  ell: Nat,
+  iota: PadicEmbedding,
+  g: EmbeddingGroupElement,
+  exponent: Int,
+  x: TwistVector) => TwistVector
+
+// Lean: `lemma tateTwist_smul {A} {h : PadicPlaceEmbedding E A ℓ} c g (x : Unit → ↑O) : tateTwist ℓ E O c g.1 • x = cyclotomicGp (h.toGp g) ^ (-c : ℤ) • x`, for an unramified CM field `E`.
+
+macro theLemmaTateTwistSmulHolds(E, ell) =
+  forall o: CoefficientRing; forall iota: PadicEmbedding; forall c: Int;
+  forall g: EmbeddingGroupElement; forall x: TwistVector;
+    tateTwistAction(ell, o, c, g, x) = cyclotomicPowerAction(ell, iota, g, negInt(c), x)
 
 intheory theLemmaTateTwistSmul
 
@@ -224,7 +251,15 @@ qed
 // `IsCompletionGroup.index_eq_card_range`: [Lean: lemma IsCompletionGroup.index_eq_card_range (hj : IsCompletionGroup e j) : j.range.index = .card (Set.range (complexEmbOf e))]
 // opaque: Set, IsCompletionGroup.index_eq_card_range, Set.range, j.range.index
 
-pred theLemmaIsCompletionGroupIndexEqCardRangeHolds(iota: PadicEmbedding)
+// `j.range.index` and `Nat.card (Set.range (complexEmbOf e))`
+
+oper indexOfCompletionRange(iota: PadicEmbedding) => Nat
+oper cardOfEmbeddingRange(iota: PadicEmbedding) => Nat
+
+// Lean: `lemma IsCompletionGroup.index_eq_card_range (hj : IsCompletionGroup e j) : j.range.index = .card (Set.range (complexEmbOf e))`.
+
+macro theLemmaIsCompletionGroupIndexEqCardRangeHolds(iota) =
+  indexOfCompletionRange(iota) = cardOfEmbeddingRange(iota)
 
 intheory theLemmaIsCompletionGroupIndexEqCardRange
 
@@ -254,7 +289,23 @@ qed
 // `IsCompletionGroup.complexEmbOf_eq_iff`: [Lean: lemma IsCompletionGroup.complexEmbOf_eq_iff {E Γ} [Field E] [Group Γ] [TopologicalSpace Γ] {e : E →+* PadicAlgCl ℓ} {j : Γ →* Gp ℓ} [PadicIso ℓ] (hj : IsCompletionGroup e j) {g g'} : complexEmbOf e g = complexEmbOf e g' ↔ g * g'⁻¹ ∈ j.range]
 // opaque: RingHom, IsCompletionGroup.complexEmbOf_eq_iff, j.range, instance [Field E], instance [Group Γ], instance [TopologicalSpace Γ], instance [PadicIso ℓ]
 
-pred theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota: PadicEmbedding)
+// elements `g` of the group `Γ` of the base field, the embeddings `complexEmbOf e g : E →+* ℂ`, and the subgroup `j.range` of `Γ` for the completion data `(e, j)` bundled as `PadicEmbedding`
+
+sort EmbeddingGroupElement
+sort ComplexEmbedding
+
+oper complexEmbOf(iota: PadicEmbedding, g: EmbeddingGroupElement) => ComplexEmbedding
+oper mulGroup(g: EmbeddingGroupElement, h: EmbeddingGroupElement) => EmbeddingGroupElement
+oper invGroup(g: EmbeddingGroupElement) => EmbeddingGroupElement
+
+pred isInCompletionRange(iota: PadicEmbedding, g: EmbeddingGroupElement)
+
+// Lean: `lemma IsCompletionGroup.complexEmbOf_eq_iff (hj : IsCompletionGroup e j) {g g'} : complexEmbOf e g = complexEmbOf e g' ↔ g * g'⁻¹ ∈ j.range`; `IsCompletionGroup e j` is part of the sort PadicEmbedding.
+
+macro theLemmaIsCompletionGroupComplexEmbOfEqIffHolds(iota) =
+  forall g, g2: EmbeddingGroupElement;
+    complexEmbOf(iota, g) = complexEmbOf(iota, g2) iff
+    isInCompletionRange(iota, mulGroup(g, invGroup(g2)))
 
 intheory theLemmaIsCompletionGroupComplexEmbOfEqIff
 
@@ -274,7 +325,16 @@ qed
 // `coeffEmb_surjective`: [Lean: lemma coeffEmb_surjective : (coeffEmb O).Surjective]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCoeffEmbSurjectiveHolds(ell: Nat)
+// a coefficient ring `O` of integers over `ℤ_[ℓ]` and `coeffEmb O`, its map to the completed algebraic closure
+
+sort CoefficientRing
+
+pred isSurjectiveCoefficientEmbedding(ell: Nat, o: CoefficientRing)
+
+// Lean: `lemma coeffEmb_surjective : (coeffEmb O).Surjective`, for the ring `O`.
+
+macro theLemmaCoeffEmbSurjectiveHolds(ell) =
+  forall o: CoefficientRing; isSurjectiveCoefficientEmbedding(ell, o)
 
 intheory theLemmaCoeffEmbSurjective
 

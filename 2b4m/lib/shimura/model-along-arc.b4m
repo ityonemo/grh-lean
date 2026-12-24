@@ -55,17 +55,216 @@ pred theRiemannFormEqOfIsFrameFactHolds = theta_coords.theRiemannFormEqOfIsFrame
 pred theDenseRangeFrameCoordsFactHolds = period_lattice.theDenseRangeFrameCoordsFactHolds
 pred theIsOpenPreimageTorsionClassFactHolds = moduli_point.theIsOpenPreimageTorsionClassFactHolds
 
-// lemma exists_isogeny (z : GL D.Index E) (hz : ratConj z ℓ = ℓ') (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ} (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E) (hμ : IsScalarFrame k⁻¹ μ) : x'.baseHom = x.baseHom ∧ ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogeny ψ ∧ IsLinear ψ ∧ x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass ∧ (∀ y : D.Index → 𝔸f E, m.fullStructure.torsionPoint (torsionClass y) ≫ ψ = m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y))) ∧ ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z w)
-// opaque: adeles, finite adeles 𝔸f E, D.Index, k.val, m'.fullStructure.torsionPoint, m.fullStructure.torsionPoint, x'.TorusModel
+theory real <<< "std/real.b4m"
 
-pred theExistsIsogenyFactHolds(B: CMBase, mu: Nat)
+sort Real = real.Real
+
+oper mulReal = real.mul
+
+sort ThetaObject = theta_family.ThetaObject
+sort SchemeMorphism = theta_family.SchemeMorphism
+
+pred isIsogeny = theta_family.isIsogeny
+
+oper composeMorphism = theta_family.composeMorphism
+
+sort TorusModel = sigma.TorusModel
+sort AdelicFrame = period_lattice.AdelicFrame
+sort FieldVector = period_lattice.FieldVector
+sort RealVector = period_lattice.RealVector
+sort ComplexSpacePoint = period_lattice.ComplexSpacePoint
+sort PeriodMap = period_lattice.PeriodMap
+sort AdelicVector = period_lattice.AdelicVector
+sort AdelicTorsion = period_lattice.AdelicTorsion
+sort AdelicMatrix = period_lattice.AdelicMatrix
+sort Index = period_lattice.Index
+sort FieldMatrix = period_lattice.FieldMatrix
+
+oper realVecAction = period_lattice.realVecAction
+oper frameTorsionClass = period_lattice.frameTorsionClass
+oper periodPoint = period_lattice.periodPoint
+
+pred isPeriodMapOver = period_lattice.isPeriodMapOver
+
+oper torsionClass = period_lattice.torsionClass
+oper matVec = period_lattice.matVec
+
+pred isIntegralAdele = period_lattice.isIntegralAdele
+
+sort InvertibleFieldMatrix = frames.InvertibleFieldMatrix
+
+oper toFinGL = frames.toFinGL
+oper frameProduct = frames.frameProduct
+
+sort Rational = integral_model.Rational
+sort ReflectionMatrix = integral_model.ReflectionMatrix
+
+pred isScalarFrame = integral_model.isScalarFrame
+
+oper inverseFrame = integral_model.inverseFrame
+oper frameEntry = integral_model.frameEntry
+
+// Vocabulary of the quoted statements; the PEL datum `D`, the theta family `X`, the valuation ring `O`, the finite complex spaces `V`, `V'` and the field `E`
+// are not tracked as type parameters.
+// to relocate to lib/shimura/moduli-point.b4m
+// The Picard class of a line bundle.
+
+sort PicClass
+
+// A section of the group scheme of a theta object, such as a torsion point or `m.π w`.
+
+sort GroupSection
+
+// A module endomorphism `Φ : Module.End O (y.lineBundle.H0 O)`.
+
+sort SectionEndomorphism
+
+// A ring homomorphism `𝓞 E →+* O`.
+
+sort BaseHomomorphism
+
+// `x.baseHom`.
+
+oper baseHomOf(x: ThetaObject) => BaseHomomorphism
+
+// `m : x.TorusModel Y` is a model of the theta object `x` on the period map `Y`.
+
+pred isTorusModelOf(m: TorusModel, x: ThetaObject, y: PeriodMap)
+
+// `Y : PeriodMap D g ℓ V` is a period map on the frame `g` and the reflection `ℓ`.
+
+pred isPeriodMapOverReflection(y: PeriodMap, g: AdelicFrame, l: ReflectionMatrix)
+
+// `ratConj z ℓ`.
+
+oper ratConj(z: InvertibleFieldMatrix, l: ReflectionMatrix) => ReflectionMatrix
+
+// `k.val`, the matrix of an adelic frame.
+
+oper frameMatrix(k: AdelicFrame) => AdelicMatrix
+
+// `(μ : ℚ)` for `μ : ℕ`.
+
+oper natToRational(m: Nat) => Rational
+
+// `(μ : ℝ)` for `μ : ℕ`.
+
+oper natToReal(m: Nat) => Real
+
+// `m.fullStructure.torsionPoint s`.
+
+oper fullStructureTorsionPoint(m: TorusModel, s: AdelicTorsion) => GroupSection
+
+// `m.π w`.
+
+oper periodSection(m: TorusModel, w: RealVector) => GroupSection
+
+// `m.uniformisation.expMap p`.
+
+oper uniformisationPointAt(m: TorusModel, p: ComplexSpacePoint) => GroupSection
+
+// `s ≫ ψ`.
+
+oper composeGroupSection(s: GroupSection, psi: SchemeMorphism) => GroupSection
+
+// `ψ : x.groupScheme ⟶ x'.groupScheme`.
+
+pred isGroupMorphismBetween(psi: SchemeMorphism, x: ThetaObject, x1: ThetaObject)
+
+// `IsLinear ψ`.
+
+pred isLinearMorphism(psi: SchemeMorphism)
+
+// `x.lineBundle.picClass`.
+
+oper linePicClass(x: ThetaObject) => PicClass
+
+// `c.pull ψ.left`.
+
+oper pullPicClass(c: PicClass, psi: SchemeMorphism) => PicClass
+
+// `μ • c`.
+
+oper picClassMultiple(m: Nat, c: PicClass) => PicClass
+
+// `polarisationForm D β y w`.
+
+oper polarisationForm(b: FieldMatrix, y: RealVector, w: RealVector) => Real
+
+// `Y.β`.
+
+oper periodMatrix(y: PeriodMap) => FieldMatrix
+
+// `z.1ᴴ * β * z.1`.
+
+oper conjugateTransposeProduct(z: InvertibleFieldMatrix, b: FieldMatrix) => FieldMatrix
+
+// `z.1`, the matrix of an invertible matrix.
+
+oper matrixOfInvertible(z: InvertibleFieldMatrix) => FieldMatrix
+
+// `b ∈ Y.B.dualLattice (L := m.uniformisation.L)`.
+
+pred inModelDualLattice(m: TorusModel, y: PeriodMap, b: ComplexSpacePoint)
+
+// `b ∈ m.uniformisation.L`.
+
+pred inModelLattice(m: TorusModel, b: ComplexSpacePoint)
+
+// `Nat.card D.T • b`.
+
+oper torsionCardinalityMultiple(m: TorusModel, b: ComplexSpacePoint) => ComplexSpacePoint
+
+// `IsTranslationLift y.lineBundle (m.uniformisation.expMap b) Φ`.
+
+pred isModelTranslationLift(m: TorusModel, b: ComplexSpacePoint, phi: SectionEndomorphism)
+
+// `span O (range (coordSection y.isProjEmbedding.1)) ∈ Φ.invtSubmodule`.
+
+pred preservesCoordinateSpan(m: TorusModel, phi: SectionEndomorphism)
+
+// lemma exists_isogeny (z : GL D.Index E) (hz : ratConj z ℓ = ℓ') (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ} (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E) (hμ : IsScalarFrame k⁻¹ μ) : x'.baseHom = x.baseHom ∧ ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogeny ψ ∧ IsLinear ψ ∧ x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass ∧ (∀ y : D.Index → 𝔸f E, m.fullStructure.torsionPoint (torsionClass y) ≫ ψ = m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y))) ∧ ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z w)
+// lost: the PEL datum `D`, the field `E`, the arc `O`, the finite complex spaces and the index type are not tracked as type parameters; `μ : ℕ` is a parameter of the statement;
+// the instance-free hypotheses `hk`, `hi` and `hμ` are the hypotheses on `k` below.
+
+macro theExistsIsogenyFactHolds(B, mu) =
+  forall x: ThetaObject; forall x1: ThetaObject; forall y: PeriodMap; forall y1: PeriodMap;
+  forall g: AdelicFrame; forall g1: AdelicFrame; forall l: ReflectionMatrix;
+  forall l1: ReflectionMatrix; forall z: InvertibleFieldMatrix; forall m: TorusModel;
+  forall m1: TorusModel; forall k: AdelicFrame;
+    isPeriodMapOverReflection(y, g, l) ->
+    isPeriodMapOverReflection(y1, g1, l1) ->
+    ratConj(z, l) = l1 ->
+    isTorusModelOf(m, x, y) ->
+    isTorusModelOf(m1, x1, y1) ->
+    frameProduct(frameProduct(inverseFrame(g1), toFinGL(z)), g) = k ->
+    (forall i: Index; forall j: Index; isIntegralAdele(frameEntry(k, i, j))) ->
+    isScalarFrame(inverseFrame(k), natToRational(mu)) ->
+    (baseHomOf(x1) = baseHomOf(x) and
+     (exists psi: SchemeMorphism;
+        (isGroupMorphismBetween(psi, x, x1) and
+         (isIsogeny(psi) and
+          (isLinearMorphism(psi) and
+           (pullPicClass(linePicClass(x1), psi) = picClassMultiple(mu, linePicClass(x)) and
+            ((forall v: AdelicVector;
+                composeGroupSection(fullStructureTorsionPoint(m, torsionClass(v)), psi) =
+                  fullStructureTorsionPoint(m1, torsionClass(matVec(frameMatrix(k), v)))) and
+             (forall w: RealVector;
+                composeGroupSection(periodSection(m, w), psi) =
+                  periodSection(m1, realVecAction(matrixOfInvertible(z), w))))))))))
 
 intheory theExistsIsogenyFact
 
 // lemma exists_isTranslationLift_of_dualLattice : ∀ b ∈ Y.automorphyForm.dualLattice (L := m.uniformisation.lattice), Nat.card D.dualTorsion • b ∈ m.uniformisation.lattice ∧ ∃ Φ : Module.End O ↥(y.lineBundle.H0 O), IsTranslationLift y.lineBundle (m.uniformisation.expMap b) Φ ∧ span O (Set.range (coordSection y.isProjEmbedding.isLinearSystem)) ∈ Φ.invtSubmodule
-// opaque: Module, Nat, Set, m.uniformisation.lattice, D.dualTorsion, Module.End, Nat.card, Set.range
+// lost: the PEL datum `D`, the field `E`, the arc `O`, the finite complex space `V` and the line bundle `y.lineBundle` (carried by `m`) are not tracked as type parameters.
 
-pred theExistsIsTranslationLiftOfDualLatticeFactHolds(B: CMBase)
+macro theExistsIsTranslationLiftOfDualLatticeFactHolds(B) =
+  forall x: ThetaObject; forall y: PeriodMap; forall m: TorusModel; forall b: ComplexSpacePoint;
+    isTorusModelOf(m, x, y) ->
+    inModelDualLattice(m, y, b) ->
+    (inModelLattice(m, torsionCardinalityMultiple(m, b)) and
+     (exists phi: SectionEndomorphism;
+        (isModelTranslationLift(m, b, phi) and preservesCoordinateSpan(m, phi))))
 
 intheory theExistsIsTranslationLiftOfDualLatticeFact
 
@@ -226,16 +425,43 @@ proof
 qed
 
 // lemma exists_matrix_of_hom (m : x.TorusModel Y) (m' : x'.TorusModel Y') (ψ : x.groupScheme ⟶ x'.groupScheme) [hψ : IsLinear ψ] {μ : ℕ} (hμ : μ ≠ 0) (hψ_cls : x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass) : ∃ z : GL D.Index E, (∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z w)) ∧ (∀ y w : RealVectors E D.Index, μ * polarisationForm D Y.formMatrix y w = polarisationForm D (z.valᴴ * Y'.formMatrix * z) y w) ∧ ratConj z ℓ = ℓ'
-// opaque: D.Index, x'.lineBundle.picClass.pull, x.lineBundle.picClass
+// lost: the PEL datum `D`, the field `E`, the arc `O`, the finite complex spaces and the index type are not tracked as type parameters; `μ : ℕ` is a parameter of the statement;
+// the instance `[hψ : IsLinear ψ]` is the hypothesis `isLinearMorphism(psi)`.
 
-pred theExistsMatrixOfHomFactHolds(B: CMBase, mu: Nat)
+macro theExistsMatrixOfHomFactHolds(B, mu) =
+  forall x: ThetaObject; forall x1: ThetaObject; forall y: PeriodMap; forall y1: PeriodMap;
+  forall g: AdelicFrame; forall g1: AdelicFrame; forall l: ReflectionMatrix;
+  forall l1: ReflectionMatrix; forall m: TorusModel; forall m1: TorusModel;
+  forall psi: SchemeMorphism;
+    isPeriodMapOverReflection(y, g, l) ->
+    isPeriodMapOverReflection(y1, g1, l1) ->
+    isTorusModelOf(m, x, y) ->
+    isTorusModelOf(m1, x1, y1) ->
+    isGroupMorphismBetween(psi, x, x1) ->
+    isLinearMorphism(psi) ->
+    mu != ZERO_NAT ->
+    pullPicClass(linePicClass(x1), psi) = picClassMultiple(mu, linePicClass(x)) ->
+    exists z: InvertibleFieldMatrix;
+      ((forall w: RealVector;
+          composeGroupSection(periodSection(m, w), psi) =
+            periodSection(m1, realVecAction(matrixOfInvertible(z), w))) and
+       ((forall v: RealVector; forall w: RealVector;
+           mulReal(natToReal(mu), polarisationForm(periodMatrix(y), v, w)) =
+             polarisationForm(conjugateTransposeProduct(z, periodMatrix(y1)), v, w)) and
+        ratConj(z, l) = l1))
 
 intheory theExistsMatrixOfHomFact
 
 // lemma torsionPoint_frameTorsionClass (z : D.Index → E) : m.fullStructure.torsionPoint (Variety.frameTorsionClass g z) = m.uniformisation.expMap (Y.periodPoint z)
-// opaque: Y.periodPoint, m.fullStructure.torsionPoint, m.uniformisation.expMap
+// lost: the PEL datum `D`, the field `E`, the arc `O`, the reflection `ℓ`, the finite complex space `V` and the index type are not tracked as type parameters.
 
-pred theTorsionPointFrameTorsionClassFactHolds(B: CMBase)
+macro theTorsionPointFrameTorsionClassFactHolds(B) =
+  forall x: ThetaObject; forall y: PeriodMap; forall g: AdelicFrame; forall m: TorusModel;
+  forall z: FieldVector;
+    isPeriodMapOver(y, g) ->
+    isTorusModelOf(m, x, y) ->
+    fullStructureTorsionPoint(m, frameTorsionClass(g, z)) =
+      uniformisationPointAt(m, periodPoint(y, z))
 
 intheory theTorsionPointFrameTorsionClassFact
 
@@ -346,9 +572,24 @@ proof
 qed
 
 // lemma torsionPoint_comp (m : x.TorusModel Y) (m' : x'.TorusModel Y') {z : GL D.Index E} {ψ : x.groupScheme ⟶ x'.groupScheme} (h_periods : ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z.val w)) (y : D.Index → 𝔸f E) : m.fullStructure.torsionPoint (torsionClass y) ≫ ψ = m'.fullStructure.torsionPoint (torsionClass ((g'⁻¹ * toFinGL z * g).val *ᵥ y))
-// opaque: adeles, finite adeles 𝔸f E, D.Index, m'.fullStructure.torsionPoint, m.fullStructure.torsionPoint, x'.TorusModel, x'.groupScheme
+// lost: the PEL datum `D`, the field `E`, the arc `O`, the reflections `ℓ`, `ℓ'`, the finite complex spaces and the index type are not tracked as type parameters.
 
-pred theTorsionPointCompFactHolds(B: CMBase)
+macro theTorsionPointCompFactHolds(B) =
+  forall x: ThetaObject; forall x1: ThetaObject; forall y: PeriodMap; forall y1: PeriodMap;
+  forall g: AdelicFrame; forall g1: AdelicFrame; forall m: TorusModel; forall m1: TorusModel;
+  forall z: InvertibleFieldMatrix; forall psi: SchemeMorphism; forall v: AdelicVector;
+    isPeriodMapOver(y, g) ->
+    isPeriodMapOver(y1, g1) ->
+    isTorusModelOf(m, x, y) ->
+    isTorusModelOf(m1, x1, y1) ->
+    isGroupMorphismBetween(psi, x, x1) ->
+    (forall w: RealVector;
+       composeGroupSection(periodSection(m, w), psi) =
+         periodSection(m1, realVecAction(matrixOfInvertible(z), w))) ->
+    composeGroupSection(fullStructureTorsionPoint(m, torsionClass(v)), psi) =
+      fullStructureTorsionPoint(m1,
+        torsionClass(
+          matVec(frameMatrix(frameProduct(frameProduct(inverseFrame(g1), toFinGL(z)), g)), v)))
 
 intheory theTorsionPointCompFact
 

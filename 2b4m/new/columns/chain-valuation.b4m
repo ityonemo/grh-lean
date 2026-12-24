@@ -36,6 +36,7 @@ theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory names_at_split_level <<< "../seesaw/names-at-split-level.b4m"
 theory mass_basic <<< "../../lib/adelic/mass-basic.b4m"
 theory mathlib <<< "../../mathlib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 
 sort CMField = mathlib_lib.CMField
 sort NumberField = mathlib_lib.NumberField
@@ -459,9 +460,20 @@ proof
 qed
 
 // `norm_star_piG_le_one`: [Lean: lemma norm_star_piG_le_one : ‖ιₚ (star D.piG)‖ ≤ 1]
-// opaque: D.piG
+// Not expressed: `D.piG` is an element of `𝓞 K`, with `ιₚ` applied to its image in ℂ; the instances `[Fact p.Prime] [PadicPlace p]` are a quantified `PadicPlace` element.
 
-pred theLemmaNormStarPiGLeOneHolds(D: Data)
+// `D.piG`, the element of `𝓞 K` of norm g₀g₁
+// to relocate to new/seesaw/index-types.b4m
+
+oper piGOf(D: Data) => mathlib_dataexist.RingInteger
+
+// `‖ιₚ x‖` for the p-adic place ιₚ
+
+oper padicImageNorm(iota: mathlib_lib.PadicPlace, x: mathlib_dataexist.RingInteger) => Real
+
+macro theLemmaNormStarPiGLeOneHolds(D) =
+  forall iota: mathlib_lib.PadicPlace;
+    lessOrEqualReal(padicImageNorm(iota, mathlib_dataexist.starInteger(piGOf(D))), ONE_REAL)
 
 intheory theLemmaNormStarPiGLeOne
 
@@ -483,9 +495,37 @@ proof
 qed
 
 // `mem_columnLevel` (`New/Columns/ChainValuation`): Lean signature: lemma mem_columnLevel {k} : k ∈ D.columnLevel j ↔ k ∈ chosenLevel ∧ ∀ w ∈ D.piPlaces, ∀ b, v (((k.atPlace w).1 - 1) (.inr ()) b) ≤ .exp (-1)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type `n ⊕ Unit` of the matrices k is the sort ColumnIndex, restricted by `isColumnIndex`; the valuation `v` takes values in ℝ≥0, read as a real.
 
-pred leanMemColumnLevelHolds(D: Data, j: Nat)
+// An element `k` of `GL (D.X j ⊕ Unit) (𝔸_f)`, and an element `b` of the index type of its columns
+// to relocate to new/columns/column-defs.b4m
+
+sort ColumnGroupElement
+sort ColumnIndex
+
+pred isColumnIndex(D: Data, j: Nat, b: ColumnIndex)
+
+// `k ∈ D.columnLevel j` and `k ∈ chosenLevel`
+
+pred inColumnLevel(D: Data, j: Nat, k: ColumnGroupElement)
+pred inChosenLevel(D: Data, k: ColumnGroupElement)
+
+// `v (((k.atPlace w).1 - 1) (.inr ()) b)`
+
+oper lastRowMinusOneValuation(
+  k: ColumnGroupElement,
+  w: mathlib_dataexist.FinitePlace,
+  b: ColumnIndex) => Real
+
+macro leanMemColumnLevelHolds(D, j) =
+  forall k: ColumnGroupElement;
+    (inColumnLevel(D, j, k) iff
+     (inChosenLevel(D, k) and
+      (forall w: mathlib_dataexist.FinitePlace;
+         column_defs.inFinitePlaceSet(w, column_defs.piPlaces(D)) ->
+         forall b: ColumnIndex;
+           isColumnIndex(D, j, b) ->
+           lessOrEqualReal(lastRowMinusOneValuation(k, w, b), exp(real.neg(ONE_REAL))))))
 
 hole leanMemColumnLevelInternals:
   (forall D: chosen_place_levels.Data; forall w: chosen_place_levels.FinitePlace;
@@ -526,9 +566,16 @@ proof
 qed
 
 // `not_isChosen_of_N_mem`: Lean signature: lemma not_isChosen_of_N_mem {w} : ↑D.N ∈ w.1 → ¬D.IsChosen w ∧ ¬D.IsChosen (star w)
-// opaque: the vocabulary of the quoted Lean statement
+// `IsChosen w`: the finite place w divides `D.piGBar`, the conjugate of `D.piG`
+// to relocate to new/seesaw/index-types.b4m
 
-pred leanNotIsChosenOfNMemHolds(D: Data)
+pred isChosenPlace(D: Data, w: mathlib_dataexist.FinitePlace)
+
+macro leanNotIsChosenOfNMemHolds(D) =
+  forall w: mathlib_dataexist.FinitePlace;
+    mathlib_dataexist.fieldOfPlace(w) = column_defs.fieldOfData(D) ->
+    mathlib_dataexist.placeContainsNat(w, index_types.levelPrime(D)) ->
+    ((not isChosenPlace(D, w)) and (not isChosenPlace(D, mathlib_dataexist.starPlace(w))))
 
 hole leanNotIsChosenOfNMemInternals:
   (forall D: Data; mathlib_g6.theLemmaNModEqOneHolds(D)) ->
@@ -601,9 +648,41 @@ proof
 qed
 
 // `exists_eq_sub_centralGen`: Lean signature: lemma exists_eq_sub_centralGen {φ} : φ ∈ D.ramifiedColumns → ∃ ψ : D.Column, φ.1 = ψ.1 - algFormRep _ _ (scalarFin _ (D.centralGen w)) ψ
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the finite place w of the section variable `(w : D.piPlaces)` is quantified with membership in `D.piPlaces`; the index type of `scalarFin _` is that of the columns.
 
-pred leanExistsEqSubCentralGenHolds(D: Data)
+// A norm-one finite adele `ν : unitary _`, and `D.centralGen w`, the chosen one
+
+sort NormOneFiniteAdele
+
+oper centralGen(D: Data, w: mathlib_dataexist.FinitePlace) => NormOneFiniteAdele
+
+// An element of `GL n (𝔸_f)` and `scalarFin n ν`, the scalar matrix of ν
+
+sort FiniteGLElement
+
+oper scalarFin(n: Nat, nu: NormOneFiniteAdele) => FiniteGLElement
+oper scalarFinOfColumns(D: Data, nu: NormOneFiniteAdele) => FiniteGLElement
+
+// `maxCompactAt n w`
+
+pred inMaxCompactAt(g: FiniteGLElement, n: Nat, w: mathlib_dataexist.FinitePlace)
+
+// `φ ∈ D.ramifiedColumns`
+
+pred isRamifiedColumn(D: Data, phi: Column)
+
+// `algFormRep _ _ g ψ` and `ψ.1 - x.1`
+
+oper translateColumn(g: FiniteGLElement, psi: Column) => Column
+oper subColumn(a: Column, b: Column) => Column
+
+macro leanExistsEqSubCentralGenHolds(D) =
+  forall w: mathlib_dataexist.FinitePlace;
+    column_defs.inFinitePlaceSet(w, column_defs.piPlaces(D)) ->
+    forall phi: Column;
+      isRamifiedColumn(D, phi) ->
+      exists psi: Column;
+        phi = subColumn(psi, translateColumn(scalarFinOfColumns(D, centralGen(D, w)), psi))
 
 hole leanExistsEqSubCentralGenInternals: forall D: Data; leanExistsEqSubCentralGenHolds(D)
 
@@ -617,9 +696,12 @@ proof
 qed
 
 // `scalarFin_centralGen_mem`: Lean signature: lemma scalarFin_centralGen_mem n [Fintype n] : scalarFin n (D.centralGen w) ∈ maxCompactAt n w
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the finite place w of the section variable `(w : D.piPlaces)` is quantified with membership in `D.piPlaces`; the index type n is its cardinality.
 
-pred leanScalarFinCentralGenMemHolds(D: Data, n: Nat)
+macro leanScalarFinCentralGenMemHolds(D, n) =
+  forall w: mathlib_dataexist.FinitePlace;
+    column_defs.inFinitePlaceSet(w, column_defs.piPlaces(D)) ->
+    inMaxCompactAt(scalarFin(n, centralGen(D, w)), n, w)
 
 hole leanScalarFinCentralGenMemInternals:
   (forall D: Data; theLemmaExistsCentralGenHolds(D)) ->
@@ -643,9 +725,35 @@ proof
 qed
 
 // `exists_centralGen`: [Lean: lemma exists_centralGen : ∃ ν : unitary _, (ν.1 ∈ Ô _ ∧ ∀ u ≠ w.1, star u ≠ w → ν.1 u = 1) ∧ ∀ i, v (ν.1 w ^ i - 1) < 1 → D.N - 1 ∣ i]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the finite place w of the section variable `(w : D.piPlaces)` is quantified with membership in `D.piPlaces`; `D.N - 1` is the predecessor of the prime `D.N`, written as `succ d = D.N`.
 
-pred theLemmaExistsCentralGenHolds(D: Data)
+// An element of a local field `LocField u`, the component `ν.1 u` of a finite adele, `1`, `x ^ i`, `x - 1` and the valuation `v x`
+
+sort LocalFieldElement
+
+oper adeleComponent(nu: NormOneFiniteAdele, u: mathlib_dataexist.FinitePlace) => LocalFieldElement
+oper oneLocalField(u: mathlib_dataexist.FinitePlace) => LocalFieldElement
+oper powerLocalField(x: LocalFieldElement, i: Nat) => LocalFieldElement
+oper subOneLocalField(x: LocalFieldElement) => LocalFieldElement
+oper localValuation(x: LocalFieldElement) => Real
+
+// `ν.1 ∈ Ô _`
+
+pred isIntegralAdele(nu: NormOneFiniteAdele)
+
+macro theLemmaExistsCentralGenHolds(D) =
+  forall w: mathlib_dataexist.FinitePlace;
+    column_defs.inFinitePlaceSet(w, column_defs.piPlaces(D)) ->
+    exists nu: NormOneFiniteAdele;
+      ((isIntegralAdele(nu) and
+        (forall u: mathlib_dataexist.FinitePlace;
+           u != w ->
+           mathlib_dataexist.starPlace(u) != w ->
+           adeleComponent(nu, u) = oneLocalField(u))) and
+       (forall i: Nat;
+          lessThanReal(localValuation(subOneLocalField(powerLocalField(adeleComponent(nu, w), i))),
+            ONE_REAL) ->
+          exists d: Nat; peano.succ(d) = index_types.levelPrime(D) and peano.divides(d, i)))
 
 hole theLemmaExistsCentralGenInternals:
   (forall w: adele_topology.FinitePlace;

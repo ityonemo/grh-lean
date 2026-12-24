@@ -2,6 +2,9 @@
 // the open cell of Gram matrices and its neighbourhoods.
 // mirrors New.RealPlace.CellNeighbourhood
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory gram_section_bounds <<< "gram-section-bounds.b4m"
 theory mathlib_e5 <<< "../../mathlib-e5.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
@@ -20,7 +23,48 @@ theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 
 pred theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement = analysis.theOperatorNormOfAMatrixIsBoundedBySizeTimesTheLargestEntryStatement
 pred theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement = linear_algebra.theNormOfTheDeterminantIsAtMostThePowerOfTheOperatorNormStatement
-pred aGramMatrixNearAnOpenCellPointLiesInTheOpenCellWithBoundsHolds()
+
+sort Nat = peano.Nat
+sort Real = gram_section_bounds.Real
+sort Complex = gram_section_bounds.Complex
+sort Shape = gram_section_bounds.Shape
+sort IndexedMatrix = gram_section_bounds.IndexedMatrix
+
+const EIGHT_NAT = numerals.EIGHT_NAT
+const SIX_NAT = numerals.SIX_NAT
+const NINE_NAT = numerals.NINE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const ONE_REAL = real.ONE
+
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper mulNat = peano.mul
+oper powerReal = real.power
+oper complexNorm = gram_section_bounds.complexNorm
+oper gramDiscReal = gram_section_bounds.gramDiscReal
+oper divideReal = gram_section_bounds.divideReal
+oper shapeFrameLength = bessel.shapeFrameLength
+
+pred lessOrEqualReal = gram_section_bounds.lessOrEqualReal
+pred isInBall = gram_section_bounds.isInBall
+pred isBoundedInCell = gram_section_bounds.isBoundedInCell
+
+// `Z a b`, an entry of a Gram matrix Z
+
+oper entryAt(z: IndexedMatrix, a: Nat, b: Nat) => Complex
+
+// lost: the entries of Z are indexed by the frame indices below shapeFrameLength; the conclusion
+// `Z' ∈ 𝔰.openCell ∧ ‖Z'⁻¹‖, ‖Z'‖, δ(Z')^{-1/2} ≤ P` is `IsBoundedInCell Z' P`.
+
+macro aGramMatrixNearAnOpenCellPointLiesInTheOpenCellWithBoundsHolds =
+  forall sh: Shape; forall m, p: Real; forall z, z2: IndexedMatrix;
+    lessOrEqualReal(divideReal(ONE_REAL, m), gramDiscReal(sh, z)) ->
+    lessOrEqualReal(mulReal(toReal(EIGHT_NAT), toReal(shapeFrameLength(sh))), m) ->
+    (forall a, b: Nat; lessOrEqualReal(complexNorm(entryAt(z, a, b)), powerReal(m, TWO_NAT))) ->
+    lessOrEqualReal(powerReal(m, mulNat(NINE_NAT, shapeFrameLength(sh))), p) ->
+    isInBall(z2, z, divideReal(ONE_REAL, powerReal(p, SIX_NAT))) ->
+    (lessOrEqualReal(divideReal(gramDiscReal(sh, z), toReal(TWO_NAT)), gramDiscReal(sh, z2)) and
+     isBoundedInCell(sh, z2, p))
 
 intheory aGramMatrixNearAnOpenCellPointLiesInTheOpenCellWithBounds
 
@@ -123,11 +167,18 @@ proof
       the-norm-of-an-inner-product-is-at-most-the-product-of-the-norms-and-the-operator-norm-bounds-the-norm-of-a-matrix-vector-product]
 qed
 
-// `euclidean_enorm_sq_eq_sum` (`New/RealPlace/CellNeighbourhood`): Lean signature: lemma euclidean_enorm_sq_eq_sum {I} [Fintype I] (u : EuclideanSpace ℂ I) : ‖u‖ₑ ^ 2 = ∑ i, ‖u i‖ₑ ^ 2
-// opaque: Fintype, finite sums over a Finset, instance [Fintype I]
-// opaque: Finset, Fintype, finite sums over a Finset, instance [Fintype I]
+// `u : EuclideanSpace ℂ I`, `‖u‖ₑ ^ 2` and `∑ i, ‖u i‖ₑ ^ 2`
+// lost: the finite index type I is carried by the sort EuclideanVector; values in [0, ∞] are read in Real.
 
-pred theSquareOfTheEuclideanNormOfAnIntegralIsTheSumOfTheSquaresOfTheEntriesHolds()
+sort EuclideanVector
+
+oper enormSquared(u: EuclideanVector) => Real
+oper sumOfEntryEnormSquares(u: EuclideanVector) => Real
+
+// `euclidean_enorm_sq_eq_sum` (`New/RealPlace/CellNeighbourhood`): Lean signature: lemma euclidean_enorm_sq_eq_sum {I} [Fintype I] (u : EuclideanSpace ℂ I) : ‖u‖ₑ ^ 2 = ∑ i, ‖u i‖ₑ ^ 2
+
+macro theSquareOfTheEuclideanNormOfAnIntegralIsTheSumOfTheSquaresOfTheEntriesHolds =
+  forall u: EuclideanVector; enormSquared(u) = sumOfEntryEnormSquares(u)
 
 intheory theSquareOfTheEuclideanNormOfAnIntegralIsTheSumOfTheSquaresOfTheEntries
 
@@ -151,10 +202,26 @@ proof
       the-squared-extended-norm-of-a-vector-of-euclidean-space-is-the-sum-of-the-squared-extended-norms-of-its-entries]
 qed
 
-// `openCellChart_injOn`: Lean signature: /-- The chart `openCellChart` is injective where Z lies in the open cell. -/ lemma openCellChart_injOn {𝔰 : Shape} : (𝔰.openCell ×ˢ Set.univ).InjOn openCellChart
-// opaque: the vocabulary of the quoted Lean statement
+// The chart `openCellChart` on the points `(Z, θ, q, η, r)` and `Z ∈ 𝔰.openCell`.
+// lost: the factors θ, q, η, r of a chart point are carried by the sort ChartPoint.
 
-pred leanOpenCellChartInjOnHolds()
+sort ChartPoint
+sort ChartImage
+
+oper openCellChart(sh: Shape, p: ChartPoint) => ChartImage
+oper gramPartOf(p: ChartPoint) => IndexedMatrix
+
+pred isInOpenCell = gram_section_bounds.isInOpenCell
+
+// `openCellChart_injOn`: Lean signature: /-- The chart `openCellChart` is injective where Z lies in the open cell. -/ lemma openCellChart_injOn {𝔰 : Shape} : (𝔰.openCell ×ˢ Set.univ).InjOn openCellChart
+
+macro leanOpenCellChartInjOnHolds =
+  forall sh: Shape; forall p, p2: ChartPoint;
+    isInOpenCell(sh, gramPartOf(p)) ->
+    isInOpenCell(sh, gramPartOf(p2)) ->
+    openCellChart(sh, p) = openCellChart(sh, p2) ->
+    p = p2
+
 pred realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides = frame_norm.realFrameGramIsInvariantUnderTheBesselSubgroupOnBothSides
 pred theRealFrameGramOfTheGramSectionIsTheGivenMatrixHolds = gram_section.theRealFrameGramOfTheGramSectionIsTheGivenMatrixHolds
 pred leanUnipotentOfMemBesselU0Holds = bessel.leanUnipotentOfMemBesselU0Holds
@@ -202,10 +269,35 @@ proof
       lean-cayley-chart-col-injective]
 qed
 
-// `openCellChart_jacobian`: Lean signature: lemma openCellChart_jacobian {𝔰 : Shape} : ∃ e : _ ≃ₗ[ℝ] _, MeasurePreserving e ∧ ∀ p ∈ 𝔰.openCell ×ˢ Set.univ, DifferentiableAtU (@openCellChart 𝔰) p ∧ |(e.symm.1 ∘ₗ skewCoords ∘ₗ logDerivU openCellChart p).det| = gramDiscReal p.1 ^ (𝔰.k - 1) *
-// opaque: the vocabulary of the quoted Lean statement
+// `e : _ ≃ₗ[ℝ] _`, `MeasurePreserving e`, `DifferentiableAtU openCellChart p`,
+// `|(e.symm.1 ∘ₗ skewCoords ∘ₗ logDerivU openCellChart p).det|`, `𝔰.k` and the product of the two
+// `cayleyDensity` factors of the chart point p.
 
-pred leanOpenCellChartJacobianHolds()
+sort LinearEquiv
+
+oper shapeK(sh: Shape) => Nat
+
+pred isMeasurePreserving(e: LinearEquiv)
+pred isDifferentiableAtChart(sh: Shape, p: ChartPoint)
+
+oper absDetLogDerivative(sh: Shape, e: LinearEquiv, p: ChartPoint) => Real
+oper cayleyDensityProduct(p: ChartPoint) => Real
+oper monusNat = peano.monus
+
+const ONE_NAT = numerals.ONE_NAT
+
+// `openCellChart_jacobian`: Lean signature: lemma openCellChart_jacobian {𝔰 : Shape} : ∃ e : _ ≃ₗ[ℝ] _, MeasurePreserving e ∧ ∀ p ∈ 𝔰.openCell ×ˢ Set.univ, DifferentiableAtU (@openCellChart 𝔰) p ∧ |(e.symm.1 ∘ₗ skewCoords ∘ₗ logDerivU openCellChart p).det| = gramDiscReal p.1 ^ (𝔰.k - 1) *
+
+macro leanOpenCellChartJacobianHolds =
+  forall sh: Shape; exists e: LinearEquiv;
+    (isMeasurePreserving(e) and
+     (forall p: ChartPoint;
+        isInOpenCell(sh, gramPartOf(p)) ->
+        (isDifferentiableAtChart(sh, p) and
+         absDetLogDerivative(sh, e, p) =
+           mulReal(powerReal(gramDiscReal(sh, gramPartOf(p)), monusNat(shapeK(sh), ONE_NAT)),
+             cayleyDensityProduct(p)))))
+
 pred leanDifferentiableAtSectionMatrixHolds = gram_section_bounds.leanDifferentiableAtSectionMatrixHolds
 pred leanGramSectionEventuallyEqHolds = gram_section.leanGramSectionEventuallyEqHolds
 pred theCornerDefectOfAMatrixInTheOpenCellIsPositiveHolds = gram_section_bounds.theCornerDefectOfAMatrixInTheOpenCellIsPositiveHolds

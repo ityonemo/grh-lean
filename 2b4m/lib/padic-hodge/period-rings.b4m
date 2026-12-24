@@ -4,6 +4,7 @@
 
 theory mathlib_k4 <<< "../../mathlib-k4.b4m"
 theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
 theory mathlib_l2 <<< "../../mathlib-l2.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory embedding <<< "std/integer/embedding.b4m"
@@ -1497,10 +1498,57 @@ proof
       every-element-of-a-localization-is-a-fraction-with-a-denominator-in-the-submonoid]
 qed
 
-// `isUnit_iff` (`lib/padic-hodge/period-rings.b4m`): `@[simp] lemma BdRPlus.isUnit_iff : IsUnit x ↔ thetaBdR x ≠ 0
-// opaque: BdRPlus.isUnit_iff
+// Vocabulary of the quoted statements; the prime `p` is a parameter of each statement and is not tracked in the sorts.
+// to relocate to lib/padic-hodge/bdr-plus.b4m
+// The ring `BdRPlus p` of the de Rham period ring.
 
-pred theIsUnitIffResultHolds(p: Nat)
+sort BdRPlus
+
+// The field `ℂ_[p]` of p-adic complex numbers.
+
+sort PadicComplexNumber
+
+const ZERO_PADIC_COMPLEX: PadicComplexNumber
+
+// `thetaBdR x`.
+
+oper thetaBdR(x: BdRPlus) => PadicComplexNumber
+
+// `IsUnit x` in the ring `BdRPlus p`.
+
+pred isUnitInBdRPlus(x: BdRPlus)
+
+// An element `z` of the algebraic closure `PadicAlgCl p` of `ℚ_[p]`.
+
+sort PadicAlgebraicElement
+
+// A value of the valuation `intQpBar p` of the valuation ring of `PadicAlgCl p`.
+
+sort ValuationValue
+
+const ONE_VALUATION: ValuationValue
+
+// `intQpBar p z`.
+
+oper valuationIntQpBar(z: PadicAlgebraicElement) => ValuationValue
+
+// `a < b` in the value group.
+
+pred lessThanValuation(a: ValuationValue, b: ValuationValue)
+
+// `‖z‖`.
+
+oper padicNorm(z: PadicAlgebraicElement) => real.Real
+
+pred lessThanReal = real.lessThan
+
+const ONE_REAL = real.ONE
+
+// `isUnit_iff` (`lib/padic-hodge/period-rings.b4m`): `@[simp] lemma BdRPlus.isUnit_iff : IsUnit x ↔ thetaBdR x ≠ 0
+// lost: the prime `p` is not tracked in the sorts; `[Fact p.Prime]` is the hypothesis `isPrime(p)`.
+
+macro theIsUnitIffResultHolds(p) =
+  isPrime(p) -> forall x: BdRPlus; (isUnitInBdRPlus(x) iff thetaBdR(x) != ZERO_PADIC_COMPLEX)
 
 hole theIsUnitIffResultInternals:
   (forall p: Nat; mathlib_lib.isPrime(p) -> theThetaBdREqZeroIffLemmaStatement(p)) ->
@@ -1543,9 +1591,10 @@ proof
 qed
 
 // `mk_complex_eq_mk_padicAlgCl: lemma mk_complex_eq_mk_padicAlgCl {p} [Fact p.Prime] : #ℂ = #(PadicAlgCl p)` (`Lib/PadicHodge/PeriodRings/Ainf`)
-// opaque: PadicAlgCl p, cardinality #
+// lost: the cardinal `#` is carried by the predicate `hasTheCardinalityOfTheComplexNumbers`; `[Fact p.Prime]` is the hypothesis `isPrime(p)`.
 
-pred theCardinalityOfTheComplexNumbersIsTheCardinalityOfThePadicAlgebraicClosureHolds(p: Nat)
+macro theCardinalityOfTheComplexNumbersIsTheCardinalityOfThePadicAlgebraicClosureHolds(p) =
+  isPrime(p) -> hasTheCardinalityOfTheComplexNumbers(padicAlgebraicClosure(p))
 
 hole theCardinalityOfTheComplexNumbersIsTheCardinalityOfThePadicAlgebraicClosureInternals:
   mathlib_k4.theCardinalityOfTheComplexNumbersIsTheCardinalityOfTheAlgebraicClosureOfTheFieldOfPadicNumbersHolds() ->
@@ -1572,10 +1621,13 @@ proof
 qed
 
 // `valuation_intQpBar_lt_one_iff: @[simp] lemma valuation_intQpBar_lt_one_iff {z} : intQpBar p z < 1 ↔ ‖z‖ < 1` (`Lib/PadicHodge/PeriodRings/CpIntegers`)
-// opaque: intQpBar p (the valuation on PadicAlgCl p), the norm on PadicAlgCl p
+// lost: the prime `p` is not tracked in the sorts; `[Fact p.Prime]` is the hypothesis `isPrime(p)`.
 
-pred theValuationOfAnElementOfTheIntegersOfThePadicAlgebraicClosureIsBelowOneExactlyWhenItsNormIsHolds(
-  p: Nat)
+macro theValuationOfAnElementOfTheIntegersOfThePadicAlgebraicClosureIsBelowOneExactlyWhenItsNormIsHolds(p) =
+  isPrime(p) ->
+  forall z: PadicAlgebraicElement;
+    (lessThanValuation(valuationIntQpBar(z), ONE_VALUATION) iff
+     lessThanReal(padicNorm(z), ONE_REAL))
 
 hole theValuationOfAnElementOfTheIntegersOfThePadicAlgebraicClosureIsBelowOneExactlyWhenItsNormIsInternals:
   mathlib_k4.aValuationIsEquivalentToTheValuationOfItsValuationSubringAndNotLeIsLtHolds() ->

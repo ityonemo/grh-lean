@@ -5,6 +5,106 @@ theory mathlib_h3 <<< "../../mathlib-h3.b4m"
 theory mathlib_j3 <<< "../../mathlib-j3.b4m"
 theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory mathlib_q2 <<< "../../mathlib-q2.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Nat = peano.Nat
+
+oper addNat = peano.add
+
+// Lean: `k` an algebraically closed field of characteristic 0; one ambient field, so `k` is not an argument.
+// to relocate to lib/general/linear-algebra.b4m
+
+sort FieldElem
+
+const FIELD_ZERO: FieldElem
+
+oper addField(a: FieldElem, b: FieldElem) => FieldElem
+oper natAsField(n: Nat) => FieldElem
+
+// Lean: `Matrix n n k`, `p.trace`, `p.rank`, `IsIdempotentElem p`, `p = 0`; `n`, `t`, `m` are finite index types.
+
+sort FieldMatrix
+sort IndexType
+
+oper traceOfMatrix(p: FieldMatrix) => FieldElem
+oper rankAsField(p: FieldMatrix) => FieldElem
+
+pred isIdempotentMatrix(p: FieldMatrix)
+pred isZeroMatrix(p: FieldMatrix)
+
+oper cardOf(i: IndexType) => Nat
+
+// Lean: `G`, `G →* GL n k`, `IsTraceNondeg r`, `(r g).1.trace`.
+
+sort GroupElem
+sort MatrixRep
+sort MatrixRepFamily
+sort GroupCharacter
+sort CharacterFamily
+sort TraceFunction
+sort SideIndex
+
+const SIDE_ZERO: SideIndex
+const SIDE_ONE: SideIndex
+
+sort CharacterIndex
+
+pred isTraceNondeg(r: MatrixRep)
+
+oper traceOfRep(r: MatrixRep, g: GroupElem) => FieldElem
+oper dimIndexOfRep(r: MatrixRep) => IndexType
+oper repAt(rf: MatrixRepFamily, i: SideIndex) => MatrixRep
+oper dimIndexOfRepFamily(rf: MatrixRepFamily) => IndexType
+oper characterAt(psi: CharacterFamily, i: SideIndex, j: CharacterIndex) => GroupCharacter
+oper characterIndexOfFamily(psi: CharacterFamily) => IndexType
+oper characterValueSum(psi: CharacterFamily, i: SideIndex, g: GroupElem) => FieldElem
+oper valueOfTrace(T: TraceFunction, g: GroupElem) => FieldElem
+
+// Lean: `PiMat k d = ∀ i, Matrix (Fin (d i)) (Fin (d i)) k` for `d : Fin b → ℕ`, `piMatrixUnit i`, `NeZero (d i)`, algebra maps out of `PiMat k d`.
+
+sort BlockDims
+sort BlockIndex
+sort PiMatElem
+sort PiMatRep
+sort PiMatAlgHom
+sort PiMatMatrixHom
+sort FiniteAlgebraRep
+sort FiniteAlgebraElem
+sort GroupHom
+sort LinearFunctional
+
+pred isBlockOf(i: BlockIndex, d: BlockDims)
+pred blockDimsNonzero(d: BlockDims)
+
+oper piMatrixUnit(d: BlockDims, i: BlockIndex) => PiMatElem
+
+const PIMAT_ONE: PiMatElem
+
+oper mulPiMat(x: PiMatElem, y: PiMatElem) => PiMatElem
+oper applyPiRep(s: PiMatRep, g: GroupElem) => PiMatElem
+
+pred spansPiMat(s: PiMatRep)
+
+oper blockDimsOfPiRep(s: PiMatRep) => BlockDims
+oper blockDimsOfAlgHom(F: PiMatAlgHom) => BlockDims
+oper blockDimsOfMatrixHom(F: PiMatMatrixHom) => BlockDims
+oper blockDimsOfFunctional(tau: LinearFunctional) => BlockDims
+oper applyAlgHom(F: PiMatAlgHom, x: PiMatElem) => FiniteAlgebraElem
+oper applyMatrixHom(F: PiMatMatrixHom, x: PiMatElem) => FieldMatrix
+oper matrixOfRep(r: MatrixRep, g: GroupElem) => FieldMatrix
+oper applyFunctional(tau: LinearFunctional, x: PiMatElem) => FieldElem
+
+const ALGEBRA_ZERO: FiniteAlgebraElem
+
+pred isIdempotentAlgebraElem(x: FiniteAlgebraElem)
+
+// Lean: `ρ : G →* B` with `B` a finite-dimensional `k`-algebra, `HasSemiprimeSpan k ρ`, `f : H →* G` with `f.range.Normal`.
+
+oper applyAlgebraRep(rho: FiniteAlgebraRep, f: GroupHom, g: GroupElem) => FiniteAlgebraElem
+oper applyPiRepToAlgebra(F: PiMatAlgHom, s: PiMatRep, g: GroupElem) => FiniteAlgebraElem
+
+pred hasSemiprimeSpan(rho: FiniteAlgebraRep)
+pred hasNormalRange(f: GroupHom)
 
 // `det_aeval_neg_eq_prod_roots`: For a square matrix A over an algebraically closed field and a polynomial q, det q(−A) is the product of q(−x) over the roots x of the characteristic polynomial of A, counted with multiplicity. [Lean: lemma det_aeval_neg_eq_prod_roots q : (aeval (-A) q).det = (A.charpoly.roots.map (q.eval <| -·)).prod]
 // opaque: the vocabulary of the quoted Lean statement
@@ -160,9 +260,22 @@ proof
 qed
 
 // `exists_wedderburn` (`Lib/GaloisRep/Pseudocharacter/SemisimpleReps.lean`): [Lean: lemma exists_wedderburn (f : H →* G) (h : HasSemiprimeSpan k ρ) (hf : f.range.Normal]
-// opaque: finite-dimensional algebras over an algebraically closed field, products of matrix algebras PiMat, HasSemiprimeSpan, normal subgroups
+// Lost: the groups `H` and `G` are the one sort `GroupElem`; the algebra `B` and its action are the sort `FiniteAlgebraRep` with `applyAlgebraRep(ρ, f, g)` standing for `ρ (f g)`;
+// the number of blocks `b` is part of the sort `BlockDims`; `NeZero (d i)` is `blockDimsNonzero(d)`; `span k (Set.range s) = ⊤` is `spansPiMat(s)`.
+// `∃ (_ : ∀ i, NeZero (d i))` is the conjunct `blockDimsNonzero(d)`; the instances `[CharZero k] [IsAlgClosed k]` are the ambient field.
 
-pred leanExistsWedderburnHolds()
+macro leanExistsWedderburnHolds =
+  forall f: GroupHom; forall rho: FiniteAlgebraRep;
+    hasSemiprimeSpan(rho) ->
+    hasNormalRange(f) ->
+    (exists d: BlockDims; exists s: PiMatRep; exists F: PiMatAlgHom;
+       blockDimsNonzero(d) and
+       blockDimsOfPiRep(s) = d and
+       blockDimsOfAlgHom(F) = d and
+       (forall i: BlockIndex;
+          isBlockOf(i, d) -> applyAlgHom(F, piMatrixUnit(d, i)) != ALGEBRA_ZERO) and
+       spansPiMat(s) and
+       (forall g: GroupElem; applyPiRepToAlgebra(F, s, g) = applyAlgebraRep(rho, f, g)))
 
 intheory leanExistsWedderburn
 
@@ -181,9 +294,12 @@ proof
 qed
 
 // `trace_of_idempotent` (`Lib/GaloisRep/Pseudocharacter/SemisimpleReps.lean`): [Lean: lemma trace_of_idempotent (e : IsIdempotentElem p) : p.trace = p.rank ∧ (p = 0 ↔ p.trace = 0)]
-// opaque: matrix rank, idempotent matrices, trace
+// Lost: the index type `n` of `p` is not tracked; the instances `[CharZero k] [IsAlgClosed k]` are the ambient field; `p.rank` is cast to `k` by `rankAsField`.
 
-pred leanTraceOfIdempotentHolds()
+macro leanTraceOfIdempotentHolds =
+  forall p: FieldMatrix;
+    isIdempotentMatrix(p) ->
+    (traceOfMatrix(p) = rankAsField(p) and (isZeroMatrix(p) iff traceOfMatrix(p) = FIELD_ZERO))
 
 intheory leanTraceOfIdempotent
 
@@ -202,9 +318,13 @@ proof
 qed
 
 // `isIdempotentElem_map_piMatrixUnit` (`Lib/GaloisRep/Pseudocharacter/SemisimpleReps.lean`): [Lean: lemma isIdempotentElem_map_piMatrixUnit (f : PiMat k d →ₐ[k] B) i : IsIdempotentElem (f (piMatrixUnit i))]
-// opaque: piMatrixUnit, IsIdempotentElem, algebra maps
+// Lost: `B` is the sort `FiniteAlgebraElem` with the finite-dimensionality of `B` not recorded; `[∀ i, NeZero (d i)]` is `blockDimsNonzero`; the instances `[CharZero k] [IsAlgClosed k]` are the ambient field.
 
-pred leanIsIdempotentElemMapPiMatrixUnitHolds()
+macro leanIsIdempotentElemMapPiMatrixUnitHolds =
+  forall F: PiMatAlgHom; forall i: BlockIndex;
+    blockDimsNonzero(blockDimsOfAlgHom(F)) ->
+    isBlockOf(i, blockDimsOfAlgHom(F)) ->
+    isIdempotentAlgebraElem(applyAlgHom(F, piMatrixUnit(blockDimsOfAlgHom(F), i)))
 
 intheory leanIsIdempotentElemMapPiMatrixUnit
 
@@ -218,9 +338,15 @@ proof
 qed
 
 // `IsTraceNondeg.of_span_piMat` (`Lib/GaloisRep/Pseudocharacter/SemisimpleReps.lean`): [Lean: lemma IsTraceNondeg.of_span_piMat {s} (u : span k (.range s) = ⊤) (e : ∀ g, f' (s g) = r g) : IsTraceNondeg r]
-// opaque: IsTraceNondeg, PiMat, piMatrixUnit
+// Lost: the group `G` is the sort `GroupElem`; `(r g).1` is `matrixOfRep(r, g)`; the index types `n`, `m` and `d` and the instance `[CharZero k] [IsAlgClosed k]` are not tracked beyond `dimIndexOfRep`.
 
-pred leanIsTraceNondegOfSpanPiMatHolds()
+macro leanIsTraceNondegOfSpanPiMatHolds =
+  forall d: BlockDims; forall s: PiMatRep; forall f2: PiMatMatrixHom; forall r: MatrixRep;
+    blockDimsOfPiRep(s) = d ->
+    blockDimsOfMatrixHom(f2) = d ->
+    spansPiMat(s) ->
+    (forall g: GroupElem; applyMatrixHom(f2, applyPiRep(s, g)) = matrixOfRep(r, g)) ->
+    isTraceNondeg(r)
 
 intheory leanIsTraceNondegOfSpanPiMat
 
@@ -243,9 +369,25 @@ proof
 qed
 
 // `exists_rep_of_trace` (`Lib/GaloisRep/Pseudocharacter/SemisimpleReps.lean`): [Lean: lemma exists_rep_of_trace {s : G →* PiMat k d} (u : span k (.range s) = ⊤) (τ : PiMat k d →ₗ[k] k) (c : ∀ x y, τ (x * y) = τ (y * x)) (h : ∀ i, ∃ m : ℕ, τ (piMatrixUnit i) = m) (e : τ 1 = card n) : ∃ r, IsTraceNondeg (n]
-// opaque: IsTraceNondeg, PiMat, piMatrixUnit, linear functionals on PiMat
+// Lost: the group `G` is the sort `GroupElem`; `τ : PiMat k d →ₗ[k] k` is the sort `LinearFunctional` whose linearity is not recorded;
+// `(r g).1.trace` is `traceOfRep(r, g)`; `card n` is `cardOf(n)` cast to the field; the instance `[CharZero k] [IsAlgClosed k]` is the ambient field.
 
-pred leanExistsRepOfTraceHolds()
+macro leanExistsRepOfTraceHolds =
+  forall d: BlockDims; forall s: PiMatRep; forall tau: LinearFunctional; forall n: IndexType;
+    blockDimsNonzero(d) ->
+    blockDimsOfPiRep(s) = d ->
+    blockDimsOfFunctional(tau) = d ->
+    spansPiMat(s) ->
+    (forall x: PiMatElem; forall y: PiMatElem;
+       applyFunctional(tau, mulPiMat(x, y)) = applyFunctional(tau, mulPiMat(y, x))) ->
+    (forall i: BlockIndex;
+       isBlockOf(i, d) ->
+       exists m: Nat; applyFunctional(tau, piMatrixUnit(d, i)) = natAsField(m)) ->
+    applyFunctional(tau, PIMAT_ONE) = natAsField(cardOf(n)) ->
+    (exists r: MatrixRep;
+       dimIndexOfRep(r) = n and
+       isTraceNondeg(r) and
+       (forall g: GroupElem; traceOfRep(r, g) = applyFunctional(tau, applyPiRep(s, g))))
 
 intheory leanExistsRepOfTrace
 
@@ -268,9 +410,25 @@ proof
 qed
 
 // `IsTraceNondeg.exists_cancel_chars` (`Lib/GaloisRep/Pseudocharacter/FibreSum.lean`): [Lean: lemma IsTraceNondeg.exists_cancel_chars {n t : Type} [Fintype n] [Fintype t] [CharZero k] [IsAlgClosed k] (hN : Fintype.card m = Fintype.card n + Fintype.card t) {r : _ → G →* GL m k} (h : ∀ i, IsTraceNondeg (r i)) {ψ : Fin 2 → t → G →* kˣ} (hne : ∀ i j, ψ 0 i ≠ ψ 1 j) {T : G → k} (ht : ∀ i g, (r i g).1.trace = T g + ∑ j, (ψ i j g).1) : ∃ s : G →* GL n k, IsTraceNondeg s ∧ ∀ g, T g = (s g).1.trace]
-// opaque: IsTraceNondeg, representations G →* GL m k, characters G →* kˣ, finite index types n and t
+// Lost: the index types `n`, `t`, `m` are the sort `IndexType` tied to the families by `dimIndexOfRepFamily`, `dimIndexOfRep` and `characterIndexOfFamily`;
+// `Fin 2` is the sort `SideIndex`; `(ψ i j g).1` summed over `j : t` is `characterValueSum(ψ, i, g)`; `(r i g).1.trace` is `traceOfRep(repAt(r, i), g)`;
+// the finiteness of the index types and the instances `[CharZero k] [IsAlgClosed k]` are not recorded.
 
-pred leanIsTraceNondegExistsCancelCharsHolds()
+macro leanIsTraceNondegExistsCancelCharsHolds =
+  forall rf: MatrixRepFamily; forall psi: CharacterFamily; forall T: TraceFunction;
+  forall n: IndexType; forall t: IndexType; forall m: IndexType;
+    dimIndexOfRepFamily(rf) = m ->
+    characterIndexOfFamily(psi) = t ->
+    cardOf(m) = addNat(cardOf(n), cardOf(t)) ->
+    (forall i: SideIndex; isTraceNondeg(repAt(rf, i))) ->
+    (forall i: CharacterIndex; forall j: CharacterIndex;
+       characterAt(psi, SIDE_ZERO, i) != characterAt(psi, SIDE_ONE, j)) ->
+    (forall i: SideIndex; forall g: GroupElem;
+       traceOfRep(repAt(rf, i), g) = addField(valueOfTrace(T, g), characterValueSum(psi, i, g))) ->
+    (exists s: MatrixRep;
+       dimIndexOfRep(s) = n and
+       isTraceNondeg(s) and
+       (forall g: GroupElem; valueOfTrace(T, g) = traceOfRep(s, g)))
 
 intheory leanIsTraceNondegExistsCancelChars
 

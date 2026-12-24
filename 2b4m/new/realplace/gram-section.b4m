@@ -8,11 +8,92 @@ theory mathlib_l1 <<< "../../mathlib-l1.b4m"
 theory space_basic <<< "../../lib/adelic/space-basic.b4m"
 theory frame_action <<< "../../lib/adelic/frame-action.b4m"
 theory bessel <<< "../../lib/discrete-series/bessel.b4m"
+theory frame_norm <<< "frame-norm.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Real = frame_norm.Real
+sort Shape = bessel.Shape
+sort UnitaryElement = bessel.UnitaryElement
+sort IndexedMatrix = bessel.IndexedMatrix
+sort UnipotentParams = bessel.UnipotentParams
+sort UnitaryMatrix = bessel.UnitaryMatrix
+
+oper shapeOfElement = bessel.shapeOfElement
+oper groupMul = bessel.groupMul
+oper groupMatrix = bessel.groupMatrix
+oper matrixProduct = bessel.matrixProduct
+oper conjugateTranspose = bessel.conjugateTranspose
+oper frameCols = bessel.frameCols
+oper gramJ = bessel.gramJ
+oper unipotentOf = bessel.unipotentOf
+oper embedH = bessel.embedH
+
+pred isParamsOfShape = bessel.isParamsOfShape
+pred isUnitaryOfShape = bessel.isUnitaryOfShape
+
+const IDENTITY_MATRIX = bessel.IDENTITY_MATRIX
+
+oper groupInverse = frame_norm.groupInverse
+oper realFrameGram = frame_norm.realFrameGram
+oper mulReal = frame_norm.mulReal
+
+pred isInOpenCell = gram_section_bounds.isInOpenCell
+pred isInBall = gram_section_bounds.isInBall
+
+oper cornerDefect = gram_section_bounds.cornerDefect
+oper sectionMatrix = gram_section_bounds.sectionMatrix
+
+pred lessThanReal = gram_section_bounds.lessThanReal
+
+const ZERO_REAL = gram_section_bounds.ZERO_REAL
+
+oper fromRealComplex = complex.fromReal
+
+sort Complex = bessel.Complex
+
+// `gramSection Z`, the section γ_Z of `G₁` at Z
+// to relocate to new/realplace/gram-section.b4m
+
+oper gramSection(sh: Shape, z: IndexedMatrix) => UnitaryElement
+
+// `sectionFrame Z`, the matrix (F·Y + F'·diag(1, …, 1, s))·Z
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+oper sectionFrame(sh: Shape, z: IndexedMatrix) => IndexedMatrix
+
+// `diagLast x`, the diagonal matrix diag(1, …, 1, x)
+// to relocate to new/realplace/gram-section-bounds.b4m
+
+oper diagLast(sh: Shape, x: Complex) => IndexedMatrix
+
+// `√x`, the real square root
+// to relocate to mathlib-lib.b4m
+
+oper sqrtReal(x: Real) => Real
+
+// `x⁻¹`, the real inverse, with no guard
+// to relocate to mathlib-lib.b4m
+
+oper recipReal(x: Real) => Real
 
 // `exists_eq_mul_gramSection_mul` (`New/RealPlace/GramSection`): If γ ∈ G₁ has Z(γ) in Ω, then γ = u h γ_{Z(γ)} h' u' with u, u' in the frame-fixing unipotent group U⁰ and h, h' in the image of U(κ).
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `γ` and `Z` is recorded by `shapeOfElement` and the argument `sh`; `q`, `r` range over the
+// parameters of the frame-fixing unipotent group `U⁰` and `k`, `l` over the unitary matrices of the shape.
 
-pred aGramMatrixIsAnUpperTimesTheGramSectionTimesALowerHolds()
+macro aGramMatrixIsAnUpperTimesTheGramSectionTimesALowerHolds =
+  forall sh: Shape; forall z: IndexedMatrix; forall g: UnitaryElement;
+    isInOpenCell(sh, z) ->
+    shapeOfElement(g) = sh ->
+    realFrameGram(g) = z ->
+    exists q: UnipotentParams; exists k: UnitaryMatrix; exists r: UnipotentParams;
+    exists l: UnitaryMatrix;
+      isParamsOfShape(q, sh) and
+      isUnitaryOfShape(k, sh) and
+      isParamsOfShape(r, sh) and
+      isUnitaryOfShape(l, sh) and
+      g =
+        groupMul(groupMul(groupMul(unipotentOf(sh, q), embedH(sh, k)), gramSection(sh, z)),
+          groupInverse(groupMul(unipotentOf(sh, r), embedH(sh, l))))
 
 intheory aGramMatrixIsAnUpperTimesTheGramSectionTimesALower
 
@@ -109,9 +190,11 @@ proof
 qed
 
 // `coe_gramSection` (`New/RealPlace/GramSection`): For Z in the open set Ω (Z invertible, with last diagonal entry of Z⁻¹ of absolute value less than 1), the matrix underlying the section γ_Z ∈ G₁ equals the explicit matrix `sectionMatrix` at Z.
-// opaque: Matrix
+// lost: the shape `𝔰` of `Z` is the argument `sh`.
 
-pred theGramSectionIsTheSectionMatrixOfTheCoefficientsHolds()
+macro theGramSectionIsTheSectionMatrixOfTheCoefficientsHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    isInOpenCell(sh, z) -> groupMatrix(gramSection(sh, z)) = sectionMatrix(sh, z)
 
 intheory theGramSectionIsTheSectionMatrixOfTheCoefficients
 
@@ -129,9 +212,11 @@ proof
 qed
 
 // `realFrameGram_gramSection` (`New/RealPlace/GramSection`): For Z in Ω, the element γ_Z of G₁ has frame matrix Z(γ_Z) = Z.
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `Z` is the argument `sh`.
 
-pred theRealFrameGramOfTheGramSectionIsTheGivenMatrixHolds()
+macro theRealFrameGramOfTheGramSectionIsTheGivenMatrixHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    isInOpenCell(sh, z) -> realFrameGram(gramSection(sh, z)) = z
 
 intheory theRealFrameGramOfTheGramSectionIsTheGivenMatrix
 
@@ -154,9 +239,11 @@ proof
 qed
 
 // `sectionMatrix_mul_frameCols` (`New/RealPlace/GramSection`): Lean signature: lemma sectionMatrix_mul_frameCols : sectionMatrix Z * 𝔰.frameCols = sectionFrame Z
-// opaque: Matrix
+// lost: the shape `𝔰` of `Z` is the argument `sh`.
 
-pred theSectionMatrixTimesTheFrameColumnsIsTheFrameMatrixHolds()
+macro theSectionMatrixTimesTheFrameColumnsIsTheFrameMatrixHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    matrixProduct(sectionMatrix(sh, z), frameCols(sh)) = sectionFrame(sh, z)
 
 intheory theSectionMatrixTimesTheFrameColumnsIsTheFrameMatrix
 
@@ -174,9 +261,16 @@ proof
 qed
 
 // `gramSection_eventuallyEq`: Lean signature: lemma gramSection_eventuallyEq : (gramSection ·|>.1.1) =ᶠ[nhds Z] sectionMatrix
-// opaque: the vocabulary of the quoted Lean statement
+// `=ᶠ[nhds Z]` is `exists r; 0 < r and forall y in ball Z r; …`. lost: the shape `𝔰` of `Z` is the argument `sh`.
 
-pred leanGramSectionEventuallyEqHolds()
+macro leanGramSectionEventuallyEqHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    isInOpenCell(sh, z) ->
+    exists r: Real;
+      lessThanReal(ZERO_REAL, r) and
+      (forall y: IndexedMatrix;
+         isInBall(y, z, r) -> groupMatrix(gramSection(sh, y)) = sectionMatrix(sh, y))
+
 pred anOpenSetContainingAPointIsANeighbourhoodOfThePointHolds = mathlib_l1.anOpenSetContainingAPointIsANeighbourhoodOfThePointHolds
 
 // `gramSection_eventuallyEq`.
@@ -205,9 +299,14 @@ qed
 intheory theGramSectionAgreesWithTheSectionMatrixNearAPointOfTheOpenCell
 
 // `diagLast_sqrt_mul_inv` (`New/RealPlace/GramSection`): Lean signature: lemma diagLast_sqrt_mul_inv : @diagLast 𝔰 √(cornerDefect Z) * diagLast (√(cornerDefect Z))⁻¹ = 1
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `Z` is the argument `sh`; the real inverse `(√δ)⁻¹` is nonzero since `0 < δ` on the open cell.
 
-pred leanDiagLastSqrtMulInvHolds()
+macro leanDiagLastSqrtMulInvHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    isInOpenCell(sh, z) ->
+    matrixProduct(diagLast(sh, fromRealComplex(sqrtReal(cornerDefect(sh, z)))),
+      diagLast(sh, fromRealComplex(recipReal(sqrtReal(cornerDefect(sh, z)))))) =
+      IDENTITY_MATRIX
 
 // `diagLast_sqrt_mul_inv`.
 hole leanDiagLastSqrtMulInvInternals: leanDiagLastSqrtMulInvHolds()
@@ -222,9 +321,13 @@ proof
 qed
 
 // `frameCols_gram_sectionMatrix` (`New/RealPlace/GramSection`): Lean signature: lemma frameCols_gram_sectionMatrix : 𝔰.frameColsᴴ * 𝔰.J₁ * (sectionMatrix Z * 𝔰.frameCols) = Z
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `Z` is the argument `sh`.
 
-pred leanFrameColsGramSectionMatrixHolds()
+macro leanFrameColsGramSectionMatrixHolds =
+  forall sh: Shape; forall z: IndexedMatrix;
+    matrixProduct(matrixProduct(conjugateTranspose(frameCols(sh)), gramJ(sh)),
+      matrixProduct(sectionMatrix(sh, z), frameCols(sh))) =
+      z
 
 // `frameCols_gram_sectionMatrix`.
 hole leanFrameColsGramSectionMatrixInternals:

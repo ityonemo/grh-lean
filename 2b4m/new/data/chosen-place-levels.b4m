@@ -150,10 +150,71 @@ proof
       the-scales-are-separated the-degree-is-twice-the-infinite-places the-field-is-cm]
 qed
 
-// `isChosen_star_iff`: [Lean: lemma isChosen_star_iff {i} : ↑(D.g i) ∈ w.1 → (D.IsChosen (star w) ↔ ¬D.IsChosen w)]
-// opaque: D.IsChosen, D.g
+// Vocabulary of `New/Seesaw/IndexTypes` used by the statements of `New/Data/ChosenPlaceLevels`: `D.g`, `D.IsChosen`,
+// `D.π`, `D.N`, `D.piGBar`, `D.chosen`, `principalLevel`.
+// to relocate to new/seesaw/index-types.b4m
 
-pred aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds(D: Data, w: FinitePlace)
+sort RingInteger = mathlib_dataexist.RingInteger
+sort ValueGroupElement = unitary.ValueGroupElement
+
+const EXP_MINUS_ONE = unitary.EXP_MINUS_ONE
+
+oper intValuationAt = unitary.intValuationAt
+oper starPlace = mathlib_dataexist.starPlace
+
+pred placeContainsInteger = mathlib_dataexist.placeContainsInteger
+pred placeContainsNat = mathlib_dataexist.placeContainsNat
+pred lessThanNat = peano.lessThan
+
+// `D.g i`, the prime `g_i` for `i : Fin 2`
+
+oper generatorPrime(D: Data, i: Nat) => Nat
+
+// `D.IsChosen w`: `D.piGBar ∈ w.1`
+
+pred isChosenPlace(D: Data, w: FinitePlace)
+
+// `↑(D.g i) ∈ w.1`
+
+pred placeContainsGenerator(D: Data, i: Nat, w: FinitePlace)
+
+// `D.π`, `D.piGBar` in `𝓞 D.E`
+
+oper piOf(D: Data) => RingInteger
+oper piGBar(D: Data) => RingInteger
+
+// `D.N`
+
+oper levelPrimeOf(D: Data) => Nat
+
+// `a ∣ b` in `𝓞 E`
+
+pred ringIntegerDivides(a: RingInteger, b: RingInteger)
+
+// `principalLevel n a` for an index type of `n` indices
+
+oper principalLevelOfCard(n: Nat, a: RingInteger) => LevelSubgroup
+
+// `Σ i, D.ChosenPlace i` and `D.chosen`
+
+sort ChosenIndex
+
+pred isChosenIndex(D: Data, x: ChosenIndex)
+
+oper chosenPlaceOf(D: Data, x: ChosenIndex) => FinitePlace
+
+// `Valued.v (n : LocField w)`
+
+oper localValuationOfNat(w: FinitePlace, n: Nat) => ValueGroupElement
+
+// `isChosen_star_iff`: [Lean: lemma isChosen_star_iff {i} : ↑(D.g i) ∈ w.1 → (D.IsChosen (star w) ↔ ¬D.IsChosen w)]
+// Lost: `i : Fin 2` is a natural number below 2.
+
+macro aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNotHolds(D, w) =
+  forall i: Nat;
+    lessThanNat(i, TWO_NAT) ->
+    placeContainsGenerator(D, i, w) ->
+    (isChosenPlace(D, starPlace(w)) iff (not isChosenPlace(D, w)))
 
 intheory aPlaceAboveALevelPrimeIsChosenExactlyWhenItsConjugateIsNot
 
@@ -276,9 +337,11 @@ proof
 qed
 
 // `principalLevel_le_chosenLevel`: [Lean: lemma principalLevel_le_chosenLevel {a} (h : D.piGBar ∣ a) : principalLevel n a ≤ D.chosenLevel]
-// opaque: D.chosenLevel, D.piGBar
+// Lost: the index type `n` is its cardinality; the level `D.chosenLevel` is read as `isBelowChosenLevel(D, _, n)`.
 
-pred thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds(D: Data, n: Nat)
+macro thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevelHolds(D, n) =
+  forall a: RingInteger;
+    ringIntegerDivides(piGBar(D), a) -> isBelowChosenLevel(D, principalLevelOfCard(n, a), n)
 
 intheory thePrincipalLevelOfAMultipleOfThePiGeneratorIsBelowTheChosenLevel
 
@@ -326,9 +389,19 @@ proof
 qed
 
 // `isConjApart_chosen`: Lean signature: instance isConjApart_chosen : IsConjApart D.chosen
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type `Σ i, D.ChosenPlace i` is the sort `ChosenIndex` restricted by `isChosenIndex`.
 
-pred leanIsConjApartChosenHolds(D: Data)
+macro leanIsConjApartChosenHolds(D) =
+  (forall x: ChosenIndex; forall y: ChosenIndex;
+     isChosenIndex(D, x) ->
+     isChosenIndex(D, y) ->
+     chosenPlaceOf(D, x) = chosenPlaceOf(D, y) ->
+     x = y) and
+  (forall x: ChosenIndex; forall y: ChosenIndex;
+     isChosenIndex(D, x) ->
+     isChosenIndex(D, y) ->
+     (not (starPlace(chosenPlaceOf(D, x)) = chosenPlaceOf(D, y))))
+
 pred aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds = index_types.aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds
 
 // `isConjApart_chosen`.
@@ -353,9 +426,13 @@ qed
 intheory theChosenPlacesAreConjugateApart
 
 // `range_chosen`: Lean signature: lemma range_chosen : .range D.chosen = {w | D.IsChosen w}
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `Set.range D.chosen = {w | D.IsChosen w}` is stated pointwise, as the two inclusions.
 
-pred leanRangeChosenHolds(D: Data)
+macro leanRangeChosenHolds(D) =
+  forall w: FinitePlace;
+    ((exists x: ChosenIndex; isChosenIndex(D, x) and chosenPlaceOf(D, x) = w) iff
+     isChosenPlace(D, w))
+
 pred leanIsChosenIffHolds = index_types.leanIsChosenIffHolds
 
 // `range_chosen`.
@@ -378,9 +455,10 @@ qed
 intheory theRangeOfTheChosenPlacesIsTheSetOfChosenPlaces
 
 // `intValuation_pi` (`New/Data/ChosenPlaceLevels`): Lean signature: lemma intValuation_pi (h : D.π ∈ w.1) : w.intValuation D.π = .exp (-1)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntValuationPiHolds(D: Data, w: FinitePlace)
+macro leanIntValuationPiHolds(D, w) =
+  placeContainsInteger(w, piOf(D)) -> intValuationAt(w, piOf(D)) = EXP_MINUS_ONE
+
 pred leanIntValuationEqOfMulStarHolds = weil_data_of_e.leanIntValuationEqOfMulStarHolds
 pred theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor = index_types.theLevelPrimeIsCongruentToOneModuloTheCyclotomicConductor
 pred leanMulStarHolds = index_types.leanMulStarHolds
@@ -452,9 +530,10 @@ pred aFiniteTypeWithAtMostAsManyElementsEmbedsHolds = mathlib_k7.aFiniteTypeWith
 pred leanExtendGLSpecHolds = mathlib_h3.leanExtendGLSpecHolds
 
 // `v_N_eq_exp_neg_one`: Lean signature: lemma v_N_eq_exp_neg_one (h : ↑D.N ∈ w.1) : Valued.v (D.N : LocField w) = .exp (-1)
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the local field `LocField w` is the completion at `w`, read through `localValuationOfNat`.
 
-pred leanVNEqExpNegOneHolds(D: Data, w: FinitePlace)
+macro leanVNEqExpNegOneHolds(D, w) =
+  placeContainsNat(w, levelPrimeOf(D)) -> localValuationOfNat(w, levelPrimeOf(D)) = EXP_MINUS_ONE
 
 // `v_N_eq_exp_neg_one`: `simp [← Parameters.intValuation_p h (Parameters.not_dvd_N₁_mul_d_of_modEq_one D.N_modEq_one), ← v_algebraMap_eq_intValuation]`.
 hole leanVNEqExpNegOneInternals:

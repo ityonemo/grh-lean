@@ -25,10 +25,92 @@ pred theExistsLinearFactorResultHolds = block_partners.theExistsLinearFactorResu
 pred theMemMatchingPairsResultHolds = partners_match.theMemMatchingPairsResultHolds
 pred theTranslateMemResultHolds = block_partners.theTranslateMemResultHolds
 
-// `exists_isEquivariantLift` (`new/exchange/exchange-difference.b4m`): `lemma exists_isEquivariantLift σ (hn : 2 ∣ card n) {v v'} (hv : IsRapidDatum v) (hv' : IsRapidDatum v') (c : ℂ) : ∃ M 𝒟, IsEquivariantLift 𝔠 W (localChar _ (υ ^ card b) (card b))⁻¹ M 𝒟 ∧ ∀ {Φ Ψ}, IsLocallyConstant Ψ → IsPartner O σ 𝔠.χ Φ Ψ → Ψ ∈ M ∧ 𝒟 Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ`
-// opaque: Space and its splittings, IsEquivariantLift, IsPartner, thetaLarge, thetaSmall, rapid data, SplitTameChar, the idele characters
+// Vocabulary of `New/Exchange/ExchangeDifference`: the theta functions `thetaLarge`, `thetaSmall`, rapid data, the equivariant
+// lift `IsEquivariantLift 𝔠 W ρ M 𝒟`. Each index type, `Space` and splitting is flattened to one opaque sort and recorded by a
+// "Lost" comment at its use.
+// to relocate to new/exchange/exchange-difference.b4m (its Lean mirror)
 
-pred theExistsIsEquivariantLiftResultHolds(W: WeilData, n: Nat, c: Complex)
+sort SplitEquivalence = gauss_sum.SplitEquivalence
+sort MultiplicativeCharacter = gauss_sum.MultiplicativeCharacter
+sort LocalMatrixFunction = gauss_sum.LocalMatrixFunction
+
+pred isPartner = gauss_sum.isPartner
+pred isLocallyConstantLocalFunction = gauss_sum.isLocallyConstantLocalFunction
+
+oper subComplex = complex.sub
+oper mulComplex = complex.mul
+
+// the pair of quadratic spaces `W`, `V`, `V'` and the split tame character `𝔠`, with `𝔠.χ`
+
+sort QuadraticSpace
+sort SplitTameCharacter
+sort RapidDatum
+sort EquivariantLift
+sort LiftSubmodule
+sort LiftMap
+
+oper tameCharacterOf(c: SplitTameCharacter) => MultiplicativeCharacter
+
+pred isRapidDatum(v: RapidDatum)
+
+// `IsEquivariantLift 𝔠 W (localChar _ (υ ^ card b) (card b))⁻¹ M 𝒟`, with `card b` the natural number `b`
+
+pred isEquivariantLift(
+  c: SplitTameCharacter,
+  w: QuadraticSpace,
+  b: Nat,
+  m: LiftSubmodule,
+  d: LiftMap)
+
+// `Ψ ∈ M` and `𝒟 Ψ`
+
+pred inLiftSubmodule(psi: LocalMatrixFunction, m: LiftSubmodule)
+
+oper applyLiftMap(d: LiftMap, psi: LocalMatrixFunction) => Complex
+
+// `thetaLarge W V 𝔠 v Φ` and `thetaSmall W V' 𝔠 v' Ψ`
+
+oper thetaLarge(
+  w: WeilData,
+  space: QuadraticSpace,
+  big: QuadraticSpace,
+  c: SplitTameCharacter,
+  v: RapidDatum,
+  phi: LocalMatrixFunction) => Complex
+oper thetaSmall(
+  w: WeilData,
+  space: QuadraticSpace,
+  small: QuadraticSpace,
+  c: SplitTameCharacter,
+  v: RapidDatum,
+  psi: LocalMatrixFunction) => Complex
+
+// `Fintype.card n` for the index type of `σ`
+
+oper cardOfIndex(sigma: SplitEquivalence) => Nat
+oper cardOfBlock(sigma: SplitEquivalence) => Nat
+
+// `exists_isEquivariantLift` (`new/exchange/exchange-difference.b4m`): `lemma exists_isEquivariantLift σ (hn : 2 ∣ card n) {v v'} (hv : IsRapidDatum v) (hv' : IsRapidDatum v') (c : ℂ) : ∃ M 𝒟, IsEquivariantLift 𝔠 W (localChar _ (υ ^ card b) (card b))⁻¹ M 𝒟 ∧ ∀ {Φ Ψ}, IsLocallyConstant Ψ → IsPartner O σ 𝔠.χ Φ Ψ → Ψ ∈ M ∧ 𝒟 Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ`
+// Lost: the quadratic spaces `W`, `V`, `V'` are `QuadraticSpace`s (`space`, `big`, `small`) with their splittings; the index types `n`, `b` are those of
+// `σ`; the parameter `n` is vacuous (`cardOfIndex σ` is the natural number of Lean); `υ` and `localChar` are recorded only by
+// `isEquivariantLift`.
+
+macro theExistsIsEquivariantLiftResultHolds(W, n, c) =
+  forall sigma: SplitEquivalence; forall c0: SplitTameCharacter; forall space: QuadraticSpace;
+  forall v: RapidDatum; forall v2: RapidDatum; forall big: QuadraticSpace;
+  forall small: QuadraticSpace;
+    divides(TWO_NAT, cardOfIndex(sigma)) ->
+    isRapidDatum(v) ->
+    isRapidDatum(v2) ->
+    exists m: LiftSubmodule; exists d: LiftMap;
+      isEquivariantLift(c0, space, cardOfBlock(sigma), m, d) and
+      (forall phi: LocalMatrixFunction; forall psi: LocalMatrixFunction;
+         isLocallyConstantLocalFunction(psi) ->
+         isPartner(sigma, tameCharacterOf(c0), phi, psi) ->
+         (inLiftSubmodule(psi, m) and
+          applyLiftMap(d, psi) =
+            subComplex(thetaLarge(W, space, big, c0, v, phi),
+              mulComplex(c, thetaSmall(W, space, small, c0, v2, psi)))))
 
 intheory theExistsIsEquivariantLiftResult
 

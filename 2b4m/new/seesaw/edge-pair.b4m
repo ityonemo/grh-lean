@@ -11,6 +11,21 @@ theory frame_action <<< "../../lib/adelic/frame-action.b4m"
 theory additive_char_basic <<< "../../lib/adelic/additive-char-basic.b4m"
 theory peano <<< "std/peano.b4m"
 
+sort Space = mixed_model.Space
+sort Splitting = mixed_model.Splitting
+sort Datum = mixed_model.Datum
+sort AdeleVector = mixed_model.AdeleVector
+sort FinAdeleVector = mixed_model.FinAdeleVector
+sort FockVector = mixed_model.FockVector
+
+oper sourceSpace = mixed_model.sourceSpace
+oper targetSpace = mixed_model.targetSpace
+oper zeroTerm = mixed_model.zeroTerm
+oper rho = mixed_model.rho
+oper integrated = mixed_model.integrated
+
+pred inFinitePart = mixed_model.inFinitePart
+
 sort WeilData = mixed_model.WeilData
 sort Nat = peano.Nat
 
@@ -167,7 +182,26 @@ qed
 // `zeroTermFin_spec`: the finite zero term maps the finite part into itself and is characterised by the zero term
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theFiniteZeroTermSpecifiesTheFinitePartHolds(W: WeilData, n: Nat, n2: Nat, p: Nat)
+// `zeroTermFin D f`: the finite part of the constant term along the splitting `D`
+// to relocate to lib/weil/mixed-model.b4m
+
+oper zeroTermFin(d: Splitting, f: Datum) => Datum
+
+// `V.finHeisOp z f`, `finCoord y`
+// to relocate to lib/weil/mixed-model.b4m
+
+oper finHeisOp(v: Space, z: FinAdeleVector, f: Datum) => Datum
+oper finCoord(y: AdeleVector) => FinAdeleVector
+
+// Lean: `lemma zeroTermFin_spec : (∀ f ∈ V.finitePart, zeroTermFin D f ∈ V₀.finitePart) ∧ ∀ y v, ∃ v₀, ∀ f, D.zeroTerm (V.ϱ y (V.integrated v f)) = V₀.integrated v₀ (zeroTermFin D (V.finHeisOp (finCoord y) f))`, for a splitting `D : V.Splitting V₀ p`. Not expressed: the index data n, n₀, p of the spaces.
+
+macro theFiniteZeroTermSpecifiesTheFinitePartHolds(W, n, n2, p) =
+  forall d: Splitting;
+    (forall f: Datum;
+       inFinitePart(sourceSpace(d), f) -> inFinitePart(targetSpace(d), zeroTermFin(d, f))) and
+    (forall y: AdeleVector; forall v: FockVector; exists v0: FockVector; forall f: Datum;
+       zeroTerm(d, rho(sourceSpace(d), y, integrated(sourceSpace(d), v, f))) =
+         integrated(targetSpace(d), v0, zeroTermFin(d, finHeisOp(sourceSpace(d), finCoord(y), f))))
 
 intheory theFiniteZeroTermSpecifiesTheFinitePart
 

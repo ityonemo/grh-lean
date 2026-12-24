@@ -1,6 +1,7 @@
 // examples/grh-lean/2b4m/new/filling/top-floor.b4m — the reference's `New/Filling/TopFloor`: the
 // standard levels at finite places, their group measures, and the bottom value of the floor form.
 
+theory setup <<< "setup.b4m"
 theory local_theorem <<< "../realplace/local-theorem.b4m"
 theory standard_level <<< "standard-level.b4m"
 theory flat_charts <<< "../realplace/flat-charts.b4m"
@@ -254,10 +255,60 @@ qed
 // `exists_eichler_orbitPoint_eq` (`lib/adelic/finite-place-density.b4m`): `lemma IntegralPlace.exists_eichler_orbitPoint_eq {T : 𝔰.Form A} {e} [IsHermUnit T.splitGram] {u} : let l`
 // opaque: T.splitGram, instance [IsHermUnit T.splitGram]
 
-// `exists_gauge_isHead` (`new/filling/top-floor.b4m`): `lemma IsStdLevel.exists_gauge_isHead {p q : ℕ → Aˣ} [h : P.IsStdLevel F] : ∃ Γ : Gauge F, ∀ j, ∀ᶠ r in nhds (![p, q] j), Γ.IsHead 𝔰.ϱ r`
-// opaque: IsStdLevel.exists_gauge_isHead, P.IsStdLevel
+sort Level = standard_level.Level
+sort UnitOfPlace = standard_level.UnitOfPlace
+sort Complex = setup.Complex
+sort Real = setup.Real
+sort Nat = setup.Nat
 
-pred theExistsGaugeIsHeadResultHolds()
+const ZERO_COMPLEX = setup.ZERO_COMPLEX
+const ONE_REAL = setup.ONE_REAL
+const TWO_NAT = setup.TWO_NAT
+
+oper mulComplex = setup.mulComplex
+oper divideReal = setup.divideReal
+oper powerReal = setup.powerReal
+oper sqrtReal = setup.sqrtReal
+
+pred isStdLevel = standard_level.isStdLevel
+
+oper rhoOfLevel = standard_level.rhoOfLevel
+
+// Vocabulary of the top floor at an integral place: a unit sequence p of `ℕ → Aˣ` with its
+// neighbourhoods, a gauge of the level F, the group `T.G` of the place with its subgroups
+// `unitaryLevel R g T.splitGram` and `besselU`, and `phase g y`.
+// lost: the types A, ι, the shape 𝔰 and the form T are carried by the sort Level.
+
+sort Gauge
+sort UnitSequence
+sort Neighbourhood
+sort PlaceElement
+sort PlaceScalar
+sort PlaceSubset
+sort MeasureValue
+
+pred isGaugeOf(gm: Gauge, f: Level)
+pred isNeighbourhoodOf(nb: Neighbourhood, p: UnitSequence)
+pred inNeighbourhood(r: UnitSequence, nb: Neighbourhood)
+
+// `Γ.IsHead 𝔰.ϱ r`
+
+pred isHead(gm: Gauge, rho: Nat, r: UnitSequence)
+
+// `∀ᶠ r in nhds p, Γ.IsHead 𝔰.ϱ r`
+
+macro isHeadNear(gm, f, p) =
+  exists nb: Neighbourhood;
+    (isNeighbourhoodOf(nb, p) and
+     (forall r: UnitSequence; inNeighbourhood(r, nb) -> isHead(gm, rhoOfLevel(f), r)))
+
+// `exists_gauge_isHead` (`new/filling/top-floor.b4m`): `lemma IsStdLevel.exists_gauge_isHead {p q : ℕ → Aˣ} [h : P.IsStdLevel F] : ∃ Γ : Gauge F, ∀ j, ∀ᶠ r in nhds (![p, q] j), Γ.IsHead 𝔰.ϱ r`
+// `∀ j, … (![p, q] j)` is the conjunction over the two sequences p and q.
+
+macro theExistsGaugeIsHeadResultHolds =
+  forall f: Level; forall p, q: UnitSequence;
+    isStdLevel(f) ->
+    exists gm: Gauge; (isGaugeOf(gm, f) and isHeadNear(gm, f, p) and isHeadNear(gm, f, q))
 
 intheory theExistsGaugeIsHeadResult
 
@@ -592,10 +643,33 @@ proof
       the-orbit-point-eq-iff-result]
 qed
 
-// `exists_besselU_of_phase_ne_zero` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.exists_besselU_of_phase_ne_zero : phase g y ≠ 0 → ∃ u ∈ besselU, u⁻¹ * y ∈ unitaryLevel R g _`
-// opaque: the vocabulary of the quoted Lean statement
+pred isSelfConjugateIntegral = standard_level.isSelfConjugateIntegral
 
-pred theExistsBesselUOfPhaseNeZeroResultHolds()
+const ONE_UNIT: UnitOfPlace
+
+// `phase g y`, `u ∈ besselU`, `k ∈ unitaryLevel R g T.splitGram`, and the group operations of `T.G`
+
+oper phase(g: UnitOfPlace, y: PlaceElement) => Complex
+
+pred inBesselUPlace(u: PlaceElement)
+pred inUnitaryLevelOf(g: UnitOfPlace, k: PlaceElement)
+
+oper mulPlace(x: PlaceElement, y: PlaceElement) => PlaceElement
+oper inversePlace(x: PlaceElement) => PlaceElement
+
+// `ψ (g⁻¹ * simpleRootSum u)` of the additive character of the place
+
+oper simpleRootSum(u: PlaceElement) => PlaceScalar
+oper mulByInverseUnit(g: UnitOfPlace, x: PlaceScalar) => PlaceScalar
+oper additiveCharacter(x: PlaceScalar) => Complex
+
+// `exists_besselU_of_phase_ne_zero` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.exists_besselU_of_phase_ne_zero : phase g y ≠ 0 → ∃ u ∈ besselU, u⁻¹ * y ∈ unitaryLevel R g _`
+
+macro theExistsBesselUOfPhaseNeZeroResultHolds =
+  forall g: UnitOfPlace; forall y: PlaceElement;
+    phase(g, y) != ZERO_COMPLEX ->
+    exists u: PlaceElement;
+      (inBesselUPlace(u) and inUnitaryLevelOf(g, mulPlace(inversePlace(u), y)))
 
 intheory theExistsBesselUOfPhaseNeZeroResult
 
@@ -610,10 +684,19 @@ proof
     [by cite theExistsBesselUOfPhaseNeZeroResultInternals]
 qed
 
-// `groupMeasure_ne_top` (`new/filling/top-floor.b4m`): `lemma groupMeasure_ne_top {S} (e : S ≤ unitaryLevel R 1 T.splitGram) : F.groupMeasure S ≠ ∞`
-// opaque: Measure, F.groupMeasure, T.splitGram
+// `F.groupMeasure S ≠ ∞`, and `S ≤ unitaryLevel R 1 T.splitGram` for a subset S
 
-pred theGroupMeasureNeTopResultHolds()
+const TOP_MEASURE: MeasureValue
+
+oper groupMeasure(f: Level, s: PlaceSubset) => MeasureValue
+
+pred isSubsetOfLevelOne(s: PlaceSubset)
+
+// `groupMeasure_ne_top` (`new/filling/top-floor.b4m`): `lemma groupMeasure_ne_top {S} (e : S ≤ unitaryLevel R 1 T.splitGram) : F.groupMeasure S ≠ ∞`
+
+macro theGroupMeasureNeTopResultHolds =
+  forall f: Level; forall s: PlaceSubset;
+    isStdLevel(f) -> isSubsetOfLevelOne(s) -> groupMeasure(f, s) != TOP_MEASURE
 
 intheory theGroupMeasureNeTopResult
 
@@ -634,9 +717,12 @@ proof
 qed
 
 // `phase_besselU_mul` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.phase_besselU_mul (hu : u ∈ besselU) : phase g (u * y) = ψ (g⁻¹ * simpleRootSum u) * phase g y`
-// opaque: IntegralPlace.phase_besselU_mul
 
-pred thePhaseBesselUMulResultHolds()
+macro thePhaseBesselUMulResultHolds =
+  forall g: UnitOfPlace; forall u, y: PlaceElement;
+    inBesselUPlace(u) ->
+    phase(g, mulPlace(u, y)) =
+      mulComplex(additiveCharacter(mulByInverseUnit(g, simpleRootSum(u))), phase(g, y))
 
 intheory thePhaseBesselUMulResult
 
@@ -673,9 +759,12 @@ proof
 qed
 
 // `phase_eq` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.phase_eq (hu : u ∈ besselU) (e : u⁻¹ * y ∈ unitaryLevel R g _) : phase g y = P.ψ (g⁻¹.1 * simpleRootSum u)`
-// opaque: IntegralPlace.phase_eq
 
-pred thePhaseEqResultHolds()
+macro thePhaseEqResultHolds =
+  forall g: UnitOfPlace; forall u, y: PlaceElement;
+    inBesselUPlace(u) ->
+    inUnitaryLevelOf(g, mulPlace(inversePlace(u), y)) ->
+    phase(g, y) = additiveCharacter(mulByInverseUnit(g, simpleRootSum(u)))
 
 intheory thePhaseEqResult
 
@@ -702,9 +791,10 @@ proof
 qed
 
 // `phase_mul_of_mem_unitaryLevel` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.phase_mul_of_mem_unitaryLevel (hk : k ∈ unitaryLevel R g _) : phase g (y * k) = phase g y`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred thePhaseMulOfMemUnitaryLevelResultHolds()
+macro thePhaseMulOfMemUnitaryLevelResultHolds =
+  forall g: UnitOfPlace; forall k, y: PlaceElement;
+    inUnitaryLevelOf(g, k) -> phase(g, mulPlace(y, k)) = phase(g, y)
 
 intheory thePhaseMulOfMemUnitaryLevelResult
 
@@ -720,9 +810,10 @@ proof
 qed
 
 // `unitaryLevel_le_unitaryLevel_one` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.unitaryLevel_le_unitaryLevel_one : unitaryLevel R g T.splitGram ≤ unitaryLevel R 1 _`
-// opaque: T.splitGram
 
-pred theUnitaryLevelLeUnitaryLevelOneResultHolds()
+macro theUnitaryLevelLeUnitaryLevelOneResultHolds =
+  forall g: UnitOfPlace; forall k: PlaceElement;
+    inUnitaryLevelOf(g, k) -> inUnitaryLevelOf(ONE_UNIT, k)
 
 intheory theUnitaryLevelLeUnitaryLevelOneResult
 
@@ -755,10 +846,15 @@ proof
     [using specialize theUnitaryLevelLeUnitaryLevelOneResultInternals the-unitary-level-one-result]
 qed
 
-// `inv_md_eq_sqrt_genIndex_sq` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.inv_md_eq_sqrt_genIndex_sq (u : Aˣ) : (P.md u)⁻¹ = .ofReal √(_root_.genIndex u.1) ^ 2`
-// opaque: the vocabulary of the quoted Lean statement
+// `P.md u`, `genIndex u.1`; lost: `.ofReal` of a real number is that number.
 
-pred theInvMdEqSqrtGenIndexSqResultHolds()
+oper mdOf(u: UnitOfPlace) => Real
+oper genIndexOf(u: UnitOfPlace) => Real
+
+// `inv_md_eq_sqrt_genIndex_sq` (`new/filling/top-floor.b4m`): `lemma IntegralPlace.inv_md_eq_sqrt_genIndex_sq (u : Aˣ) : (P.md u)⁻¹ = .ofReal √(_root_.genIndex u.1) ^ 2`
+
+macro theInvMdEqSqrtGenIndexSqResultHolds =
+  forall u: UnitOfPlace; divideReal(ONE_REAL, mdOf(u)) = powerReal(sqrtReal(genIndexOf(u)), TWO_NAT)
 
 intheory theInvMdEqSqrtGenIndexSqResult
 

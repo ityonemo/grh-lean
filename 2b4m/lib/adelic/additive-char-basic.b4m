@@ -124,11 +124,48 @@ proof
       the-product-of-the-norms-of-an-element-at-its-places-is-its-absolute-norm]
 qed
 
-// if stdAddChar E (toAdele a * x) = 1 for every a in E then x lies in the image of E in its adeles
-// opaque: the vocabulary of the quoted Lean statement, instance [IsTotallyComplex E], instance [PlaceEmbedding E]
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
 
-pred anAdeleWhoseProductsWithFieldElementsHaveTrivialStandardCharacterLiesInTheFieldHolds(
-  E: NumberField)
+sort Complex = complex.Complex
+sort Real = real.Real
+
+// `𝔸 E`, the adeles of E, with the field they belong to, product, and zero
+// lost: the adeles are one sort for all fields; `adeleField` records the field
+
+sort Adele
+
+oper adeleField(x: Adele) => NumberField
+oper mulAdele(u: Adele, x: Adele) => Adele
+oper zeroAdele(E: NumberField) => Adele
+
+// `stdAddChar E`: the standard additive character of the adeles, valued at an adele of E
+
+oper stdAddChar(x: Adele) => Complex
+
+// `[IsTotallyComplex E]`, `[PlaceEmbedding E]`
+
+pred isTotallyComplex(E: NumberField)
+pred hasPlaceEmbedding(E: NumberField)
+
+// `a : E` and its image `toAdele a` in the adeles
+
+sort FieldElement
+
+oper elementField(a: FieldElement) => NumberField
+oper adeleOfElement(a: FieldElement) => Adele
+
+// if stdAddChar E (toAdele a * x) = 1 for every a in E then x lies in the image of E in its adeles
+// lost: "x lies in the image of E in its adeles" is `exists b, x = toAdele b`
+
+macro anAdeleWhoseProductsWithFieldElementsHaveTrivialStandardCharacterLiesInTheFieldHolds(E) =
+  isTotallyComplex(E) ->
+  hasPlaceEmbedding(E) ->
+  forall x: Adele;
+    adeleField(x) = E ->
+    (forall a: FieldElement;
+       elementField(a) = E -> stdAddChar(mulAdele(adeleOfElement(a), x)) = complex.ONE) ->
+    exists b: FieldElement; (elementField(b) = E and x = adeleOfElement(b))
 
 intheory anAdeleWhoseProductsWithFieldElementsHaveTrivialStandardCharacterLiesInTheField
 
@@ -169,9 +206,14 @@ proof
 qed
 
 // if stdAddChar E (u * x) = 1 for every adele u then x = 0
-// opaque: the vocabulary of the quoted Lean statement, instance [IsTotallyComplex E], instance [PlaceEmbedding E]
 
-pred anAdeleWhoseProductsWithAllAdelesHaveTrivialStandardCharacterIsZeroHolds(E: NumberField)
+macro anAdeleWhoseProductsWithAllAdelesHaveTrivialStandardCharacterIsZeroHolds(E) =
+  isTotallyComplex(E) ->
+  hasPlaceEmbedding(E) ->
+  forall x: Adele;
+    adeleField(x) = E ->
+    (forall u: Adele; adeleField(u) = E -> stdAddChar(mulAdele(u, x)) = complex.ONE) ->
+    x = zeroAdele(E)
 
 intheory anAdeleWhoseProductsWithAllAdelesHaveTrivialStandardCharacterIsZero
 
@@ -196,10 +238,34 @@ proof
       an-adele-whose-products-with-field-elements-have-trivial-standard-character-lies-in-the-field]
 qed
 
-// `trace_eq_sum_Φ`: lemma trace_eq_sum_Φ x : trace ℚ E x = ∑ w, 2 * (Φ w x).re
-// opaque: the vocabulary of the quoted Lean statement, instance [IsTotallyComplex E], instance [PlaceEmbedding E]
+// `x : E`, an element of a number field with its field, the rational trace `trace ℚ E x` read in ℝ,
+// the embedding `Φ w x` at an infinite place w, and the sum `∑ w, f w` of a function on the places
+// lost: the places are one sort for all fields; the trace is a rational number read as a real
 
-pred theTraceEqSumPhiFactHolds(E: NumberField)
+oper traceOfElement(x: FieldElement) => Real
+
+sort InfinitePlace
+
+oper placeField(w: InfinitePlace) => NumberField
+oper embeddingAtPlace(w: InfinitePlace, x: FieldElement) => Complex
+
+sort PlaceFunction
+
+oper placeFunctionValue(f: PlaceFunction, w: InfinitePlace) => Real
+oper sumOverPlaces(E: NumberField, f: PlaceFunction) => Real
+
+// `trace_eq_sum_Φ`: lemma trace_eq_sum_Φ x : trace ℚ E x = ∑ w, 2 * (Φ w x).re
+
+macro theTraceEqSumPhiFactHolds(E) =
+  isTotallyComplex(E) ->
+  hasPlaceEmbedding(E) ->
+  forall x: FieldElement;
+    elementField(x) = E ->
+    forall f: PlaceFunction;
+      (forall w: InfinitePlace;
+         placeField(w) = E ->
+         placeFunctionValue(f, w) = real.mul(real.TWO, complex.re(embeddingAtPlace(w, x)))) ->
+      traceOfElement(x) = sumOverPlaces(E, f)
 
 hole theTraceEqSumPhiFactInternals:
   quantifyingOverAnEquivalentTypeIsTheSame() ->
@@ -223,10 +289,37 @@ proof
       the-trace-of-an-element-of-a-number-field-is-the-sum-of-its-embeddings-at-the-places]
 qed
 
-// `forall_ψf_mul_eq_one`: lemma forall_Ïf_mul_eq_one {x} : (â u â Ã E, Ïf E (u * x) = 1) â â d â differentIdeal â¤ (ð E), algebraMap E _ d * x â Ã E
-// opaque: the vocabulary of the quoted Lean statement
+// `𝔸f E`, its product and field, the character `ψf E`, the integral adeles `Ô E`, the image of
+// `d : 𝓞 E` in `𝔸f E`, and membership in `differentIdeal ℤ (𝓞 E)`
+// lost: the finite adeles are one sort for all fields; `finAdeleField` records the field
 
-pred theForallFMulEqOneFactHolds(E: NumberField)
+sort RingInteger = mathlib_dataexist.RingInteger
+sort FiniteAdele
+
+oper finAdeleField(x: FiniteAdele) => NumberField
+oper mulFinAdele(u: FiniteAdele, x: FiniteAdele) => FiniteAdele
+oper finiteAdditiveCharacter(x: FiniteAdele) => Complex
+
+pred isIntegralFiniteAdele(x: FiniteAdele)
+
+oper finAdeleOfInteger(d: RingInteger) => FiniteAdele
+
+pred isInDifferentIdeal(d: RingInteger)
+
+// `forall_ψf_mul_eq_one`: lemma forall_Ïf_mul_eq_one {x} : (â u â Ã E, Ïf E (u * x) = 1) â â d â differentIdeal â¤ (ð E), algebraMap E _ d * x â Ã E
+// lost: the field of `d` is its image in `𝔸f E`, so `finAdeleField` of the image is E
+
+macro theForallFMulEqOneFactHolds(E) =
+  forall x: FiniteAdele;
+    finAdeleField(x) = E ->
+    ((forall u: FiniteAdele;
+        finAdeleField(u) = E ->
+        isIntegralFiniteAdele(u) ->
+        finiteAdditiveCharacter(mulFinAdele(u, x)) = complex.ONE) iff
+     (forall d: RingInteger;
+        finAdeleField(finAdeleOfInteger(d)) = E ->
+        isInDifferentIdeal(d) ->
+        isIntegralFiniteAdele(mulFinAdele(finAdeleOfInteger(d), x))))
 
 hole theForallFMulEqOneFactInternals:
   leanFourierCharEqOneHolds() ->
@@ -264,10 +357,16 @@ proof
       the-fourier-character-is-one-exactly-when-the-argument-is-an-integer]
 qed
 
-// `ψf_star`: lemma ψf_star [IsCMField E] (x : 𝔸f E) : ψf E (star x) = ψf E x
-// opaque: adeles, finite adeles 𝔸f E, instance [IsCMField E]
+// `star x` on the finite adeles
 
-pred theFStarFactHolds(E: NumberField)
+oper starFinAdele(x: FiniteAdele) => FiniteAdele
+
+// `ψf_star`: lemma ψf_star [IsCMField E] (x : 𝔸f E) : ψf E (star x) = ψf E x
+
+macro theFStarFactHolds(E) =
+  isCMField(E) ->
+  forall x: FiniteAdele;
+    finAdeleField(x) = E -> finiteAdditiveCharacter(starFinAdele(x)) = finiteAdditiveCharacter(x)
 
 hole theFStarFactInternals:
   mathlib_g4.theTraceOfAnElementIsInvariantUnderAnAlgebraEquivalenceOfTheFieldHolds() ->
@@ -286,10 +385,14 @@ proof
       the-trace-of-an-element-is-invariant-under-an-algebra-equivalence-of-the-field]
 qed
 
-// `isOfFinOrder_ψf` (`Lib/Adelic/Adeles/AdditiveCharBasic`): Lean signature: lemma isOfFinOrder_ψf x : IsOfFinOrder (ψf E x : ℂ)
-// opaque: the vocabulary of the quoted Lean statement
+// `IsOfFinOrder z` for a complex number z
 
-pred leanIsOfFinOrderFHolds(E: NumberField)
+pred isOfFiniteOrder(z: Complex)
+
+// `isOfFinOrder_ψf` (`Lib/Adelic/Adeles/AdditiveCharBasic`): Lean signature: lemma isOfFinOrder_ψf x : IsOfFinOrder (ψf E x : ℂ)
+
+macro leanIsOfFinOrderFHolds(E) =
+  forall x: FiniteAdele; finAdeleField(x) = E -> isOfFiniteOrder(finiteAdditiveCharacter(x))
 
 hole leanIsOfFinOrderFInternals:
   (forall F: NumberField;
@@ -315,10 +418,15 @@ proof
       a-character-of-a-multiple-is-the-power-and-an-element-whose-power-has-finite-order-has-finite-order]
 qed
 
-// `eq_zero_of_forall_mul_integral`: [Lean: lemma eq_zero_of_forall_mul_integral {a} (H : ∀ x, x * a ∈ Ô E) : a = 0]
-// opaque: the vocabulary of the quoted Lean statement
+oper zeroFinAdele(E: NumberField) => FiniteAdele
 
-pred leanEqZeroOfForallMulIntegralHolds(E: NumberField)
+// `eq_zero_of_forall_mul_integral`: [Lean: lemma eq_zero_of_forall_mul_integral {a} (H : ∀ x, x * a ∈ Ô E) : a = 0]
+
+macro leanEqZeroOfForallMulIntegralHolds(E) =
+  forall a: FiniteAdele;
+    finAdeleField(a) = E ->
+    (forall x: FiniteAdele; finAdeleField(x) = E -> isIntegralFiniteAdele(mulFinAdele(x, a))) ->
+    a = zeroFinAdele(E)
 
 hole aFiniteAdeleWhoseMultiplesAreAllIntegralIsZeroInternals:
   mathlib_k1.aPointFilterIsBelowTheNeighbourhoodFilterOfAnotherPointExactlyWhenTheyAreEqualHolds() ->
@@ -349,10 +457,17 @@ proof
       the-is-unit-nat-cast-fin-adele-fact the-mem-nhds-zero-fin-adele-iff-lemma]
 qed
 
-// `continuous_ψf`: [Lean: @[fun_prop] lemma continuous_ψf : Continuous (ψf E)]
-// opaque: the vocabulary of the quoted Lean statement
+// `ψf E` as a function on `𝔸f E`, and `Continuous f` for a function on the finite adeles
 
-pred theContinuousPsiFFactHolds(E: NumberField)
+sort FiniteAdeleFunction
+
+oper finiteAdditiveCharacterFunction(E: NumberField) => FiniteAdeleFunction
+
+pred isContinuousOnFiniteAdeles(f: FiniteAdeleFunction)
+
+// `continuous_ψf`: [Lean: @[fun_prop] lemma continuous_ψf : Continuous (ψf E)]
+
+macro theContinuousPsiFFactHolds(E) = isContinuousOnFiniteAdeles(finiteAdditiveCharacterFunction(E))
 
 // `continuous_ψf`.
 hole theContinuousPsiFFactInternals:

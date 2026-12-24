@@ -44,6 +44,7 @@ pred aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds 
 
 sort Data = setup.Data
 sort Filling = setup.Filling
+sort Nat = setup.Nat
 sort BesselSystem = bessel_orthonormal.BesselSystem
 sort Place = admissible_data.Place
 
@@ -675,9 +676,9 @@ proof
 qed
 
 // `Data.exists_besselSystem`: for every vector there is a Bessel system for the scales b and f of the data
-// opaque: Data.exists_besselSystem
 
-pred theFillingOfTheDataHasABesselSystemAtEveryVectorHolds(D: Data)
+macro theFillingOfTheDataHasABesselSystemAtEveryVectorHolds(D) =
+  forall v: Place; exists B: BesselSystem; isBesselSystemOfTheParameter(D, v, B)
 
 intheory theFillingOfTheDataHasABesselSystemAtEveryVector
 
@@ -953,9 +954,9 @@ proof
 qed
 
 // `Data.exists_besselSystem`: the data have a Bessel system filling
-// opaque: Data.exists_besselSystem
 
-pred theDataAdmitABesselSystemHolds(D: Data)
+macro theDataAdmitABesselSystemHolds(D) =
+  forall v: Place; exists B: BesselSystem; isBesselSystemOfTheParameter(D, v, B)
 
 intheory theDataAdmitABesselSystem
 
@@ -1244,10 +1245,38 @@ proof
     [using theory(line_coordinates) theToPolyLinePolyCoordsResult]
 qed
 
-// `Data.stdClassSum_carrierXi_eq_lineMultiplier`: `lemma Data.stdClassSum_carrierXi_eq_lineMultiplier {P} {D : Data P} j i {n} (f g : _ → n) : renameRowsCols id (f ∘ D.basisVec ∘ (↑) ⊕ᵥ g) (stackedDetProd (posEquiv j) (detRows j i)) = ∑ l, renameRowsCols id f (letterPoly (D.signsW j) (untwistedAuxPair j).ord 1 _ (Pi.single l 1)) * renameRowsCols id g ((linePolyCoords j i) l)`
-// opaque: renameRowsCols, stackedDetProd, detRows, letterPoly, D.signsW, D.basisVec, linePolyCoords, Pi.single, multivariate polynomials MvPolynomial
+// Vocabulary of `stdClassSum_carrierXi_eq_lineMultiplier`: renamings of the variables of a
+// multivariate polynomial ring into the variables of a ring indexed by n, and the polynomials
+// `renameRowsCols id (…) (stackedDetProd (posEquiv j) (detRows j i))` and
+// `fun l ↦ renameRowsCols id f (letterPoly … (Pi.single l 1)) * renameRowsCols id g ((linePolyCoords j i) l)`.
+// lost: the index type n of the target variables is carried by the sort VariableRenaming.
 
-pred theStdClassSumCarrierXiEqLineMultiplierResultHolds(D: Data)
+sort VariableRenaming
+sort MvPolynomial
+sort PolynomialFamily
+
+oper renameStackedDet(
+  D: Data,
+  j: Nat,
+  i: Nat,
+  f: VariableRenaming,
+  g: VariableRenaming) => MvPolynomial
+oper lineTermFamily(
+  D: Data,
+  j: Nat,
+  i: Nat,
+  f: VariableRenaming,
+  g: VariableRenaming) => PolynomialFamily
+
+// `∑ l, p l`
+
+oper sumOfFamily(p: PolynomialFamily) => MvPolynomial
+
+// `Data.stdClassSum_carrierXi_eq_lineMultiplier`: `lemma Data.stdClassSum_carrierXi_eq_lineMultiplier {P} {D : Data P} j i {n} (f g : _ → n) : renameRowsCols id (f ∘ D.basisVec ∘ (↑) ⊕ᵥ g) (stackedDetProd (posEquiv j) (detRows j i)) = ∑ l, renameRowsCols id f (letterPoly (D.signsW j) (untwistedAuxPair j).ord 1 _ (Pi.single l 1)) * renameRowsCols id g ((linePolyCoords j i) l)`
+
+macro theStdClassSumCarrierXiEqLineMultiplierResultHolds(D) =
+  forall j, i: Nat; forall f, g: VariableRenaming;
+    renameStackedDet(D, j, i, f, g) = sumOfFamily(lineTermFamily(D, j, i, f, g))
 
 intheory theStdClassSumCarrierXiEqLineMultiplierResult
 

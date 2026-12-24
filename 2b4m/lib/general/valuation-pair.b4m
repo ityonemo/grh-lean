@@ -2,10 +2,93 @@
 
 theory mathlib_k3 <<< "../../mathlib-k3.b4m"
 
-// `U.form_mul_inv_eq` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma form_mul_inv_eq : J * g⁻¹ = g.1.1ᴴ * J
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of the matrix statements. A commutative ring `R` with a star is a StarRing, an index type `n` an IndexType, an
+// `n × n` matrix over `R` a Matrix (its index type and ring are read off by `matrixIndex` and `matrixRing`), an element of
+// `GL n R` a GLElement, an element of `U J` a UElement, an element of `R` a RingScalar, a subring `O` of `R` a Subring.
 
-pred leanFormMulInvEqHolds()
+sort StarRing
+sort IndexType
+sort Index
+sort Matrix
+sort GLElement
+sort UElement
+sort RingScalar
+sort Subring
+sort IntGLElement
+sort RingMap
+sort SignFamily
+sort Field
+sort ValuationSubring
+
+oper matrixIndex(M: Matrix) => IndexType
+oper matrixRing(M: Matrix) => StarRing
+oper glIndex(g: GLElement) => IndexType
+oper glRing(g: GLElement) => StarRing
+oper uIndex(g: UElement) => IndexType
+oper uRing(g: UElement) => StarRing
+oper indexOf(i: Index) => IndexType
+oper scalarRing(r: RingScalar) => StarRing
+oper subringRing(O: Subring) => StarRing
+oper intGLIndex(k: IntGLElement) => IndexType
+oper intGLSubring(k: IntGLElement) => Subring
+oper ringMapSource(f: RingMap) => Subring
+oper signIndex(s: SignFamily) => IndexType
+oper subringAsField(O: ValuationSubring) => Field
+
+// `Mᴴ`, `A * B`, `1 : Matrix n n R`, `g.1`, `(x * y)`, the form `J` of `g : U J`, `g.1.1`, `(g⁻¹).1.1`
+
+oper conjugateTranspose(A: Matrix) => Matrix
+oper mulMatrix(A: Matrix, B: Matrix) => Matrix
+oper identityMatrix(n: IndexType, R: StarRing) => Matrix
+oper glMatrix(g: GLElement) => Matrix
+oper glInverseMatrix(g: GLElement) => Matrix
+oper mulGL(x: GLElement, y: GLElement) => GLElement
+oper uForm(g: UElement) => Matrix
+oper uMatrix(g: UElement) => Matrix
+oper uInverseMatrix(g: UElement) => Matrix
+
+// `g ∈ U J`, `g ∈ intGL n O`, `g i j`, `g⁻¹ i j`, `x ∈ O`
+
+pred inUnitaryGroup(g: GLElement, J: Matrix)
+pred inIntegralGL(g: GLElement, O: Subring)
+
+oper matrixEntry(A: Matrix, i: Index, j: Index) => RingScalar
+
+pred inSubring(x: RingScalar, O: Subring)
+
+// `signMatrix s` for `s : n → ℤˣ` (a complex diagonal matrix), `s = 1`, and `A ∈ unitaryGroup n ℂ` for a complex matrix
+
+oper signMatrix(s: SignFamily) => Matrix
+
+pred isConstantOneSign(s: SignFamily)
+
+const COMPLEX_RING: StarRing
+
+pred isUnitaryComplexMatrix(A: Matrix)
+
+// `intGL.map f k : GL n S`, `1 : GL n S`, `f (⟨k i j, _⟩ - ⟨1 i j, _⟩) = 0`
+
+oper mapIntGL(f: RingMap, k: IntGLElement) => GLElement
+oper identityGL(n: IndexType, S: StarRing) => GLElement
+
+pred mapVanishesOnEntryDifference(f: RingMap, k: IntGLElement, i: Index, j: Index)
+
+// `IsValuationPair O`
+
+pred isValuationPair(O: Subring)
+
+oper valuationSubringAsSubring(O: ValuationSubring) => Subring
+
+macro isMatrixOf(M, n, R) = matrixIndex(M) = n and matrixRing(M) = R
+macro isUOf(g, n, R) = uIndex(g) = n and uRing(g) = R
+
+// `U.form_mul_inv_eq` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma form_mul_inv_eq : J * g⁻¹ = g.1.1ᴴ * J
+
+// lost: `g⁻¹` is the inverse in the group `U J`, read as the matrix `uInverseMatrix(g)`; the form `J` is `uForm(g)`.
+
+macro leanFormMulInvEqHolds =
+  forall g: UElement;
+    mulMatrix(uForm(g), uInverseMatrix(g)) = mulMatrix(conjugateTranspose(uMatrix(g)), uForm(g))
 
 hole leanFormMulInvEqInternals:
   mathlib_k3.aProductWithAnInverseIsAnElementExactlyWhenTheProductIsTheElementTimesTheOtherHolds() ->
@@ -25,9 +108,15 @@ proof
 qed
 
 // `mem_U` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma mem_U {g} : g ∈ U J ↔ g.1ᴴ * J * g = J
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemUHolds()
+macro leanMemUHolds =
+  forall n: IndexType; forall R: StarRing; forall J: Matrix;
+    isMatrixOf(J, n, R) ->
+    forall g: GLElement;
+      glIndex(g) = n ->
+      glRing(g) = R ->
+      (inUnitaryGroup(g, J) iff
+       mulMatrix(mulMatrix(conjugateTranspose(glMatrix(g)), J), glMatrix(g)) = J)
 
 hole leanMemUInternals: leanMemUHolds()
 
@@ -41,9 +130,13 @@ proof
 qed
 
 // `U.coe_inv` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma coe_inv (hJ : J * J = 1) (g : U J) : g⁻¹ = J * g.1.1ᴴ * J
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUCoeInvHolds()
+// lost: the form `J` is `uForm(g)`; `g⁻¹` is the inverse in the group `U J`, read as the matrix `uInverseMatrix(g)`.
+
+macro leanUCoeInvHolds =
+  forall g: UElement;
+    mulMatrix(uForm(g), uForm(g)) = identityMatrix(uIndex(g), uRing(g)) ->
+    uInverseMatrix(g) = mulMatrix(mulMatrix(uForm(g), conjugateTranspose(uMatrix(g))), uForm(g))
 
 hole leanUCoeInvInternals: leanFormMulInvEqHolds() -> leanUCoeInvHolds()
 
@@ -60,9 +153,13 @@ proof
 qed
 
 // `U.inv_val_eq_conjTranspose` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma inv_val_eq_conjTranspose (g : U (1 : Matrix n n R)) : g⁻¹.1.1 = gᴴ
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanInvValEqConjTransposeHolds()
+// lost: `gᴴ` is the conjugate transpose of the matrix `g.1.1`.
+
+macro leanInvValEqConjTransposeHolds =
+  forall g: UElement;
+    uForm(g) = identityMatrix(uIndex(g), uRing(g)) ->
+    uInverseMatrix(g) = conjugateTranspose(uMatrix(g))
 
 hole leanInvValEqConjTransposeInternals: leanFormMulInvEqHolds() -> leanInvValEqConjTransposeHolds()
 
@@ -79,9 +176,25 @@ proof
 qed
 
 // `gram_mul_of_gram_eq` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma gram_mul_of_gram_eq {J J' J''} {x y : GL n R} (h : x.1ᴴ * J * x = J') (k : y.1ᴴ * J' * y = J'') : (x * y).1ᴴ * J * (x * y).1 = J''
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanGramMulOfGramEqHolds()
+macro leanGramMulOfGramEqHolds =
+  forall n: IndexType; forall R: StarRing; forall J: Matrix;
+    isMatrixOf(J, n, R) ->
+    forall J1: Matrix;
+      isMatrixOf(J1, n, R) ->
+      forall J2: Matrix;
+        isMatrixOf(J2, n, R) ->
+        forall x: GLElement;
+          glIndex(x) = n ->
+          glRing(x) = R ->
+          forall y: GLElement;
+            glIndex(y) = n ->
+            glRing(y) = R ->
+            mulMatrix(mulMatrix(conjugateTranspose(glMatrix(x)), J), glMatrix(x)) = J1 ->
+            mulMatrix(mulMatrix(conjugateTranspose(glMatrix(y)), J1), glMatrix(y)) = J2 ->
+            mulMatrix(mulMatrix(conjugateTranspose(glMatrix(mulGL(x, y))), J),
+              glMatrix(mulGL(x, y))) =
+              J2
 
 hole leanGramMulOfGramEqInternals:
   mathlib_k3.theConjugateTransposeOfAProductIsTheReversedProductOfTheConjugateTransposesHolds() ->
@@ -101,9 +214,12 @@ proof
 qed
 
 // `signMatrix_one` (`Lib/General/Groups/ValuationPair`): Lean signature: @[simp] lemma signMatrix_one : @signMatrix n 1 = 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanSignMatrixOneHolds()
+// lost: `s = 1` is the predicate `isConstantOneSign`; the complex matrices `signMatrix s` and `1` are read off the index type of `s`.
+
+macro leanSignMatrixOneHolds =
+  forall s: SignFamily;
+    isConstantOneSign(s) -> signMatrix(s) = identityMatrix(signIndex(s), COMPLEX_RING)
 
 hole leanSignMatrixOneInternals: leanSignMatrixOneHolds()
 
@@ -117,9 +233,18 @@ proof
 qed
 
 // `mem_intGL` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma mem_intGL {g} : g ∈ intGL n O ↔ (∀ i j, g i j ∈ O) ∧ ∀ i j, g⁻¹ i j ∈ O
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemIntGLHolds()
+macro leanMemIntGLHolds =
+  forall n: IndexType; forall O: Subring; forall g: GLElement;
+    glIndex(g) = n ->
+    glRing(g) = subringRing(O) ->
+    (inIntegralGL(g, O) iff
+     ((forall i: Index;
+         indexOf(i) = n ->
+         forall j: Index; indexOf(j) = n -> inSubring(matrixEntry(glMatrix(g), i, j), O)) and
+      (forall i: Index;
+         indexOf(i) = n ->
+         forall j: Index; indexOf(j) = n -> inSubring(matrixEntry(glInverseMatrix(g), i, j), O))))
 
 hole leanMemIntGLInternals:
   mathlib_k3.aGeneralLinearGroupMapAlongAnInjectiveRingHomomorphismIsAnInjectiveGroupHomomorphismAndEqualityOfMatricesIsEntrywiseHolds() ->
@@ -139,9 +264,16 @@ proof
 qed
 
 // `intGL.map_eq_one` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma intGL.map_eq_one : map f k = 1 ↔ ∀ i j, f (⟨_, (mem_intGL.1 k.2).1 i j⟩ - ⟨_, (mem_intGL.1 (one_mem _)).1 i j⟩) = 0
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntGLMapEqOneHolds()
+// lost: `f (⟨k i j, _⟩ - ⟨1 i j, _⟩) = 0` is the predicate `mapVanishesOnEntryDifference`; `S` is the ring of `f`'s image.
+
+macro leanIntGLMapEqOneHolds =
+  forall f: RingMap; forall k: IntGLElement;
+    ringMapSource(f) = intGLSubring(k) ->
+    (mapIntGL(f, k) = identityGL(intGLIndex(k), glRing(mapIntGL(f, k))) iff
+     (forall i: Index;
+        indexOf(i) = intGLIndex(k) ->
+        forall j: Index; indexOf(j) = intGLIndex(k) -> mapVanishesOnEntryDifference(f, k, i, j)))
 
 hole leanIntGLMapEqOneInternals:
   leanMemIntGLHolds() ->
@@ -165,9 +297,12 @@ proof
 qed
 
 // `isValuationPair_valuationSubring` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma isValuationPair_valuationSubring {F} [Field F] (O : ValuationSubring F) : IsValuationPair O.1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsValuationPairValuationSubringHolds()
+// lost: `[Field F]` is the sort Field; `O.1` is `valuationSubringAsSubring(O)`.
+
+macro leanIsValuationPairValuationSubringHolds =
+  forall F: Field; forall O: ValuationSubring;
+    subringAsField(O) = F -> isValuationPair(valuationSubringAsSubring(O))
 
 hole leanIsValuationPairValuationSubringInternals:
   mathlib_k3.aValuationSubringContainsAFieldElementOrItsInverseAndContainsZeroAndOneHolds() ->
@@ -187,9 +322,14 @@ proof
 qed
 
 // `U_one_mem_unitaryGroup` (`Lib/General/Groups/ValuationPair`): [Lean: lemma U_one_mem_unitaryGroup (h : U 1) : h.1.1 ∈ unitaryGroup n ℂ]
-// opaque: U, Matrix.unitaryGroup
 
-pred leanUOneMemUnitaryGroupHolds()
+// lost: `unitaryGroup n ℂ` is the predicate `isUnitaryComplexMatrix`; `U 1` is the group with form the identity matrix.
+
+macro leanUOneMemUnitaryGroupHolds =
+  forall h: UElement;
+    uRing(h) = COMPLEX_RING ->
+    uForm(h) = identityMatrix(uIndex(h), uRing(h)) ->
+    isUnitaryComplexMatrix(uMatrix(h))
 
 hole leanUOneMemUnitaryGroupInternals:
   leanInvValEqConjTransposeHolds() -> leanUOneMemUnitaryGroupHolds()

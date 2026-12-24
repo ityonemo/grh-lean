@@ -30,6 +30,119 @@ sort NumberField = global.NumberField
 sort FinitePlace = adele_topology.FinitePlace
 sort Nat = rational_points.Nat
 
+theory std_real <<< "std/real.b4m"
+
+sort Real = std_real.Real
+
+const ONE_REAL = std_real.ONE
+
+// `V : Space E n s`; the index data E, n, s of the space is bundled in the sort.
+// to relocate to lib/adelic/space-basic.b4m
+
+sort Space
+
+// `g : G E s`, an element of the unitary group of a space.
+// to relocate to lib/adelic/unitary.b4m
+
+sort UnitaryElement
+
+// `a : GL n E`
+
+sort LinearGroupElement
+
+// `γ : U(J)(E)`, a rational point of the unitary group of a space.
+
+sort RationalUnitaryElement
+
+// `p q B : maximalRealSubfield E`
+
+sort MaximalRealElement
+
+// `S : Set (FinPlace E)`
+
+sort PlaceSet
+
+// `QuadraticAlgebra (QuadraticAlgebra _ (q * p - B ^ 2) 0) (-1) 0`, the tower for given p q B
+
+sort TowerElement
+
+// an element of `QuadraticAlgebra _ (q * p - B ^ 2) 0`
+
+sort TowerBaseElement
+
+// `p` read in the base of the tower, `⟨p, 0⟩`
+
+oper towerBase(
+  p: MaximalRealElement,
+  q: MaximalRealElement,
+  b: MaximalRealElement) => TowerBaseElement
+
+// `z.norm`
+
+oper towerNorm(
+  p: MaximalRealElement,
+  q: MaximalRealElement,
+  b: MaximalRealElement,
+  z: TowerElement) => TowerBaseElement
+
+// `IsTotallyPositive p`
+
+pred isTotallyPositive(p: MaximalRealElement)
+
+// `w.valuation E x`, the multiplicative valuation of x at the place w
+
+oper placeValuation(w: FinitePlace, x: MaximalRealElement) => Real
+
+// `w ∈ S`
+
+pred isPlaceIn(w: FinitePlace, s: PlaceSet)
+
+// `w ∈ S.conjClosure`
+
+pred isPlaceInConjugateClosure(w: FinitePlace, s: PlaceSet)
+
+// `S.Finite`
+
+pred isFinitePlaceSet(s: PlaceSet)
+
+// `V` is a space over the CM field E
+
+pred isSpaceOver(v: Space, e: CMField)
+
+// `x : maximalRealSubfield E`
+
+pred isMaximalRealElementOf(x: MaximalRealElement, e: CMField)
+
+// `a.1ᴴ * V.J * a = W.J`
+
+pred isGramRelated(a: LinearGroupElement, v: Space, w: Space)
+
+// `V` and `W` have the same signs `s`
+
+pred haveSameSigns(v: Space, w: Space)
+
+// `W.x = (a.map toAdele)⁻¹ * V.x * g.toUnitary`
+
+pred isMovedBy(a: LinearGroupElement, v: Space, w: Space, g: UnitaryElement)
+
+// `V.ratEmbed (U.conj a h γ) = g * W.ratEmbed γ * g⁻¹`
+
+pred conjugatesRationalPoint(
+  a: LinearGroupElement,
+  v: Space,
+  w: Space,
+  g: UnitaryElement,
+  gam: RationalUnitaryElement)
+
+// `fun p : V.Γ × trivialOn n S ↦ p.1.1 * (1, p.2.1)`
+
+sort WeakApproximationMap
+
+oper weakApproximationMap(v: Space, s: PlaceSet) => WeakApproximationMap
+
+// `DenseRange f`
+
+pred isDenseRange(f: WeakApproximationMap)
 pred isCMField = global.isCMField
 pred isStablyUnramified = coprime_valuation.isStablyUnramified
 pred aGramRelationCarriesToTheInverseAndToProductsStatement = groups.aGramRelationCarriesToTheInverseAndToProductsStatement
@@ -46,9 +159,19 @@ intheory landherrsTheoremForSpacesWithAPoint
 // `Space.exists_eq_move`.
 // `exists_sq_add_sq_quadraticAlgebra` (`Lib/Adelic/Landherr/SumOfTwoSquares`): the sum-of-two-squares representation over a quadratic algebra used to represent an element by the norm form
 // Hypotheses of the Lean statement not quoted above: [CMType E] ; [HasPrimitiveRoot5040 E] ; (hp_pos : IsTotallyPositive p) ; (hp_unit : ∀ w ∉ S, w.valuation E p = 1) ; (hq_unit : ∀ w ∈ S.conjClosure, w.valuation E q = 1).
-// opaque: Space.exists_eq_move
 
-pred theSumOfTwoSquaresOverAQuadraticAlgebraRepresentsTheNormsHolds()
+// Not expressed: the instance [HasPrimitiveRoot5040 E] of the surrounding file, which the statement does not use.
+
+macro theSumOfTwoSquaresOverAQuadraticAlgebraRepresentsTheNormsHolds =
+  forall e: StablyUnramifiedCMField; forall p: MaximalRealElement; forall q: MaximalRealElement;
+  forall b: MaximalRealElement; forall s: PlaceSet;
+    isMaximalRealElementOf(p, e) ->
+    isMaximalRealElementOf(q, e) ->
+    isMaximalRealElementOf(b, e) ->
+    isTotallyPositive(p) ->
+    (forall w: FinitePlace; (not isPlaceIn(w, s)) -> placeValuation(w, p) = ONE_REAL) ->
+    (forall w: FinitePlace; isPlaceInConjugateClosure(w, s) -> placeValuation(w, q) = ONE_REAL) ->
+    exists z: TowerElement; towerNorm(p, q, b, z) = towerBase(p, q, b)
 
 // lemma hasse_norm [IsCyclic Gal(L/K)] (x : Kˣ) (H : ∀ v : FinPlace K, algebraMap K _ x ∈ closure (range fun y : L ↦ algebraMap K (LocField v) (norm K y))) (h : IsTotallyPositive x.1) : ∃ z : Lˣ, z.map (norm K) = x
 // opaque: the vocabulary of the quoted Lean statement
@@ -220,9 +343,16 @@ proof
 qed
 
 // `exists_eq_move` (`lib/adelic/landherr.b4m`): `lemma Space.exists_eq_move : ∃ (a : GL n E) (g : G E s) (h : a.1ᴴ * V.J * a = W.J), W.x = (a.map toAdele)⁻¹ * V.x * g.toUnitary ∧ ∀ γ, V.ratEmbed (U.conj a h γ) = g * W.ratEmbed γ * g⁻¹`
-// opaque: Space.exists_eq_move, U.conj, V.J, V.ratEmbed, V.x
 
-pred theExistsEqMoveResultHolds()
+macro theExistsEqMoveResultHolds =
+  forall e: StablyUnramifiedCMField; forall v: Space; forall w: Space;
+    isSpaceOver(v, e) ->
+    isSpaceOver(w, e) ->
+    haveSameSigns(v, w) ->
+    exists a: LinearGroupElement; exists g: UnitaryElement;
+      isGramRelated(a, v, w) and
+      isMovedBy(a, v, w, g) and
+      (forall gam: RationalUnitaryElement; conjugatesRationalPoint(a, v, w, g, gam))
 
 hole theExistsEqMoveResultInternals:
   theGramInvOfGramEqResultHolds() -> leanGramMulOfGramEqHolds() -> theExistsEqMoveResultHolds()
@@ -244,9 +374,10 @@ proof
 qed
 
 // `weak_approximation` (`lib/adelic/landherr.b4m`): `lemma weak_approximation {S} (hS : S.Finite) : DenseRange fun p : V.Γ × trivialOn n S ↦ p.1.1 * (1, p.2.1)`
-// opaque: S.Finite
 
-pred theWeakApproximationResultHolds()
+macro theWeakApproximationResultHolds =
+  forall e: CMField; forall v: Space; forall s: PlaceSet;
+    isSpaceOver(v, e) -> isFinitePlaceSet(s) -> isDenseRange(weakApproximationMap(v, s))
 
 // `IsIntMatrix.adjugate` (`Lib.General.Algebra.GeneralisedIndex`): lemma IsIntMatrix.adjugate (h : IsIntMatrix R M) : IsIntMatrix R M.adjugate
 // opaque: the vocabulary of the quoted Lean statement

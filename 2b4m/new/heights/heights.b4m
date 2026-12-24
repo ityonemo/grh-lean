@@ -227,9 +227,8 @@ proof
 qed
 
 // `nonneg` (`new/heights/heights.b4m`): `lemma HeightLe.nonneg (h : HeightLe c 1) : 0 ≤ c`
-// opaque: HeightLe.nonneg
 
-pred theNonnegResultHolds(c: Real)
+macro theNonnegResultHolds(c) = heightLe(c, oneFamily()) -> lessOrEqualReal(ZERO_REAL, c)
 
 hole theNonnegResultInternals:
   mathlib_d7.theNormOfAnElementOfANumberFieldIsTheProductOfItsEmbeddingsHolds() ->
@@ -269,10 +268,22 @@ proof
     [using specialize theNonnegResultInternals s1 s2 s3 s4 s5 s6]
 qed
 
-// `log_product_formula`: [Lean: lemma log_product_formula {M} {q : ℚ} (h : q.num.natAbs ⊔ q.den < M) : log q + ∑ p ∈ range M with p.Prime, log (padicNorm p q) = 0]
-// opaque: the vocabulary of the quoted Lean statement
+oper maxNat = peano.max
 
-pred theLemmaLogProductFormulaHolds(M: Nat, q: Rat)
+pred lessThanNat = peano.lessThan
+
+// `q.num.natAbs`, `q.den`, `log q`, and `∑ p ∈ range M with p.Prime, log (padicNorm p q)`
+
+oper absNumerator(q: Rat) => Nat
+oper denominator(q: Rat) => Nat
+oper logRational(q: Rat) => Real
+oper sumLogPadicNorms(m: Nat, q: Rat) => Real
+
+// `log_product_formula`: [Lean: lemma log_product_formula {M} {q : ℚ} (h : q.num.natAbs ⊔ q.den < M) : log q + ∑ p ∈ range M with p.Prime, log (padicNorm p q) = 0]
+
+macro theLemmaLogProductFormulaHolds(M, q) =
+  lessThanNat(maxNat(absNumerator(q), denominator(q)), M) ->
+  addReal(logRational(q), sumLogPadicNorms(M, q)) = ZERO_REAL
 
 hole theLemmaLogProductFormulaInternals:
   forall M: Nat; forall q: Rat; theLemmaLogProductFormulaHolds(M, q)

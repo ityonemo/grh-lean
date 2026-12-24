@@ -6,12 +6,36 @@ theory mathlib_d7 <<< "../../mathlib-d7.b4m"
 theory schur_module <<< "../../lib/gln/schur-module.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
 theory hecke_character <<< "../../lib/class-field/hecke-character.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Complex = complex.Complex
+
+oper mulComplex = complex.mul
 
 // `realPairWeil_stackedDetProd`: [Lean: lemma realPairWeil_stackedDetProd k u : realPairWeil γ 0 (posBlockEmb j k, u) (posFockVector j (stackedDetProd e fun τ ↦ (η τ · * (k τ).1.1⁻¹ᵀ))) = (∏ τ, (k τ).1.1.det ^ card (ι τ))⁻¹ • posFockVector j (stackedDetProd e η)]
 // opaque: finite products over a Finset
 // opaque: Finset, finite products over a Finset
 
-pred theLemmaRealPairWeilStackedDetProdHolds()
+// families `η` of matrices, block data `k : ∀ τ, GL`, the action `realPairWeil γ 0 (posBlockEmb j k, u)` and the scalar `(∏ τ, (k τ).1.1.det ^ card (ι τ))⁻¹`
+
+sort StackedFamily
+sort BlockFamily
+sort TorusTranslation
+sort StackedVector
+
+oper transformedFamily(eta: StackedFamily, k: BlockFamily) => StackedFamily
+oper posFockStackedDet(eta: StackedFamily) => StackedVector
+oper blockAction(k: BlockFamily, u: TorusTranslation, v: StackedVector) => StackedVector
+oper inverseDetProductScalar(k: BlockFamily) => Complex
+oper scaleVector(c: Complex, v: StackedVector) => StackedVector
+
+// Lean: `lemma realPairWeil_stackedDetProd k u : realPairWeil γ 0 (posBlockEmb j k, u) (posFockVector j (stackedDetProd e fun τ ↦ (η τ · * (k τ).1.1⁻¹ᵀ))) = (∏ τ, (k τ).1.1.det ^ card (ι τ))⁻¹ • posFockVector j (stackedDetProd e η)`.
+// Not expressed: the index types ι τ and the product over them, kept in the opaque scalar `inverseDetProductScalar`; the inverse transpose `(k τ).1.1⁻¹ᵀ` is part of the opaque `transformedFamily`.
+
+macro theLemmaRealPairWeilStackedDetProdHolds =
+  forall k: BlockFamily; forall u: TorusTranslation; forall eta: StackedFamily;
+    blockAction(k, u, posFockStackedDet(transformedFamily(eta, k))) =
+      scaleVector(inverseDetProductScalar(k), posFockStackedDet(eta))
 
 intheory theLemmaRealPairWeilStackedDetProd
 
@@ -40,7 +64,43 @@ qed
 // `real_matching`: Archimedean step of explicit matching, weights γ_τ = |l| − |ι_τ|. For some polynomial Q₀, each v has κ such that, if ℓ_g(Ω(x)w) = ℓ_{gx₁}(w) and ℓ_x(v) = ℓ′(Q) whenever Ω(1, x)v_{Q₀} = v_Q, then κ·ℓ₁(`posFockVector` j (`stackedDetProd` e η)) = ℓ′(`matchedPoly` f j η) for all η. [Lean: lemma real_matching : ∃ Q₀, ∀ v, ∃ κ, ∀ (ℓ : _ → _ →L[ℂ] ℂ) (ℓ' : _ →ₗ[ℂ] ℂ), (∀ g x w, ℓ g (realPairWeil γ 0 x w) = ℓ (g * x.1) w) → (∀ x Q, realPairWeil (s]
 // opaque: LinearMap
 
-pred theLemmaRealMatchingHolds()
+// Fock vectors `posFockVector j p`, polynomial vectors `polyVector _ Q`, polynomials `Q`, weights `γ`, blocks `f`, `ι`, `e`, `η`, the real pair Weil action `realPairWeil γ 0 x w`, functionals `ℓ : _ → _ →L[ℂ] ℂ`, `ℓ' : _ →ₗ[ℂ] ℂ` and `matchedPoly f j η`
+
+sort MatchingPolynomial
+sort MatchingVector
+sort MatchingGroupElement
+sort MatchingTorusElement
+sort MatchingFamily
+sort GroupFunctional
+sort PolynomialFunctional
+
+oper polyVectorOf(q: MatchingPolynomial) => MatchingVector
+oper posFockVectorOfStackedDet(eta: MatchingFamily) => MatchingVector
+oper matchedPoly(eta: MatchingFamily) => MatchingPolynomial
+oper realPairWeilAtOne(x: MatchingTorusElement, w: MatchingVector) => MatchingVector
+oper realPairWeil(x: MatchingGroupElement, w: MatchingVector) => MatchingVector
+oper mulGroupElement(g: MatchingGroupElement, x: MatchingGroupElement) => MatchingGroupElement
+oper firstComponent(x: MatchingGroupElement) => MatchingGroupElement
+oper functionalAt(l: GroupFunctional, g: MatchingGroupElement, w: MatchingVector) => Complex
+oper functionalAtTorus(l: GroupFunctional, x: MatchingTorusElement, w: MatchingVector) => Complex
+oper functionalAtIdentity(l: GroupFunctional, w: MatchingVector) => Complex
+oper polynomialFunctionalAt(l: PolynomialFunctional, q: MatchingPolynomial) => Complex
+
+// Lean: `lemma real_matching : ∃ Q₀, ∀ v, ∃ κ, ∀ (ℓ : _ → _ →L[ℂ] ℂ) (ℓ' : _ →ₗ[ℂ] ℂ), (∀ g x w, ℓ g (realPairWeil γ 0 x w) = ℓ (g * x.1) w) → (∀ x Q, realPairWeil (s := blockSigns f) γ 0 (1, x) (polyVector _ Q₀) = polyVector _ Q → ℓ x v = ℓ' Q) → ∀ η, κ * ℓ 1 (posFockVector j (stackedDetProd e η)) = ℓ' (matchedPoly (ι := ι) f j η)`.
+// Not expressed: the typed vector spaces, the continuity of ℓ, the block data f, ι, e, j and the sign data of γ; the action of `(g, x)` is split into the opaque `realPairWeil` on group elements and `realPairWeilAtOne` on torus elements, with `firstComponent` standing for `x.1`.
+
+macro theLemmaRealMatchingHolds =
+  exists q0: MatchingPolynomial; forall v: MatchingVector; exists kappa: Complex;
+  forall l: GroupFunctional; forall lp: PolynomialFunctional;
+    (forall g: MatchingGroupElement; forall x: MatchingGroupElement; forall w: MatchingVector;
+       functionalAt(l, g, realPairWeil(x, w)) =
+         functionalAt(l, mulGroupElement(g, firstComponent(x)), w)) ->
+    (forall x: MatchingTorusElement; forall q: MatchingPolynomial;
+       realPairWeilAtOne(x, polyVectorOf(q0)) = polyVectorOf(q) ->
+       functionalAtTorus(l, x, v) = polynomialFunctionalAt(lp, q)) ->
+    forall eta: MatchingFamily;
+      mulComplex(kappa, functionalAtIdentity(l, posFockVectorOfStackedDet(eta))) =
+        polynomialFunctionalAt(lp, matchedPoly(eta))
 
 intheory theLemmaRealMatching
 

@@ -20,6 +20,129 @@ pred twoElementsOfTheGroupWithTheSameMatrixAreEqualStatement = reduction.twoElem
 
 sort CMField = mathlib_lib.CMField
 
+theory complex <<< "std/complex.b4m"
+
+sort Nat = mathlib_lib.Nat
+sort Complex = mathlib_lib.Complex
+sort Space = rational_points.Space
+sort RationalUnitary = rational_points.RationalUnitary
+sort UnitaryElement = rational_points.UnitaryElement
+sort AdeleVector = rational_points.AdeleVector
+sort AdeleMatrix = rational_points.AdeleMatrix
+sort Adele = rational_points.Adele
+sort RationalMatrix = reduction.RationalMatrix
+
+oper ratEmbed = rational_points.ratEmbed
+oper rationalMatrixMul = reduction.rationalMatrixMul
+oper rationalConjugateTranspose = reduction.rationalConjugateTranspose
+oper adeleMatrixMul = rational_points.adeleMatrixMul
+oper adeleMatrixInverse = rational_points.adeleMatrixInverse
+oper spaceFrame = rational_points.spaceFrame
+oper unitaryMatrix = rational_points.unitaryMatrix
+
+pred isRationalPointOf = rational_points.isRationalPointOf
+
+const ONE_COMPLEX = complex.ONE
+
+// Vocabulary of the converted statements. Each symbol is undefined; its comment names the Lean
+// definition. The sorts do not record the field `E`, the index types `n`, `m` or the signs `s`, `t`
+// of the Lean types they stand for.
+
+// the matrix `V.J` of a space
+
+oper spaceForm(V: Space) => RationalMatrix
+
+// `HasLeftInv X`
+
+pred hasLeftInverse(X: RationalMatrix)
+
+// `g.1.1`, for `g : U V.J`
+
+oper unitaryRationalMatrix(g: RationalUnitary) => RationalMatrix
+
+// a vector `y : n → E` of the space `V`, and `V.vecAtPoint y`
+
+sort RationalVector
+
+pred isVectorOf(V: Space, y: RationalVector)
+
+oper vecAtPoint(V: Space, y: RationalVector) => AdeleVector
+
+// `V.sum W`, `U.sum rfl`, `G.sum`, `y ⊕ᵥ z`
+
+oper sumSpace(V: Space, W: Space) => Space
+oper sumRationalUnitary(g: RationalUnitary, h: RationalUnitary) => RationalUnitary
+oper sumElement(g: UnitaryElement, h: UnitaryElement) => UnitaryElement
+oper sumRationalVector(y: RationalVector, z: RationalVector) => RationalVector
+oper sumAdeleVector(a: AdeleVector, b: AdeleVector) => AdeleVector
+
+// `g ∈ V.Γ`
+
+pred inGamma(V: Space, g: UnitaryElement)
+
+// `(A) i j`, for `i`, `j` indices of the space `V`
+
+oper adeleMatrixEntry(A: AdeleMatrix, i: Nat, j: Nat) => Adele
+
+pred isIndexOfSpace(V: Space, i: Nat)
+
+// `a ∈ toAdele.range`
+
+pred isInRangeOfToAdele(a: Adele)
+
+// signs `s : n → ℤˣ` and `G.sum`, as a map of products of adelic unitary groups
+
+sort SignFamily
+sort UnitaryMap
+
+oper blockSumMap(E: CMField, s: SignFamily, t: SignFamily) => UnitaryMap
+
+pred isClosedEmbedding(f: UnitaryMap)
+
+// `U.mem_range_sum`: a commutative star ring `R`, matrices over it, and points of unitary groups
+
+sort CommStarRing
+sort RingMatrix
+sort UnitaryPoint
+
+pred isMatrixOverRing(M: RingMatrix, R: CommStarRing)
+pred isUnitMatrix(M: RingMatrix)
+
+// `fromBlocks J 0 0 J'`
+
+oper blockDiagonalMatrix(J: RingMatrix, K: RingMatrix) => RingMatrix
+
+// `g ∈ U J`
+
+pred isUnitaryPointOf(g: UnitaryPoint, J: RingMatrix)
+
+// `sum h (a, 1)` and `sum h (1, a)`, for `h : fromBlocks J 0 0 J' = J''`
+
+oper blockSumWithIdentityAfter(a: UnitaryPoint, Jpp: RingMatrix) => UnitaryPoint
+oper blockSumWithIdentityBefore(a: UnitaryPoint, Jpp: RingMatrix) => UnitaryPoint
+
+// `g.1.1.toCols₂` and `g.1.1.toCols₁`
+
+oper secondBlockOfColumns(g: UnitaryPoint) => RingMatrix
+oper firstBlockOfColumns(g: UnitaryPoint) => RingMatrix
+
+// `fromRows 0 1` and `fromRows 1 0`
+
+const ZERO_OVER_ONE_ROWS: RingMatrix
+const ONE_OVER_ZERO_ROWS: RingMatrix
+
+// `ψ₀`, the finite adeles and the integral finite adeles `Ô E`
+
+sort FinAdele
+
+// to relocate to lib/weil/construction.b4m
+
+oper psiZero(E: CMField, z: FinAdele) => Complex
+
+pred isInIntegralAdeles(E: CMField, z: FinAdele)
+
+oper finAdeleMul(z: FinAdele, u: FinAdele) => FinAdele
+
 // What this file proves:
 
 intheory theStandardFormOfTwoVectorsAtPointsIsTheFormOfTheSpaceAtThePoints
@@ -66,9 +189,16 @@ proof
 qed
 
 // `witt`: lemma witt : Witt's theorem: isotropic frames of equal rank are carried to one another by an isometry
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types `n`, `m` of `X Y : Matrix n m E`, and the CM type of `E`
 
-pred theWittFactHolds()
+macro theWittFactHolds =
+  forall V: Space; forall X: RationalMatrix; forall Y: RationalMatrix;
+    hasLeftInverse(X) ->
+    hasLeftInverse(Y) ->
+    rationalMatrixMul(rationalMatrixMul(rationalConjugateTranspose(X), spaceForm(V)), X) =
+      rationalMatrixMul(rationalMatrixMul(rationalConjugateTranspose(Y), spaceForm(V)), Y) ->
+    exists g: RationalUnitary;
+      isRationalPointOf(V, g) and rationalMatrixMul(unitaryRationalMatrix(g), X) = Y
 
 hole theWittFactInternals:
   (forall E: coprime_valuation.NumberField;
@@ -97,9 +227,13 @@ proof
 qed
 
 // `stdLattice.forall_psi₀_mul_eq_one_iff`: lemma stdLattice.forall_psi₀_mul_eq_one_iff : the standard character is one on all multiples exactly when the element is integral
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the Weil data `α`, `j` that define `ψ₀`
 
-pred theForallPsiMulEqOneIffFactHolds()
+macro theForallPsiMulEqOneIffFactHolds =
+  forall E: CMField; forall z: FinAdele;
+    ((forall u: FinAdele;
+        isInIntegralAdeles(E, u) -> psiZero(E, finAdeleMul(z, u)) = ONE_COMPLEX) iff
+     isInIntegralAdeles(E, z))
 
 hole theForallPsiMulEqOneIffFactInternals: theForallPsiMulEqOneIffFactHolds()
 
@@ -113,9 +247,11 @@ proof
 qed
 
 // `vecAtPoint_injective`: lemma vecAtPoint_injective : (⇑V.vecAtPoint).Injective
-// opaque: V.vecAtPoint
+// lost: the field `E`, the index type `n` and the signs `s` of the space `V`
 
-pred theVecAtPointInjectiveFactHolds()
+macro theVecAtPointInjectiveFactHolds =
+  forall V: Space; forall y: RationalVector; forall z: RationalVector;
+    isVectorOf(V, y) -> isVectorOf(V, z) -> vecAtPoint(V, y) = vecAtPoint(V, z) -> y = z
 
 hole theVecAtPointInjectiveFactInternals: theVecAtPointInjectiveFactHolds()
 
@@ -129,9 +265,13 @@ proof
 qed
 
 // `sum_ratEmbed`: lemma sum_ratEmbed γ : (V.sum W).ratEmbed (U.sum rfl γ) = G.sum (V.ratEmbed γ.1, W.ratEmbed γ.2)
-// opaque: G.sum, U.sum, V.ratEmbed, V.sum, W.ratEmbed
+// lost: the index types and the signs of `V` and `W`
 
-pred theSumRatEmbedFactHolds()
+macro theSumRatEmbedFactHolds =
+  forall V: Space; forall W: Space; forall g: RationalUnitary; forall h: RationalUnitary;
+    isRationalPointOf(V, g) ->
+    isRationalPointOf(W, h) ->
+    ratEmbed(sumSpace(V, W), sumRationalUnitary(g, h)) = sumElement(ratEmbed(V, g), ratEmbed(W, h))
 
 hole theSumRatEmbedFactInternals:
   (forall E: rational_points.CMField; forall n: rational_points.Nat;
@@ -158,9 +298,14 @@ proof
 qed
 
 // `sum_vecAtPoint`: lemma sum_vecAtPoint y z : (V.sum W).vecAtPoint (y ⊕ᵥ z) = V.vecAtPoint y ⊕ᵥ W.vecAtPoint z
-// opaque: V.sum, V.vecAtPoint, W.vecAtPoint
+// lost: the index types and the signs of `V` and `W`
 
-pred theSumVecAtPointFactHolds()
+macro theSumVecAtPointFactHolds =
+  forall V: Space; forall W: Space; forall y: RationalVector; forall z: RationalVector;
+    isVectorOf(V, y) ->
+    isVectorOf(W, z) ->
+    vecAtPoint(sumSpace(V, W), sumRationalVector(y, z)) =
+      sumAdeleVector(vecAtPoint(V, y), vecAtPoint(W, z))
 
 hole theSumVecAtPointFactInternals: theSumVecAtPointFactHolds()
 
@@ -174,9 +319,11 @@ proof
 qed
 
 // `sum_mem_Γ`: lemma sum_mem_Γ {g} : G.sum g ∈ (V.sum W).Γ ↔ g.1 ∈ V.Γ ∧ g.2 ∈ W.Γ
-// opaque: G.sum, V.sum
+// lost: the index types and the signs of `V` and `W`; `g : G E s × G E t` is the pair `g`, `h`
 
-pred theSumMemFactHolds()
+macro theSumMemFactHolds =
+  forall V: Space; forall W: Space; forall g: UnitaryElement; forall h: UnitaryElement;
+    (inGamma(sumSpace(V, W), sumElement(g, h)) iff (inGamma(V, g) and inGamma(W, h)))
 
 hole theSumMemFactInternals: theSumMemFactHolds()
 
@@ -190,9 +337,18 @@ proof
 qed
 
 // `mem_Γ_iff_range`: @[local simp] lemma mem_Γ_iff_range {g : G E s} : g ∈ V.Γ ↔ ∀ i j : n, (V.x * g.adeleMatrix * V.x⁻¹) i j ∈ toAdele.range
-// opaque: Matrix, V.x, g.adeleMatrix, toAdele.range
+// lost: the index type `n` and the signs `s` of the space `V`
 
-pred theMemIffRangeFactHolds()
+macro theMemIffRangeFactHolds =
+  forall V: Space; forall g: UnitaryElement;
+    (inGamma(V, g) iff
+     (forall i: Nat; forall j: Nat;
+        isIndexOfSpace(V, i) ->
+        isIndexOfSpace(V, j) ->
+        isInRangeOfToAdele(
+          adeleMatrixEntry(
+            adeleMatrixMul(adeleMatrixMul(spaceFrame(V), unitaryMatrix(g)),
+              adeleMatrixInverse(spaceFrame(V))), i, j))))
 
 hole theMemIffRangeFactInternals: theMemRangeMapResultHolds() -> theMemIffRangeFactHolds()
 
@@ -209,9 +365,11 @@ proof
 qed
 
 // `isClosedEmbedding_sum` (`lib/adelic/space-basic.b4m`): `@[fun_prop] lemma G.isClosedEmbedding_sum : IsClosedEmbedding (sum : _ → G E (s ⊕ᵥ t))`
-// opaque: G.isClosedEmbedding_sum
+// lost: the finite index types `n`, `m` of the signs `s`, `t`
 
-pred theIsClosedEmbeddingSumResultHolds()
+macro theIsClosedEmbeddingSumResultHolds =
+  forall E: CMField; forall s: SignFamily; forall t: SignFamily;
+    isClosedEmbedding(blockSumMap(E, s, t))
 
 hole theIsClosedEmbeddingSumResultInternals:
   (forall n: reduction.Nat; theIsClosedEmbeddingMatLemmaStatement(n)) ->
@@ -230,9 +388,24 @@ proof
 qed
 
 // `mem_range_sum` (`lib/adelic/space-basic.b4m`): `lemma U.mem_range_sum {R} [CommRing R] [StarRing R] {J J' J''} (h : @fromBlocks n m n m R J 0 0 J' = J'') {g} : (IsUnit J' → ((∃ a, sum h (a, 1) = g) ↔ g.1.1.toCols₂ = fromRows 0 1)) ∧ (IsUnit J → ((∃ a, sum h (1, a) = g) ↔ g.1.1.toCols₁ = fromRows 1 0))`
-// opaque: U.mem_range_sum, instance [CommRing R], instance [StarRing R]
+// lost: the index types `n`, `m`; the sum map `sum h` is determined by the matrices `J`, `J'`, `J''`, the symbol takes `J''`
 
-pred theMemRangeSumResultHolds()
+macro theMemRangeSumResultHolds =
+  forall R: CommStarRing; forall J: RingMatrix; forall Jp: RingMatrix; forall Jpp: RingMatrix;
+    isMatrixOverRing(J, R) ->
+    isMatrixOverRing(Jp, R) ->
+    isMatrixOverRing(Jpp, R) ->
+    blockDiagonalMatrix(J, Jp) = Jpp ->
+    forall g: UnitaryPoint;
+      isUnitaryPointOf(g, Jpp) ->
+      ((isUnitMatrix(Jp) ->
+        ((exists a: UnitaryPoint;
+            isUnitaryPointOf(a, J) and blockSumWithIdentityAfter(a, Jpp) = g) iff
+         secondBlockOfColumns(g) = ZERO_OVER_ONE_ROWS)) and
+       (isUnitMatrix(J) ->
+        ((exists a: UnitaryPoint;
+            isUnitaryPointOf(a, Jp) and blockSumWithIdentityBefore(a, Jpp) = g) iff
+         firstBlockOfColumns(g) = ONE_OVER_ZERO_ROWS)))
 
 hole theMemRangeSumResultInternals:
   mathlib_g4.aBlockMatrixIsDeterminedByItsBlocksAndTheInverseOfABlockTriangularMatrixIsBlockTriangularHolds() ->

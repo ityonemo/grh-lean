@@ -3,6 +3,7 @@
 // filling satisfies.
 
 theory setup <<< "setup.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory mass <<< "../../lib/adelic/mass.b4m"
 theory level_bridge <<< "level-bridge.b4m"
 theory poincare <<< "../../lib/adelic/poincare.b4m"
@@ -421,11 +422,85 @@ proof
     [using specialize theFourthPowerOfTheTailScaleIsAPowerOfTheBaseInternals sizeBoundsHold]
 qed
 
+sort Class = level_bridge.Class
+sort RatUnitary = level_bridge.RatUnitary
+sort FinUnitary = level_bridge.FinUnitary
+sort InfUnitary = level_bridge.InfUnitary
+sort InfinitePlace = level_bridge.InfinitePlace
+sort FiniteMatrix = level_bridge.FiniteMatrix
+sort HFinElement = level_bridge.HFinElement
+sort CommRingObject = level_bridge.CommRingObject
+sort SplitGram = level_bridge.SplitGram
+sort CMElement = setup.CMElement
+sort Real = setup.Real
+sort Shape = eichler_flag.Shape
+sort BesselVector = eichler_flag.BesselVector
+sort BesselMatrix = eichler_flag.BesselMatrix
+sort FrameElement = eichler_flag.FrameElement
+
+const ZERO_ELEMENT = setup.ZERO_ELEMENT
+const THOUSAND_NAT = numerals.THOUSAND_NAT
+const ONE_COMPLEX = level_bridge.ONE_COMPLEX
+const ONE_REAL = setup.ONE_REAL
+const TWO_REAL = setup.TWO_REAL
+const TWO_NAT = setup.TWO_NAT
+
+oper ratToInf = setup.ratToInf
+oper ratToFin = setup.ratToFin
+oper inclHFin = setup.inclHFin
+oper mulFin = setup.mulFin
+oper inverseFin = setup.inverseFin
+oper mulInf = level_bridge.mulInf
+oper mulReal = setup.mulReal
+oper mulNat = setup.mulNat
+oper powerReal = setup.powerReal
+oper levelProduct = setup.levelProduct
+oper levelNorm = setup.levelNorm
+oper rhoOf = setup.rhoOf
+oper termPosition = level_bridge.termPosition
+oper unipotentChar = level_bridge.unipotentChar
+oper mulFiniteMatrix = level_bridge.mulFiniteMatrix
+oper matrixOfFin = level_bridge.matrixOfFin
+oper classBasis = level_bridge.classBasis
+oper frameProducts = setup.frameProducts
+oper splitGramOfMiddle = setup.splitGramOfMiddle
+oper splitGramOfLatMiddle = level_bridge.splitGramOfLatMiddle
+oper mulVector = eichler_flag.mulVector
+oper frameImageOf = eichler_flag.frameImageOf
+oper identityFrame = eichler_flag.identityFrame
+oper embedAt = setup.embedAt
+
+pred inPrincipalLevel = setup.inPrincipalLevel
+pred inBesselUFin = level_bridge.inBesselUFin
+pred inBesselURat = level_bridge.inBesselURat
+pred lessOrEqualNat = setup.lessOrEqualNat
+
+macro lessOrEqualReal(a, b) = lessThanReal(a, b) or a = b
+
+// Vocabulary of the terms near the identity: `S.G E` with its Bessel unipotents `besselU0`, the
+// Bessel points of the frame box, the set of terms `S.termsOver c r d` with `r : S.GRes`.
+// lost: the index types of the matrices and vectors are carried by their sorts.
+
+sort Residue
+
+pred isNear(S: Filling, g: RatUnitary)
+pred isTermOver(S: Filling, c: Class, r: Residue, d: Class, g: RatUnitary)
+pred inBesselU0Rat(g: RatUnitary)
+pred inBesselU0At(y: InfUnitary, v: InfinitePlace)
+
+oper mulRat(x: RatUnitary, y: RatUnitary) => RatUnitary
+oper inverseRat(x: RatUnitary) => RatUnitary
+
+// `y ∈ S.boxedPoints`
+
+pred inBoxedPoints(S: Filling, y: InfUnitary)
+
 // `S.IsNear (u * γ * u')` for `S.IsNear γ` and `u, u' ∈ besselU0`: nearness of a term is
 // unchanged by the unipotents that fix the frame
-// opaque: S.IsNear
 
-pred aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearHolds(S: Filling)
+macro aTranslateOfANearTermByTheFrameFixingUnipotentsIsNearHolds(S) =
+  forall g, u, u2: RatUnitary;
+    isNear(S, g) -> inBesselU0Rat(u) -> inBesselU0Rat(u2) -> isNear(S, mulRat(mulRat(u, g), u2))
 
 intheory aTranslateOfANearTermByTheFrameFixingUnipotentsIsNear
 
@@ -509,9 +584,14 @@ proof
 qed
 
 // `Filling.unipotentChar_eq_of_mem_principalLevel`: unipotent points u, v with u^-1 h^-1 v h in the principal level have the same unipotent character
-// opaque: S.unipotentChar, S.principalLevel, S.inclHFin, besselU, the finite adelic unitary group
 
-pred theUnipotentCharacterAgreesOnElementsRelatedByThePrincipalLevelHolds(S: Filling)
+macro theUnipotentCharacterAgreesOnElementsRelatedByThePrincipalLevelHolds(S) =
+  forall u, v: FinUnitary; forall g: HFinElement;
+    inBesselUFin(u) ->
+    inBesselUFin(v) ->
+    inPrincipalLevel(S,
+      mulFin(inverseFin(u), mulFin(mulFin(inverseFin(inclHFin(S, g)), v), inclHFin(S, g)))) ->
+    unipotentChar(S, v) = unipotentChar(S, u)
 
 intheory theUnipotentCharacterAgreesOnElementsRelatedByThePrincipalLevel
 
@@ -563,9 +643,14 @@ proof
 qed
 
 // `unipotentChar_eq_of_mem_principalLevel`: the unipotent character at an element of the principal level equals the character at the corresponding element
-// opaque: S.unipotentChar, S.principalLevel, S.inclHFin, besselU, the finite adelic unitary group
 
-pred theUnipotentCharacterIsTrivialOnThePrincipalLevelHolds(S: Filling)
+macro theUnipotentCharacterIsTrivialOnThePrincipalLevelHolds(S) =
+  forall u, v: FinUnitary; forall g: HFinElement;
+    inBesselUFin(u) ->
+    inBesselUFin(v) ->
+    inPrincipalLevel(S,
+      mulFin(inverseFin(u), mulFin(mulFin(inverseFin(inclHFin(S, g)), v), inclHFin(S, g)))) ->
+    unipotentChar(S, v) = unipotentChar(S, u)
 
 intheory theUnipotentCharacterIsTrivialOnThePrincipalLevel
 
@@ -611,9 +696,14 @@ proof
 qed
 
 // `exists_rat_approx_unipotentChar_eq` (`new/filling/near-terms.b4m`): `lemma Filling.exists_rat_approx_unipotentChar_eq c {u} (hu : u ∈ besselU) : ∃ u₀ ∈ besselU, u⁻¹ * S.termPosition c c u₀ ∈ S.principalLevel ∧ S.unipotentChar (S.ratToFin u₀) = S.unipotentChar u`
-// opaque: Fin n, S.unipotentChar, S.principalLevel, S.ratToFin, S.termPosition
 
-pred theExistsRatApproxUnipotentCharEqResultHolds(S: Filling)
+macro theExistsRatApproxUnipotentCharEqResultHolds(S) =
+  forall c: Class; forall u: FinUnitary;
+    inBesselUFin(u) ->
+    exists u0: RatUnitary;
+      (inBesselURat(u0) and
+       inPrincipalLevel(S, mulFin(inverseFin(u), termPosition(S, c, c, u0))) and
+       unipotentChar(S, ratToFin(S, u0)) = unipotentChar(S, u))
 
 intheory theExistsRatApproxUnipotentCharEqResult
 
@@ -821,9 +911,11 @@ proof
 qed
 
 // `mul_mem_boxedPoints_iff` (`new/filling/near-terms.b4m`): `lemma mul_mem_boxedPoints_iff {u} (hu : ∀ v, u v ∈ besselU0) : u * y ∈ S.boxedPoints ↔ y ∈ S.boxedPoints`
-// opaque: S.boxedPoints
 
-pred theMulMemBoxedPointsIffResultHolds(S: Filling)
+macro theMulMemBoxedPointsIffResultHolds(S) =
+  forall u, y: InfUnitary;
+    (forall v: InfinitePlace; inBesselU0At(u, v)) ->
+    (inBoxedPoints(S, mulInf(u, y)) iff inBoxedPoints(S, y))
 
 intheory theMulMemBoxedPointsIffResult
 
@@ -855,9 +947,9 @@ proof
 qed
 
 // `ratToInf_mem_besselU0` (`new/filling/near-terms.b4m`): `lemma ratToInf_mem_besselU0 (h : u ∈ besselU0) v : S.ratToInf u v ∈ besselU0`
-// opaque: S.ratToInf
 
-pred theRatToInfMemBesselU0ResultHolds(S: Filling)
+macro theRatToInfMemBesselU0ResultHolds(S) =
+  forall u: RatUnitary; inBesselU0Rat(u) -> forall v: InfinitePlace; inBesselU0At(ratToInf(S, u), v)
 
 intheory theRatToInfMemBesselU0Result
 
@@ -872,10 +964,30 @@ proof
     [using specialize theRatToInfMemBesselU0ResultInternals]
 qed
 
-// `of_size_bounds` (`new/filling/near-terms.b4m`): `lemma of_size_bounds {p : Prop} (h : 2 ≤ S.g → 2 ≤ S.tailScale → 1000 ≤ S.b → 2 ≤ S.b → 0 ≤ S.besselEnergy → 0 ≤ S.mainEnergy → 0 < S.N → 0 < S.unipCovolume → 0 < S.b → 1 ≤ S.b → 0 < .card (S.reducedImage besselS) → p) : p`
-// opaque: S.b, S.N, S.besselEnergy, S.g, S.mainEnergy
+// `S.g`, `S.tailScale`, `S.b`, `S.besselEnergy`, `S.mainEnergy`, `S.N`, `Nat.card (S.reducedImage besselS)`
 
-pred theOfSizeBoundsResultHolds(S: Filling)
+oper tailScale(S: Filling) => Real
+oper levelB(S: Filling) => Real
+oper besselEnergy(S: Filling) => Real
+oper mainEnergy(S: Filling) => Real
+oper reducedBesselImageCard(S: Filling) => Nat
+
+// `of_size_bounds` (`new/filling/near-terms.b4m`): `lemma of_size_bounds {p : Prop} (h : 2 ≤ S.g → 2 ≤ S.tailScale → 1000 ≤ S.b → 2 ≤ S.b → 0 ≤ S.besselEnergy → 0 ≤ S.mainEnergy → 0 < S.N → 0 < S.unipCovolume → 0 < S.b → 1 ≤ S.b → 0 < .card (S.reducedImage besselS) → p) : p`
+// `of_size_bounds` quantifies over a proposition p and states `(bounds → p) → p`, which holds
+// exactly when the bounds hold; the macro states the conjunction of the bounds.
+
+macro theOfSizeBoundsResultHolds(S) =
+  lessOrEqualNat(TWO_NAT, levelProduct(S)) and
+  lessOrEqualReal(TWO_REAL, tailScale(S)) and
+  lessOrEqualReal(toReal(THOUSAND_NAT), levelB(S)) and
+  lessOrEqualReal(TWO_REAL, levelB(S)) and
+  lessOrEqualReal(ZERO_REAL, besselEnergy(S)) and
+  lessOrEqualReal(ZERO_REAL, mainEnergy(S)) and
+  lessThanReal(ZERO_REAL, toReal(levelNorm(S))) and
+  lessThanReal(ZERO_REAL, unipCovolume(S)) and
+  lessThanReal(ZERO_REAL, levelB(S)) and
+  lessOrEqualReal(ONE_REAL, levelB(S)) and
+  lessThanReal(ZERO_REAL, toReal(reducedBesselImageCard(S)))
 
 intheory theOfSizeBoundsResult
 
@@ -923,10 +1035,15 @@ proof
       the-mass-of-the-standard-genus-is-positive the-ne-one-result the-unip-covolume-pos-result]
 qed
 
-// `classCoord_conj_splitGram` (`new/filling/near-terms.b4m`): `lemma classCoord_conj_splitGram c : (S.classCoord c)ᴴ * (S.latMiddle _).splitGram * S.classCoord c = (S.ratMiddle _).splitGram`
-// opaque: S.classCoord, S.latMiddle, S.ratMiddle
+// `(S.classCoord c)ᴴ * (S.latMiddle _).splitGram * S.classCoord c`
 
-pred theClassCoordConjSplitGramResultHolds(S: Filling)
+oper sandwichOfClassCoord(S: Filling, c: Class, r: CommRingObject) => SplitGram
+
+// `classCoord_conj_splitGram` (`new/filling/near-terms.b4m`): `lemma classCoord_conj_splitGram c : (S.classCoord c)ᴴ * (S.latMiddle _).splitGram * S.classCoord c = (S.ratMiddle _).splitGram`
+// lost: the ring `_` of the Gram matrices is the quantified ring object r.
+
+macro theClassCoordConjSplitGramResultHolds(S) =
+  forall c: Class; forall r: CommRingObject; sandwichOfClassCoord(S, c, r) = splitGramOfMiddle(S, r)
 
 intheory theClassCoordConjSplitGramResult
 
@@ -985,10 +1102,21 @@ proof
       the-gram-inv-of-gram-eq-result the-gram-mul-of-gram-eq-result]
 qed
 
-// `eq_and_mem_classUnip₀` (`new/filling/near-terms.b4m`): `lemma termsOver.eq_and_mem_classUnip₀ [S.IsAdmissible] {d} (h : u ∈ S.termsOver c r d) (e : frameImage γ = frameImage u.1.1) : c' = d ∧ γ⁻¹ * u ∈ S.classUnip₀ c'`
-// opaque: S.classUnip, S.termsOver, termsOver.eq_and_mem_classUnip₀, frameImage
+// `frameImage γ`, `frameImage u.1.1` for rational elements, and `γ ∈ S.classUnip₀ c`
 
-pred theEqAndMemClassUnipResultHolds(S: Filling)
+oper frameImageRat(S: Filling, g: RatUnitary) => BesselMatrix
+
+pred inClassUnip0(S: Filling, c: Class, g: RatUnitary)
+
+// `eq_and_mem_classUnip₀` (`new/filling/near-terms.b4m`): `lemma termsOver.eq_and_mem_classUnip₀ [S.IsAdmissible] {d} (h : u ∈ S.termsOver c r d) (e : frameImage γ = frameImage u.1.1) : c' = d ∧ γ⁻¹ * u ∈ S.classUnip₀ c'`
+
+macro theEqAndMemClassUnipResultHolds(S) =
+  isAdmissibleFilling(S) ->
+  forall c, c2, d: Class; forall r: Residue; forall g, u: RatUnitary;
+    isTermOver(S, c, r, c2, g) ->
+    isTermOver(S, c, r, d, u) ->
+    frameImageRat(S, g) = frameImageRat(S, u) ->
+    (c2 = d and inClassUnip0(S, c2, mulRat(inverseRat(g), u)))
 
 intheory theEqAndMemClassUnipResult
 
@@ -1053,10 +1181,18 @@ proof
       the-term-position-mem-bessel-u-result]
 qed
 
-// `eq_zero_of_ratMiddle_form_eq_zero` (`new/filling/near-terms.b4m`): `lemma eq_zero_of_ratMiddle_form_eq_zero (hv : v (.inr ()) = 0) (h : star v ⬝ᵥ S.ratMiddle E *ᵥ v = 0) : v = 0`
-// opaque: S.ratMiddle
+// `v (.inr ())`, `star v ⬝ᵥ S.ratMiddle E *ᵥ v`, and the zero vector
 
-pred theEqZeroOfRatMiddleFormEqZeroResultHolds(S: Filling)
+const ZERO_VECTOR: BesselVector
+
+oper lastEntry(v: BesselVector) => CMElement
+oper middleForm(S: Filling, v: BesselVector) => CMElement
+
+// `eq_zero_of_ratMiddle_form_eq_zero` (`new/filling/near-terms.b4m`): `lemma eq_zero_of_ratMiddle_form_eq_zero (hv : v (.inr ()) = 0) (h : star v ⬝ᵥ S.ratMiddle E *ᵥ v = 0) : v = 0`
+
+macro theEqZeroOfRatMiddleFormEqZeroResultHolds(S) =
+  forall v: BesselVector;
+    lastEntry(v) = ZERO_ELEMENT -> middleForm(S, v) = ZERO_ELEMENT -> v = ZERO_VECTOR
 
 intheory theEqZeroOfRatMiddleFormEqZeroResult
 
@@ -1073,10 +1209,17 @@ proof
     [by cite theEqZeroOfRatMiddleFormEqZeroResultInternals]
 qed
 
-// `frameImage_inv_mul_eq_iff` (`new/filling/near-terms.b4m`): `lemma frameImage_inv_mul_eq_iff : frameImage (s⁻¹ * s').1.1 = frameImage 1 ↔ frameImage s.1.1 = frameImage s'`
-// opaque: the vocabulary of the quoted Lean statement
+// `mulFrame`, `inverseFrame`: the group operations on the unitary group of the form
 
-pred theFrameImageInvMulEqIffResultHolds()
+oper mulFrame(x: FrameElement, y: FrameElement) => FrameElement
+oper inverseFrame(x: FrameElement) => FrameElement
+
+// `frameImage_inv_mul_eq_iff` (`new/filling/near-terms.b4m`): `lemma frameImage_inv_mul_eq_iff : frameImage (s⁻¹ * s').1.1 = frameImage 1 ↔ frameImage s.1.1 = frameImage s'`
+
+macro theFrameImageInvMulEqIffResultHolds =
+  forall sh: Shape; forall s, s2: FrameElement;
+    (frameImageOf(sh, mulFrame(inverseFrame(s), s2)) = frameImageOf(sh, identityFrame(sh)) iff
+     frameImageOf(sh, s) = frameImageOf(sh, s2))
 
 intheory theFrameImageInvMulEqIffResult
 
@@ -1091,10 +1234,18 @@ proof
     [by cite theFrameImageInvMulEqIffResultInternals]
 qed
 
-// `isIntegral_frameProducts` (`new/filling/near-terms.b4m`): `lemma isIntegral_frameProducts : IsIntegral ℤ (S.frameProducts γ a b)`
-// opaque: S.frameProducts
+// `IsIntegral ℤ x`
 
-pred theIsIntegralFrameProductsResultHolds(S: Filling)
+pred isIntegralOverInt(x: CMElement)
+
+// `isIntegral_frameProducts` (`new/filling/near-terms.b4m`): `lemma isIntegral_frameProducts : IsIntegral ℤ (S.frameProducts γ a b)`
+
+macro theIsIntegralFrameProductsResultHolds(S) =
+  forall c, d: Class; forall r: Residue; forall g: RatUnitary; forall a, b: Nat;
+    isTermOver(S, c, r, d, g) ->
+    lessOrEqualNat(a, rhoOf(S)) ->
+    lessOrEqualNat(b, rhoOf(S)) ->
+    isIntegralOverInt(frameProducts(S, g, a, b))
 
 intheory theIsIntegralFrameProductsResult
 
@@ -1171,10 +1322,15 @@ proof
       the-map-split-gram-rat-middle-result]
 qed
 
-// `isIntMatrix_termPosition` (`new/filling/near-terms.b4m`): `lemma termsOver.isIntMatrix_termPosition : γ ∈ S.termsOver c r c' → IsIntMatrix (Ô E) (S.termPosition c c' γ).1.1`
-// opaque: Matrix, S.termPosition, S.termsOver, termsOver.isIntMatrix_termPosition
+// `IsIntMatrix (Ô E) m` for the field E of the filling
 
-pred theIsIntMatrixTermPositionResultHolds(S: Filling)
+pred isIntegralFiniteMatrix(S: Filling, m: FiniteMatrix)
+
+// `isIntMatrix_termPosition` (`new/filling/near-terms.b4m`): `lemma termsOver.isIntMatrix_termPosition : γ ∈ S.termsOver c r c' → IsIntMatrix (Ô E) (S.termPosition c c' γ).1.1`
+
+macro theIsIntMatrixTermPositionResultHolds(S) =
+  forall c, d: Class; forall r: Residue; forall g: RatUnitary;
+    isTermOver(S, c, r, d, g) -> isIntegralFiniteMatrix(S, matrixOfFin(termPosition(S, c, d, g)))
 
 intheory theIsIntMatrixTermPositionResult
 
@@ -1205,10 +1361,20 @@ proof
     [using theory(groups) theFormMulVecMulVecResult]
 qed
 
-// `frameProducts_mulVec_of_frameImage_eq`: `lemma frameProducts_mulVec_of_frameImage_eq (e : frameImage 1 *ᵥ x = frameImage γ.1.1 *ᵥ y) : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (-S.N * x 𝔰.top)`
-// opaque: S.frameProducts, frameImage, S.N, Pi.single
+// `S.frameProducts γ` as a matrix, `Pi.single 𝔰.top x`, `frameImage 1`, `-S.N * x 𝔰.top`
 
-pred theFrameProductsMulVecOfFrameImageEqResultHolds(S: Filling)
+oper frameProductsMatrix(S: Filling, g: RatUnitary) => BesselMatrix
+oper frameImageOne(S: Filling) => BesselMatrix
+oper singleAtTop(S: Filling, x: CMElement) => BesselVector
+oper topEntry(S: Filling, v: BesselVector) => CMElement
+oper negLevelNormTimes(S: Filling, x: CMElement) => CMElement
+
+// `frameProducts_mulVec_of_frameImage_eq`: `lemma frameProducts_mulVec_of_frameImage_eq (e : frameImage 1 *ᵥ x = frameImage γ.1.1 *ᵥ y) : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (-S.N * x 𝔰.top)`
+
+macro theFrameProductsMulVecOfFrameImageEqResultHolds(S) =
+  forall g: RatUnitary; forall x, y: BesselVector;
+    mulVector(frameImageOne(S), x) = mulVector(frameImageRat(S, g), y) ->
+    mulVector(frameProductsMatrix(S, g), y) = singleAtTop(S, negLevelNormTimes(S, topEntry(S, x)))
 
 intheory theFrameProductsMulVecOfFrameImageEqResult
 
@@ -1230,10 +1396,18 @@ proof
       the-frame-gram-eq-frame-image-result]
 qed
 
-// `frameImage_termPosition`: `lemma frameImage_termPosition : frameImage (S.termPosition c c' γ) = S.classCoord c * finAdeleMat (frameImage γ.1.1)`
-// opaque: frameImage, S.termPosition, S.classCoord, finAdeleMat
+// `frameImage (S.termPosition c c' γ)`, `S.classCoord c`, `finAdeleMat`
 
-pred theFrameImageTermPositionResultHolds(S: Filling)
+oper frameImageFin(S: Filling, k: FinUnitary) => FiniteMatrix
+oper classCoord(S: Filling, c: Class) => FiniteMatrix
+oper finAdeleMat(m: BesselMatrix) => FiniteMatrix
+
+// `frameImage_termPosition`: `lemma frameImage_termPosition : frameImage (S.termPosition c c' γ) = S.classCoord c * finAdeleMat (frameImage γ.1.1)`
+
+macro theFrameImageTermPositionResultHolds(S) =
+  forall c, d: Class; forall g: RatUnitary;
+    frameImageFin(S, termPosition(S, c, d, g)) =
+      mulFiniteMatrix(classCoord(S, c), finAdeleMat(frameImageRat(S, g)))
 
 intheory theFrameImageTermPositionResult
 
@@ -1258,10 +1432,31 @@ proof
       the-frame-image-mul-of-mem-agree-with-one-on-result]
 qed
 
-// `norm_sq_middle_part_eq`: `lemma norm_sq_middle_part_eq {D t} (h : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) (e : frameImage γ.1.1 *ᵥ y = t) : ((∀ a, t (eStar a) = 0) ∧ -(S.N * t 𝔰.z) = D) ∧ ∀ v, let s := S.N * ∑ i, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2; s = ‖Φ v D‖ ^ 2 - (S.N * ‖Φ v (y 𝔰.top)‖) ^ 2 ∧ (s ≤ 0 → ∃ x, frameImage 1 *ᵥ x = t)`
-// opaque: S.frameProducts, frameImage, S.N, eStar, Φ, the norm of a complex number, Pi.single, finite sums over a Finset
+// `t (eStar a)`, `t 𝔰.z`, `y 𝔰.top`, `S.N * ∑ i, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2`, `‖Φ v x‖`, `-(S.N * x)`
 
-pred theNormSqMiddlePartEqResultHolds(S: Filling)
+oper eStarEntry(v: BesselVector, a: Nat) => CMElement
+oper zEntry(S: Filling, v: BesselVector) => CMElement
+oper negTimesLevelNorm(S: Filling, x: CMElement) => CMElement
+oper middlePartNormSum(S: Filling, v: InfinitePlace, t: BesselVector) => Real
+oper absEmbedAt(v: InfinitePlace, x: CMElement) => Real
+oper squareReal(x: Real) => Real
+oper subReal(x: Real, y: Real) => Real
+
+// `norm_sq_middle_part_eq`: `lemma norm_sq_middle_part_eq {D t} (h : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) (e : frameImage γ.1.1 *ᵥ y = t) : ((∀ a, t (eStar a) = 0) ∧ -(S.N * t 𝔰.z) = D) ∧ ∀ v, let s := S.N * ∑ i, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2; s = ‖Φ v D‖ ^ 2 - (S.N * ‖Φ v (y 𝔰.top)‖) ^ 2 ∧ (s ≤ 0 → ∃ x, frameImage 1 *ᵥ x = t)`
+// lost: the sum over the index set of `𝔰.indexX₀` is middlePartNormSum.
+
+macro theNormSqMiddlePartEqResultHolds(S) =
+  forall g: RatUnitary; forall y, t: BesselVector; forall d: CMElement;
+    mulVector(frameProductsMatrix(S, g), y) = singleAtTop(S, d) ->
+    mulVector(frameImageRat(S, g), y) = t ->
+    (((forall a: Nat; lessOrEqualNat(a, rhoOf(S)) -> eStarEntry(t, a) = ZERO_ELEMENT) and
+      negTimesLevelNorm(S, zEntry(S, t)) = d) and
+     (forall v: InfinitePlace;
+        (mulReal(toReal(levelNorm(S)), middlePartNormSum(S, v, t)) =
+           subReal(squareReal(absEmbedAt(v, d)),
+             squareReal(mulReal(toReal(levelNorm(S)), absEmbedAt(v, topEntry(S, y))))) and
+         (lessOrEqualReal(mulReal(toReal(levelNorm(S)), middlePartNormSum(S, v, t)), ZERO_REAL) ->
+          exists x: BesselVector; mulVector(frameImageOne(S), x) = t))))
 
 intheory theNormSqMiddlePartEqResult
 

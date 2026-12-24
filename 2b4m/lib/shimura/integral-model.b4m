@@ -186,10 +186,220 @@ proof
       degree]
 qed
 
-// `mem_intGL`: lemma mem_intGL {g : GL n R} : g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O
-// opaque: the vocabulary of the quoted Lean statement
+theory rational <<< "std/rational.b4m"
+theory integer <<< "std/integer.b4m"
 
-pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n: Nat)
+sort Rational = rational.Rat
+sort Int = integer.Int
+
+const ONE_RATIONAL = rational.ONE
+
+sort AdelicFrame = frames.AdelicFrame
+sort FieldMatrix = frames.FieldMatrix
+sort InvertibleFieldMatrix = frames.InvertibleFieldMatrix
+sort FieldElement = frames.FieldElement
+
+pred isFrameFor = frames.isFrameFor
+
+oper conjugateTransposeProduct = frames.conjugateTransposeProduct
+oper toFinGL = frames.toFinGL
+oper frameProduct = frames.frameProduct
+oper scaleMatrix = frames.scaleMatrix
+oper scalarMatrix = frames.scalarMatrix
+
+// Vocabulary of the quoted statements; the field `E`, the index type `n` and the ring `R` are not tracked as type parameters of the sorts.
+// to relocate to lib/shimura/frames.b4m
+// An element `g : GL n R` of the general linear group over a ring `R`.
+
+sort GLElement
+
+// An element of the ring `R`, or of a field `F`.
+
+sort RingElement
+
+// A subring `O` of the ring `R`.
+
+sort Subring
+
+// `g i j` for `g : GL n R`.
+
+oper glEntry(g: GLElement, i: Index, j: Index) => RingElement
+
+// `g⁻¹ i j`.
+
+oper glInverseEntry(g: GLElement, i: Index, j: Index) => RingElement
+
+sort Index = moduli_point.Index
+sort FiniteAdele = moduli_point.FiniteAdele
+
+// `x ∈ O`.
+
+pred inSubring(x: RingElement, o: Subring)
+
+// `g ∈ intGL n O`.
+
+pred inIntegralGL(g: GLElement, o: Subring)
+
+// An element `g : GL n F` of the general linear group over a valued field `F` with values in `ℤᵐ⁰`.
+
+sort ValuedGLElement
+
+// A value `v x` of the valuation on `F`.
+
+sort ValuationValue
+
+// `v (g a b)`.
+
+oper valuedEntry(g: ValuedGLElement, a: Index, b: Index) => ValuationValue
+
+// `v g.val.det`.
+
+oper valuedDeterminant(g: ValuedGLElement) => ValuationValue
+
+// `x ≤ 1` in `ℤᵐ⁰`.
+
+pred valueAtMostOne(x: ValuationValue)
+
+// `x = 1` in `ℤᵐ⁰`.
+
+pred valueIsOne(x: ValuationValue)
+
+// `g ∈ intGL n 𝒪[F]`.
+
+pred inIntegralGLOfValuation(g: ValuedGLElement)
+
+// A theta family point datum `a : ModuliPoint E D.Index ν` of the moduli space.
+
+sort ModuliPointDatum
+
+// A complex point `s : Spec ℂ ⟶ (X.fibrePower ..).left` of a theta family.
+
+sort FamilyPoint
+
+// `X.IsPointOf 𝔪 a s`.
+
+pred isPointOf(m: RingInteger, a: ModuliPointDatum, s: FamilyPoint)
+
+// `a.IsLevelIso (levelGU D.Index D.level ⊓ levelGU D.Index 𝔪) z b`.
+
+pred isLevelIsoAtMeet(
+  m: RingInteger,
+  z: InvertibleFieldMatrix,
+  a: ModuliPointDatum,
+  b: ModuliPointDatum)
+
+// `x ∈ levelGU n 𝔑`.
+
+pred inLevelGU(x: AdelicFrame, n: RingInteger)
+
+// `x ∈ GUPlus E n`.
+
+pred inGUPlus(x: AdelicFrame)
+
+// `x i j` for `x : GL n (𝔸f E)`.
+
+oper frameEntry(x: AdelicFrame, i: Index, j: Index) => FiniteAdele
+
+// `x⁻¹`.
+
+oper inverseFrame(x: AdelicFrame) => AdelicFrame
+
+// `IsScalarFrame x c` for a rational `c`.
+
+pred isScalarFrame(x: AdelicFrame, c: Rational)
+
+// `((z : ℤ) : ℚ)`.
+
+oper intToRational(z: Int) => Rational
+
+// `(c : E)` for a rational `c`.
+
+oper rationalToField(c: Rational) => FieldElement
+
+// A reflection matrix `ℓ : Matrix n n ℂ`.
+
+sort ReflectionMatrix
+
+// `IsSignedFrameFor x ℓ β`.
+
+pred isSignedFrameFor(x: AdelicFrame, l: ReflectionMatrix, b: FieldMatrix)
+
+// An infinite place `w` of `E`.
+
+sort InfinitePlace
+
+// `(β.map (Φ w)).PosDef`.
+
+pred isPositiveDefiniteAt(b: FieldMatrix, w: InfinitePlace)
+
+// A group base change `h : IsGroupBaseChange b p`, with `A`, `A'`, `p` and `b` its data.
+
+sort GroupBaseChange
+
+// An `S`-scheme `A : Over S`.
+
+sort OverScheme
+
+// A morphism of schemes.
+
+sort SchemeMorphism
+
+// A section `z : 𝟙_ _ ⟶ A`.
+
+sort SchemeSection
+
+// A scalar `m : O` of the ring acting on the group schemes.
+
+sort ScalarOfRing
+
+// `A'`, the total space of the base change `h`.
+
+oper baseChangeSource(h: GroupBaseChange) => OverScheme
+
+// `A`, the base of the base change `h`.
+
+oper baseChangeTarget(h: GroupBaseChange) => OverScheme
+
+// `p.left`.
+
+oper baseChangeMap(h: GroupBaseChange) => SchemeMorphism
+
+// `b : S' ⟶ S`.
+
+oper baseChangeBase(h: GroupBaseChange) => SchemeMorphism
+
+// `(m • 𝟙 A).left` for a natural number `m`.
+
+oper nsmulIdentityLeft(m: Nat, a: OverScheme) => SchemeMorphism
+
+// `(m • 𝟙 A).left` for a scalar `m : O`.
+
+oper smulIdentityLeft(m: ScalarOfRing, a: OverScheme) => SchemeMorphism
+
+// `f ≫ g`.
+
+oper compose(f: SchemeMorphism, g: SchemeMorphism) => SchemeMorphism
+
+// `h.pullSection z`.
+
+oper pullSection(h: GroupBaseChange, z: SchemeSection) => SchemeSection
+
+// `(translation z).left`.
+
+oper translationLeft(z: SchemeSection) => SchemeMorphism
+
+// `z.left`.
+
+oper sectionLeft(z: SchemeSection) => SchemeMorphism
+
+// `mem_intGL`: lemma mem_intGL {g : GL n R} : g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O
+// lost: the index type `n` (with `Fintype n`), the ring `R` and the subring `O` are not tracked as type parameters.
+
+macro aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntriesHolds(n) =
+  forall g: GLElement; forall o: Subring;
+    (inIntegralGL(g, o) iff
+     ((forall i: Index; forall j: Index; inSubring(glEntry(g, i, j), o)) and
+      (forall i: Index; forall j: Index; inSubring(glInverseEntry(g, i, j), o))))
 
 intheory aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasIntegralEntries
 
@@ -212,9 +422,13 @@ proof
 qed
 
 // `mem_intGL_iff_det`: lemma New.mem_intGL_iff_det {n F : Type*} [Field F] [Valued F ℤᵐ⁰] [Fintype n] [DecidableEq n] {g : GL n F} : g ∈ intGL n 𝒪[F] ↔ (∀ a b : n, v (g a b) ≤ 1) ∧ v g.val.det = 1
-// opaque: Fintype, New.mem_intGL_iff_det, g.val.det, instance [Field F], instance [Valued F ℤᵐ⁰], instance [Fintype n], instance [DecidableEq n]
+// lost: the index type `n` (with `Fintype n`, `DecidableEq n`) and the valued field `F` (with `Field F`, `Valued F ℤᵐ⁰`) are not tracked as type parameters.
 
-pred aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n: Nat)
+macro aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminantHolds(n) =
+  forall g: ValuedGLElement;
+    (inIntegralGLOfValuation(g) iff
+     ((forall a: Index; forall b: Index; valueAtMostOne(valuedEntry(g, a, b))) and
+      valueIsOne(valuedDeterminant(g))))
 
 intheory aMemberOfTheIntegralModelOfTheGeneralLinearGroupHasUnitDeterminant
 
@@ -242,33 +456,39 @@ proof
 qed
 
 // lemma ThetaFamily.IsPointOf.eq_iff {u : Spec (CommRingCat.of ℂ) ⟶ (X.fibrePower (NonzeroTorsion 𝔪 D.Index ⊕ Fin ν)).left} (hs : X.IsPointOf 𝔪 a s) (hu : X.IsPointOf 𝔪 b u) : s = u ↔ ∃ z : GL D.Index E, a.IsLevelIso (levelGU D.Index D.level ⊓ levelGU D.Index 𝔪) z b
-// opaque: ThetaFamily.IsPointOf.eq_iff, X.IsPointOf, a.IsLevelIso
+// lost: the PEL datum `D`, the theta family `X`, the number of points `ν`, the index type and the field `E` are not tracked as type parameters.
 
-pred theEqIffFactHolds(B: CMBase, nu: Nat)
+macro theEqIffFactHolds(B, nu) =
+  forall m: RingInteger; forall a: ModuliPointDatum; forall b: ModuliPointDatum;
+  forall s: FamilyPoint; forall u: FamilyPoint;
+    isPointOf(m, a, s) ->
+    isPointOf(m, b, u) ->
+    (s = u iff (exists z: InvertibleFieldMatrix; isLevelIsoAtMeet(m, z, a, b)))
 
 intheory theEqIffFact
 
 // lemma levelGU.isScalarFrame_inv_one (h : x ∈ levelGU n 𝔑) : IsScalarFrame x⁻¹ 1
-// opaque: levelGU.isScalarFrame_inv_one
+// lost: the field `E` and the index type `n` are not tracked as type parameters.
 
-pred theIsScalarFrameInvOneFactHolds(B: CMBase, n: Nat, N: RingInteger)
+macro theIsScalarFrameInvOneFactHolds(B, n, N) =
+  forall x: AdelicFrame; inLevelGU(x, N) -> isScalarFrame(inverseFrame(x), ONE_RATIONAL)
 
 intheory theIsScalarFrameInvOneFact
 
 // lemma IsScalarFrame.eq_one_of_mem_levelGU (hx : x ∈ levelGU n 𝔑) (hframe : IsScalarFrame x⁻¹ c) : c = 1
-// opaque: IsScalarFrame.eq_one_of_mem_levelGU
+// lost: the field `E` and the index type `n` are not tracked as type parameters.
 
-pred theEqOneOfMemLevelGUFactHolds(B: CMBase, n: Nat, N: RingInteger)
+macro theEqOneOfMemLevelGUFactHolds(B, n, N) =
+  forall x: AdelicFrame; forall c: Rational;
+    inLevelGU(x, N) -> isScalarFrame(inverseFrame(x), c) -> c = ONE_RATIONAL
 
 intheory theEqOneOfMemLevelGUFact
 
 // lemma mem_GUPlus_of_mem_levelGU (hx : x ∈ levelGU n 𝔑) : x ∈ GUPlus E n
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the field `E` and the index type `n` are not tracked as type parameters.
 
-pred anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(
-  E: NumberField,
-  n: Nat,
-  N: RingInteger)
+macro anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplierHolds(E, n, N) =
+  forall x: AdelicFrame; inLevelGU(x, N) -> inGUPlus(x)
 
 intheory anElementOfTheLevelSubgroupLiesInTheSimilitudeGroupWithPositiveMultiplier
 
@@ -316,9 +536,13 @@ proof
 qed
 
 // lemma IsFrameFor.exists_intCast_eq (h : x ∈ GUPlus E n) : IsFrameFor ((c : E) • 1) x → ∃ z : ℤ, z = c | ⟨_, e⟩ => by simpa [isIntegral_ratCast_iff] using fun i ↦ congr($(gram_inv_of_gram_eq e) i i ∈ Ô E).mp (sum_mem (by simp [mul_mem, h.2, -coe_units_inv, star_eq_adeleMap]))
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the field `E` and the index type `n` are not tracked as type parameters; `c : ℚ`.
 
-pred aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B: CMBase, n: Nat)
+macro aScalarFrameOfAnIntegralElementIsAnIntegerHolds(B, n) =
+  forall x: AdelicFrame; forall c: Rational;
+    inGUPlus(x) ->
+    isFrameFor(scalarMatrix(rationalToField(c)), x) ->
+    exists z: Int; intToRational(z) = c
 
 intheory aScalarFrameOfAnIntegralElementIsAnInteger
 
@@ -567,16 +791,29 @@ proof
 qed
 
 // lemma IsSignedFrameFor.conj_eq_smul (h : IsSignedFrameFor x ℓ β) (h' : IsSignedFrameFor x' ℓ' β') (H : IsScalarFrame (x'⁻¹ * toFinGL y * x)⁻¹ c) : yᴴ * β' * y.1 = (c : E) • β
-// opaque: IsSignedFrameFor.conj_eq_smul
+// lost: the field `E` and the index type `n` are not tracked as type parameters; `c : ℚ`.
 
-pred theConjEqSmulFactHolds(B: CMBase, n: Nat)
+macro theConjEqSmulFactHolds(B, n) =
+  forall x: AdelicFrame; forall x1: AdelicFrame; forall l: ReflectionMatrix;
+  forall l1: ReflectionMatrix; forall b: FieldMatrix; forall b1: FieldMatrix;
+  forall y: InvertibleFieldMatrix; forall c: Rational;
+    isSignedFrameFor(x, l, b) ->
+    isSignedFrameFor(x1, l1, b1) ->
+    isScalarFrame(inverseFrame(frameProduct(frameProduct(inverseFrame(x1), toFinGL(y)), x)), c) ->
+    conjugateTransposeProduct(y, b1) = scaleMatrix(rationalToField(c), b)
 
 intheory theConjEqSmulFact
 
 // lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFrameFor β' x) (hpos : (β.map (Φ w)).PosDef) (hpos' : (β'.map (Φ w)).PosDef) : β' = β
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the field `E` and the index type `n` are not tracked as type parameters.
 
-pred twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B: CMBase, n: Nat)
+macro twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlaceHolds(B, n) =
+  forall w: InfinitePlace; forall b: FieldMatrix; forall b1: FieldMatrix; forall x: AdelicFrame;
+    isFrameFor(b, x) ->
+    isFrameFor(b1, x) ->
+    isPositiveDefiniteAt(b, w) ->
+    isPositiveDefiniteAt(b1, w) ->
+    b1 = b
 
 intheory twoSignedFramesOfTheSameElementAgreeAtAnInfinitePlace
 
@@ -666,16 +903,22 @@ proof
 qed
 
 // lemma IsGroupBaseChange.nsmul_id_comp (m : ℕ) : (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left
-// opaque: p.left, IsGroupBaseChange.nsmul_id_comp
+// lost: the base schemes `S`, `S'`, the group structures and the ring action are not tracked as type parameters.
 
-pred theNsmulIdCompFactHolds(B: CMBase, m: Nat)
+macro theNsmulIdCompFactHolds(B, m) =
+  forall h: GroupBaseChange;
+    compose(nsmulIdentityLeft(m, baseChangeSource(h)), baseChangeMap(h)) =
+      compose(baseChangeMap(h), nsmulIdentityLeft(m, baseChangeTarget(h)))
 
 intheory theNsmulIdCompFact
 
 // lemma IsGroupBaseChange.smul_id_comp (m : O) : (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the base schemes `S`, `S'`, the group structures and the ring `O` acting on the group schemes are not tracked as type parameters.
 
-pred aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B: CMBase)
+macro aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjectionHolds(B) =
+  forall h: GroupBaseChange; forall m: ScalarOfRing;
+    compose(smulIdentityLeft(m, baseChangeSource(h)), baseChangeMap(h)) =
+      compose(baseChangeMap(h), smulIdentityLeft(m, baseChangeTarget(h)))
 
 intheory aMultipleOfTheIdentityOfTheBaseChangeIsCompatibleWithTheProjection
 
@@ -710,9 +953,12 @@ proof
 qed
 
 // lemma IsGroupBaseChange.translation_comp z : (_root_.translation (h.pullSection z)).left ≫ p.left = p.left ≫ (_root_.translation z).left
-// opaque: p.left, IsGroupBaseChange.translation_comp, h.pullSection
+// lost: the base schemes `S`, `S'` and the group structures are not tracked as type parameters.
 
-pred theTranslationCompFactHolds(B: CMBase)
+macro theTranslationCompFactHolds(B) =
+  forall h: GroupBaseChange; forall z: SchemeSection;
+    compose(translationLeft(pullSection(h, z)), baseChangeMap(h)) =
+      compose(baseChangeMap(h), translationLeft(z))
 
 intheory theTranslationCompFact
 
@@ -728,9 +974,12 @@ proof
 qed
 
 // @[reassoc] lemma IsGroupBaseChange.pullSection_comp z : (h.pullSection z).left ≫ p.left = b ≫ z.left
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the base schemes `S`, `S'` and the group structures are not tracked as type parameters.
 
-pred thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B: CMBase)
+macro thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBaseHolds(B) =
+  forall h: GroupBaseChange; forall z: SchemeSection;
+    compose(sectionLeft(pullSection(h, z)), baseChangeMap(h)) =
+      compose(baseChangeBase(h), sectionLeft(z))
 
 intheory thePullSectionOfAPointOfTheBaseChangeLiesOverThePointOfTheBase
 

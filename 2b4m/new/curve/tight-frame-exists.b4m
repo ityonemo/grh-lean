@@ -12,6 +12,9 @@ theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory quad_field <<< "../../lib/general/quad-field.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 sort Nat = peano.Nat
 sort FinitePlace = quad_field.FinitePlace
@@ -72,10 +75,166 @@ pred leanNormRingOfIntegersLeNeedHolds = places.theNormOfTheImageOfAnIntegerOfAN
 
 pred leanMapStarComplexNeedHolds = coprime_valuation.theStarOfACMFieldCommutesWithEveryRingHomomorphismToTheComplexNumbersStatement
 
-// `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.coe_trace_eq_sum z : Algebra.trace P.K (P.E s) z = ∑ τ, Φ τ z
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of `New/Curve/TightFrameExists`: the objects `P.E s`, `Φ τ`, `ιₚ`, `IsTightFrame`, `quadInt P.d`.
+// to relocate to new/curve/period-defs.b4m
 
-pred leanCoeTraceEqSumHolds()
+sort Complex = complex.Complex
+sort Real = real.Real
+sort Parameters = different.Parameters
+sort InfinitePlace = different.InfinitePlace
+sort PadicPlace = mathlib_lib.PadicPlace
+sort PadicNumber = mathlib_lib.PadicNumber
+
+oper conj = complex.conj
+oper mulComplex = complex.mul
+oper primeOfPadicPlace = mathlib_lib.primeOfPadicPlace
+oper mulNat = different.mulNat
+oper powerNat = different.powerNat
+oper addNat = different.addNat
+oper primeOf = different.primeOf
+oper levelTower = different.levelTower
+
+const ONE_REAL = real.ONE
+const ONE_NAT = different.ONE_NAT
+const SIX_NAT = different.SIX_NAT
+const ZERO_NAT = peano.ZERO
+const ONE_PADIC: PadicNumber
+
+macro lessOrEqualReal(a, b) = real.lessOrEqual(a, b)
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
+
+// `l ∈ N.primeFactors`
+
+macro isPrimeFactor(l, n) = isPrime(l) and divides(l, n) and n != ZERO_NAT
+
+// an element of the cyclotomic field `P.E s`
+
+sort FieldElement
+
+// a family `v : I → P.E s` over a finite index type `I`, and a family `c : I → ℕ` over the same `I`
+
+sort FrameFamily
+sort MultiplicityFamily
+sort FrameIndex
+
+// `i : I` for the index type `I` of the families `v` and `c`
+
+pred isFrameIndex(v: FrameFamily, c: MultiplicityFamily, i: FrameIndex)
+
+// `Φ τ z`, the complex embedding of `z : P.E s` at the place `τ`
+
+oper phi(P: Parameters, s: Nat, tau: InfinitePlace, z: FieldElement) => Complex
+
+// `Algebra.trace P.K (P.E s) z`, read in ℂ
+
+oper fieldTrace(P: Parameters, s: Nat, z: FieldElement) => Complex
+
+// `∑ τ, Φ τ z`
+
+oper embeddingSum(P: Parameters, s: Nat, z: FieldElement) => Complex
+
+// `∑ τ, Φ τ x * conj (Φ τ y)`
+
+oper hermitianSum(P: Parameters, s: Nat, x: FieldElement, y: FieldElement) => Complex
+
+// `c ∈ quadInt P.d`
+
+pred isQuadInt(P: Parameters, c: Complex)
+
+// `finiteImage id x ∈ Ô (P.E s)`
+
+pred isIntegralAtFinitePlaces(P: Parameters, s: Nat, x: FieldElement)
+
+// `P.periodFactor s`
+
+oper periodFactor(P: Parameters, s: Nat) => Complex
+
+// `‖ιₚ z‖` for `z : ℂ`
+
+oper iotaNorm(iota: PadicPlace, z: Complex) => Real
+
+// a ring map `φ : P.E s →+* ℂ_[p]`
+
+sort PadicEmbedding
+
+// `adeleExtension φ (P.α s).1`
+
+oper adeleExtensionAlpha(P: Parameters, s: Nat, phi: PadicEmbedding) => PadicNumber
+
+// `P.c₀InE s ∈ (placeOfEmb φ).1`
+
+pred c0InPlaceOfEmbedding(P: Parameters, s: Nat, phi: PadicEmbedding)
+
+// `φ (P.relDifferentGen s)`
+
+oper embeddedRelDifferentGen(P: Parameters, s: Nat, phi: PadicEmbedding) => PadicNumber
+
+// the inverse in `ℂ_[p]`, total in Lean
+
+oper inversePadic(x: PadicNumber) => PadicNumber
+
+// `‖x‖` for `x : ℂ_[p]`
+
+oper padicNumberNorm(x: PadicNumber) => Real
+
+// the inverse in `ℝ`, total in Lean
+
+oper inverseReal(x: Real) => Real
+
+// `adeleExtension (weightEmbedding ιₚ τ) (P.α s).1`
+
+oper adeleExtensionAlphaAt(
+  P: Parameters,
+  s: Nat,
+  iota: PadicPlace,
+  tau: InfinitePlace) => PadicNumber
+
+// `IsTightFrame v c m`
+
+pred isTightFrame(P: Parameters, s: Nat, v: FrameFamily, c: MultiplicityFamily, m: Nat)
+
+// `v i`, `c i`
+
+oper frameVector(v: FrameFamily, i: FrameIndex) => FieldElement
+oper frameMultiplicity(c: MultiplicityFamily, i: FrameIndex) => Nat
+
+// `fun i : Fin (N₁ P s) ↦ P.ζ s ^ i.1`
+
+oper zetaPowerFrame(P: Parameters, s: Nat) => FrameFamily
+
+// `fun _ ↦ k`
+
+oper constantMultiplicity(k: Nat) => MultiplicityFamily
+
+// a commutative ring `R` that is a domain of characteristic zero, with its elements in one sort
+
+sort DomainRing
+sort DomainElement
+
+pred isCharZeroDomain(r: DomainRing)
+
+oper ringMul(r: DomainRing, a: DomainElement, b: DomainElement) => DomainElement
+oper ringSub(r: DomainRing, a: DomainElement, b: DomainElement) => DomainElement
+oper ringPower(r: DomainRing, a: DomainElement, n: Nat) => DomainElement
+oper ringOne(r: DomainRing) => DomainElement
+oper natCastRing(r: DomainRing, n: Nat) => DomainElement
+
+pred ringDivides(r: DomainRing, a: DomainElement, b: DomainElement)
+
+// `IsPrimitiveRoot ζ N` in `R`
+
+pred isPrimitiveRootIn(r: DomainRing, zeta: DomainElement, n: Nat)
+
+// `(cyclotomic N R).derivative.eval ζ`
+
+oper cyclotomicDerivativeAt(r: DomainRing, n: Nat, zeta: DomainElement) => DomainElement
+
+// `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.coe_trace_eq_sum z : Algebra.trace P.K (P.E s) z = ∑ τ, Φ τ z
+// Lost: the sum over the places τ is the opaque `embeddingSum`; the trace is read in ℂ through `P.K ⊆ ℂ`.
+
+macro leanCoeTraceEqSumHolds =
+  forall P: Parameters; forall s: Nat; forall z: FieldElement;
+    fieldTrace(P, s, z) = embeddingSum(P, s, z)
 
 hole leanCoeTraceEqSumInternals:
   (forall P: different.Parameters; forall s: different.Nat; leanPhiAlgebraMapNeedHolds(P, s)) ->
@@ -103,9 +262,13 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.herm_mem_quadInt {y} x (h : finiteImage id x ∈ Ô (P.E s)) (k : finiteImage id y ∈ Ô _) : ∑ τ, Φ τ x * conj (Φ τ y) ∈ quadInt P.d
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the sum over the places τ is the opaque `hermitianSum`; `x`, `y` are the elements of `P.E s`.
 
-pred leanHermMemQuadIntHolds()
+macro leanHermMemQuadIntHolds =
+  forall P: Parameters; forall s: Nat; forall x: FieldElement; forall y: FieldElement;
+    isIntegralAtFinitePlaces(P, s, x) ->
+    isIntegralAtFinitePlaces(P, s, y) ->
+    isQuadInt(P, hermitianSum(P, s, x, y))
 
 hole leanHermMemQuadIntInternals:
   leanCoeTraceEqSumHolds() ->
@@ -157,9 +320,13 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: @[local simp] lemma Parameters.adeleExtension_alpha (φ : _ →+* ℂ_[p]) : adeleExtension φ (P.α s).1 = ite (P.c₀InE s ∈ (placeOfEmb φ).1) (φ (P.relDifferentGen s))⁻¹ 1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the prime p of `ℂ_[p]` and the instance `[Fact p.Prime]` are not recorded; `ite` is two implications.
 
-pred leanAdeleExtensionAlphaHolds()
+macro leanAdeleExtensionAlphaHolds =
+  forall P: Parameters; forall s: Nat; forall phi: PadicEmbedding;
+    (c0InPlaceOfEmbedding(P, s, phi) ->
+     adeleExtensionAlpha(P, s, phi) = inversePadic(embeddedRelDifferentGen(P, s, phi))) and
+    ((not c0InPlaceOfEmbedding(P, s, phi)) -> adeleExtensionAlpha(P, s, phi) = ONE_PADIC)
 
 hole leanAdeleExtensionAlphaInternals: leanAdeleExtensionAlphaHolds()
 
@@ -173,9 +340,12 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.norm_iota_periodFactor τ : ‖ιₚ (P.periodFactor s)‖ = ‖adeleExtension (weightEmbedding ιₚ τ) (P.α s).1‖⁻¹
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the prime p is `primeOfPadicPlace(iota)`; `[Fact p.Prime]` is the axiom of that symbol.
 
-pred leanNormIotaPeriodFactorHolds()
+macro leanNormIotaPeriodFactorHolds =
+  forall P: Parameters; forall s: Nat; forall iota: PadicPlace; forall tau: InfinitePlace;
+    iotaNorm(iota, periodFactor(P, s)) =
+      inverseReal(padicNumberNorm(adeleExtensionAlphaAt(P, s, iota, tau)))
 
 hole leanNormIotaPeriodFactorInternals:
   leanAdeleExtensionAlphaHolds() ->
@@ -249,9 +419,14 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.norm_periodFactor_mul_conj_le_one {y} (h : finiteImage id y ∈ Ô (P.E s)) τ : ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the prime p is `primeOfPadicPlace(iota)`.
 
-pred leanNormPeriodFactorMulConjLeOneHolds()
+macro leanNormPeriodFactorMulConjLeOneHolds =
+  forall P: Parameters; forall s: Nat; forall iota: PadicPlace; forall y: FieldElement;
+  forall tau: InfinitePlace;
+    isIntegralAtFinitePlaces(P, s, y) ->
+    lessOrEqualReal(iotaNorm(iota, mulComplex(periodFactor(P, s), conj(phi(P, s, tau, y)))),
+      ONE_REAL)
 
 hole leanNormPeriodFactorMulConjLeOneInternals:
   leanNormIotaPeriodFactorHolds() ->
@@ -288,9 +463,12 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.norm_iota_periodFactor_eq_one (h : ¬p ∣ P.N₁ s) : ‖ιₚ (P.periodFactor s)‖ = 1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the prime p is `primeOfPadicPlace(iota)`.
 
-pred leanNormIotaPeriodFactorEqOneHolds()
+macro leanNormIotaPeriodFactorEqOneHolds =
+  forall P: Parameters; forall s: Nat; forall iota: PadicPlace;
+    (not divides(primeOfPadicPlace(iota), levelTower(P, s))) ->
+    iotaNorm(iota, periodFactor(P, s)) = ONE_REAL
 
 hole leanNormIotaPeriodFactorEqOneInternals:
   leanNormIotaPeriodFactorHolds() ->
@@ -342,9 +520,11 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.isTightFrame_zeta_pow k : IsTightFrame (fun i : Fin (N₁ P s) ↦ P.ζ s ^ i.1) (fun _ ↦ k) (k * P.N₁ s)
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type `Fin (N₁ P s)` of the family is not recorded.
 
-pred leanIsTightFrameZetaPowHolds()
+macro leanIsTightFrameZetaPowHolds =
+  forall P: Parameters; forall s: Nat; forall k: Nat;
+    isTightFrame(P, s, zetaPowerFrame(P, s), constantMultiplicity(k), mulNat(k, levelTower(P, s)))
 
 hole leanIsTightFrameZetaPowInternals:
   (forall P: different.Parameters; forall s: different.Nat;
@@ -381,9 +561,24 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.exists_cyclotomic_different_factor {R N} [CommRing R] [IsDomain R] [CharZero R] {ζ} (hζ : IsPrimitiveRoot ζ N) (l : N.primeFactors) : ∃ r, ∃ M ≤ N, N = l * r ∧ (∀ p ∈ N.primeFactors, p ∣ M ↔ p ≠ l) ∧ ∃ V, V ∣ ↑M ∧ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M = N * V
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ring `R` is the argument of every ring operation, with `[CommRing R] [IsDomain R] [CharZero R]` the
+// predicate `isCharZeroDomain`; its elements share one sort.
 
-pred leanExistsCyclotomicDifferentFactorHolds()
+macro leanExistsCyclotomicDifferentFactorHolds =
+  forall r: DomainRing; forall n: Nat; forall zeta: DomainElement; forall l: Nat;
+    isCharZeroDomain(r) ->
+    isPrimitiveRootIn(r, zeta, n) ->
+    isPrimeFactor(l, n) ->
+    exists q: Nat; exists m: Nat;
+      lessOrEqualNat(m, n) and
+      n = mulNat(l, q) and
+      (forall p: Nat; isPrimeFactor(p, n) -> (divides(p, m) iff (not (p = l)))) and
+      (exists v: DomainElement;
+         ringDivides(r, v, natCastRing(r, m)) and
+         ringMul(r,
+           ringMul(r, cyclotomicDerivativeAt(r, n, zeta),
+             ringSub(r, ringPower(r, zeta, q), ringOne(r))), natCastRing(r, m)) =
+           ringMul(r, natCastRing(r, n), v))
 
 hole leanExistsCyclotomicDifferentFactorInternals:
   theCyclotomicPolynomialFactsUsedForTheDifferentFactorHolds() ->
@@ -403,9 +598,23 @@ proof
 qed
 
 // `New/Curve/TightFrameExists`: Lean signature: lemma Parameters.exists_isTightFrame {m R} (hR : (P.d * P.N₁ s) ^ 6 * (R + 1) ≤ m) : ∃ I, ∃ (_ : Fintype I) (v c : I → _), IsTightFrame v c m ∧ (∀ i, R ≤ c i) ∧ ∃ i, ∀ τ, ‖ιₚ (P.periodFactor s * conj (Φ τ (v i : P.E s)))‖ = 1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the finite index type `I` of the families `v`, `c` is the predicate `isFrameIndex`; the prime p is
+// `primeOfPadicPlace(iota)`.
 
-pred leanExistsIsTightFrameHolds()
+macro leanExistsIsTightFrameHolds =
+  forall P: Parameters; forall s: Nat; forall iota: PadicPlace; forall m: Nat; forall r: Nat;
+    lessOrEqualNat(
+      mulNat(powerNat(mulNat(primeOf(P), levelTower(P, s)), SIX_NAT), addNat(r, ONE_NAT)), m) ->
+    exists v: FrameFamily; exists c: MultiplicityFamily;
+      isTightFrame(P, s, v, c, m) and
+      (forall i: FrameIndex;
+         isFrameIndex(v, c, i) -> lessOrEqualNat(r, frameMultiplicity(c, i))) and
+      (exists i: FrameIndex;
+         isFrameIndex(v, c, i) and
+         (forall tau: InfinitePlace;
+            iotaNorm(iota,
+              mulComplex(periodFactor(P, s), conj(phi(P, s, tau, frameVector(v, i))))) =
+              ONE_REAL))
 
 hole leanExistsIsTightFrameInternals:
   leanNormIotaPeriodFactorHolds() ->

@@ -13,7 +13,32 @@ theory dual_pair <<< "../weil/dual-pair.b4m"
 // `mat_radicalCentre`: [Lean: @[simp] lemma mat_radicalCentre M : (H.radicalCentre M).mat = 1 + H.kAdelic * (M - Mᴴ) * H.lCoord]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theMatRadicalCentreFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
+// not expressed: the index types n, n₀, p of the splitting `H : Splitting V V₀ p` are the parameters of `isSplittingOf`, and the size of the identity matrix is carried by the opaque sort AdeleMatrix
+
+sort Splitting
+sort AdeleMatrix
+sort GroupElement
+
+pred isSplittingOf(e: CMField, n: Nat, n0: Nat, p: Nat, h: Splitting)
+
+const identityMatrix: AdeleMatrix
+
+oper radicalCentre(h: Splitting, m: AdeleMatrix) => GroupElement
+oper groupMatrix(g: GroupElement) => AdeleMatrix
+oper kAdelic(h: Splitting) => AdeleMatrix
+oper lCoord(h: Splitting) => AdeleMatrix
+oper addMatrix(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper subMatrix(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper mulMatrix(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper conjTransposeMatrix(a: AdeleMatrix) => AdeleMatrix
+
+macro theMatRadicalCentreFactHolds(E, n, n0, p) =
+  forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall m: AdeleMatrix;
+      groupMatrix(radicalCentre(h, m)) =
+        addMatrix(identityMatrix,
+          mulMatrix(mulMatrix(kAdelic(h), subMatrix(m, conjTransposeMatrix(m))), lCoord(h)))
 
 // `mat_radicalCentre`.
 hole theMatRadicalCentreFactInternals:
@@ -36,7 +61,27 @@ qed
 // `sourceTerm_eq_adapted_mixedTerm`: [Lean: lemma sourceTerm_eq_adapted_mixedTerm [WeilData E] x : A.sourceTerm T x = (A.homSource T).mixedTerm ((adaptedHomBasis p T)⁻¹.1ᴴ *ᵥ matToVec x)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSourceTermEqAdaptedMixedTermFactHolds(E: CMField, n: Nat, n1: Nat, r: Nat, p: Nat)
+// not expressed: the Weil data instance [WeilData E] and the index types n, n₁, r of the splitting (carried by `isSplittingOf`); `matToVec x` is the opaque `matrixToVector`; `A.sourceTerm T x` and `(A.homSource T).mixedTerm v` are maps on data (the opaque sort DatumMap)
+
+sort FieldMatrix
+sort AdeleVector
+sort DatumMap
+
+oper sourceTermMap(a: Splitting, t: FieldMatrix, x: AdeleMatrix) => DatumMap
+oper homSource(a: Splitting, t: FieldMatrix) => Splitting
+oper mixedTermMap(d: Splitting, v: AdeleVector) => DatumMap
+oper adaptedHomBasis(p: Nat, t: FieldMatrix) => AdeleMatrix
+oper inverseMatrix(a: AdeleMatrix) => AdeleMatrix
+oper mulVecAdele(a: AdeleMatrix, v: AdeleVector) => AdeleVector
+oper matrixToVector(x: AdeleMatrix) => AdeleVector
+
+macro theSourceTermEqAdaptedMixedTermFactHolds(E, n, n1, r, p) =
+  forall a: Splitting;
+    isSplittingOf(E, n, n1, p, a) ->
+    forall t: FieldMatrix; forall x: AdeleMatrix;
+      sourceTermMap(a, t, x) =
+        mixedTermMap(homSource(a, t),
+          mulVecAdele(conjTransposeMatrix(inverseMatrix(adaptedHomBasis(p, t))), matrixToVector(x)))
 
 // `sourceTerm_eq_adapted_mixedTerm`.
 hole theSourceTermEqAdaptedMixedTermFactInternals:

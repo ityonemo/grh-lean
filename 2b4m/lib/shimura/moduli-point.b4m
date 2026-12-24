@@ -13,10 +13,60 @@ theory adele_topology <<< "../adelic/adele-topology.b4m"
 
 pred aSumOverARangeThatDependsOnTheIndexMayBeReindexedByTheDependencyHolds = mathlib_l1.aSumOverARangeThatDependsOnTheIndexMayBeReindexedByTheDependencyHolds
 
-// lemma isOpen_preimage_torsionClass (s : Set (AdelicTorsion E n)) : IsOpen (torsionClass (E
-// opaque: topology
+// Vocabulary of the quoted statements; the index type `n` and the field `E` are not tracked as type parameters.
+// to relocate to lib/shimura/frames.b4m
+// An element of the index type `n`.
 
-pred theIsOpenPreimageTorsionClassFactHolds(E: NumberField, n: Nat)
+sort Index
+
+// A vector `n → 𝔸f E` of finite adeles.
+
+sort AdelicVector
+
+// A matrix `Matrix n n (𝔸f E)`.
+
+sort AdelicMatrix
+
+// A finite adele `𝔸f E`.
+
+sort FiniteAdele
+
+// The module `AdelicTorsion E n`, the quotient of `n → 𝔸f E` by `n → Ô E`.
+
+sort AdelicTorsion
+
+// A set of elements of `AdelicTorsion E n`.
+
+sort AdelicTorsionSet
+
+// A set of vectors `n → 𝔸f E`.
+
+sort AdelicVectorSet
+
+const ZERO_NAT = peano.ZERO
+const ZERO_TORSION: AdelicTorsion
+
+oper torsionClass(x: AdelicVector) => AdelicTorsion
+oper torsionPreimage(s: AdelicTorsionSet) => AdelicVectorSet
+oper torsionMultiple(m: Nat, s: AdelicTorsion) => AdelicTorsion
+oper vecEntry(x: AdelicVector, i: Index) => FiniteAdele
+oper matEntry(h: AdelicMatrix, i: Index, j: Index) => FiniteAdele
+oper matVec(h: AdelicMatrix, x: AdelicVector) => AdelicVector
+oper vecSubtract(x: AdelicVector, y: AdelicVector) => AdelicVector
+
+// `a ∈ Ô E`.
+
+pred isIntegralAdele(a: FiniteAdele)
+
+// `IsOpen s` in the adelic product topology.
+
+pred isOpenAdelicVectors(s: AdelicVectorSet)
+
+// lemma isOpen_preimage_torsionClass s : IsOpen (@torsionClass E _ _ n ⁻¹' s)
+// lost: the number field `E` and the index type `n` (and `Fintype n`) are not tracked.
+
+macro theIsOpenPreimageTorsionClassFactHolds(E, n) =
+  forall s: AdelicTorsionSet; isOpenAdelicVectors(torsionPreimage(s))
 
 intheory theIsOpenPreimageTorsionClassFact
 
@@ -54,9 +104,13 @@ proof
 qed
 
 // lemma torsionClass_mulVec_eq_zero (h_mem : ∀ i j : n, h i j ∈ Ô E) (hx : torsionClass x = 0) : torsionClass (h *ᵥ x) = 0
-// opaque: Matrix
+// lost: the number field `E` and the index type `n` (and `Fintype n`) are not tracked.
 
-pred theTorsionClassMulVecEqZeroFactHolds(E: NumberField, n: Nat)
+macro theTorsionClassMulVecEqZeroFactHolds(E, n) =
+  forall h: AdelicMatrix; forall x: AdelicVector;
+    (forall i: Index; forall j: Index; isIntegralAdele(matEntry(h, i, j))) ->
+    torsionClass(x) = ZERO_TORSION ->
+    torsionClass(matVec(h, x)) = ZERO_TORSION
 
 intheory theTorsionClassMulVecEqZeroFact
 
@@ -79,18 +133,24 @@ proof
 qed
 
 // lemma exists_nsmul_adelicTorsion_eq_zero (s : AdelicTorsion E n) : ∃ m : ℕ, m ≠ 0 ∧ m • s = 0
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the number field `E` and the index type `n` are not tracked.
 
-pred theExistsNsmulAdelicTorsionEqZeroFactHolds(E: NumberField, n: Nat)
+macro theExistsNsmulAdelicTorsionEqZeroFactHolds(E, n) =
+  forall s: AdelicTorsion; exists m: Nat; m != ZERO_NAT and torsionMultiple(m, s) = ZERO_TORSION
 
 intheory theExistsNsmulAdelicTorsionEqZeroFact
 
-// lemma torsionClass_induction {p : AdelicTorsion E n → Prop} : (∀ y : n → 𝔸f E, p (torsionClass y)) → ∀ s : AdelicTorsion E n, p s
-// opaque: the vocabulary of the quoted Lean statement
+// Membership of an element of `AdelicTorsion E n` in a set of such elements.
 
-pred aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(
-  E: NumberField,
-  n: Nat)
+pred inTorsionSet(s: AdelicTorsion, p: AdelicTorsionSet)
+
+// lemma torsionClass_induction {p : AdelicTorsion E n → Prop} : (∀ y : n → 𝔸f E, p (torsionClass y)) → ∀ s : AdelicTorsion E n, p s
+// lost: the number field `E` and the index type `n` are not tracked; the predicate `p` is the set of elements satisfying it.
+
+macro aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectorsHolds(E, n) =
+  forall p: AdelicTorsionSet;
+    (forall y: AdelicVector; inTorsionSet(torsionClass(y), p)) ->
+    forall s: AdelicTorsion; inTorsionSet(s, p)
 
 intheory aPropertyOfEveryTorsionClassFollowsFromItsPropertyOnClassesOfVectors
 
@@ -131,9 +191,11 @@ proof
 qed
 
 // @[simp] lemma torsionClass_eq_zero : torsionClass x = 0 ↔ ∀ i : n, x i ∈ Ô E
-// opaque: torsionClass, finite adeles 𝔸f E, Ô E, the quotient AdelicTorsion E n
+// lost: the number field `E` and the index type `n` are not tracked.
 
-pred theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E: NumberField, n: Nat)
+macro theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegralHolds(E, n) =
+  forall x: AdelicVector;
+    torsionClass(x) = ZERO_TORSION iff (forall i: Index; isIntegralAdele(vecEntry(x, i)))
 
 intheory theTorsionClassOfAVectorIsZeroExactlyWhenEveryEntryIsIntegral
 

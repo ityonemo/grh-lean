@@ -18,12 +18,119 @@ theory mathlib_g1 <<< "../../mathlib-g1.b4m"
 theory mathlib_q4 <<< "../../mathlib-q4.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory peano <<< "std/peano.b4m"
+theory std_real <<< "std/real.b4m"
 
 sort Nat = mathlib_lib.Nat
 sort Real = mathlib_lib.Real
 
 const ZERO_NAT = peano.ZERO
 
+oper mulReal = std_real.mul
+oper toReal = std_real.toReal
+
+pred lessThanNat = peano.lessThan
+
+// `V : Space E n s`; the index data E, n, s of the space is bundled in the sort.
+// to relocate to lib/adelic/space-basic.b4m
+
+sort Space
+
+// `g : G E s`, an element of the unitary group of a space.
+// to relocate to lib/adelic/unitary.b4m
+
+sort UnitaryElement
+
+// `K C : Set G`
+
+sort UnitarySet
+
+// `Y : GL n E`
+
+sort LinearGroupElement
+
+// `H : Subgroup (GL n E)`
+
+sort LinearSubgroup
+
+// `γ : U(J)(E)`, a rational point of the unitary group of a space
+
+sort RationalUnitaryElement
+
+// `C : Set (Matrix n n (𝔸 E))`
+
+sort AdeleMatrixSet
+
+// `Matrix n n (𝔸 E)`
+
+sort AdeleMatrix
+
+// a vector of `n → E`
+
+sort LatticeVector
+
+// `V` is a space over the CM field E with index type of cardinality n
+
+pred isSpaceOver(v: Space, e: CMField, n: Nat)
+
+// `∀ i j, s i = s j`
+
+pred hasConstantSigns(v: Space)
+
+// `g ∈ V.Γ`
+
+pred isInGamma(v: Space, g: UnitaryElement)
+
+// `g ∈ K`
+
+pred isInUnitarySet(k: UnitarySet, g: UnitaryElement)
+
+// `IsCompact K`
+
+pred isCompactUnitarySet(k: UnitarySet)
+
+// `IsCompact C`
+
+pred isCompactAdeleMatrixSet(c: AdeleMatrixSet)
+
+// `m ∈ C`
+
+pred isInAdeleMatrixSet(c: AdeleMatrixSet, m: AdeleMatrix)
+
+// `r ∈ H`
+
+pred isInLinearSubgroup(h: LinearSubgroup, r: LinearGroupElement)
+
+// `γ * g`
+
+oper unitaryMul(g: UnitaryElement, h: UnitaryElement) => UnitaryElement
+
+// `V.ratEmbed γ`
+
+oper ratEmbed(v: Space, gam: RationalUnitaryElement) => UnitaryElement
+
+// `γ.1`, the matrix of γ as an element of GL n E
+
+oper unitaryAsLinear(gam: RationalUnitaryElement) => LinearGroupElement
+
+// `(V.toRatCoords g⁻¹).1.1 * r.1.1.map toAdele`
+
+oper ratCoordsProduct(v: Space, g: UnitaryElement, r: LinearGroupElement) => AdeleMatrix
+
+// `V.move g`
+
+oper move(v: Space, g: UnitaryElement) => Space
+
+// `V.height g`
+
+oper height(v: Space, g: UnitaryElement) => Real
+
+// `Y.1.col j`
+
+oper column(y: LinearGroupElement, j: Nat) => LatticeVector
+
+// `x ∈ V.latticeBall r`
+
+pred isInLatticeBall(v: Space, x: LatticeVector, r: Real)
 pred everyVectorHasANonzeroIntegerMultipleInTheBaseLattice = first_minimum.everyVectorHasANonzeroIntegerMultipleInTheBaseLattice
 pred theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds = first_minimum.theMovedSpaceHasTheVectorsOfTheOriginalSpaceTransformedByTheInverseElementHolds
 pred theFirstMinimumIsPositive = first_minimum.theFirstMinimumIsPositive
@@ -40,9 +147,15 @@ pred theGramInvariantResultHolds = groups.theGramInvariantFactHolds
 pred leanGramMulOfGramEqHolds = groups.aGramRelationCarriesToTheInverseAndToProductsStatement
 
 // lemma Space.exists_isCompact_of_definite (h : ∀ i j, s i = s j
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aDefiniteSpaceHasACompactFundamentalSetHolds(E: CMField, n: Nat)
+macro aDefiniteSpaceHasACompactFundamentalSetHolds(E, n) =
+  forall v: Space;
+    isSpaceOver(v, E, n) ->
+    hasConstantSigns(v) ->
+    exists c: UnitarySet;
+      isCompactUnitarySet(c) and
+      (forall g: UnitaryElement; exists gam: UnitaryElement;
+         isInGamma(v, gam) and isInUnitarySet(c, unitaryMul(gam, g)))
 
 intheory aDefiniteSpaceHasACompactFundamentalSet
 
@@ -139,9 +252,20 @@ proof
 qed
 
 // `exists_isCompact_of_bounded_frame`: lemma Space.exists_isCompact_of_bounded_frame {C} (c : IsCompact C) (H : Subgroup _) : ∃ K, IsCompact K ∧ ∀ g (r : H), (V.toRatCoords g⁻¹).1.1 * r.1.1.map toAdele ∈ C → ∃ γ, V.ratEmbed γ * g ∈ K ∧ γ.1 ∈ H
-// opaque: Subgroup, Space.exists_isCompact_of_bounded_frame, V.ratEmbed, V.toRatCoords
 
-pred theExistsIsCompactOfBoundedFrameFactHolds(E: CMField, n: Nat)
+macro theExistsIsCompactOfBoundedFrameFactHolds(E, n) =
+  forall v: Space;
+    isSpaceOver(v, E, n) ->
+    forall c: AdeleMatrixSet;
+      isCompactAdeleMatrixSet(c) ->
+      forall h: LinearSubgroup; exists k: UnitarySet;
+        isCompactUnitarySet(k) and
+        (forall g: UnitaryElement; forall r: LinearGroupElement;
+           isInLinearSubgroup(h, r) ->
+           isInAdeleMatrixSet(c, ratCoordsProduct(v, g, r)) ->
+           exists gam: RationalUnitaryElement;
+             isInUnitarySet(k, unitaryMul(ratEmbed(v, gam), g)) and
+             isInLinearSubgroup(h, unitaryAsLinear(gam)))
 
 hole theExistsIsCompactOfBoundedFrameFactInternals:
   aCompactSetMeetsALatticeImageInAFiniteSetStatement() ->
@@ -189,9 +313,13 @@ proof
 qed
 
 // `Space.exists_short_basis_matrix`: [Lean: lemma Space.exists_short_basis_matrix : ∃ c : ℕ, ∀ g, ∃ Y : GL n E, ∀ j, Y.1.col j ∈ (V.move g).latticeBall (c * V.height g)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanSpaceExistsShortBasisMatrixHolds(E: CMField, n: Nat)
+macro leanSpaceExistsShortBasisMatrixHolds(E, n) =
+  forall v: Space;
+    isSpaceOver(v, E, n) ->
+    exists c: Nat; forall g: UnitaryElement; exists y: LinearGroupElement; forall j: Nat;
+      lessThanNat(j, n) ->
+      isInLatticeBall(move(v, g), column(y, j), mulReal(toReal(c), height(v, g)))
 
 hole aSpaceHasAShortBasisMatrixAtEveryFiniteAdeleInternals:
   (forall E: CMField; forall n: Nat; forall N: Nat;

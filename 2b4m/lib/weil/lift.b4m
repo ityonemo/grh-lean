@@ -24,6 +24,8 @@ theory mathlib_h2 <<< "../../mathlib-h2.b4m"
 theory groups <<< "../general/groups.b4m"
 theory mathlib_p1 <<< "../../mathlib-p1.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
+theory peano <<< "std/peano.b4m"
 
 pred theContinuousLinearMapIntegralCompCommContinuousLinearMapIntegrableCompMathlibFactHolds = mathlib_e1.theContinuousLinearMapIntegralCompCommContinuousLinearMapIntegrableCompMathlibFactHolds
 pred theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds = mathlib_d7.theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds
@@ -61,15 +63,54 @@ oper familyMember(f: FunctionFamily, i: FamilyIndex) => AutomorphicFunction
 pred isIndexOfFamily(i: FamilyIndex, f: FunctionFamily)
 
 // `exists_modulus_places_eq`: [Lean: lemma exists_modulus_places_eq (hw : ∀ i j, star (w i) ≠ w j) : ∃ 𝔪, places 𝔪 = Set.range w ∧ univ.inf (w · |>.1) ≤ 𝔪.ideal]
-// opaque: Set, Set.range, univ.inf
+// Not expressed: the finite index type ι is the sort FamilyIndex of the family w; `univ.inf (w · |>.1) ≤ 𝔪.ideal` is the predicate `familyIdealLeModulusIdeal`.
 
-pred theLemmaExistsModulusPlacesEqHolds(E: CMField)
+// A finite family `w : ι → FinPlace E`, its member `w i`, `Set.range w`, and `univ.inf (w · |>.1) ≤ 𝔪.ideal`
+
+sort PlaceFamily
+
+oper placeOfFamily(w: PlaceFamily, i: FamilyIndex) => mathlib_dataexist.FinitePlace
+oper placeFamilyField(w: PlaceFamily) => CMField
+
+pred isIndexOfPlaceFamily(i: FamilyIndex, w: PlaceFamily)
+
+oper rangeOfPlaceFamily(w: PlaceFamily) => mixed_model.FinPlaceSet
+
+pred familyIdealLeModulusIdeal(w: PlaceFamily, m: mixed_model.Modulus)
+
+macro theLemmaExistsModulusPlacesEqHolds(E) =
+  forall w: PlaceFamily;
+    placeFamilyField(w) = E ->
+    (forall i: FamilyIndex; forall j: FamilyIndex;
+       isIndexOfPlaceFamily(i, w) ->
+       isIndexOfPlaceFamily(j, w) ->
+       mathlib_dataexist.starPlace(placeOfFamily(w, i)) != placeOfFamily(w, j)) ->
+    exists m: mixed_model.Modulus;
+      mixed_model.modulusPlaces(m) = rangeOfPlaceFamily(w) and familyIdealLeModulusIdeal(w, m)
+
 pred theIdealIsPrimeInfLePrimeIdealIsPrimeProdLeMathlibFactHolds = mathlib_e1.theIdealIsPrimeInfLePrimeIdealIsPrimeProdLeMathlibFactHolds
 
 // `integral_mul_sum_const_mul`: [Lean: lemma integral_mul_sum_const_mul (h : ∀ i, F * f i ∈ rapidOfLevel V a) : ∫ x, F x * ∑ i, c i * f i x ∂V.quotMeasure = ∑ i, c i * ∫ x, F x * f i x ∂V.quotMeasure]
-// opaque: Finset, Measure, finite sums over a Finset, the Bochner integral, V.quotMeasure
+// Not expressed: the finite index type ι is the sort FamilyIndex of the family f; the integrals are over `V.quotMeasure`.
 
-pred theLemmaIntegralMulSumConstMulHolds(E: CMField)
+// `∫ x, F x ∂V.quotMeasure`, and `∑ i, c i * ∫ x, F x * f i x ∂V.quotMeasure`
+
+oper quotientIntegral(V: Space, g: AutomorphicFunction) => mixed_model.Complex
+oper sumOfQuotientIntegrals(
+  V: Space,
+  c: CoefficientFamily,
+  f: FunctionFamily,
+  g: AutomorphicFunction) => mixed_model.Complex
+
+macro theLemmaIntegralMulSumConstMulHolds(E) =
+  forall V: Space; forall a: RingInteger; forall F: AutomorphicFunction; forall f: FunctionFamily;
+  forall c: CoefficientFamily;
+    spaceField(V) = E ->
+    integerField(a) = E ->
+    (forall i: FamilyIndex;
+       isIndexOfFamily(i, f) -> isRapidOfLevel(V, a, productFunction(F, familyMember(f, i)))) ->
+    quotientIntegral(V, productFunction(F, combination(c, f))) = sumOfQuotientIntegrals(V, c, f, F)
+
 pred theMeasureTheoryIntegralFinsetSumMeasureTheoryIntegralConstMulMeasureTheoryIntegrableConstMulMathlibFactHolds = mathlib_e1.theMeasureTheoryIntegralFinsetSumMeasureTheoryIntegralConstMulMeasureTheoryIntegrableConstMulMathlibFactHolds
 
 // `mul_sum_mem_rapidOfLevel`: [Lean: lemma mul_sum_mem_rapidOfLevel (h : ∀ i, F * f i ∈ rapidOfLevel V a) : F * (∑ i, c i * f i ·) ∈ rapidOfLevel V a]
@@ -533,23 +574,87 @@ proof
 qed
 
 // `integral_mul_formLift_swap`: lemma integral_mul_formLift_swap (hφ : IsArrow K e e' φ) {ε : GInf E s → ℂ} {ε' : GInf E t → ℂ} (h_swap : IsArrow K.swap ε' ε φ) (y : S.Form e) (z : T.Form ε') : ∫ g : G E t, z g * formLift K e e' φ y g ∂T.quotMeasure = ∫ g : G E s, y g * formLift K.swap ε' ε φ z g ∂S.quotMeasure
-// opaque: Measure, the Bochner integral, K.swap, S.Form, S.quotMeasure, T.Form, T.quotMeasure
+// Not expressed: the index data n, s, t of the spaces S, T and the codomain X of the kernel; the integrals are over `T.quotMeasure` and `S.quotMeasure`.
 
-pred theIntegralOfAProductWithALiftedFormCanBeSwappedHolds(E: CMField)
+// `K.swap`, the kernel from T to S
+
+oper swapKernel(K: LiftKernel) => LiftKernel
+
+macro theIntegralOfAProductWithALiftedFormCanBeSwappedHolds(E) =
+  forall K: LiftKernel; forall e: InfiniteWeightFunction; forall e2: InfiniteWeightFunction;
+  forall eps: InfiniteWeightFunction; forall eps2: InfiniteWeightFunction; forall phi: KernelDatum;
+    spaceField(kernelSource(K)) = E ->
+    isArrow(K, e, e2, phi) ->
+    isArrow(swapKernel(K), eps2, eps, phi) ->
+    forall y: FormElement; forall z: FormElement;
+      formSpace(y) = kernelSource(K) ->
+      formType(y) = e ->
+      formSpace(z) = kernelTarget(K) ->
+      formType(z) = eps2 ->
+      quotientIntegral(kernelTarget(K),
+        productFunction(formValue(z), formValue(formLift(K, e, e2, phi, y)))) =
+        quotientIntegral(kernelSource(K),
+          productFunction(formValue(y), formValue(formLift(swapKernel(K), eps2, eps, phi, z))))
 
 intheory theIntegralOfAProductWithALiftedFormCanBeSwapped
 
 // lemma coe_formLift (hφ : IsArrow K e e' φ) (y : S.Form e) : formLift K e e' φ y = lift K φ y
-// opaque: S.Form
+// Not expressed: the index data n, s, t of the spaces S, T and the codomain X of the kernel; `S.Form e` is the sort FormElement with its space and type read off by `formSpace`, `formType`.
 
-pred theCoeFormLiftFactHolds(E: CMField)
+// A theta kernel `K : ThetaKernel X S T` from S to T, a datum `φ : X` of its codomain, a type `e` of forms
+
+sort LiftKernel
+sort KernelDatum
+sort InfiniteWeightFunction
+sort FormElement
+
+oper kernelSource(K: LiftKernel) => Space
+oper kernelTarget(K: LiftKernel) => Space
+oper formSpace(y: FormElement) => Space
+oper formType(y: FormElement) => InfiniteWeightFunction
+
+// `IsArrow K e e' φ`
+
+pred isArrow(K: LiftKernel, e: InfiniteWeightFunction, e2: InfiniteWeightFunction, phi: KernelDatum)
+
+// `formLift K e e' φ y`, its value `.val` as a function, `y.val`, and `lift K φ F`
+
+oper formLift(
+  K: LiftKernel,
+  e: InfiniteWeightFunction,
+  e2: InfiniteWeightFunction,
+  phi: KernelDatum,
+  y: FormElement) => FormElement
+oper formValue(y: FormElement) => AutomorphicFunction
+oper liftOfFunction(K: LiftKernel, phi: KernelDatum, f: AutomorphicFunction) => AutomorphicFunction
+
+macro theCoeFormLiftFactHolds(E) =
+  forall K: LiftKernel; forall e: InfiniteWeightFunction; forall e2: InfiniteWeightFunction;
+  forall phi: KernelDatum;
+    spaceField(kernelSource(K)) = E ->
+    isArrow(K, e, e2, phi) ->
+    forall y: FormElement;
+      formSpace(y) = kernelSource(K) ->
+      formType(y) = e ->
+      formValue(formLift(K, e, e2, phi, y)) = liftOfFunction(K, phi, formValue(y))
 
 intheory theCoeFormLiftFact
 
 // lemma eq_formLift_of_coe_eq (hφ : IsArrow K e e' φ) {y : S.Form e} (z : T.Form e') (hz : z.val = lift K φ' y.val) : z = formLift K e e' φ' y
-// opaque: S.Form, T.Form, y.val, z.val
+// Not expressed: the index data n, s, t of the spaces S, T and the codomain X of the kernel.
 
-pred theEqFormLiftOfCoeEqFactHolds(E: CMField)
+macro theEqFormLiftOfCoeEqFactHolds(E) =
+  forall K: LiftKernel; forall e: InfiniteWeightFunction; forall e2: InfiniteWeightFunction;
+  forall phi: KernelDatum; forall phi2: KernelDatum;
+    spaceField(kernelSource(K)) = E ->
+    isArrow(K, e, e2, phi) ->
+    forall y: FormElement; forall z: FormElement;
+      formSpace(y) = kernelSource(K) ->
+      formType(y) = e ->
+      formSpace(z) = kernelTarget(K) ->
+      formType(z) = e2 ->
+      formValue(z) = liftOfFunction(K, phi2, formValue(y)) ->
+      z = formLift(K, e, e2, phi2, y)
 
 intheory theEqFormLiftOfCoeEqFact
 
@@ -1044,9 +1149,32 @@ proof
 qed
 
 // `exists_equiv_decrPosition`: [Lean: lemma exists_equiv_decrPosition {l} (h : l.Injective) : ∃ e : n ≃ Fin (card n), ∀ a, decrPosition l a = e a ∧ decrPosition (-l) a = (e a).rev]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type n is its cardinality `labelCardinality l`, and `Fin (card n)` is the natural numbers below it.
 
-pred theLemmaExistsEquivDecrPositionHolds()
+// `l : n → ℤ`, `-l`, `l.Injective`, the cardinality of n, `decrPosition l a`, and an equivalence `e : n ≃ Fin (card n)` with `e a`
+
+sort IntLabels
+sort LabelEquiv
+
+oper negateLabels(l: IntLabels) => IntLabels
+
+pred isInjectiveLabels(l: IntLabels)
+
+oper labelCardinality(l: IntLabels) => mathlib_lib.Nat
+oper decrPosition(l: IntLabels, a: FamilyIndex) => mathlib_lib.Nat
+oper applyLabelEquiv(e: LabelEquiv, a: FamilyIndex) => mathlib_lib.Nat
+
+pred isLabelIndex(a: FamilyIndex, l: IntLabels)
+
+macro theLemmaExistsEquivDecrPositionHolds =
+  forall l: IntLabels;
+    isInjectiveLabels(l) ->
+    exists e: LabelEquiv; forall a: FamilyIndex;
+      isLabelIndex(a, l) ->
+      (decrPosition(l, a) = applyLabelEquiv(e, a) and
+       decrPosition(negateLabels(l), a) =
+         peano.monus(labelCardinality(l), peano.succ(applyLabelEquiv(e, a))))
+
 pred theLemmaExistsEquivFinLtIffHolds = mathlib_g6.theLemmaExistsEquivFinLtIffHolds
 pred theReindexEquivFactHolds = groups.theReindexEquivFactHolds
 pred theCardinalityOfAFilterOfAFiniteOrderIsTheNumberOfSatisfyingElementsAndTheStrictlyLessElementsFormAnInitialIntervalHolds = mathlib_h2.theCardinalityOfAFilterOfAFiniteOrderIsTheNumberOfSatisfyingElementsAndTheStrictlyLessElementsFormAnInitialIntervalHolds
@@ -1091,9 +1219,28 @@ proof
 qed
 
 // `HasCompactSupport.integrable`: [Lean: lemma integrable (k : HasCompactSupport f) (c : Continuous f]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the instance arguments are the sorts and predicates below; the default argument `c : Continuous f` is the hypothesis `isContinuousSpaceFunction`, and `E` is the normed group the function takes values in, read off `f`.
 
-pred theLemmaHasCompactSupportIntegrableHolds()
+// A measure ν on a topological space X with `[OpensMeasurableSpace X]` and `ν` finite on compact sets, a function `f : X → E` to a normed group
+
+sort SpaceMeasure
+sort SpaceFunction
+
+pred measureDomainOf(f: SpaceFunction, nu: SpaceMeasure)
+pred isOpensMeasurable(nu: SpaceMeasure)
+pred isFiniteOnCompacts(nu: SpaceMeasure)
+pred hasCompactSupportFunction(f: SpaceFunction)
+pred isContinuousSpaceFunction(f: SpaceFunction)
+pred isIntegrableSpaceFunction(f: SpaceFunction, nu: SpaceMeasure)
+
+macro theLemmaHasCompactSupportIntegrableHolds =
+  forall nu: SpaceMeasure; forall f: SpaceFunction;
+    measureDomainOf(f, nu) ->
+    isOpensMeasurable(nu) ->
+    isFiniteOnCompacts(nu) ->
+    hasCompactSupportFunction(f) ->
+    isContinuousSpaceFunction(f) ->
+    isIntegrableSpaceFunction(f, nu)
 
 hole theLemmaHasCompactSupportIntegrableInternals:
   mathlib_g5.aContinuousFunctionWithCompactSupportIsIntegrableHolds() ->

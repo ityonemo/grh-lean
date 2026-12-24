@@ -49,6 +49,209 @@ sort StablyUnramifiedCMField = coprime_valuation.StablyUnramifiedCMField
 pred isStablyUnramified = coprime_valuation.isStablyUnramified
 pred theImageOfACompactSetUnderAContinuousMapIsCompactStatement = groups.theImageOfACompactSetUnderAContinuousMapIsCompactStatement
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory integer <<< "std/integer.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Real = mathlib_lib.Real
+
+pred lessThanNat = peano.lessThan
+pred lessThanReal = real.lessThan
+
+const ZERO_REAL = real.ZERO
+const TWO_REAL = real.TWO
+
+oper powerReal = real.power
+oper rootDiscriminant = mathlib_lib.rootDiscriminant
+
+// Vocabulary of the converted statements. Each symbol is undefined; its comment names the Lean
+// definition.
+
+// to relocate to mathlib.b4m
+// the elements of the number field `E` (the Lean type `E`; the field itself is lost)
+
+sort FieldElement
+
+oper fieldAdd(x: FieldElement, y: FieldElement) => FieldElement
+oper fieldMul(x: FieldElement, y: FieldElement) => FieldElement
+
+// `star x`, the complex conjugation of a CM field
+
+oper fieldStar(x: FieldElement) => FieldElement
+
+// `trace (maximalRealSubfield E) E x`, read in `E`
+
+oper maximalRealTrace(E: NumberField, x: FieldElement) => FieldElement
+
+// `norm (maximalRealSubfield E) x`, read in `E`
+
+oper maximalRealNorm(E: NumberField, x: FieldElement) => FieldElement
+
+// the elements of `Gal(E/E⁺)`, with `1` and `complexConj E`
+
+sort GaloisElement
+
+pred isGaloisElementOf(E: NumberField, g: GaloisElement)
+
+oper identityAutomorphism(E: NumberField) => GaloisElement
+oper complexConjugation(E: NumberField) => GaloisElement
+
+// `IsTotallyComplex E`
+
+pred isTotallyComplex(E: NumberField)
+
+// to relocate to lib/adelic/unitary.b4m
+// adelic vectors and matrices over `E`, and the framed hermitian space `Space E n s`
+
+sort Adele
+sort AdeleVector
+sort AdeleMatrix
+
+// a framed hermitian space `V : Space E n s` (the index data `n`, `s` is lost)
+
+sort Space
+
+// a rational point `γ` of the unitary group of a space (the matrix `γ.1.1`)
+
+sort RationalUnitary
+
+// an element of the adelic unitary group `G E s`
+
+sort UnitaryElement
+
+// `V.x`
+
+oper spaceFrame(V: Space) => AdeleMatrix
+
+// `γ : U V.J`, a rational point of the unitary group of the space `V`
+
+pred isRationalPointOf(V: Space, gamma: RationalUnitary)
+
+// `V.ratEmbed γ`
+
+oper ratEmbed(V: Space, gamma: RationalUnitary) => UnitaryElement
+
+// `g.mat`
+
+oper unitaryMatrix(g: UnitaryElement) => AdeleMatrix
+
+// `γ.1.1.map toAdele`
+
+oper rationalMatrixAsAdelic(gamma: RationalUnitary) => AdeleMatrix
+oper adeleMatrixMul(A: AdeleMatrix, B: AdeleMatrix) => AdeleMatrix
+
+// `A⁻¹`
+
+oper adeleMatrixInverse(A: AdeleMatrix) => AdeleMatrix
+
+// additive subgroups of the adeles or of the adelic vectors (the ambient group is lost)
+
+sort AdelicSubgroup
+
+// `ratAdeles E` and `ratVectors E n`
+
+oper ratAdeles(E: NumberField) => AdelicSubgroup
+oper ratVectors(E: NumberField, n: Nat) => AdelicSubgroup
+
+pred isInSubgroup(x: AdeleVector, L: AdelicSubgroup)
+pred isAdeleInSubgroup(a: Adele, L: AdelicSubgroup)
+
+// `x i`
+
+oper vectorCoordinate(x: AdeleVector, i: Nat) => Adele
+
+// `IsCovolOneLattice`
+
+pred isCovolOneLattice(L: AdelicSubgroup)
+
+// `numInfPlaces E`
+
+oper numInfinitePlaces(E: NumberField) => Nat
+
+// `x⁻¹` and `x / y` on `ℝ`, total
+
+oper inverseReal(x: Real) => Real
+oper divideReal(x: Real, y: Real) => Real
+
+// `volÔ E`
+
+oper volumeOfIntegralFiniteAdeles(E: NumberField) => Real
+
+// `HasFundDomain f C` and the data of `exists_hasFundDomain`
+
+sort HaarGroup
+sort AdditiveMap
+sort GroupSet
+
+pred mapsInto(f: AdditiveMap, B: HaarGroup)
+pred isSubsetOfGroup(C: GroupSet, B: HaarGroup)
+pred hasFundDomain(f: AdditiveMap, C: GroupSet)
+
+oper rangeOfMap(f: AdditiveMap) => AdelicSubgroup
+
+// a normed real space `V` with the instances of the Lean context
+
+sort ProperNormedSpace
+
+// `φ : K →+* V`
+
+sort FieldEmbedding
+
+pred isEmbeddingOf(phi: FieldEmbedding, K: NumberField, V: ProperNormedSpace)
+
+// `e : _ ≃ₗ[ℝ] V`, from the Minkowski space of `K`
+
+sort MinkowskiIso
+
+pred isIsoOf(e: MinkowskiIso, K: NumberField, V: ProperNormedSpace)
+pred isMeasurePreserving(e: MinkowskiIso)
+
+sort MinkowskiPoint
+sort SpacePoint
+
+// `mixedEmbedding K a`
+
+oper mixedEmbedding(K: NumberField, a: FieldElement) => MinkowskiPoint
+oper applyIso(e: MinkowskiIso, z: MinkowskiPoint) => SpacePoint
+oper embeddingValue(phi: FieldEmbedding, a: FieldElement) => SpacePoint
+
+// `(φ.prod (algebraMap K _)).toAddMonoidHom`
+
+oper diagonalWithFiniteAdeles(phi: FieldEmbedding, K: NumberField) => AdditiveMap
+
+// `closedBall 0 R ×ˢ Ô K`
+
+oper closedBallTimesIntegralAdeles(V: ProperNormedSpace, R: Real, K: NumberField) => GroupSet
+
+// the chosen embeddings `Φ · x`, as a point of `ℂ^{infinite places}`
+
+oper chosenEmbeddings(E: NumberField, x: FieldElement) => SpacePoint
+oper complexPlaceSpace(E: NumberField) => ProperNormedSpace
+
+sort Int = integer.Int
+
+const TWO_NAT = numerals.TWO_NAT
+
+// `discr E`, `discr (maximalRealSubfield E)`, `|x|` and `x ^ k` on `ℤ`
+
+oper discriminant(E: CMField) => Int
+oper maximalRealDiscriminant(E: CMField) => Int
+oper absoluteValueInt(x: Int) => Int
+oper powerInt(x: Int, k: Nat) => Int
+
+// `maximalRealSubfield E`
+
+oper maximalRealSubfield(E: CMField) => NumberField
+
+// the real functions on the infinite places of `E`
+
+oper realPlaceSpace(E: CMField) => ProperNormedSpace
+
+// `(Φ · a.1 |>.re)`, for `a` in `maximalRealSubfield E`
+
+oper realPartsOfEmbeddings(E: CMField, a: FieldElement) => SpacePoint
+
 // What this file proves:
 
 intheory theTraceOfAnElementToTheMaximalRealSubfieldIsItsSumWithItsConjugate
@@ -84,10 +287,9 @@ proof
 qed
 
 // `|discr E| = discr (maximalRealSubfield E) ^ 2` for a stably unramified CM field E
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theAbsoluteDiscriminantOfAStablyUnramifiedCMFieldIsTheSquareOfTheDiscriminantOfItsMaximalRealSubfieldHolds(
-  E: CMField)
+macro theAbsoluteDiscriminantOfAStablyUnramifiedCMFieldIsTheSquareOfTheDiscriminantOfItsMaximalRealSubfieldHolds(E) =
+  absoluteValueInt(discriminant(E)) = powerInt(maximalRealDiscriminant(E), TWO_NAT)
 
 // `abs_discr_eq_discr_sq`.
 hole theAbsoluteDiscriminantOfAStablyUnramifiedCMFieldIsTheSquareOfTheDiscriminantOfItsMaximalRealSubfieldInternals:
@@ -114,10 +316,14 @@ proof
 qed
 
 // `∃ e : _ ≃ₗ[ℝ] _, MeasurePreserving e ∧ ∀ a, e (mixedEmbedding (maximalRealSubfield E) a) = (Φ · a.1 |>.re)`: a measure-preserving real-linear isomorphism from the Minkowski space of E⁺ to real functions on the infinite places of E, sending the image of a in E⁺ to v ↦ Re Φ_v(a), Φ the CM type
-// opaque: Measure, isomorphisms
+// lost: the CM type `Φ` of `E` is the symbol `realPartsOfEmbeddings`
 
-pred thereIsAMeasurePreservingIsomorphismFromTheMinkowskiSpaceOfTheMaximalRealSubfieldToTheRealFunctionsOnTheInfinitePlacesHolds(
-  E: CMField)
+macro thereIsAMeasurePreservingIsomorphismFromTheMinkowskiSpaceOfTheMaximalRealSubfieldToTheRealFunctionsOnTheInfinitePlacesHolds(E) =
+  exists e: MinkowskiIso;
+    isIsoOf(e, maximalRealSubfield(E), realPlaceSpace(E)) and
+    isMeasurePreserving(e) and
+    (forall a: FieldElement;
+       applyIso(e, mixedEmbedding(maximalRealSubfield(E), a)) = realPartsOfEmbeddings(E, a))
 
 // `exists_mixedEquiv_maximalReal`.
 hole thereIsAMeasurePreservingIsomorphismFromTheMinkowskiSpaceOfTheMaximalRealSubfieldToTheRealFunctionsOnTheInfinitePlacesInternals:
@@ -180,16 +386,18 @@ proof
 qed
 
 // lemma trace_maximalReal_eq_add_star (x : E) : trace (maximalRealSubfield E) E x = x + star x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theTraceToTheMaximalRealSubfieldIsTheSumWithTheStarHolds(E: NumberField)
+macro theTraceToTheMaximalRealSubfieldIsTheSumWithTheStarHolds(E) =
+  forall x: FieldElement; maximalRealTrace(E, x) = fieldAdd(x, fieldStar(x))
 
 intheory theTraceToTheMaximalRealSubfieldIsTheSumWithTheStar
 
 // lemma pair_complexConj_eq_univ : {1, complexConj E} = univ in Gal(E/E⁺)
-// opaque: the vocabulary of the quoted Lean statement
+// not expressed: the set `{1, complexConj E}` and `univ` as sets; the macro says every element of `Gal(E/E⁺)` is `1` or `complexConj E`
 
-pred theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroupHolds(E: NumberField)
+macro theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroupHolds(E) =
+  forall g: GaloisElement;
+    isGaloisElementOf(E, g) -> (g = identityAutomorphism(E) or g = complexConjugation(E))
 
 intheory theTwoElementSetOfTheIdentityAndComplexConjugationIsTheWholeGaloisGroup
 
@@ -254,9 +462,9 @@ proof
 qed
 
 // lemma norm_maximalRealSubfield_eq_mul_star (x : E) : norm (maximalRealSubfield E) x = x * star x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds(E: NumberField)
+macro theNormToTheMaximalRealSubfieldIsTheProductWithTheStarHolds(E) =
+  forall x: FieldElement; maximalRealNorm(E, x) = fieldMul(x, fieldStar(x))
 
 intheory theNormToTheMaximalRealSubfieldIsTheProductWithTheStar
 
@@ -296,9 +504,15 @@ proof
 qed
 
 // `mat_ratEmbed`: lemma Space.mat_ratEmbed γ : (V.ratEmbed γ).mat = V.x⁻¹ * γ.1.1.map toAdele * V.x
-// opaque: V.x, Space.mat_ratEmbed, V.ratEmbed
+// lost: the index types `n`, `s` of the space `V : Space E n s`
 
-pred theMatRatEmbedFactHolds(E: CMField, n: Nat)
+macro theMatRatEmbedFactHolds(E, n) =
+  forall V: Space; forall gamma: RationalUnitary;
+    isRationalPointOf(V, gamma) ->
+    unitaryMatrix(ratEmbed(V, gamma)) =
+      adeleMatrixMul(
+        adeleMatrixMul(adeleMatrixInverse(spaceFrame(V)), rationalMatrixAsAdelic(gamma)),
+        spaceFrame(V))
 
 hole theMatRatEmbedFactInternals: forall E: CMField; forall n: Nat; theMatRatEmbedFactHolds(E, n)
 
@@ -312,9 +526,11 @@ proof
 qed
 
 // `ratEmbed_injective`: lemma ratEmbed_injective : Function.Injective V.ratEmbed
-// opaque: Function.Injective, V.ratEmbed
+// lost: the index types `n`, `s` of the space `V : Space E n s`
 
-pred theRatEmbedInjectiveFactHolds(E: CMField, n: Nat)
+macro theRatEmbedInjectiveFactHolds(E, n) =
+  forall V: Space; forall g: RationalUnitary; forall h: RationalUnitary;
+    isRationalPointOf(V, g) -> isRationalPointOf(V, h) -> ratEmbed(V, g) = ratEmbed(V, h) -> g = h
 
 hole theRatEmbedInjectiveFactInternals:
   forall E: CMField; forall n: Nat; theRatEmbedInjectiveFactHolds(E, n)
@@ -330,9 +546,10 @@ proof
 qed
 
 // `isCovolOneLattice_ratVectors`: instance isCovolOneLattice_ratVectors : IsCovolOneLattice (ratVectors E n)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the ambient group of adelic vectors indexed by the finite type `n`
 
-pred theIsCovolOneLatticeRatVectorsFactHolds(E: NumberField, n: Nat)
+macro theIsCovolOneLatticeRatVectorsFactHolds(E, n) =
+  isTotallyComplex(E) -> isCovolOneLattice(ratVectors(E, n))
 
 hole theIsCovolOneLatticeRatVectorsFactInternals:
   theImageOfACompactSetUnderAContinuousMapIsCompactStatement() ->
@@ -363,9 +580,12 @@ proof
 qed
 
 // `mem_ratVectors`: lemma mem_ratVectors {x} : x ∈ ratVectors E n ↔ ∀ i, x i ∈ ratAdeles E
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the finite index type `n` is its cardinality
 
-pred theMemRatVectorsFactHolds(E: NumberField, n: Nat)
+macro theMemRatVectorsFactHolds(E, n) =
+  forall x: AdeleVector;
+    isInSubgroup(x, ratVectors(E, n)) iff
+    (forall i: Nat; lessThanNat(i, n) -> isAdeleInSubgroup(vectorCoordinate(x, i), ratAdeles(E)))
 
 hole theMemRatVectorsFactInternals:
   forall E: NumberField; forall n: Nat; theMemRatVectorsFactHolds(E, n)
@@ -380,9 +600,10 @@ proof
 qed
 
 // `volÔ_eq` (`Lib.Adelic.Adeles.RationalPoints`): lemma volÔ_eq : volÔ E = ((rootDiscr E / 2) ^ numInfPlaces E)⁻¹
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanVolOhatEqHolds(E: NumberField)
+macro leanVolOhatEqHolds(E) =
+  volumeOfIntegralFiniteAdeles(E) =
+    inverseReal(powerReal(divideReal(rootDiscriminant(E), TWO_REAL), numInfinitePlaces(E)))
 
 hole leanVolOhatEqInternals: forall E: NumberField; isCMField(E) -> leanVolOhatEqHolds(E)
 
@@ -396,10 +617,14 @@ proof
 qed
 
 // `exists_mixedEquiv_maximalReal`: for a CM field E there is a measure preserving isomorphism of the Minkowski space of E with the real functions on the infinite places of its maximal real subfield
-// opaque: Minkowski space, maximalRealSubfield, CMType
+// lost: the CM type `Φ` of `E` is the symbol `realPartsOfEmbeddings`
 
-pred thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldNeedHolds(
-  E: CMField)
+macro thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldNeedHolds(E) =
+  exists e: MinkowskiIso;
+    isIsoOf(e, maximalRealSubfield(E), realPlaceSpace(E)) and
+    isMeasurePreserving(e) and
+    (forall a: FieldElement;
+       applyIso(e, mixedEmbedding(maximalRealSubfield(E), a)) = realPartsOfEmbeddings(E, a))
 
 hole thereIsAMeasurePreservingIsomorphismOfTheMinkowskiSpaceWithTheMaximalRealSubfieldResultInternals:
   (forall E: CMField;
@@ -427,9 +652,18 @@ proof
 qed
 
 // `exists_hasFundDomain`: [Lean: lemma exists_hasFundDomain {K V} [NormedRing V] [NormedSpace ℝ V] [ProperSpace V] [MeasureSpace V] [BorelSpace V] [Field K] [NumberField K] (φ : K →+* V) (h : ∃ e : _ ≃ₗ[ℝ] V, MeasurePreserving e ∧ ∀ a, e (mixedEmbedding K a) = φ a) : ∃ R > 0, HasFundDomain (φ.prod (algebraMap K _)).toAddMonoidHom (closedBall 0 R ×ˢ Ô K)]
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the instance context of `V` (normed ring, normed real space, proper, measure space, Borel) is carried by the sort `ProperNormedSpace`
 
-pred theLemmaExistsHasFundDomainHolds(K: NumberField)
+macro theLemmaExistsHasFundDomainHolds(K) =
+  forall V: ProperNormedSpace; forall phi: FieldEmbedding;
+    isEmbeddingOf(phi, K, V) ->
+    (exists e: MinkowskiIso;
+       isIsoOf(e, K, V) and
+       isMeasurePreserving(e) and
+       (forall a: FieldElement; applyIso(e, mixedEmbedding(K, a)) = embeddingValue(phi, a))) ->
+    exists R: Real;
+      lessThanReal(ZERO_REAL, R) and
+      hasFundDomain(diagonalWithFiniteAdeles(phi, K), closedBallTimesIntegralAdeles(V, R, K))
 
 hole theNumberFieldOfADenseRealLatticeHasAFundamentalDomainOfProductFormInternals:
   (forall I: analysis.NumberField;
@@ -479,9 +713,14 @@ proof
 qed
 
 // `isCovolOneLattice`: [Lean: lemma HasFundDomain.isCovolOneLattice [BorelSpace B] : HasFundDomain f C → IsCovolOneLattice f.range]
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the instance context of `B` (second countable, locally compact, Hausdorff, Haar volume, Borel) is carried by the sort `HaarGroup`; the domain group `I`
 
-pred theLemmaIsCovolOneLatticeHolds()
+macro theLemmaIsCovolOneLatticeHolds =
+  forall B: HaarGroup; forall f: AdditiveMap; forall C: GroupSet;
+    mapsInto(f, B) ->
+    isSubsetOfGroup(C, B) ->
+    hasFundDomain(f, C) ->
+    isCovolOneLattice(rangeOfMap(f))
 
 hole aSetWithAFundamentalDomainOfFiniteVolumeIsACovolumeOneLatticeInternals:
   mathlib_k1.aSetOfPositiveMeasureHasADifferenceNeighbourhoodOfZeroAndAGroupWithAnOpenTrivialSubgroupIsDiscreteHolds() ->
@@ -568,9 +807,14 @@ proof
 qed
 
 // `exists_mixedEquiv`: [Lean: lemma exists_mixedEquiv : ∃ e : _ ≃ₗ[ℝ] _, MeasurePreserving e ∧ ∀ x, e (mixedEmbedding E x) = (Φ · x)]; for a totally complex number field E with chosen place embeddings Φ
-// opaque: the Minkowski space of E, mixedEmbedding, MeasurePreserving, the chosen embeddings Φ; instance context: E with [Field E] [PlaceEmbedding E] [NumberField E] [IsTotallyComplex E]
+// lost: the chosen embeddings `Φ` are the symbol `chosenEmbeddings`
 
-pred theLemmaExistsMixedEquivHolds(E: NumberField)
+macro theLemmaExistsMixedEquivHolds(E) =
+  isTotallyComplex(E) ->
+  exists e: MinkowskiIso;
+    isIsoOf(e, E, complexPlaceSpace(E)) and
+    isMeasurePreserving(e) and
+    (forall x: FieldElement; applyIso(e, mixedEmbedding(E, x)) = chosenEmbeddings(E, x))
 
 hole theLemmaExistsMixedEquivInternals:
   aTotallyComplexFieldHasNoRealPlacesHolds() ->

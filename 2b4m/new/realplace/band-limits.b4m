@@ -2,6 +2,9 @@
 // band limits of cut Bessel functions.
 // mirrors New.RealPlace.BandLimits
 
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory top_floor <<< "../filling/top-floor.b4m"
 theory local_theorem <<< "local-theorem.b4m"
 theory cusp_kernel <<< "../../lib/discrete-series/cusp-kernel.b4m"
@@ -10,10 +13,52 @@ theory bruhat <<< "../../lib/discrete-series/bruhat.b4m"
 theory complex_shells <<< "complex-shells.b4m"
 theory complex_gauge <<< "complex-gauge.b4m"
 
-// `hasBandLimits_of_isCutBessel`: Lean signature: lemma hasBandLimits_of_isCutBessel [Nonempty I] {deg} (hd : 0 < deg) (hS : SchurLe W (.ofReal deg⁻¹ * card I)) (hD : deg * 𝔰.bandConst ≤ b ^ (4 * 𝔰.r ^ 2)) : ∃ J, HasBandLimits b F deg J
-// opaque: the vocabulary of the quoted Lean statement
+sort Real = real.Real
+sort CutBessel = complex_shells.CutBessel
+sort BesselWave = complex_shells.BesselWave
 
-pred leanHasBandLimitsOfIsCutBesselHolds()
+const ZERO_NAT = peano.ZERO
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const TWO_NAT = peano.TWO
+const FOUR_NAT = numerals.FOUR_NAT
+
+oper cardIndexOf = complex_shells.cardIndexOf
+oper cutWaveOf = complex_shells.cutWaveOf
+oper rankOfCut = complex_shells.rankOfCut
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper powerReal = real.power
+oper powerNat = peano.power
+oper mulNat = peano.mul
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = real.lessOrEqual
+
+// Vocabulary of `hasBandLimits_of_isCutBessel`: the full Bessel function W of the cut pair, `SchurLe W D`,
+// `𝔰.bandConst`, `b`, and the forms J of `HasBandLimits b F deg J`.
+// lost: the real number b of `IsCutBessel` is the number bOfCut of the bundle; `Nonempty I` is cardIndexOf ≠ 0.
+
+sort BandForms
+
+oper fullWaveOf(h: CutBessel) => BesselWave
+oper bOfCut(h: CutBessel) => Real
+oper bandConstOf(h: CutBessel) => Real
+oper divideReal(x: Real, y: Real) => Real
+
+pred schurLe(w: BesselWave, d: Real)
+pred hasBandLimits(h: CutBessel, deg: Real, j: BandForms)
+
+// `hasBandLimits_of_isCutBessel`: Lean signature: lemma hasBandLimits_of_isCutBessel [Nonempty I] {deg} (hd : 0 < deg) (hS : SchurLe W (.ofReal deg⁻¹ * card I)) (hD : deg * 𝔰.bandConst ≤ b ^ (4 * 𝔰.r ^ 2)) : ∃ J, HasBandLimits b F deg J
+
+macro leanHasBandLimitsOfIsCutBesselHolds =
+  forall h: CutBessel; forall deg: Real;
+    cardIndexOf(h) != ZERO_NAT ->
+    lessThanReal(ZERO_REAL, deg) ->
+    schurLe(fullWaveOf(h), mulReal(divideReal(ONE_REAL, deg), toReal(cardIndexOf(h)))) ->
+    lessOrEqualReal(mulReal(deg, bandConstOf(h)),
+      powerReal(bOfCut(h), mulNat(FOUR_NAT, powerNat(rankOfCut(h), TWO_NAT)))) ->
+    exists j: BandForms; hasBandLimits(h, deg, j)
 
 // `cartan_decomposition`: Lean signature: lemma cartan_decomposition {σ} (h : σ ∈ GT 𝔰.ϱ) (e : realFrameGram σ 𝔰.top 𝔰.top = c) (hc : 1 < ‖c‖) : ∃ k k', σ = embedH k * cellChart 𝔰 𝔰.ϱ c * embedH k'
 // opaque: the vocabulary of the quoted Lean statement

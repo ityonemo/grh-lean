@@ -23,6 +23,10 @@ theory mathlib_j5 <<< "../../mathlib-j5.b4m"
 theory matrix_approx <<< "../../lib/adelic/matrix-approx.b4m"
 theory quotient_measure <<< "../../lib/adelic/quotient-measure.b4m"
 theory conjugate_generator <<< "conjugate-generator.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory different <<< "../data/different.b4m"
 
 pred aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds = mathlib_j5.aFiniteProductOfFactorsBoundedByAConstantIsBoundedByThePowerOfTheCardinalityHolds
 pred aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds = mathlib_j5.aClosedConditionHoldingOnADenseRangeHoldsEverywhereAndDenseRangesMultiplyHolds
@@ -222,9 +226,36 @@ proof
 qed
 
 // `Parameters.intVacuum_finVec_eq_prod`: [Lean: lemma Parameters.intVacuum_finVec_eq_prod {x} : intVacuum V (finVec x) = ∏ i, P.vacuumScale s * (stdSpace _ Unit).vacElem (finVec fun _ ↦ x i)]
-// opaque: intVacuum, vacuumScale, finite products over a Fintype
+// Not expressed: the space V is `Space (P.E s) n ε` with the signs ε, recorded by `isStandardSpaceOver`; the finite product over the index type n is the oper `vacuumCoordinateProduct`.
 
-pred leanIntVacuumFinVecEqProdHolds(P: Parameters, s: Nat, n: Nat)
+// `Parameters.vacuumScale P s`, the scaling factor κ₀ of the vacuum
+
+oper vacuumScale(P: Parameters, s: Nat) => Complex
+
+// `V : Space (P.E s) n ε` with `[V.IsStd]`, the index type n of cardinality `card`
+
+pred isStandardSpaceOver(V: mixed_model.Space, P: Parameters, s: Nat, card: Nat)
+
+// `intVacuum V = P.vacuumScale s ^ card n • V.vacElem`
+
+macro intVacuum(P, s, card, V) =
+  mixed_model.scaleDatum(complex.powerAtNatural(vacuumScale(P, s), card), mixed_model.vacElem(V))
+
+// `stdSpace _ Unit`, and `∏ i, P.vacuumScale s * (stdSpace _ Unit).vacElem (finVec fun _ ↦ x i)` over an index type of cardinality card
+
+oper stdRankOneSpace(P: Parameters, s: Nat) => mixed_model.Space
+oper vacuumCoordinateProduct(
+  P: Parameters,
+  s: Nat,
+  card: Nat,
+  x: mixed_model.FinAdeleVector) => Complex
+
+macro leanIntVacuumFinVecEqProdHolds(P, s, n) =
+  forall v: mixed_model.Space;
+    isStandardSpaceOver(v, P, s, n) ->
+    forall x: mixed_model.FinAdeleVector;
+      mixed_model.datumAt(intVacuum(P, s, n, v), mixed_model.finVec(x)) =
+        vacuumCoordinateProduct(P, s, n, x)
 
 hole leanIntVacuumFinVecEqProdInternals:
   (forall E: dual_pair.CMField; dual_pair.theVacElemApplyEqProdLineThetaResultHolds(E)) ->
@@ -274,9 +305,15 @@ proof
 qed
 
 // `New/Curve/IntegralVacuum`: Lean signature: lemma Parameters.norm_dataInner_le {f M} (h : ∀ x, ‖f (finVec x)‖ ≤ M) : ‖V.dataInner f f‖ ≤ M ^ 2
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the signs ε of the space V, recorded by `isStandardSpaceOver`.
 
-pred leanNormDataInnerLeHolds(P: Parameters, s: Nat, n: Nat)
+macro leanNormDataInnerLeHolds(P, s, n) =
+  forall v: mixed_model.Space;
+    isStandardSpaceOver(v, P, s, n) ->
+    forall f: mixed_model.Datum; forall m: Real;
+      (forall x: mixed_model.FinAdeleVector;
+         real.lessOrEqual(complex.abs(mixed_model.datumAt(f, mixed_model.finVec(x))), m)) ->
+      real.lessOrEqual(complex.abs(mixed_model.dataInner(v, f, f)), real.power(m, numerals.TWO_NAT))
 
 hole leanNormDataInnerLeInternals:
   (forall E: construction.CMField; theDataInnerEqQuotMeanFactHolds(E)) ->
@@ -329,9 +366,33 @@ proof
 qed
 
 // `New/Curve/IntegralVacuum`: Lean signature: lemma Parameters.norm_intVacuum_le {x} (σ : Gal(ℂ/K P)) : ‖σ (intVacuum V (finVec x))‖ ≤ .exp (P.exists_isJetConjugate_generator.choose * P.N₁ s ^ 2) ^ card n
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the signs ε of the space V, recorded by `isStandardSpaceOver`; `Gal(ℂ/K P)` is a ComplexAutomorphism that fixes the base field.
 
-pred leanNormIntVacuumLeHolds(P: Parameters, s: Nat, n: Nat)
+// An automorphism σ of ℂ, `σ z`, and `σ ∈ Gal(ℂ/K P)`
+
+sort ComplexAutomorphism
+
+oper applyAutomorphism(sigma: ComplexAutomorphism, z: Complex) => Complex
+
+pred fixesBaseField(sigma: ComplexAutomorphism, P: Parameters)
+
+// `P.exists_isJetConjugate_generator.choose`, the constant C
+
+oper jetConjugateConstant(P: Parameters) => Nat
+
+macro leanNormIntVacuumLeHolds(P, s, n) =
+  forall v: mixed_model.Space;
+    isStandardSpaceOver(v, P, s, n) ->
+    forall x: mixed_model.FinAdeleVector; forall sigma: ComplexAutomorphism;
+      fixesBaseField(sigma, P) ->
+      real.lessOrEqual(
+        complex.abs(
+          applyAutomorphism(sigma,
+            mixed_model.datumAt(intVacuum(P, s, n, v), mixed_model.finVec(x)))),
+        real.power(
+          real.exp(
+            real.mul(real.toReal(jetConjugateConstant(P)),
+              real.toReal(peano.power(different.levelTower(P, s), numerals.TWO_NAT)))), n))
 
 hole leanNormIntVacuumLeInternals:
   (forall P: Parameters; forall s: Nat; forall n: Nat; leanIntVacuumFinVecEqProdHolds(P, s, n)) ->

@@ -25,6 +25,96 @@ pred aScalarTimesAFiniteSumIsTheSumOfTheScalarTimesHolds = mathlib_e6.aScalarTim
 theory frame_action <<< "frame-action.b4m"
 theory linear_algebra <<< "../general/linear-algebra.b4m"
 theory bruhat <<< "../discrete-series/bruhat.b4m"
+theory middle_group_embedding <<< "middle-group-embedding.b4m"
+
+sort Shape = middle_group_embedding.Shape
+sort StarRing = middle_group_embedding.StarRing
+sort StarRingElement = middle_group_embedding.StarRingElement
+sort IdentityFormUnitaryElement = middle_group_embedding.IdentityFormUnitaryElement
+
+oper toBesselH = middle_group_embedding.toBesselH
+
+pred isInBesselH = middle_group_embedding.isInBesselH
+
+// `T : 𝔰.Form R`; the ring R and the shape 𝔰 are carried by the sort.
+// to relocate to lib/discrete-series/bessel.b4m
+
+sort Form
+
+// `T.G`, an element of the unitary group of the form T
+
+sort FormElement
+
+// `Q : AddSubgroup R`
+
+sort RingSubgroup
+
+// a subgroup of the unitary group of the form T
+
+sort FormSubgroup
+
+// a matrix over the Bessel index type
+
+sort BesselMatrix
+
+// `h ∈ T.besselH`
+
+pred isInFormBesselH(t: Form, h: FormElement)
+
+// `h ∈ T.besselS`
+
+pred isInBesselS(t: Form, h: FormElement)
+
+// `u ∈ unitaryLevel Q g T.splitGram`
+
+pred isInUnitaryLevel(t: Form, q: RingSubgroup, g: StarRingElement, u: FormElement)
+
+// `x ∈ Q`
+
+pred isInRingSubgroup(q: RingSubgroup, x: StarRingElement)
+
+// `simpleRootSum s`
+
+oper simpleRootSum(t: Form, s: FormElement) => StarRingElement
+
+// `g⁻¹ * x`
+
+oper mulInverseUnit(g: StarRingElement, x: StarRingElement) => StarRingElement
+
+// `h * u`
+
+oper mulFormElement(t: Form, h: FormElement, u: FormElement) => FormElement
+
+// `x + y`
+
+oper addRingElement(t: Form, x: StarRingElement, y: StarRingElement) => StarRingElement
+
+// `0 : R`
+
+oper zeroRingElement(t: Form) => StarRingElement
+
+// `T.besselU0`, `besselH`, `besselS` and the join `⊔`, as subgroups
+
+oper besselU0Subgroup(t: Form) => FormSubgroup
+oper besselHSubgroup(t: Form) => FormSubgroup
+oper besselSSubgroup(t: Form) => FormSubgroup
+oper joinSubgroups(a: FormSubgroup, b: FormSubgroup) => FormSubgroup
+
+// `a ≤ b` for subgroups
+
+pred isSubgroupLe(a: FormSubgroup, b: FormSubgroup)
+
+// `g ∈ agreeWithOneOn (fun _ j ↦ floorOf j < 𝔰.n) R`: a matrix equal to the identity at the entries whose column has floor below 𝔰.n
+
+pred agreesWithOneBelowFloor(s: Shape, g: BesselMatrix)
+
+// `x * g.1`
+
+oper mulBesselMatrix(x: BesselMatrix, g: BesselMatrix) => BesselMatrix
+
+// `frameImage x`
+
+oper frameImage(s: Shape, x: BesselMatrix) => BesselMatrix
 
 pred aUnipotentElementHasTheIdentityRowsOutsideTheFirstBlockAwayFromTheDualColumns = frame_action.aUnipotentElementHasTheIdentityRowsOutsideTheFirstBlockAwayFromTheDualColumns
 
@@ -156,9 +246,10 @@ qed
 
 // `inv_mul_simpleRootSum_mem`: (k : u ∈ unitaryLevel Q g _) : g⁻¹ * simpleRootSum u ∈ Q
 // Hypotheses of the Lean statement not quoted above: (hu : u ∈ unitaryLevel Q g T.splitGram).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theSimpleRootSumOfALevelElementTranslatedByTheInverseLiesInTheGroupHolds()
+macro theSimpleRootSumOfALevelElementTranslatedByTheInverseLiesInTheGroupHolds =
+  forall t: Form; forall q: RingSubgroup; forall g: StarRingElement; forall u: FormElement;
+    isInUnitaryLevel(t, q, g, u) -> isInRingSubgroup(q, mulInverseUnit(g, simpleRootSum(t, u)))
 
 intheory theSimpleRootSumOfALevelElementTranslatedByTheInverseLiesInTheGroup
 
@@ -195,9 +286,10 @@ proof
 qed
 
 // `simpleRootSum_eq_zero_of_mem_besselH`: (hh : h ∈ besselH) : simpleRootSum h = 0
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theSimpleRootSumOfAnElementOfTheBesselHeisenbergGroupIsZeroHolds()
+macro theSimpleRootSumOfAnElementOfTheBesselHeisenbergGroupIsZeroHolds =
+  forall t: Form; forall h: FormElement;
+    isInFormBesselH(t, h) -> simpleRootSum(t, h) = zeroRingElement(t)
 
 intheory theSimpleRootSumOfAnElementOfTheBesselHeisenbergGroupIsZero
 
@@ -225,9 +317,13 @@ proof
 qed
 
 // `simpleRootSum_mul`: (a : h ∈ besselS) (b : u ∈ besselS) : simpleRootSum (h * u) = simpleRootSum h + simpleRootSum u
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theSimpleRootSumOfAProductInTheBesselUnipotentGroupIsTheSumOfTheSimpleRootSumsHolds()
+macro theSimpleRootSumOfAProductInTheBesselUnipotentGroupIsTheSumOfTheSimpleRootSumsHolds =
+  forall t: Form; forall h: FormElement; forall u: FormElement;
+    isInBesselS(t, h) ->
+    isInBesselS(t, u) ->
+    simpleRootSum(t, mulFormElement(t, h, u)) =
+      addRingElement(t, simpleRootSum(t, h), simpleRootSum(t, u))
 
 intheory theSimpleRootSumOfAProductInTheBesselUnipotentGroupIsTheSumOfTheSimpleRootSums
 
@@ -264,9 +360,10 @@ proof
 qed
 
 // `besselU0_sup_besselH_le_besselS` (`lib/adelic/poincare.b4m`): `lemma besselU0_sup_besselH_le_besselS : T.besselU0 ⊔ besselH ≤ besselS`
-// opaque: T.besselU0
 
-pred theBesselU0SupBesselHLeBesselSResultHolds()
+macro theBesselU0SupBesselHLeBesselSResultHolds =
+  forall t: Form;
+    isSubgroupLe(joinSubgroups(besselU0Subgroup(t), besselHSubgroup(t)), besselSSubgroup(t))
 
 // `IsUnimodular.splitGram` (`Lib.General.LinearAlgebra.ColumnLattices`): lemma IsUnimodular.splitGram : IsUnimodular R T → IsUnimodular R T.splitGram
 // opaque: the vocabulary of the quoted Lean statement
@@ -329,9 +426,11 @@ qed
 
 // `frameImage_mul_of_mem_agreeWithOneOn` (`lib/adelic/poincare.b4m`): `lemma frameImage_mul_of_mem_agreeWithOneOn {g} (h : g ∈ agreeWithOneOn (fun _ j ↦ floorOf j < 𝔰.n) R) x : frameImage (x * g.1) = @frameImage _ 𝔰 x`
 // Hypotheses of the Lean statement not quoted above: (hg : g ∈ agreeWithOneOn (fun _ j : 𝔰.BesselIndex ↦ floorOf j < 𝔰.n) R fun _ _ _ hj ↦ Or.inr hj).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theFrameImageMulOfMemAgreeWithOneOnResultHolds()
+macro theFrameImageMulOfMemAgreeWithOneOnResultHolds =
+  forall s: Shape; forall g: BesselMatrix;
+    agreesWithOneBelowFloor(s, g) ->
+    forall x: BesselMatrix; frameImage(s, mulBesselMatrix(x, g)) = frameImage(s, x)
 
 hole theFrameImageMulOfMemAgreeWithOneOnResultInternals:
   theFrameImageMulOfMemAgreeWithOneOnResultHolds()
@@ -346,9 +445,10 @@ proof
 qed
 
 // `toBesselH_mem` (`Lib/Adelic/Poincare/MiddleGroupEmbedding`): Lean signature: lemma toBesselH_mem u : toBesselH 𝔰 N u ∈ besselH
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanToBesselHMemHolds()
+macro leanToBesselHMemHolds =
+  forall a: StarRing; forall s: Shape; forall n: StarRingElement;
+  forall u: IdentityFormUnitaryElement; isInBesselH(a, s, n, toBesselH(a, s, n, u))
 
 hole leanToBesselHMemInternals: leanToBesselHMemHolds()
 

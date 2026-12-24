@@ -22,19 +22,29 @@ theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory peano <<< "std/peano.b4m"
 theory mathlib <<< "../../mathlib.b4m"
+theory real <<< "std/real.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
 
 sort CMField = mathlib_lib.CMField
 sort FinitePlace = mathlib_dataexist.FinitePlace
 sort Nat = peano.Nat
 sort NumberField = mathlib_dataexist.NumberField
+sort Real = real.Real
+sort RingStructure = mathlib_lib.RingStructure
+sort RingHomomorphism = mathlib_lib.RingHomomorphism
 
 const ONE_NAT = peano.ONE
 const ZERO_NAT = peano.ZERO
+const ONE_REAL = real.ONE
 
 oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
 oper gcdNat = peano.gcd
+oper sourceOfHomomorphism = mathlib_lib.sourceOfHomomorphism
+oper targetOfHomomorphism = mathlib_lib.targetOfHomomorphism
+oper powerReal = real.power
 
 pred isCMField = mathlib_lib.isCMField
+pred lessOrEqualReal = analytic.lessOrEqual
 
 macro isPrime(n) = mathlib.isPrime(n)
 
@@ -118,11 +128,39 @@ proof
       a-multiple-of-an-element-kills-the-quotient-by-the-ideal-it-generates]
 qed
 
-// `IsIntMatrix.det_mem` (`Lib/General/Algebra/GeneralisedIndex`): if every entry of a square matrix
-// M over a commutative ring A lies in a subring R, then det M lies in R.
-// opaque: Matrix, IsIntMatrix.det_mem
+// Vocabulary of commutative rings, their elements, subrings and matrices over them. A ring is a bundled
+// `RingStructure`; its elements are one sort with an owner projection, and so are polynomials, matrices
+// and power series over it. A Lean index type (`n`, `σ`, `m`) is a `IndexType` carried by a projection.
+// to relocate to mathlib-lib.b4m
 
-pred aMatrixWithEntriesInASubringHasDeterminantInTheSubringHolds()
+sort RingElem
+sort Subring
+sort IndexType
+sort RingMatrix
+
+oper ringOfElem(x: RingElem) => RingStructure
+oper ambientOfSubring(S: Subring) => RingStructure
+oper ringOfMatrix(M: RingMatrix) => RingStructure
+oper rowIndexOfMatrix(M: RingMatrix) => IndexType
+oper colIndexOfMatrix(M: RingMatrix) => IndexType
+oper determinant(M: RingMatrix) => RingElem
+oper adjugate(M: RingMatrix) => RingMatrix
+
+pred isInSubring(x: RingElem, S: Subring)
+pred isIntMatrix(S: Subring, M: RingMatrix)
+
+// `IsIntMatrix.det_mem` (`Lib/General/Algebra/GeneralisedIndex`):
+//   variable {A} [CommRing A] {R : Subring A} {n} [Fintype n] {M : Matrix n n A}
+//   lemma IsIntMatrix.det_mem (h : IsIntMatrix R M) : M.det ∈ R
+// Not expressed: the index type n is the shared row and column index of the matrix M, and is
+// finite; `IsIntMatrix R M` (every entry of M lies in R) is the vocabulary predicate isIntMatrix.
+
+macro aMatrixWithEntriesInASubringHasDeterminantInTheSubringHolds =
+  forall S: Subring; forall M: RingMatrix;
+    ringOfMatrix(M) = ambientOfSubring(S) ->
+    rowIndexOfMatrix(M) = colIndexOfMatrix(M) ->
+    isIntMatrix(S, M) ->
+    (ringOfElem(determinant(M)) = ambientOfSubring(S) and isInSubring(determinant(M), S))
 
 hole aMatrixWithEntriesInASubringHasDeterminantInTheSubringInternals:
   mathlib_l2.aRingHomomorphismCommutesWithTheDeterminantStatement() ->
@@ -1014,10 +1052,28 @@ proof
       a-difference-equals-an-element-exactly-when-the-minuend-is-the-sum-of-the-subtrahend-and-the-element]
 qed
 
-// `mem_range_seriesToCp`: lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} : f ∈ seriesToCp.range ↔ ∀ n, ‖f.coeff n‖ ≤ 1
-// opaque: f.coeff, seriesToCp.range
+// `mem_range_seriesToCp` (`Lib/General/Algebra/JetChainRule`):
+//   variable {p : ℕ} [Fact p.Prime]
+//   lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} : f ∈ seriesToCp.range ↔ ∀ n, ‖f.coeff n‖ ≤ 1
+// `seriesToCp` is the ring map ℤ_[p]⟦X⟧ → ℂ_[p]⟦X⟧.
+// Not expressed: `ℂ_[p]⟦X⟧` is the sort CpSeries with its prime recorded by cpSeriesPrime.
+// to relocate to lib/general/jet-chain-rule.b4m
 
-pred theMemRangeSeriesToCpFactHolds(p: Nat)
+sort CpSeries
+sort PadicComplexElem
+
+oper cpSeriesPrime(f: CpSeries) => Nat
+oper cpCoefficient(f: CpSeries, n: Nat) => PadicComplexElem
+oper cpNorm(x: PadicComplexElem) => Real
+
+pred isInRangeOfSeriesToCp(f: CpSeries)
+
+macro theMemRangeSeriesToCpFactHolds(p) =
+  isPrime(p) ->
+  forall f: CpSeries;
+    cpSeriesPrime(f) = p ->
+    (isInRangeOfSeriesToCp(f) iff
+     (forall n: Nat; lessOrEqualReal(cpNorm(cpCoefficient(f, n)), ONE_REAL)))
 
 hole theMemRangeSeriesToCpFactInternals:
   mathlib_g2.aFinitelySupportedFunctionOnAOnePointTypeIsASingleHolds() ->
@@ -1036,10 +1092,19 @@ proof
       a-finitely-supported-function-on-a-one-point-type-is-a-single]
 qed
 
-// `isSplit_of_q_prime`: lemma isSplit_of_q_prime (h : w.q.Prime) : w.IsSplit
-// opaque: w.IsSplit, w.q.Prime
+// `isSplit_of_q_prime` (`Lib/General/Algebra/InertResidue`):
+//   variable {E} [Field E] [NumberField E] [IsCMField E] [StablyUnram E] {w : FinPlace E}
+//   lemma isSplit_of_q_prime (h : w.q.Prime) : w.IsSplit
+// Not expressed: `w.q` is placeNorm(w).
+// to relocate to lib/adelic/coprime-valuation.b4m
 
-pred theIsSplitOfQPrimeFactHolds(E: CMField, w: FinitePlace)
+pred isSplitPlace(w: FinitePlace)
+
+macro theIsSplitOfQPrimeFactHolds(E, w) =
+  isStablyUnramified(E) ->
+  fieldOfPlace(w) = numberFieldOf(E) ->
+  isPrime(placeNorm(w)) ->
+  isSplitPlace(w)
 
 hole theIsSplitOfQPrimeFactInternals:
   (forall w: coprime_valuation.FinitePlace;
@@ -1088,10 +1153,41 @@ proof
       the-exists-ic-result the-star-is-an-involution-on-a-star-ring]
 qed
 
-// `fockPairing_C`: lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of multivariate polynomials, power series and linear substitution over a commutative ring
+// (`Lib/General/Algebra/ZerosCostDegree`, `Lib/General/Algebra/JetChainRule`).
+// to relocate to lib/general/jet-chain-rule.b4m
 
-pred theFockPairingCFactHolds()
+sort GenVarElem
+sort GenMvPoly
+sort GenMvSeries
+
+oper variableIndexOf(i: GenVarElem) => IndexType
+oper ringOfPoly(f: GenMvPoly) => RingStructure
+oper variablesOfPoly(f: GenMvPoly) => IndexType
+oper ringOfSeries(F: GenMvSeries) => RingStructure
+oper variablesOfSeries(F: GenMvSeries) => IndexType
+oper mulRingElem(a: RingElem, b: RingElem) => RingElem
+oper addRingElem(a: RingElem, b: RingElem) => RingElem
+oper constPoly(a: RingElem, s: IndexType) => GenMvPoly
+oper mulPolyVariable(f: GenMvPoly, i: GenVarElem) => GenMvPoly
+oper polyPartialDerivative(i: GenVarElem, g: GenMvPoly) => GenMvPoly
+oper seriesPartialDerivative(i: GenVarElem, F: GenMvSeries) => GenMvSeries
+oper constantCoefficient(g: GenMvPoly) => RingElem
+oper fockPairingOver(f: GenMvPoly, g: GenMvPoly) => RingElem
+oper jetOver(f: GenMvPoly, F: GenMvSeries) => RingElem
+oper transposeMatrix(M: RingMatrix) => RingMatrix
+oper mulMatrix(A: RingMatrix, B: RingMatrix) => RingMatrix
+oper linearSubstitution(z: RingMatrix, f: GenMvPoly) => GenMvPoly
+
+// `fockPairing_C` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable {σ R : Type} [CommRing R] (a : R) (g : MvPolynomial σ R)
+//   lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g
+// Not expressed: the index type σ is the sort IndexType and the finiteness of σ is not recorded.
+
+macro theFockPairingCFactHolds =
+  forall a: RingElem; forall g: GenMvPoly;
+    ringOfElem(a) = ringOfPoly(g) ->
+    fockPairingOver(constPoly(a, variablesOfPoly(g)), g) = mulRingElem(a, constantCoefficient(g))
 
 hole theFockPairingCFactInternals: theFockPairingCFactHolds()
 
@@ -1104,10 +1200,16 @@ proof
     [by cite theFockPairingCFactInternals]
 qed
 
-// `fockPairing_mul_X`: lemma fockPairing_mul_X : fockPairing R (f * X i) g = fockPairing R f (pderiv i g)
-// opaque: the vocabulary of the quoted Lean statement
+// `fockPairing_mul_X` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable {σ R : Type} [CommRing R] (f g : MvPolynomial σ R) (i : σ)
+//   lemma fockPairing_mul_X : fockPairing R (f * X i) g = fockPairing R f (pderiv i g)
 
-pred theFockPairingMulXFactHolds()
+macro theFockPairingMulXFactHolds =
+  forall f: GenMvPoly; forall g: GenMvPoly; forall i: GenVarElem;
+    ringOfPoly(f) = ringOfPoly(g) ->
+    variablesOfPoly(f) = variablesOfPoly(g) ->
+    variableIndexOf(i) = variablesOfPoly(f) ->
+    fockPairingOver(mulPolyVariable(f, i), g) = fockPairingOver(f, polyPartialDerivative(i, g))
 
 hole theFockPairingMulXFactInternals:
   mathlib_g2.theDerivativeOfAPolynomialAsAPowerSeriesIsThePowerSeriesOfTheDerivativeHolds() ->
@@ -1126,10 +1228,19 @@ proof
       the-derivative-of-a-polynomial-as-a-power-series-is-the-power-series-of-the-derivative]
 qed
 
-// `fockPairing_linSubst`: lemma fockPairing_linSubst f : ∀ g, fockPairing R f (linSubst z g) = fockPairing R (linSubst zᵀ f) g
-// opaque: the vocabulary of the quoted Lean statement
+// `fockPairing_linSubst` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable (n) [Fintype m] (z : Matrix m σ R) [Fintype σ]
+//   lemma fockPairing_linSubst f : ∀ g, fockPairing R f (linSubst z g) = fockPairing R (linSubst zᵀ f) g
+// Here f is a polynomial in the variables m and g one in the variables σ.
 
-pred theFockPairingLinSubstFactHolds()
+macro theFockPairingLinSubstFactHolds =
+  forall z: RingMatrix; forall f: GenMvPoly; forall g: GenMvPoly;
+    ringOfPoly(f) = ringOfMatrix(z) ->
+    ringOfPoly(g) = ringOfMatrix(z) ->
+    variablesOfPoly(f) = rowIndexOfMatrix(z) ->
+    variablesOfPoly(g) = colIndexOfMatrix(z) ->
+    fockPairingOver(f, linearSubstitution(z, g)) =
+      fockPairingOver(linearSubstitution(transposeMatrix(z), f), g)
 
 hole theFockPairingLinSubstFactInternals:
   mathlib_l5.aProductWithAFiniteSumIsTheSumOfTheProductsHolds() ->
@@ -1158,10 +1269,19 @@ proof
       a-ring-homomorphism-commutes-with-substitution-into-a-polynomial]
 qed
 
-// `linSubst_mul`: lemma linSubst_mul : linSubst (A * B) f = linSubst A (linSubst B f)
-// opaque: the vocabulary of the quoted Lean statement
+// `linSubst_mul` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable (A B : Matrix σ σ R) (f g : MvPolynomial σ R)
+//   lemma linSubst_mul : linSubst (A * B) f = linSubst A (linSubst B f)
 
-pred theLinSubstMulFactHolds()
+macro theLinSubstMulFactHolds =
+  forall A: RingMatrix; forall B: RingMatrix; forall f: GenMvPoly;
+    ringOfMatrix(A) = ringOfMatrix(B) ->
+    rowIndexOfMatrix(A) = colIndexOfMatrix(A) ->
+    rowIndexOfMatrix(B) = colIndexOfMatrix(B) ->
+    rowIndexOfMatrix(A) = rowIndexOfMatrix(B) ->
+    ringOfPoly(f) = ringOfMatrix(A) ->
+    variablesOfPoly(f) = rowIndexOfMatrix(A) ->
+    linearSubstitution(mulMatrix(A, B), f) = linearSubstitution(A, linearSubstitution(B, f))
 
 hole theLinSubstMulFactInternals:
   mathlib_g2.substitutingTwiceIsSubstitutingTheCompositeHolds() -> theLinSubstMulFactHolds()
@@ -1178,10 +1298,21 @@ proof
     [using specialize theLinSubstMulFactInternals substituting-twice-is-substituting-the-composite]
 qed
 
-// `map_linSubst`: lemma map_linSubst : MvPolynomial.map ψ (linSubst A f) = linSubst (A.map ψ) (MvPolynomial.map ψ f)
-// opaque: Polynomial, MvPolynomial.map, A.map
+// `map_linSubst` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable (ψ : R →+* R') (A B : Matrix σ σ R) (f : MvPolynomial σ R)
+//   lemma map_linSubst : MvPolynomial.map ψ (linSubst A f) = linSubst (A.map ψ) (MvPolynomial.map ψ f)
 
-pred theMapLinSubstFactHolds()
+oper mapPolyByHomomorphism(psi: RingHomomorphism, f: GenMvPoly) => GenMvPoly
+oper mapMatrixByHomomorphism(psi: RingHomomorphism, A: RingMatrix) => RingMatrix
+
+macro theMapLinSubstFactHolds =
+  forall psi: RingHomomorphism; forall A: RingMatrix; forall f: GenMvPoly;
+    sourceOfHomomorphism(psi) = ringOfMatrix(A) ->
+    rowIndexOfMatrix(A) = colIndexOfMatrix(A) ->
+    ringOfPoly(f) = ringOfMatrix(A) ->
+    variablesOfPoly(f) = rowIndexOfMatrix(A) ->
+    mapPolyByHomomorphism(psi, linearSubstitution(A, f)) =
+      linearSubstitution(mapMatrixByHomomorphism(psi, A), mapPolyByHomomorphism(psi, f))
 
 hole theMapLinSubstFactInternals:
   mathlib_g2.mappingTheCoefficientsCommutesWithSubstitutionHolds() -> theMapLinSubstFactHolds()
@@ -1199,10 +1330,35 @@ proof
       mapping-the-coefficients-commutes-with-substitution]
 qed
 
-// `smul_algebraMap_eq_algebraMap_smul`: [Lean: lemma smul_algebraMap_eq_algebraMap_smul [SMulDistribClass M A R] (a : A) : m • (a : R) = ↑(m • a)]
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of monoid actions on a ring R and on a base ring A with an algebra structure A → R, and of
+// towers of algebras (`Lib/General/Algebra/RingActions`). The data (M, A, R, the algebra map, the actions
+// on A and R) is one bundled `AlgebraAction`; an element m of M carries its bundle.
+// to relocate to lib/general/ring-actions.b4m
 
-pred theLemmaSmulAlgebraMapEqAlgebraMapSmulHolds()
+sort AlgebraAction
+sort AlgebraTower
+sort ActionElem
+
+oper actionOfElem(m: ActionElem) => AlgebraAction
+oper towerActionOfElem(m: ActionElem) => AlgebraTower
+oper baseRingOfAction(AA: AlgebraAction) => RingStructure
+oper topRingOfAction(AA: AlgebraAction) => RingStructure
+oper algebraMapOfAction(AA: AlgebraAction, a: RingElem) => RingElem
+oper actOnTopRing(m: ActionElem, x: RingElem) => RingElem
+oper actOnBaseRing(m: ActionElem, a: RingElem) => RingElem
+
+pred isSmulDistribClass(AA: AlgebraAction)
+
+// `smul_algebraMap_eq_algebraMap_smul` (`Lib/General/Algebra/RingActions`):
+//   variable (M) {R} [Monoid M] [CommRing R] [MulSemiringAction M R] {A} [CommRing A] [Algebra A R] (m : M) [SMul M A]
+//   @[simp] lemma smul_algebraMap_eq_algebraMap_smul [SMulDistribClass M A R] (a : A) : m • (a : R) = ↑(m • a)
+
+macro theLemmaSmulAlgebraMapEqAlgebraMapSmulHolds =
+  forall m: ActionElem; forall a: RingElem;
+    isSmulDistribClass(actionOfElem(m)) ->
+    ringOfElem(a) = baseRingOfAction(actionOfElem(m)) ->
+    actOnTopRing(m, algebraMapOfAction(actionOfElem(m), a)) =
+      algebraMapOfAction(actionOfElem(m), actOnBaseRing(m, a))
 
 hole theLemmaSmulAlgebraMapEqAlgebraMapSmulInternals: theLemmaSmulAlgebraMapEqAlgebraMapSmulHolds()
 
@@ -1215,10 +1371,40 @@ proof
     [by cite theLemmaSmulAlgebraMapEqAlgebraMapSmulInternals]
 qed
 
-// `isAlgClosed`: [Lean: lemma isAlgClosed (h : IsAIC K) : IsAlgClosed K]
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of absolutely integrally closed rings, ring algebras, localizations and divisibility in a
+// commutative ring (`Lib/General/Algebra/AdicRingHomExt`). `IsAIC A` is "every monic polynomial over A of
+// positive degree has a root in A".
+// to relocate to lib/general/adic-ring-hom-ext.b4m
 
-pred theLemmaIsAlgClosedHolds()
+sort RingAlgebra
+sort Submonoid
+sort RingFunction
+
+oper baseOfAlgebra(alg: RingAlgebra) => RingStructure
+oper targetOfAlgebra(alg: RingAlgebra) => RingStructure
+oper ambientOfSubmonoid(S: Submonoid) => RingStructure
+oper sourceOfFunction(T: RingFunction) => RingStructure
+oper targetOfFunction(T: RingFunction) => RingStructure
+oper applyFunction(T: RingFunction, a: RingElem) => RingElem
+oper powerRingElem(x: RingElem, n: Nat) => RingElem
+oper subtractRingElem(x: RingElem, y: RingElem) => RingElem
+
+pred isAbsolutelyIntegrallyClosed(A: RingStructure)
+pred isFieldRing(K: RingStructure)
+pred isAlgebraicallyClosedField = mathlib_lib.isAlgebraicallyClosedField
+pred isLocalizationOf(alg: RingAlgebra, S: Submonoid)
+pred isSurjectiveHomomorphism(f: RingHomomorphism)
+pred dividesRingElem(a: RingElem, b: RingElem)
+pred isNonzeroDivisor(a: RingElem)
+pred isAdicHausdorffAt(pi: RingElem)
+
+// `isAlgClosed` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {K} [Field K]
+//   lemma isAlgClosed (h : IsAIC K) : IsAlgClosed K
+
+macro theLemmaIsAlgClosedHolds =
+  forall K: RingStructure;
+    isFieldRing(K) -> isAbsolutelyIntegrallyClosed(K) -> isAlgebraicallyClosedField(K)
 
 hole theLemmaIsAlgClosedInternals:
   mathlib_g2.aFieldIsAlgebraicallyClosedWhenEveryNonconstantPolynomialHasARootHolds() ->
@@ -1237,10 +1423,16 @@ proof
       a-field-is-algebraically-closed-when-every-nonconstant-polynomial-has-a-root]
 qed
 
-// `of_isLocalization`: [Lean: lemma of_isLocalization (S : Submonoid A) [Algebra A B] [IsLocalization S B] : IsAIC B]
-// opaque: the vocabulary of the quoted Lean statement
+// `of_isLocalization` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {A B} [CommRing A] [CommRing B] [h : IsAIC A]
+//   lemma of_isLocalization (S : Submonoid A) [Algebra A B] [IsLocalization S B] : IsAIC B
 
-pred theLemmaOfIsLocalizationHolds()
+macro theLemmaOfIsLocalizationHolds =
+  forall alg: RingAlgebra; forall S: Submonoid;
+    isAbsolutelyIntegrallyClosed(baseOfAlgebra(alg)) ->
+    ambientOfSubmonoid(S) = baseOfAlgebra(alg) ->
+    isLocalizationOf(alg, S) ->
+    isAbsolutelyIntegrallyClosed(targetOfAlgebra(alg))
 
 hole theLemmaOfIsLocalizationInternals:
   mathlib_g2.aMonicPolynomialOverTheImageOfARingLiftsToAMonicPolynomialOfTheSameDegreeHolds() ->
@@ -1269,10 +1461,34 @@ proof
       evaluating-a-scaled-polynomial-at-a-product-is-the-scaled-evaluation]
 qed
 
-// `smulDistribClass_of_tower`: [Lean: lemma smulDistribClass_of_tower [Algebra A B] [Algebra B R] [IsScalarTower A B R] [MulSemiringAction M B] [SMulDistribClass M A B] (h : ∀ {m : M} (b : B), m • (b : R) = ↑(m • b)) : SMulDistribClass M A R]
-// opaque: the vocabulary of the quoted Lean statement
+// `smulDistribClass_of_tower` (`Lib/General/Algebra/RingActions`):
+//   variable (M) {R} [Monoid M] [CommRing R] {A B} [CommRing A] [CommRing B] [Algebra A R] [SMul M A]
+//   lemma smulDistribClass_of_tower [Algebra A B] [Algebra B R] [IsScalarTower A B R]
+//     [MulSemiringAction M B] [SMulDistribClass M A B] (h : ∀ {m : M} (b : B), m • (b : R) = ↑(m • b)) :
+//     SMulDistribClass M A R
+// The bundle AlgebraTower is (M, A, B, R) with the algebra maps and actions; the predicates isScalarTower,
+// isSmulDistribClassOnMiddle and isSmulDistribClassOnTop are `IsScalarTower A B R`, `SMulDistribClass M A B`
+// and `SMulDistribClass M A R`.
 
-pred theLemmaSmulDistribClassOfTowerHolds()
+oper middleRingOfTower(T: AlgebraTower) => RingStructure
+oper algebraMapOfTower(T: AlgebraTower, b: RingElem) => RingElem
+oper actOnMiddleRing(m: ActionElem, b: RingElem) => RingElem
+oper actOnTopRingOfTower(m: ActionElem, x: RingElem) => RingElem
+
+pred isScalarTower(T: AlgebraTower)
+pred isSmulDistribClassOnMiddle(T: AlgebraTower)
+pred isSmulDistribClassOnTop(T: AlgebraTower)
+
+macro theLemmaSmulDistribClassOfTowerHolds =
+  forall T: AlgebraTower;
+    isScalarTower(T) ->
+    isSmulDistribClassOnMiddle(T) ->
+    (forall m: ActionElem; forall b: RingElem;
+       towerActionOfElem(m) = T ->
+       ringOfElem(b) = middleRingOfTower(T) ->
+       actOnTopRingOfTower(m, algebraMapOfTower(T, b)) =
+         algebraMapOfTower(T, actOnMiddleRing(m, b))) ->
+    isSmulDistribClassOnTop(T)
 
 hole theLemmaSmulDistribClassOfTowerInternals:
   mathlib_g2.theStructureMapOfATowerIsTheCompositeOfTheStructureMapsHolds() ->
@@ -1291,10 +1507,18 @@ proof
       the-structure-map-of-a-tower-is-the-composite-of-the-structure-maps]
 qed
 
-// `eq_of_forall_pow_dvd_sub`: [Lean: lemma eq_of_forall_pow_dvd_sub π [IsHausdorff (span {π}) R] (h : ∀ n, π ^ n ∣ x - y) : x = y]
-// opaque: the vocabulary of the quoted Lean statement
+// `eq_of_forall_pow_dvd_sub` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {R} [CommRing R] {π x y : R}
+//   lemma eq_of_forall_pow_dvd_sub π [IsHausdorff (span {π}) R] (h : ∀ n, π ^ n ∣ x - y) : x = y
+// `IsHausdorff (span {π}) R` is the vocabulary predicate isAdicHausdorffAt(pi).
 
-pred theLemmaEqOfForallPowDvdSubHolds()
+macro theLemmaEqOfForallPowDvdSubHolds =
+  forall pi: RingElem; forall x: RingElem; forall y: RingElem;
+    ringOfElem(x) = ringOfElem(pi) ->
+    ringOfElem(y) = ringOfElem(pi) ->
+    isAdicHausdorffAt(pi) ->
+    (forall n: Nat; dividesRingElem(powerRingElem(pi, n), subtractRingElem(x, y))) ->
+    x = y
 
 hole theLemmaEqOfForallPowDvdSubInternals:
   mathlib_g2.twoElementsOfAHausdorffModuleAreEqualExactlyWhenTheyAreCongruentModEveryPowerHolds() ->
@@ -1328,10 +1552,27 @@ proof
       congruent-elements-have-difference-in-the-submodule]
 qed
 
-// `pow_dvd_of_map`: [Lean: lemma pow_dvd_of_map {ϖ} {T : R → S} (hT : ∀ a, T (π * a) = ϖ * T a) (h₀ : ϖ ∈ nonZeroDivisors S) (h : ∀ a, ϖ ∣ T a → π ∣ a) (H : ϖ ^ n ∣ T x) : π ^ n ∣ x]
-// opaque: the vocabulary of the quoted Lean statement
+// `pow_dvd_of_map` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {R S} [CommRing R] [CommRing S] {π x : R} {n : ℕ}
+//   lemma pow_dvd_of_map {ϖ} {T : R → S} (hT : ∀ a, T (π * a) = ϖ * T a) (h₀ : ϖ ∈ nonZeroDivisors S)
+//     (h : ∀ a, ϖ ∣ T a → π ∣ a) (H : ϖ ^ n ∣ T x) : π ^ n ∣ x
+// `T : R → S` is an arbitrary function between the carriers, the sort RingFunction.
 
-pred theLemmaPowDvdOfMapHolds(n: Nat)
+macro theLemmaPowDvdOfMapHolds(n) =
+  forall T: RingFunction; forall pi: RingElem; forall varpi: RingElem; forall x: RingElem;
+    ringOfElem(pi) = sourceOfFunction(T) ->
+    ringOfElem(x) = sourceOfFunction(T) ->
+    ringOfElem(varpi) = targetOfFunction(T) ->
+    (forall a: RingElem;
+       ringOfElem(a) = sourceOfFunction(T) ->
+       applyFunction(T, mulRingElem(pi, a)) = mulRingElem(varpi, applyFunction(T, a))) ->
+    isNonzeroDivisor(varpi) ->
+    (forall a: RingElem;
+       ringOfElem(a) = sourceOfFunction(T) ->
+       dividesRingElem(varpi, applyFunction(T, a)) ->
+       dividesRingElem(pi, a)) ->
+    dividesRingElem(powerRingElem(varpi, n), applyFunction(T, x)) ->
+    dividesRingElem(powerRingElem(pi, n), x)
 
 hole theLemmaPowDvdOfMapInternals:
   mathlib_g2.aNonzeroDivisorCancelsOnTheLeftHolds() ->
@@ -1354,10 +1595,16 @@ proof
       a-successor-power-is-the-base-times-the-power]
 qed
 
-// `exists_pow_eq`: [Lean: lemma exists_pow_eq n [q : NeZero n] a : ∃ x : A, x ^ n = a]
-// opaque: the vocabulary of the quoted Lean statement
+// `exists_pow_eq` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {A} [CommRing A] [h : IsAIC A]
+//   lemma exists_pow_eq n [q : NeZero n] a : ∃ x : A, x ^ n = a
 
-pred theLemmaExistsPowEqHolds(n: Nat)
+macro theLemmaExistsPowEqHolds(n) =
+  forall A: RingStructure;
+    isAbsolutelyIntegrallyClosed(A) ->
+    n != ZERO_NAT ->
+    forall a: RingElem;
+      ringOfElem(a) = A -> (exists x: RingElem; ringOfElem(x) = A and powerRingElem(x, n) = a)
 
 hole theLemmaExistsPowEqInternals:
   mathlib_g2.theBinomialXToTheNMinusCIsMonicHolds() ->
@@ -1375,10 +1622,15 @@ proof
     [using specialize theLemmaExistsPowEqInternals the-binomial-x-to-the-n-minus-c-is-monic]
 qed
 
-// `of_surjective`: [Lean: lemma of_surjective (s : (⇑f).Surjective) : IsAIC B]
-// opaque: the vocabulary of the quoted Lean statement
+// `of_surjective` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {A B} [CommRing A] [CommRing B] [h : IsAIC A] {f : A →+* B}
+//   lemma of_surjective (s : (⇑f).Surjective) : IsAIC B
 
-pred theLemmaOfSurjectiveHolds()
+macro theLemmaOfSurjectiveHolds =
+  forall f: RingHomomorphism;
+    isAbsolutelyIntegrallyClosed(sourceOfHomomorphism(f)) ->
+    isSurjectiveHomomorphism(f) ->
+    isAbsolutelyIntegrallyClosed(targetOfHomomorphism(f))
 
 hole theLemmaOfSurjectiveInternals:
   mathlib_g2.aMonicPolynomialOverTheImageOfARingLiftsToAMonicPolynomialOfTheSameDegreeHolds() ->
@@ -1397,10 +1649,62 @@ proof
       a-monic-polynomial-over-the-image-of-a-ring-lifts-to-a-monic-polynomial-of-the-same-degree]
 qed
 
-// `mem_range_of_approx`: [Lean: lemma mem_range_of_approx [s : Fact (shiftDiff N π).Surjective] [i : Fact (shiftDiff M π').Injective] (f : N →+ M) (hf : ∀ n, f (π • n) = π' • f n) {X : Type*} (g : X → M) (h : ∀ x, ∃ n y, g x = f n + π' • g y) x : ∃ n, f n = g x]
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of modules over commutative rings, their elements, additive maps and families of elements
+// indexed by a type (`Lib/General/Algebra/SuccessiveApprox`).
+// to relocate to lib/general/successive-approx.b4m
 
-pred theLemmaMemRangeOfApproxHolds()
+sort ModuleObj
+sort ModuleElem
+sort ModuleAddMap
+sort ModuleFamily
+sort FamilyIndexElem
+
+oper ringOfModule(N: ModuleObj) => RingStructure
+oper moduleOfElem(n: ModuleElem) => ModuleObj
+oper sourceOfAddMap(f: ModuleAddMap) => ModuleObj
+oper targetOfAddMap(f: ModuleAddMap) => ModuleObj
+oper applyAddMap(f: ModuleAddMap, n: ModuleElem) => ModuleElem
+oper scaleModuleElem(r: RingElem, n: ModuleElem) => ModuleElem
+oper addModuleElem(a: ModuleElem, b: ModuleElem) => ModuleElem
+oper moduleOfFamily(g: ModuleFamily) => ModuleObj
+oper familyIndexOfElem(x: FamilyIndexElem) => FamilyIndexSort
+oper familyIndexOfFamily(g: ModuleFamily) => FamilyIndexSort
+oper familyValueAt(g: ModuleFamily, x: FamilyIndexElem) => ModuleElem
+
+sort FamilyIndexSort
+
+pred isShiftDiffSurjective(N: ModuleObj, pi: RingElem)
+pred isShiftDiffInjective(M: ModuleObj, pi: RingElem)
+
+// `mem_range_of_approx` (`Lib/General/Algebra/SuccessiveApprox`):
+//   variable {R R' N M} [CommRing R] [CommRing R'] [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R' M]
+//     {π : R} {π' : R'}
+//   lemma mem_range_of_approx [s : Fact (shiftDiff N π).Surjective] [i : Fact (shiftDiff M π').Injective]
+//     (f : N →+ M) (hf : ∀ n, f (π • n) = π' • f n) {X : Type*} (g : X → M)
+//     (h : ∀ x, ∃ n y, g x = f n + π' • g y) x : ∃ n, f n = g x
+// Successive approximation: `shiftDiff N π` is the shift-difference map on sequences in N.
+
+macro theLemmaMemRangeOfApproxHolds =
+  forall f: ModuleAddMap; forall g: ModuleFamily; forall pi: RingElem; forall pi2: RingElem;
+  forall x: FamilyIndexElem;
+    ringOfElem(pi) = ringOfModule(sourceOfAddMap(f)) ->
+    ringOfElem(pi2) = ringOfModule(targetOfAddMap(f)) ->
+    moduleOfFamily(g) = targetOfAddMap(f) ->
+    familyIndexOfElem(x) = familyIndexOfFamily(g) ->
+    isShiftDiffSurjective(sourceOfAddMap(f), pi) ->
+    isShiftDiffInjective(targetOfAddMap(f), pi2) ->
+    (forall n: ModuleElem;
+       moduleOfElem(n) = sourceOfAddMap(f) ->
+       applyAddMap(f, scaleModuleElem(pi, n)) = scaleModuleElem(pi2, applyAddMap(f, n))) ->
+    (forall y: FamilyIndexElem;
+       familyIndexOfElem(y) = familyIndexOfFamily(g) ->
+       (exists n: ModuleElem; exists z: FamilyIndexElem;
+          (moduleOfElem(n) = sourceOfAddMap(f) and
+           familyIndexOfElem(z) = familyIndexOfFamily(g) and
+           familyValueAt(g, y) =
+             addModuleElem(applyAddMap(f, n), scaleModuleElem(pi2, familyValueAt(g, z)))))) ->
+    (exists n: ModuleElem;
+       (moduleOfElem(n) = sourceOfAddMap(f) and applyAddMap(f, n) = familyValueAt(g, x)))
 
 hole theLemmaMemRangeOfApproxInternals: theLemmaMemRangeOfApproxHolds()
 
@@ -1413,10 +1717,33 @@ proof
     [by cite theLemmaMemRangeOfApproxInternals]
 qed
 
-// `eq_zero_of_forall_pow_dvd`: [Lean: lemma eq_zero_of_forall_pow_dvd (h : ∀ n, cast π ^ n ∣ x) : x = 0]
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of adic completions of a commutative ring R at an element π (`Lib/General/Algebra/RingActions`).
+// An element of `AdicCompletion (span {π}) R` is one sort with the element π as a projection.
+// to relocate to lib/general/ring-actions.b4m
 
-pred theLemmaEqZeroOfForallPowDvdHolds()
+sort CompletionElem
+
+oper uniformizerOfCompletionElem(x: CompletionElem) => RingElem
+oper castToCompletion(pi: RingElem, y: RingElem) => CompletionElem
+oper powerCompletionElem(x: CompletionElem, n: Nat) => CompletionElem
+oper subtractCompletionElem(x: CompletionElem, y: CompletionElem) => CompletionElem
+oper zeroCompletionElem(pi: RingElem) => CompletionElem
+
+pred dividesCompletionElem(a: CompletionElem, b: CompletionElem)
+pred isAdicCompleteCompletion(pi: RingElem)
+
+// `eq_zero_of_forall_pow_dvd` (`Lib/General/Algebra/RingActions`):
+//   variable {π : R} (x : AdicCompletion (span {π}) R)
+//   lemma eq_zero_of_forall_pow_dvd (h : ∀ n, cast π ^ n ∣ x) : x = 0
+
+macro theLemmaEqZeroOfForallPowDvdHolds =
+  forall x: CompletionElem;
+    (forall n: Nat;
+       dividesCompletionElem(
+         powerCompletionElem(
+           castToCompletion(uniformizerOfCompletionElem(x), uniformizerOfCompletionElem(x)), n),
+         x)) ->
+    x = zeroCompletionElem(uniformizerOfCompletionElem(x))
 
 hole theLemmaEqZeroOfForallPowDvdInternals:
   mathlib_g2.twoElementsOfAHausdorffModuleAreEqualExactlyWhenTheyAreCongruentModEveryPowerHolds() ->
@@ -1450,10 +1777,19 @@ proof
       an-element-is-in-the-span-of-two-elements-exactly-when-it-is-a-combination]
 qed
 
-// `exists_eq_pow_mul_of_not_forall_dvd`: [Lean: lemma exists_eq_pow_mul_of_not_forall_dvd (π x : R) (h : ¬∀ n, π ^ n ∣ x) : ∃ n c, x = π ^ n * c ∧ ¬π ∣ c]
-// opaque: the vocabulary of the quoted Lean statement
+// `exists_eq_pow_mul_of_not_forall_dvd` (`Lib/General/Algebra/SuccessiveApprox`):
+//   variable {R} [CommRing R]
+//   lemma exists_eq_pow_mul_of_not_forall_dvd (π x : R) (h : ¬∀ n, π ^ n ∣ x) :
+//     ∃ n c, x = π ^ n * c ∧ ¬π ∣ c
 
-pred theLemmaExistsEqPowMulOfNotForallDvdHolds()
+macro theLemmaExistsEqPowMulOfNotForallDvdHolds =
+  forall pi: RingElem; forall x: RingElem;
+    ringOfElem(x) = ringOfElem(pi) ->
+    (not (forall n: Nat; dividesRingElem(powerRingElem(pi, n), x))) ->
+    (exists n: Nat; exists c: RingElem;
+       (ringOfElem(c) = ringOfElem(pi) and
+        x = mulRingElem(powerRingElem(pi, n), c) and
+        (not dividesRingElem(pi, c))))
 
 hole theLemmaExistsEqPowMulOfNotForallDvdInternals:
   mathlib_g2.aNonzeroElementOfAnIntegralDomainWithBoundedPowersIsAPowerTimesANondivisibleElementHolds() ->
@@ -1472,10 +1808,18 @@ proof
       a-nonzero-element-of-an-integral-domain-with-bounded-powers-is-a-power-times-a-nondivisible-element]
 qed
 
-// `exists_approx`: [Lean: lemma exists_approx n : ∃ y : R, cast π ^ n ∣ x - y]
-// opaque: the vocabulary of the quoted Lean statement
+// `exists_approx` (`Lib/General/Algebra/RingActions`):
+//   variable {π : R} (x : AdicCompletion (span {π}) R)
+//   lemma exists_approx n : ∃ y : R, cast π ^ n ∣ x - y
 
-pred theLemmaExistsApproxHolds(n: Nat)
+macro theLemmaExistsApproxHolds(n) =
+  forall x: CompletionElem;
+    (exists y: RingElem;
+       (ringOfElem(y) = ringOfElem(uniformizerOfCompletionElem(x)) and
+        dividesCompletionElem(
+          powerCompletionElem(
+            castToCompletion(uniformizerOfCompletionElem(x), uniformizerOfCompletionElem(x)), n),
+          subtractCompletionElem(x, castToCompletion(uniformizerOfCompletionElem(x), y)))))
 
 hole theLemmaExistsApproxInternals: forall n: Nat; theLemmaExistsApproxHolds(n)
 
@@ -1488,10 +1832,19 @@ proof
     [by cite theLemmaExistsApproxInternals]
 qed
 
-// `isAdicComplete_over_base`: [Lean: lemma isAdicComplete_over_base [Algebra S R] (h : IsAdicComplete (span {(p : R)}) R) : IsAdicComplete (span {(p : S)}) R]
-// opaque: the vocabulary of the quoted Lean statement
+// `isAdicComplete_over_base` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {R S : Type*} [CommRing R] [CommRing S] {p : ℕ}
+//   lemma isAdicComplete_over_base [Algebra S R] (h : IsAdicComplete (span {(p : R)}) R) :
+//     IsAdicComplete (span {(p : S)}) R
+// Not expressed: `IsAdicComplete I M` is two predicates, the completeness of R as a module over itself
+// for the ideal generated by the natural number p, and its completeness as a module over S.
 
-pred theLemmaIsAdicCompleteOverBaseHolds(p: Nat)
+pred isAdicCompleteAtNatural(R: RingStructure, p: Nat)
+pred isAdicCompleteOverBaseAtNatural(alg: RingAlgebra, p: Nat)
+
+macro theLemmaIsAdicCompleteOverBaseHolds(p) =
+  forall alg: RingAlgebra;
+    isAdicCompleteAtNatural(targetOfAlgebra(alg), p) -> isAdicCompleteOverBaseAtNatural(alg, p)
 
 hole theLemmaIsAdicCompleteOverBaseInternals:
   mathlib_g2.adicCompletenessOfAnAlgebraDoesNotDependOnTheBaseRingHolds() ->
@@ -1511,10 +1864,17 @@ proof
       adic-completeness-of-an-algebra-does-not-depend-on-the-base-ring]
 qed
 
-// `isSMulRegular_completion`: [Lean: lemma isSMulRegular_completion {n : ℕ} (h : IsSMulRegular X n) : IsSMulRegular (AdicCompletion (span {(n : R)}) X) n]
-// opaque: the vocabulary of the quoted Lean statement
+// `isSMulRegular_completion` (`Lib/General/Algebra/RingActions`):
+//   variable {R} [CommRing R] {X} [AddCommGroup X] [Module R X]
+//   lemma isSMulRegular_completion {n : ℕ} (h : IsSMulRegular X n) :
+//     IsSMulRegular (AdicCompletion (span {(n : R)}) X) n
+// `IsSMulRegular X n` is that multiplication by the natural number n is injective on X.
 
-pred theLemmaIsSMulRegularCompletionHolds(n: Nat)
+pred isSmulRegularByNatural(X: ModuleObj, n: Nat)
+pred isSmulRegularByNaturalOnCompletion(X: ModuleObj, n: Nat)
+
+macro theLemmaIsSMulRegularCompletionHolds(n) =
+  forall X: ModuleObj; isSmulRegularByNatural(X, n) -> isSmulRegularByNaturalOnCompletion(X, n)
 
 hole theLemmaIsSMulRegularCompletionInternals:
   mathlib_g2.aPrincipalIdealActsByTheMultipleOfTheSubmoduleHolds() ->
@@ -1538,10 +1898,25 @@ proof
       a-natural-cast-scalar-acts-as-the-natural-multiple]
 qed
 
-// `genIndex_natCast` (`lib/general/algebra.b4m`): `lemma genIndex_natCast [NumberField.IsCMField E] (k : ℕ) : genIndex (k : 𝔸f E) = (k ^ numInfPlaces E) ^ 2`
-// opaque: adeles, finite adeles 𝔸f E, NumberField.IsCMField, instance [NumberField.IsCMField E]
+// `genIndex_natCast` (`Lib/General/Algebra/LatticeComplement`):
+//   variable {E} [Field E] [NumberField E]
+//   lemma genIndex_natCast [NumberField.IsCMField E] (k : ℕ) : genIndex (k : 𝔸f E) = (k ^ numInfPlaces E) ^ 2
+// `genIndex` (`Lib/General/Measure/HaarModulus`) is the multiplicative character of a locally compact ring
+// sending a unit to the inverse of its Haar modulus and a non-unit to 0, here on the finite adeles 𝔸f E.
+// to relocate to lib/general/measure.b4m
 
-pred theGenIndexNatCastResultHolds(E: NumberField, k: Nat)
+sort FiniteAdeleElem
+
+oper natCastFiniteAdele(E: NumberField, k: Nat) => FiniteAdeleElem
+oper genIndex(a: FiniteAdeleElem) => Real
+oper numInfPlaces(E: NumberField) => Nat
+oper natToReal(n: Nat) => Real
+
+const TWO_NAT: Nat = peano.succ(ONE_NAT)
+
+macro theGenIndexNatCastResultHolds(E, k) =
+  isCMField(E) ->
+  genIndex(natCastFiniteAdele(E, k)) = powerReal(powerReal(natToReal(k), numInfPlaces(E)), TWO_NAT)
 
 hole theGenIndexNatCastResultInternals:
   adelic_modulus.theGeneralIndexOfAFiniteIdeleIsTheInverseOfItsAbsoluteValue() ->
@@ -1571,10 +1946,39 @@ proof
       the-norm-of-a-natural-number-is-the-power-of-the-degree]
 qed
 
-// `exists_preimageLattice_eq_colLattice` (`Lib/General/Algebra/LatticeComplement`): For an adelic pair R ⊂ A and a left invertible matrix m over A, there is an invertible a whose columns span {y | my integral} over R, with ma primitive over R.
-// opaque: the vocabulary of the quoted Lean statement
+// `exists_preimageLattice_eq_colLattice` (`Lib/General/Algebra/LatticeComplement`):
+//   variable {A} [CommRing A] {R : Subring A} {π σ : Type} [Fintype π] {m : Matrix π σ A} [StarRing A]
+//     [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [PolishSpace A] [ad : IsAdelic R]
+//   lemma exists_preimageLattice_eq_colLattice (h : HasLeftInv m) :
+//     ∃ a : GL σ A, preimageLattice R m = colLattice R a.1 ∧ IsPrimitiveMatrix R (m * a.1)
+// For an adelic pair R ⊂ A and a left invertible matrix m over A, there is an invertible a whose columns span
+// {y | my integral} over R, with ma primitive over R.
+// Not expressed: the topological and star structure of A is carried by the predicate isAdelicSubring(R);
+// `a : GL σ A` is a square invertible matrix over A with index σ, the column index of m.
+// to relocate to lib/general/linear-algebra.b4m
 
-pred leanExistsPreimageLatticeEqColLatticeHolds()
+sort RingLattice
+
+oper preimageLattice(S: Subring, m: RingMatrix) => RingLattice
+oper columnLattice(S: Subring, a: RingMatrix) => RingLattice
+
+pred isAdelicSubring(S: Subring)
+pred hasLeftInverse(m: RingMatrix)
+pred isInvertibleMatrix(a: RingMatrix)
+pred isPrimitiveMatrix(S: Subring, M: RingMatrix)
+
+macro leanExistsPreimageLatticeEqColLatticeHolds =
+  forall S: Subring; forall m: RingMatrix;
+    isAdelicSubring(S) ->
+    ringOfMatrix(m) = ambientOfSubring(S) ->
+    hasLeftInverse(m) ->
+    (exists a: RingMatrix;
+       (ringOfMatrix(a) = ambientOfSubring(S) and
+        rowIndexOfMatrix(a) = colIndexOfMatrix(m) and
+        colIndexOfMatrix(a) = colIndexOfMatrix(m) and
+        isInvertibleMatrix(a) and
+        preimageLattice(S, m) = columnLattice(S, a) and
+        isPrimitiveMatrix(S, mulMatrix(m, a))))
 
 hole leanExistsPreimageLatticeEqColLatticeInternals:
   linear_algebra.leanIsIntTransposeHolds() ->
@@ -1602,10 +2006,25 @@ proof
       a-left-inverse-is-a-right-inverse-in-a-commutative-monoid]
 qed
 
-// `jet_monomial`: lemma jet_monomial : jet R (monomial α a) F = a * (α.prod fun _ : σ ↦ (↑·!)) * F.coeff α
-// opaque: the vocabulary of the quoted Lean statement
+// `jet_monomial` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable {σ R : Type} [CommRing R] (α : σ →₀ ℕ) (a : R) (F : MvPowerSeries σ R)
+//   lemma jet_monomial : jet R (monomial α a) F = a * (α.prod fun _ : σ ↦ (↑·!)) * F.coeff α
+// `α.prod fun _ ↦ (↑·!)` is the product of the factorials of the exponents of α, cast into R.
 
-pred theJetMonomialFactHolds()
+sort GenExponent
+
+oper exponentIndexOf(alpha: GenExponent) => IndexType
+oper monomialPoly(alpha: GenExponent, a: RingElem) => GenMvPoly
+oper exponentFactorialProduct(R: RingStructure, alpha: GenExponent) => RingElem
+oper seriesCoefficient(F: GenMvSeries, alpha: GenExponent) => RingElem
+
+macro theJetMonomialFactHolds =
+  forall alpha: GenExponent; forall a: RingElem; forall F: GenMvSeries;
+    ringOfSeries(F) = ringOfElem(a) ->
+    variablesOfSeries(F) = exponentIndexOf(alpha) ->
+    jetOver(monomialPoly(alpha, a), F) =
+      mulRingElem(mulRingElem(a, exponentFactorialProduct(ringOfElem(a), alpha)),
+        seriesCoefficient(F, alpha))
 
 hole theJetMonomialFactInternals: theJetMonomialFactHolds()
 
@@ -1623,7 +2042,21 @@ qed
 
 pred theNormOfAnElementOfThePadicNumbersIsTheNormOfItsImageInANormedAlgebraHolds = mathlib_e6.theNormOfAnElementOfThePadicNumbersIsTheNormOfItsImageInANormedAlgebraHolds
 pred aNaturalNumberPrimeToThePrimeHasNormOneInThePadicIntegersHolds = mathlib_d7.aNaturalNumberPrimeToThePrimeHasNormOneInThePadicIntegersHolds
-pred leanNormNatCastEqOneHolds(p: Nat, n: Nat)
+
+// `Nat.Coprime.norm_natCast_eq_one` (`Lib/General/Algebra/AdicRingHomExt`):
+//   variable {p n : ℕ} [Fact p.Prime]
+//   lemma Nat.Coprime.norm_natCast_eq_one (h : p.Coprime n) F [NormedField F] [PadicField F p] : ‖(n : F)‖ = 1
+// `PadicField F p` is a normed field F that is a normed algebra over ℚ_[p].
+
+oper natCastInRing(F: RingStructure, n: Nat) => RingElem
+oper ringElemNorm(x: RingElem) => Real
+
+pred isPadicFieldOver(F: RingStructure, p: Nat)
+
+macro leanNormNatCastEqOneHolds(p, n) =
+  isPrime(p) ->
+  gcdNat(p, n) = ONE_NAT ->
+  forall F: RingStructure; isPadicFieldOver(F, p) -> ringElemNorm(natCastInRing(F, n)) = ONE_REAL
 
 hole leanNormNatCastEqOneInternals:
   theNormOfAnElementOfThePadicNumbersIsTheNormOfItsImageInANormedAlgebraHolds() ->
@@ -1654,10 +2087,16 @@ proof
       a-natural-number-prime-to-the-prime-has-norm-one-in-the-padic-integers]
 qed
 
-// `IsIntMatrix.adjugate` (`Lib/General/Algebra/GeneralisedIndex`): Lean signature: lemma IsIntMatrix.adjugate (h : IsIntMatrix R M) : IsIntMatrix R M.adjugate
-// opaque: the vocabulary of the quoted Lean statement
+// `IsIntMatrix.adjugate` (`Lib/General/Algebra/GeneralisedIndex`):
+//   variable {A} [CommRing A] {R : Subring A} {n} [Fintype n] {M : Matrix n n A}
+//   lemma IsIntMatrix.adjugate (h : IsIntMatrix R M) : IsIntMatrix R M.adjugate
 
-pred leanIsIntMatrixAdjugateHolds()
+macro leanIsIntMatrixAdjugateHolds =
+  forall S: Subring; forall M: RingMatrix;
+    ringOfMatrix(M) = ambientOfSubring(S) ->
+    rowIndexOfMatrix(M) = colIndexOfMatrix(M) ->
+    isIntMatrix(S, M) ->
+    isIntMatrix(S, adjugate(M))
 
 hole leanIsIntMatrixAdjugateInternals:
   mathlib_k3.aRingHomomorphismCommutesWithTheAdjugateAndTheDeterminantAndAMatrixWithEntriesInASubringHasImageInTheSubringHolds() ->
@@ -1676,10 +2115,14 @@ proof
       a-ring-homomorphism-commutes-with-the-adjugate-and-the-determinant-and-amatrix-with-entries-in-asubring-has-image-in-the-subring]
 qed
 
-// `isAdicComplete` (`Lib/General/Algebra/RingActions`): Lean signature: lemma isAdicComplete : IsAdicComplete (span {(π : type_of% x)}) (type_of% x)
-// opaque: the vocabulary of the quoted Lean statement
+// `isAdicComplete` (`Lib/General/Algebra/RingActions`):
+//   variable {π : R} (x : AdicCompletion (span {π}) R)
+//   lemma isAdicComplete : IsAdicComplete (span {(π : type_of% x)}) (type_of% x)
+// The type of x is the adic completion of R at π, and the lemma says that this ring is complete for the ideal
+// generated by π.
 
-pred leanIsAdicCompleteHolds()
+macro leanIsAdicCompleteHolds =
+  forall x: CompletionElem; isAdicCompleteCompletion(uniformizerOfCompletionElem(x))
 
 hole leanIsAdicCompleteInternals:
   mathlib_k3.aRingThatIsCompleteForAnIdealGeneratedByFinitelyManyElementsIsAdicallyCompleteForTheIdealSpanningThemHolds() ->
@@ -1698,10 +2141,16 @@ proof
       a-ring-that-is-complete-for-an-ideal-generated-by-finitely-many-elements-is-adically-complete-for-the-ideal-spanning-them]
 qed
 
-// `Lib/General/Algebra/ZerosCostDegree`: Lean signature: @[local simp↓] lemma jet_mul_X : jet R (f * X i) F = jet R f (F.pderiv i)
-// opaque: the vocabulary of the quoted Lean statement
+// `jet_mul_X` (`Lib/General/Algebra/ZerosCostDegree`):
+//   variable {σ R : Type} [CommRing R] (f : MvPolynomial σ R) (F : MvPowerSeries σ R) (i : σ)
+//   @[local simp↓] lemma jet_mul_X : jet R (f * X i) F = jet R f (F.pderiv i)
 
-pred leanJetMulXHolds()
+macro leanJetMulXHolds =
+  forall f: GenMvPoly; forall F: GenMvSeries; forall i: GenVarElem;
+    ringOfPoly(f) = ringOfSeries(F) ->
+    variablesOfPoly(f) = variablesOfSeries(F) ->
+    variableIndexOf(i) = variablesOfPoly(f) ->
+    jetOver(mulPolyVariable(f, i), F) = jetOver(f, seriesPartialDerivative(i, F))
 
 hole leanJetMulXInternals:
   theCoefficientOfAPartialDerivativeOfAPowerSeriesIsTheShiftedCoefficientTimesTheExponentHolds() ->
@@ -1720,10 +2169,22 @@ proof
       the-coefficient-of-apartial-derivative-of-apower-series-is-t]
 qed
 
-// `Lib/General/Algebra/JetChainRule`: Lean signature: lemma jet_subst_linearSeries [Fintype κ] (M : Matrix ι κ R) P : ∀ F, jet R P (subst (linearSeries <| M ·) F) = jet R (linSubst M P) F
-// opaque: the vocabulary of the quoted Lean statement
+// `jet_subst_linearSeries` (`Lib/General/Algebra/JetChainRule`):
+//   variable {ι : Type} {κ} {R : Type} [CommRing R] [Fintype ι]
+//   lemma jet_subst_linearSeries [Fintype κ] (M : Matrix ι κ R) P : ∀ F,
+//     jet R P (subst (linearSeries <| M ·) F) = jet R (linSubst M P) F
+// Chain rule for a linear substitution: for a matrix M, the jet along P of F(Mz) equals the jet of F along
+// the polynomial P(Mᵀx). `subst (linearSeries <| M ·) F` is substituteLinearSeries(M, F).
 
-pred leanJetSubstLinearSeriesHolds()
+oper substituteLinearSeries(M: RingMatrix, F: GenMvSeries) => GenMvSeries
+
+macro leanJetSubstLinearSeriesHolds =
+  forall M: RingMatrix; forall P: GenMvPoly; forall F: GenMvSeries;
+    ringOfPoly(P) = ringOfMatrix(M) ->
+    variablesOfPoly(P) = colIndexOfMatrix(M) ->
+    ringOfSeries(F) = ringOfMatrix(M) ->
+    variablesOfSeries(F) = rowIndexOfMatrix(M) ->
+    jetOver(P, substituteLinearSeries(M, F)) = jetOver(linearSubstitution(M, P), F)
 
 hole leanJetSubstLinearSeriesInternals:
   leanJetMulXHolds() ->

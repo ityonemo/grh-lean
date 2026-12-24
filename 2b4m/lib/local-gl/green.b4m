@@ -8,6 +8,205 @@ theory groups <<< "../general/groups.b4m"
 
 sort Data = setup.Data
 
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Nat = peano.Nat
+sort Complex = complex.Complex
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = peano.ONE
+const ZERO = complex.ZERO
+const ONE = complex.ONE
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper powerNat = peano.power
+oper add = complex.add
+oper mul = complex.mul
+oper conj = complex.conj
+oper neg = complex.neg
+oper powerComplex = complex.powerAtNatural
+
+pred lessThanNat = peano.lessThan
+pred dividesNat = peano.divides
+
+// Vocabulary of `Lib/LocalGL/Green/FrobeniusOrbits` and `CuspidalInnerProduct`, declared as undefined
+// symbols. The Lean index data (`k`, `K` are types with `[Field k] [Finite k] [Field K] [Algebra k K]`)
+// is carried by the sorts `BaseField`, `ExtensionField` and the predicates `isFiniteField`,
+// `isAlgebraOver`.
+
+sort BaseField
+
+pred isFiniteField(k: BaseField)
+
+sort ExtensionField
+
+pred isAlgebraOver(l: ExtensionField, k: BaseField)
+
+// an element of `k`
+
+sort BaseElement
+
+pred isElementOfBase(a: BaseElement, k: BaseField)
+
+// an element of `K`
+
+sort ExtensionElement
+
+pred isElementOfExtension(x: ExtensionElement, l: ExtensionField)
+
+// `k[X]`
+
+sort Polynomial
+
+pred isPolynomialOver(p: Polynomial, k: BaseField)
+
+// `Nat.card k`
+
+oper cardinality(k: BaseField) => Nat
+
+// `algebraMap k K a`
+
+oper algebraMap(l: ExtensionField, a: BaseElement) => ExtensionElement
+
+// `(0 : K)` and `(1 : K)`
+
+oper zeroOf(l: ExtensionField) => ExtensionElement
+oper oneOf(l: ExtensionField) => ExtensionElement
+
+// `x ^ n` in `K`
+
+oper powerElement(x: ExtensionElement, n: Nat) => ExtensionElement
+
+// `x * y` in `K`
+
+oper mulElement(x: ExtensionElement, y: ExtensionElement) => ExtensionElement
+
+// `P.natDegree`
+
+oper natDegree(p: Polynomial) => Nat
+
+// `Irreducible P`
+
+pred isIrreducible(p: Polynomial)
+
+// `aeval x P`
+
+oper aeval(x: ExtensionElement, p: Polynomial) => ExtensionElement
+
+// `Multiset K`
+
+sort Multiset
+
+// `P.aroots K`
+
+oper aroots(l: ExtensionField, p: Polynomial) => Multiset
+
+// `Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range n)`
+
+oper frobeniusOrbit(k: BaseField, x: ExtensionElement, n: Nat) => Multiset
+
+// `∑ i ∈ .range r, Q ^ i`
+
+oper sumOfPowers(q: Nat, r: Nat) => Nat
+
+// `MulChar K ℂ`
+
+sort ExtensionCharacter
+
+// `MulChar k ℂ`
+
+sort BaseCharacter
+
+// `T x` for `T : MulChar K ℂ`
+
+oper extensionCharacterValue(t: ExtensionCharacter, x: ExtensionElement) => Complex
+
+// `χ a` for `χ : MulChar k ℂ`
+
+oper baseCharacterValue(chi: BaseCharacter, a: BaseElement) => Complex
+
+// `T ^ e`
+
+oper extensionCharacterPower(t: ExtensionCharacter, e: Nat) => ExtensionCharacter
+
+// `exp (2 * Real.pi * I / n)`
+
+oper primitiveRootOfUnity(n: Nat) => Complex
+
+// `thetaChar T Q x`
+
+oper thetaChar(t: ExtensionCharacter, q: Nat, x: ExtensionElement) => ExtensionCharacter
+
+// `(charName T χ : kˣ).1`
+
+oper charName(t: ExtensionCharacter, chi: BaseCharacter) => BaseElement
+
+// `IsFaithfulMulChar K T`: K is algebraically closed and T is injective
+
+pred isFaithfulMulChar(l: ExtensionField, t: ExtensionCharacter)
+
+// `SimClass k`
+
+sort SimClass
+
+pred isSimClassOver(c: SimClass, k: BaseField)
+
+// `Hall k`
+
+sort HallFunction
+
+pred isHallOver(f: HallFunction, k: BaseField)
+
+// `F c`
+
+oper hallValue(f: HallFunction, c: SimClass) => Complex
+
+// `f + h`
+
+oper hallAdd(f: HallFunction, h: HallFunction) => HallFunction
+
+// `a • f`
+
+oper hallSmul(a: Complex, f: HallFunction) => HallFunction
+
+// `(1 : Hall k)`
+
+oper hallOne(k: BaseField) => HallFunction
+
+// `SimClass.dim`
+
+oper dimClass(c: SimClass) => Nat
+
+// `ι` finite index types of a tuple of fields `k : ι → Type`
+
+sort FieldFamily
+
+pred isFiniteFieldFamily(kk: FieldFamily)
+
+// `c : ∀ w, Polynomial (k w)`
+
+sort PolynomialFamily
+
+pred isPolynomialFamilyOver(c: PolynomialFamily, kk: FieldFamily)
+
+// `n` with `[Fintype n]`
+
+sort FiniteIndexType
+
+// an element of the complex group algebra of `∏ w, GL n (k w)`
+
+sort GroupAlgebraElement
+
+// `tupleIdem n c`
+
+oper tupleIdem(n: FiniteIndexType, kk: FieldFamily, c: PolynomialFamily) => GroupAlgebraElement
+
+// `IsCentralProj e`
+
+pred isCentralProj(e: GroupAlgebraElement)
+
 oper goodTupleFamilyOf = setup.goodTupleFamilyOf
 
 pred isCentralProjectionFamily = setup.isCentralProjectionFamily
@@ -59,7 +258,14 @@ qed
 // `add_apply`: lemma add_apply : (f + f') x = f x + f' x
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAddApplyFactHolds()
+// context: `Hall.add_apply`. Not expressed: the instance `[Field k]` beyond the sort `BaseField`.
+
+macro theAddApplyFactHolds =
+  forall k: BaseField; forall f, h: HallFunction; forall c: SimClass;
+    isHallOver(f, k) ->
+    isHallOver(h, k) ->
+    isSimClassOver(c, k) ->
+    hallValue(hallAdd(f, h), c) = add(hallValue(f, c), hallValue(h, c))
 
 hole theAddApplyFactInternals: theAddApplyFactHolds()
 
@@ -75,7 +281,13 @@ qed
 // `smul_apply`: lemma smul_apply : (c • f) x = c * f x
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSmulApplyFactHolds()
+// context: `Hall.smul_apply a c : (a • f) c = a * f c`, the scalar a : ℂ.
+
+macro theSmulApplyFactHolds =
+  forall k: BaseField; forall a: Complex; forall f: HallFunction; forall c: SimClass;
+    isHallOver(f, k) ->
+    isSimClassOver(c, k) ->
+    hallValue(hallSmul(a, f), c) = mul(a, hallValue(f, c))
 
 hole theSmulApplyFactInternals: theSmulApplyFactHolds()
 
@@ -91,7 +303,11 @@ qed
 // `Hall.one_apply`: [Lean: @[simp] lemma Hall.one_apply (c : SimClass k) : (1 : Hall k) c = if c.dim = 0 then 1 else 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHallOneApplyHolds()
+macro theLemmaHallOneApplyHolds =
+  forall k: BaseField; forall c: SimClass;
+    isSimClassOver(c, k) ->
+    ((dimClass(c) = ZERO_NAT -> hallValue(hallOne(k), c) = ONE) and
+     (dimClass(c) != ZERO_NAT -> hallValue(hallOne(k), c) = ZERO))
 
 hole theLemmaHallOneApplyInternals: theLemmaHallOneApplyHolds()
 
@@ -107,7 +323,17 @@ qed
 // `aroots_eq_frobenius_orbit`: [Lean: lemma aroots_eq_frobenius_orbit {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) : P.aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range P.natDegree)]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaArootsEqFrobeniusOrbitHolds()
+// Not expressed: the types k, K are the sorts `BaseField`, `ExtensionField`; the instances `[Field k] [Finite k] [Field K] [Algebra k K]` are `isFiniteField` and `isAlgebraOver`; the multiset `Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range P.natDegree)` is the opaque `frobeniusOrbit`.
+
+macro theLemmaArootsEqFrobeniusOrbitHolds =
+  forall k: BaseField; forall l: ExtensionField; forall p: Polynomial; forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    aeval(x, p) = zeroOf(l) ->
+    aroots(l, p) = frobeniusOrbit(k, x, natDegree(p))
 
 hole theLemmaArootsEqFrobeniusOrbitInternals:
   theLemmaRootPowCardPowEqIffModEqHolds() -> theLemmaArootsEqFrobeniusOrbitHolds()
@@ -127,7 +353,18 @@ qed
 // `root_pow_card_pow_eq_self_iff`: [Lean: lemma root_pow_card_pow_eq_self_iff {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaRootPowCardPowEqSelfIffHolds()
+// Not expressed: the types and instances as for `aroots_eq_frobenius_orbit`.
+
+macro theLemmaRootPowCardPowEqSelfIffHolds =
+  forall k: BaseField; forall l: ExtensionField; forall p: Polynomial; forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    aeval(x, p) = zeroOf(l) ->
+    forall n: Nat;
+      (powerElement(x, powerNat(cardinality(k), n)) = x iff dividesNat(natDegree(p), n))
 
 hole theLemmaRootPowCardPowEqSelfIffInternals: theLemmaRootPowCardPowEqSelfIffHolds()
 
@@ -143,7 +380,22 @@ qed
 // `root_pow_card_pow_eq_iff_modEq`: [Lean: lemma root_pow_card_pow_eq_iff_modEq {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) {a b : ℕ} : x ^ Nat.card k ^ a = x ^ Nat.card k ^ b ↔ a ≡ b [MOD P.natDegree]]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaRootPowCardPowEqIffModEqHolds()
+// Not expressed: the types and instances as for `aroots_eq_frobenius_orbit`; `a ≡ b [MOD n]` is the opaque `congruentModNat`.
+
+pred congruentModNat(a: Nat, b: Nat, n: Nat)
+
+macro theLemmaRootPowCardPowEqIffModEqHolds =
+  forall k: BaseField; forall l: ExtensionField; forall p: Polynomial; forall x: ExtensionElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isPolynomialOver(p, k) ->
+    isElementOfExtension(x, l) ->
+    isIrreducible(p) ->
+    aeval(x, p) = zeroOf(l) ->
+    forall a, b: Nat;
+      (powerElement(x, powerNat(cardinality(k), a)) =
+         powerElement(x, powerNat(cardinality(k), b)) iff
+       congruentModNat(a, b, natDegree(p)))
 
 hole theLemmaRootPowCardPowEqIffModEqInternals:
   theLemmaRootPowCardPowEqSelfIffHolds() -> theLemmaRootPowCardPowEqIffModEqHolds()
@@ -163,7 +415,14 @@ qed
 // `pow_pred_eq_one_iff: @[simp] lemma pow_pred_eq_one_iff {Q} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔ x ≠ 0 ∧ x ^ Q = x` (`Lib/LocalGL/Green/FrobeniusOrbits`)
 // opaque: field k with Algebra k K, element x of K, natural number Q
 
-pred thePowerOfAFieldElementToTheCardinalityMinusOneIsOneExactlyWhenItIsNonzeroAndFixedByTheCardinalityPowerHolds()
+// Not expressed: the instances `[Field k] [Finite k] [Algebra k K]` of the Lean context are not used by the statement. `Q - 1` is the natural number p with p + 1 = Q (2 ≤ Q).
+
+macro thePowerOfAFieldElementToTheCardinalityMinusOneIsOneExactlyWhenItIsNonzeroAndFixedByTheCardinalityPowerHolds =
+  forall l: ExtensionField; forall x: ExtensionElement; forall q, p: Nat;
+    isElementOfExtension(x, l) ->
+    lessThanNat(ONE_NAT, q) ->
+    addNat(p, ONE_NAT) = q ->
+    (powerElement(x, p) = oneOf(l) iff (x != zeroOf(l) and powerElement(x, q) = x))
 
 hole thePowerOfAFieldElementToTheCardinalityMinusOneIsOneExactlyWhenItIsNonzeroAndFixedByTheCardinalityPowerInternals:
   mathlib_k4.aNonzeroPowerIdentityForAPowerOfAnElementAndZeroToANonzeroPowerIsZeroHolds() ->
@@ -186,7 +445,17 @@ qed
 // `algebraMap_pow_card_pred_eq_one: @[simp] lemma algebraMap_pow_card_pred_eq_one (a : kˣ) : algebraMap k K a ^ (.card k - 1) = 1` (`Lib/LocalGL/Green/FrobeniusOrbits`)
 // opaque: finite field k, Algebra k K, algebraMap, Nat.card
 
-pred theImageOfAUnitOfAFiniteFieldInAnExtensionHasPowerOneToTheCardinalityMinusOneHolds()
+// Not expressed: `.card k - 1` is the natural number p with p + 1 = Nat.card k; `a : kˣ` is a unit of `k` (`isUnitOfBase`).
+
+pred isUnitOfBase(a: BaseElement, k: BaseField)
+
+macro theImageOfAUnitOfAFiniteFieldInAnExtensionHasPowerOneToTheCardinalityMinusOneHolds =
+  forall k: BaseField; forall l: ExtensionField; forall a: BaseElement; forall p: Nat;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isUnitOfBase(a, k) ->
+    addNat(p, ONE_NAT) = cardinality(k) ->
+    powerElement(algebraMap(l, a), p) = oneOf(l)
 
 hole theImageOfAUnitOfAFiniteFieldInAnExtensionHasPowerOneToTheCardinalityMinusOneInternals:
   mathlib_k4.theUnitsOfAFiniteFieldNumberOneFewerThanTheFieldAndEachUnitHasThatPowerOneHolds() ->
@@ -209,7 +478,18 @@ qed
 // `thetaChar_spec: lemma thetaChar_spec : ∃ e, thetaChar T Q x = T ^ e ∧ T x = exp (2 * Real.pi * I / (Q - 1 :)) ^ e` (`Lib/LocalGL/Green/CuspidalInnerProduct`)
 // opaque: thetaChar (Lib/LocalGL/Green/FrobeniusOrbits), multiplicative character T : MulChar K ℂ, complex exponential
 
-pred theThetaCharacterOfARootOfUnityIsAPowerOfTheFaithfulCharacterAndTheCharacterAtTheRootIsThePowerOfAPrimitiveRootHolds()
+// Not expressed: `Q - 1` is the natural number p with p + 1 = Q; `T ^ e` is `extensionCharacterPower`.
+
+macro theThetaCharacterOfARootOfUnityIsAPowerOfTheFaithfulCharacterAndTheCharacterAtTheRootIsThePowerOfAPrimitiveRootHolds =
+  forall l: ExtensionField; forall t: ExtensionCharacter; forall x: ExtensionElement;
+  forall q, p: Nat;
+    isElementOfExtension(x, l) ->
+    lessThanNat(ONE_NAT, q) ->
+    addNat(p, ONE_NAT) = q ->
+    powerElement(x, p) = oneOf(l) ->
+    exists e: Nat;
+      (thetaChar(t, q, x) = extensionCharacterPower(t, e) and
+       extensionCharacterValue(t, x) = powerComplex(primitiveRootOfUnity(p), e))
 
 hole theThetaCharacterOfARootOfUnityIsAPowerOfTheFaithfulCharacterAndTheCharacterAtTheRootIsThePowerOfAPrimitiveRootInternals:
   mathlib_k4.aPrimitiveRootOfUnityOfAGivenOrderHasEveryRootOfUnityOfThatOrderAsAPowerHolds() ->
@@ -232,7 +512,21 @@ qed
 // `thetaChar_apply_pow: lemma thetaChar_apply_pow {m a N} (hN : N ≠ 0) (hm : N = (Q - 1) * m) (h : T z = exp (2 * Real.pi * I / N) ^ a) : thetaChar T Q x (z ^ m) = (T ^ a) x` (`Lib/LocalGL/Green/CuspidalInnerProduct`)
 // opaque: thetaChar (Lib/LocalGL/Green/FrobeniusOrbits), MulChar K ℂ, complex exponential
 
-pred theThetaCharacterAtAPowerIsThePowerOfTheCharacterAtTheRootHolds()
+// Not expressed: `Q - 1` is the natural number p with p + 1 = Q, so `N = (Q - 1) * m` is `N = p * m`.
+
+macro theThetaCharacterAtAPowerIsThePowerOfTheCharacterAtTheRootHolds =
+  forall l: ExtensionField; forall t: ExtensionCharacter; forall x, z: ExtensionElement;
+  forall q, p, m, a, n: Nat;
+    isElementOfExtension(x, l) ->
+    isElementOfExtension(z, l) ->
+    lessThanNat(ONE_NAT, q) ->
+    addNat(p, ONE_NAT) = q ->
+    powerElement(x, p) = oneOf(l) ->
+    n != ZERO_NAT ->
+    n = mulNat(p, m) ->
+    extensionCharacterValue(t, z) = powerComplex(primitiveRootOfUnity(n), a) ->
+    extensionCharacterValue(thetaChar(t, q, x), powerElement(z, m)) =
+      extensionCharacterValue(extensionCharacterPower(t, a), x)
 
 hole theThetaCharacterAtAPowerIsThePowerOfTheCharacterAtTheRootInternals:
   theThetaCharacterOfARootOfUnityIsAPowerOfTheFaithfulCharacterAndTheCharacterAtTheRootIsThePowerOfAPrimitiveRootHolds() ->
@@ -260,7 +554,22 @@ qed
 // `thetaChar_mul: lemma thetaChar_mul : y ^ (Q - 1) = 1 → z ^ (Q - 1) = 1 → thetaChar T Q (x * y) z = thetaChar T Q x z * thetaChar T Q y z` (`Lib/LocalGL/Green/CuspidalInnerProduct`)
 // opaque: thetaChar (Lib/LocalGL/Green/FrobeniusOrbits), MulChar K ℂ
 
-pred theThetaCharacterIsMultiplicativeInTheRootHolds()
+// Not expressed: `Q - 1` is the natural number p with p + 1 = Q; the values are products of the characters `thetaChar T Q x` and `thetaChar T Q y` at z, written as the product of complex numbers.
+
+macro theThetaCharacterIsMultiplicativeInTheRootHolds =
+  forall l: ExtensionField; forall t: ExtensionCharacter; forall x, y, z: ExtensionElement;
+  forall q, p: Nat;
+    isElementOfExtension(x, l) ->
+    isElementOfExtension(y, l) ->
+    isElementOfExtension(z, l) ->
+    lessThanNat(ONE_NAT, q) ->
+    addNat(p, ONE_NAT) = q ->
+    powerElement(x, p) = oneOf(l) ->
+    powerElement(y, p) = oneOf(l) ->
+    powerElement(z, p) = oneOf(l) ->
+    extensionCharacterValue(thetaChar(t, q, mulElement(x, y)), z) =
+      mul(extensionCharacterValue(thetaChar(t, q, x), z),
+        extensionCharacterValue(thetaChar(t, q, y), z))
 
 hole theThetaCharacterIsMultiplicativeInTheRootInternals:
   theThetaCharacterOfARootOfUnityIsAPowerOfTheFaithfulCharacterAndTheCharacterAtTheRootIsThePowerOfAPrimitiveRootHolds() ->
@@ -293,7 +602,25 @@ qed
 // `thetaChar_eq_apply_norm_pow: lemma thetaChar_eq_apply_norm_pow {m r a} (h : 2 ≤ m) (e : m = Q ^ r) (o : x ^ a = y) : z ^ (m - 1) = 1 → thetaChar T m y z = thetaChar T Q x (z ^ ∑ i ∈ .range r, Q ^ i) ^ a` (`Lib/LocalGL/Green/CuspidalInnerProduct`)
 // opaque: thetaChar (Lib/LocalGL/Green/FrobeniusOrbits), MulChar K ℂ
 
-pred theThetaCharacterOfAPowerQToTheRAtANormPowerIsThePowerOfTheThetaCharacterForQHolds()
+// Not expressed: `Q - 1` and `m - 1` are the natural numbers p, pm with p + 1 = Q and pm + 1 = m; the sum `∑ i ∈ .range r, Q ^ i` is the opaque `sumOfPowers`.
+
+macro theThetaCharacterOfAPowerQToTheRAtANormPowerIsThePowerOfTheThetaCharacterForQHolds =
+  forall l: ExtensionField; forall t: ExtensionCharacter; forall x, y, z: ExtensionElement;
+  forall q, p, m, pm, r, a: Nat;
+    isElementOfExtension(x, l) ->
+    isElementOfExtension(y, l) ->
+    isElementOfExtension(z, l) ->
+    lessThanNat(ONE_NAT, q) ->
+    addNat(p, ONE_NAT) = q ->
+    powerElement(x, p) = oneOf(l) ->
+    lessThanNat(ONE_NAT, m) ->
+    m = powerNat(q, r) ->
+    powerElement(x, a) = y ->
+    addNat(pm, ONE_NAT) = m ->
+    powerElement(z, pm) = oneOf(l) ->
+    extensionCharacterValue(thetaChar(t, m, y), z) =
+      powerComplex(extensionCharacterValue(thetaChar(t, q, x), powerElement(z, sumOfPowers(q, r))),
+        a)
 
 hole theThetaCharacterOfAPowerQToTheRAtANormPowerIsThePowerOfTheThetaCharacterForQInternals:
   theThetaCharacterOfARootOfUnityIsAPowerOfTheFaithfulCharacterAndTheCharacterAtTheRootIsThePowerOfAPrimitiveRootHolds() ->
@@ -326,7 +653,17 @@ qed
 // `thetaChar_charName: lemma thetaChar_charName χ y : thetaChar T (.card k) (algebraMap k K (charName T χ)) (algebraMap k K y) = χ y` (`Lib/LocalGL/Green/CuspidalInnerProduct`)
 // opaque: thetaChar (Lib/LocalGL/Green/FrobeniusOrbits), charName (Lib/LocalGL/Green/CuspidalInnerProduct), MulChar k ℂ
 
-pred theThetaCharacterOfTheNameOfACharacterIsTheCharacterOnTheBaseFieldHolds()
+// Not expressed: `(charName T χ : kˣ)` is read in `k` as `charName`; the instances `[Field k] [Finite k] [Field K] [Algebra k K]` are `isFiniteField` and `isAlgebraOver`.
+
+macro theThetaCharacterOfTheNameOfACharacterIsTheCharacterOnTheBaseFieldHolds =
+  forall k: BaseField; forall l: ExtensionField; forall t: ExtensionCharacter;
+  forall chi: BaseCharacter; forall y: BaseElement;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isFaithfulMulChar(l, t) ->
+    extensionCharacterValue(thetaChar(t, cardinality(k), algebraMap(l, charName(t, chi))),
+      algebraMap(l, y)) =
+      baseCharacterValue(chi, y)
 
 hole theThetaCharacterOfTheNameOfACharacterIsTheCharacterOnTheBaseFieldInternals:
   theThetaCharacterOfTheNameOfACharacterIsTheCharacterOnTheBaseFieldHolds()
@@ -344,7 +681,11 @@ qed
 // `isCentralProj_tupleIdem: lemma isCentralProj_tupleIdem : IsCentralProj (tupleIdem n c)` (`Lib/LocalGL/Green/LabelIdempotents`)
 // opaque: tupleIdem (Lib/LocalGL/Green/LabelIdempotents), IsCentralProj, group algebra of ∏ GL_n(k_w), labelIdem
 
-pred theTupleOfLabelIdempotentsIsACentralProjectionOfTheProductGroupAlgebraHolds()
+// Not expressed: the index type ι of the tuple and the instance `[Fintype n]` (the sorts `FieldFamily`, `PolynomialFamily`, `FiniteIndexType`); `tupleIdem` is the opaque tensor `piTensorElem (labelIdem n <| c ·)`.
+
+macro theTupleOfLabelIdempotentsIsACentralProjectionOfTheProductGroupAlgebraHolds =
+  forall n: FiniteIndexType; forall kk: FieldFamily; forall c: PolynomialFamily;
+    isFiniteFieldFamily(kk) -> isPolynomialFamilyOver(c, kk) -> isCentralProj(tupleIdem(n, kk, c))
 
 hole theTupleOfLabelIdempotentsIsACentralProjectionOfTheProductGroupAlgebraInternals:
   shintani.labelCharactersAreIrreducibleCharactersOfTheGeneralLinearGroup() ->

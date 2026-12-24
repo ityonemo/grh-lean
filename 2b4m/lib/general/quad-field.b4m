@@ -18,6 +18,37 @@ theory numerals <<< "../../numerals.b4m"
 theory mathlib_d4 <<< "../../mathlib-d4.b4m"
 theory mathlib_g1 <<< "../../mathlib-g1.b4m"
 
+// Vocabulary of the quadratic-field statements.
+
+// to relocate to mathlib-lib.b4m: an element of a number field `M`, its owner field, the powers, negation and natural-number casts
+// of the field, `IsPrimitiveRoot x n`, `Nat.totient`, `Nat.Coprime`, `finrank ℚ M`
+
+sort FieldElement
+
+oper elementField(x: FieldElement) => NumberField
+oper squareFieldElement(x: FieldElement) => FieldElement
+oper negFieldElement(x: FieldElement) => FieldElement
+oper natCastFieldElement(M: NumberField, n: Nat) => FieldElement
+
+pred isPrimitiveRoot(x: FieldElement, n: Nat)
+
+oper totient(n: Nat) => Nat
+
+pred isCoprimeNat(a: Nat, b: Nat)
+
+oper fieldDegree(M: NumberField) => Nat
+
+// `sqrtNegD d : QuadField d`
+
+oper sqrtNegD(d: Nat) => FieldElement
+
+// `Ideal.Quotient.mk w.1 x`, and its power `· ^ m`, for `x : 𝓞 F` and a finite place `w` of `F`
+
+sort ResidueElement
+
+oper residueClass(w: FinitePlace, x: RingInteger) => ResidueElement
+oper powerResidue(r: ResidueElement, m: Nat) => ResidueElement
+
 sort Nat = peano.Nat
 sort Int = integer.Int
 sort NumberField = mathlib_dataexist.NumberField
@@ -76,11 +107,11 @@ macro dividesInt(d, n) = integer.divides(d, n)
 
 // `QuadField d`: ℚ(√−d)
 
-oper quadField(d: Nat) => NumberField
+oper quadField = number_theory.quadField
 
 // `c₀ d`: the integer (1 + √−d)/2 of ℚ(√−d)
 
-oper generatorC0(d: Nat) => RingInteger
+oper generatorC0 = number_theory.generatorC0
 
 // `1` and `x − y` in 𝓞 F
 
@@ -140,9 +171,13 @@ proof
 qed
 
 // `sqrtNegD_sq` (`Lib/General/NumberTheory/QuadField`): the element √−d of ℚ(√−d) satisfies (√−d)² = −d.
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theSquareOfTheSquareRootOfMinusDIsMinusDHolds()
+// lost: the field `QuadField d` is `quadField(d)`. The lemma carries no primality hypothesis on `d` (the `[Fact d.Prime]` of the section header
+// is bound to the shadowed earlier `d`).
+
+macro theSquareOfTheSquareRootOfMinusDIsMinusDHolds =
+  forall d: Nat;
+    squareFieldElement(sqrtNegD(d)) = negFieldElement(natCastFieldElement(quadField(d), d))
 
 intheory theSquareOfTheSquareRootOfMinusDIsMinusD
 
@@ -464,9 +499,12 @@ proof
 qed
 
 // `FinPlace.natCast_mem_iff_dvd`: if the prime p lies in the place w, a natural number n lies in w exactly when p divides n
-// opaque: FinPlace.natCast_mem_iff_dvd
 
-pred aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds()
+// lost: the number field `F` of `w` is `fieldOfPlace(w)`; `[hp : Fact p.Prime]` is the antecedent `isPrime(p)`.
+
+macro aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesItHolds =
+  forall w: FinitePlace; forall p: Nat; forall n: Nat;
+    isPrime(p) -> placeContainsNat(w, p) -> (placeContainsNat(w, n) iff divides(p, n))
 
 intheory aNaturalNumberLiesInAFinitePlaceExactlyWhenTheResidueCharacteristicDividesIt
 
@@ -489,9 +527,21 @@ proof
 qed
 
 // `QuadField.nonempty_algHom_of_isPrimitiveRoot`, `totient_mul_totient_le_finrank`: for a prime d ≡ 3 mod 4, a primitive d-th root of unity x in a field M of characteristic zero defines a ℚ-algebra map ℚ(√−d) → M (a definition, not a statement; the predicate does not express it); and if a number field M contains primitive roots of unity x of order n and y of order d, with n and d coprime and nonzero, then φ(d) φ(n) ≤ [M : ℚ]
-// opaque: instance [M : ℚ]
 
-pred theDegreeOfTheCyclotomicFieldOverTheQuadraticFieldIsTheTotientAndTheInducedMapsDefineTheInfinitePlacesHolds()
+// lost: only `totient_mul_totient_le_finrank` is a statement. `nonempty_algHom_of_isPrimitiveRoot` is a definition of a ℚ-algebra
+// map `ℚ(√−d) →ₐ[ℚ] M`; it is not expressed. `[NumberField M]` is carried by the sort NumberField, `finrank ℚ M` is `fieldDegree(M)`.
+
+macro theDegreeOfTheCyclotomicFieldOverTheQuadraticFieldIsTheTotientAndTheInducedMapsDefineTheInfinitePlacesHolds =
+  forall d: Nat; forall n: Nat;
+    d != ZERO_NAT ->
+    n != ZERO_NAT ->
+    forall M: NumberField; forall x: FieldElement; forall y: FieldElement;
+      elementField(x) = M ->
+      elementField(y) = M ->
+      isCoprimeNat(n, d) ->
+      isPrimitiveRoot(x, n) ->
+      isPrimitiveRoot(y, d) ->
+      lessOrEqualNat(mulNat(totient(d), totient(n)), fieldDegree(M))
 
 intheory theDegreeOfTheCyclotomicFieldOverTheQuadraticFieldIsTheTotientAndTheInducedMapsDefineTheInfinitePlaces
 
@@ -524,9 +574,20 @@ proof
 qed
 
 // `exists_q_eq_pow`: Lean signature: lemma FinPlace.exists_q_eq_pow (h : ↑p ∈ w.1) : ∃ f, w.q = p ^ f ∧ ∀ n, f ∣ n ↔ ∀ x, Ideal.Quotient.mk w.1 x ^ p ^ n = Ideal.Quotient.mk _ x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsQEqPowHolds()
+// lost: `w.q` is `placeNorm(w)`; `[hp : Fact p.Prime]` is the antecedent `isPrime(p)`; `x` ranges over the integers of the field of `w`.
+
+macro leanExistsQEqPowHolds =
+  forall w: FinitePlace; forall p: Nat;
+    isPrime(p) ->
+    placeContainsNat(w, p) ->
+    exists f: Nat;
+      placeNorm(w) = powerNat(p, f) and
+      (forall n: Nat;
+         divides(f, n) iff
+         (forall x: RingInteger;
+            fieldOfInteger(x) = fieldOfPlace(w) ->
+            powerResidue(residueClass(w, x), powerNat(p, n)) = residueClass(w, x)))
 
 hole leanExistsQEqPowInternals:
   (forall F: number_theory.NumberField; forall p: number_theory.Nat;

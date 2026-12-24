@@ -17,6 +17,891 @@ theory branching <<< "branching.b4m"
 theory branching2 <<< "branching.b4m"
 theory linear_algebra <<< "../general/linear-algebra.b4m"
 
+// Vocabulary of the weight representations of GL_n, flattened to opaque sorts: the index types
+// (`Φ`, `n : Φ → Type`, `ι`, `m`) are carried by the sorts `PlaceShape`, `IndexType` and the like, and
+// the index data of an object is not recorded.
+
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort CommRing = groups.StarRing
+sort RingElement = groups.RingElement
+sort Subring = groups.Subring
+
+// `A : AddSubgroup R`
+// to relocate to mathlib
+
+sort AddSubgroup
+
+// `a ∈ A` for `A : AddSubgroup R`
+// to relocate to mathlib
+
+pred isInAddSubgroup(a: RingElement, s: AddSubgroup)
+
+sort RingMatrix = groups.RingMatrix
+sort RingVector = groups.RingVector
+sort RingHom = groups.RingHom
+sort IndexType = groups.IndexType
+sort Position = groups.Position
+sort Filling = groups.Position
+sort Equivalence = groups.Equivalence
+sort CMField = groups.CMField
+
+pred isInSubring = groups.isInSubring
+pred isInIntGL = groups.isInIntGL
+
+oper ringEntry = groups.ringEntry
+oper mulRingMatrix = groups.mulRingMatrix
+oper transposeRingMatrix = groups.transposeRingMatrix
+oper mulVec = groups.mulVec
+oper dotProduct = groups.dotProduct
+oper applyHom = groups.applyHom
+oper applyEquivalence = groups.applyEquivalence
+
+// `CommRing R`: the ring sort is the one of `lib/general/groups.b4m`, so commutativity is a predicate
+
+pred isCommutativeRing(r: CommRing)
+
+// `IsDomain R`
+
+pred isIntegralDomain(r: CommRing)
+
+// `CharZero R`
+
+pred hasCharacteristicZero(r: CommRing)
+
+// `S` an `R`-algebra
+
+pred isAlgebraOver(s: CommRing, r: CommRing)
+
+// `Φ` with `n : Φ → Type` and `[∀ τ, Fintype (n τ)]`
+
+sort PlaceShape
+
+// `τ : Φ`
+
+sort Place
+
+// `κ : Φ → ℕ → ℕ`
+
+sort WeightFamily
+
+// `e : Φ → ℕ`
+
+sort NatFamily
+
+// `e : Φ → ℤ`
+
+sort IntFamily
+
+// `z : ∀ τ, Matrix (n' τ) (n τ) R`
+
+sort MatrixFamily
+
+// `x : ∀ τ, n τ → R`
+
+sort EntryFamily
+
+// `t : Φ → R`
+
+sort ScalarFamily
+
+// `y : (Σ τ, n τ) × ℕ → R`
+
+sort ArrayFamily
+
+// `MatrixPoly (Σ τ, n τ) R` and `MvPolynomial σ R`
+
+sort Polynomial
+
+// `Φ × ℕ →₀ ℕ`
+
+sort WeightMap
+
+// `ι → MatrixPoly _ R`
+
+sort PolynomialFamily
+
+// `WeylIndexFam n κ → R`
+
+sort FillingValues
+
+// `WeylIndex n κ → ℂ`
+
+sort WeylVector
+
+// `WeylIndex n κ → ℂ →ₗ[ℂ] ℂ`
+
+sort WeylFunctional
+
+// `x : Φ → USign 1`
+
+sort UnitaryFamily
+
+// `e : ∀ τ, n τ ≃ Fin (rankAt n τ)`
+
+sort RowNumbering
+
+// `c : m → Φ`
+
+sort ColourMap
+
+// `τ : J → Φ`
+
+sort ColumnColours
+
+// `h : J → ℕ`
+
+sort ColumnHeights
+
+// `I : ColouredTableau c τ h`
+
+sort ColouredTableau
+
+// `I : Fin h → m`
+
+sort RowSelection
+
+// `A : Finset (n τ)`
+
+sort RowSet
+
+// `l : ℕ →₀ ℕ`
+
+sort ExponentVector
+
+// `δ : ι → ℕ →₀ ℕ`
+
+sort ExponentFamily
+
+// `φ : MatrixPoly _ R →ₗ[R] R`
+
+sort PolynomialFunctional
+
+// `l : Φ → HCParam n 1`
+
+sort ParameterFamily
+
+// `Space E n s`
+
+sort Space
+
+// `γ : U (stdSpace E n).J`
+
+sort UnitaryPoint
+
+// `b : Φ × ℕ × ℕ → S`
+
+sort BorelArray
+
+// `t : Finset ι`
+
+sort IndexSubset
+
+// `S : G →* Matrix Φ Φ ℂ`
+
+sort MatrixRepresentation
+
+// `L : Matrix _ _ ℂ →ₗ[ℂ] ℂ`
+
+sort MatrixFunctional
+
+// `IsStdTableauSet`: a `Finset (Tableau m N k)`
+
+sort TableauSet
+
+// `k : ℕ → ℕ`
+
+sort ColumnCounts
+
+// `l : ℕ → ℕ`
+
+sort NatSequence
+
+// `x : Fin N → ℂ`
+
+sort ComplexTuple
+
+// `y : m → ℂ`
+
+sort ComplexAssignment
+
+// `FitsRanks n n' κ`
+
+pred fitsRanks(n: PlaceShape, n2: PlaceShape, kappa: WeightFamily)
+
+// `z : ∀ τ, Matrix (rows τ) (cols τ) R`
+
+pred isMatrixFamily(z: MatrixFamily, r: CommRing, rows: PlaceShape, cols: PlaceShape)
+
+// `x : ∀ τ, n τ → R`
+
+pred isEntryFamily(x: EntryFamily, r: CommRing, n: PlaceShape)
+
+// `f : MatrixPoly (Σ τ, n τ) R`
+
+pred isPolynomialOver(f: Polynomial, r: CommRing, n: PlaceShape)
+
+// `p : MvPolynomial σ R`; the variable type σ is not expressed
+// to relocate to mathlib
+
+pred isMvPolynomialOver(f: Polynomial, r: CommRing)
+
+// `ξ : WeylIndexFam n κ → R`
+
+pred isCoordinateVector(xi: RingVector, r: CommRing, n: PlaceShape, kappa: WeightFamily)
+
+// `i : WeylIndexFam n κ`
+
+pred isFillingOf(i: Filling, n: PlaceShape, kappa: WeightFamily)
+
+// `h : Fin (rankAt n τ)` and `j : Fin (κ τ h)`
+
+pred isColumnIndex(i: Filling, tau: Place, h: Position, j: Position)
+
+// `((i τ).1 h j).Injective`
+
+pred isInjectiveColumn(i: Filling, tau: Place, h: Position, j: Position)
+
+// `l.Injective`
+
+pred isInjectiveVector(l: RingVector)
+
+// `∀ w, (l w).Injective`
+
+pred hasInjectiveParameters(l: ParameterFamily)
+
+// `I : ColouredTableau c τ h`
+
+pred isColouredTableau(i: ColouredTableau, c: ColourMap, tau: ColumnColours, h: ColumnHeights)
+
+// `∀ s, c (I s) = τ`
+
+pred hasColour(i: RowSelection, c: ColourMap, tau: Place)
+
+// `f ∈ nabla R c l`
+
+pred isInNabla(f: Polynomial, r: CommRing, c: ColourMap, l: WeightMap)
+
+// `f ∈ nablaFam R n κ`
+
+pred isInNablaFamily(f: Polynomial, r: CommRing, n: PlaceShape, kappa: WeightFamily)
+
+// `f ∈ Submodule.span R (Set.range F)`
+
+pred isInSpanOf(f: Polynomial, r: CommRing, family: PolynomialFamily)
+
+// `LinearIndependent R F`
+
+pred isLinearlyIndependentOver(r: CommRing, family: PolynomialFamily)
+
+// `IsRegular f`
+
+pred isRegularPolynomial(f: Polynomial)
+
+// `M.PosDef`
+
+pred isPositiveDefinite(m: RingMatrix)
+
+// `V.IsStd`
+
+pred isStdSpace(v: Space)
+
+// `γ : U (stdSpace E n).J`
+
+pred isStdUnitaryPoint(gamma: UnitaryPoint, e: CMField, n: IndexType)
+
+// `σ : ℂ →+* R`
+
+pred isComplexRingHom(sigma: RingHom)
+
+// `(g τ)ᵀ.BlockTriangular (e τ)`
+
+pred isBlockTriangularTranspose(m: RingMatrix, e: RowNumbering, tau: Place)
+
+// `x ∈ A`
+
+pred isInRowSet(p: Position, a: RowSet)
+
+// `IsStdTableauSet s`
+
+pred isStdTableauSet(s: TableauSet, m: peano.Nat, k: ColumnCounts)
+
+// `Antitone l`
+
+pred isAntitoneSequence(l: NatSequence)
+
+// `γ ∈ interlacing l`
+
+pred isInInterlacing(gamma: ExponentVector, l: ExponentVector)
+
+// `Measure.IsHaarMeasure ν`
+
+pred isHaarMeasureOn(nu: groups.Measure, g: groups.GroupObject)
+
+// `S : G →* Matrix _ _ ℂ`
+
+pred isRepresentationOf(s: MatrixRepresentation, g: groups.GroupObject)
+
+// `Continuous fun g ↦ S g * M * R g⁻¹`
+
+pred isContinuousConjugation(s: MatrixRepresentation, m: RingMatrix, r: MatrixRepresentation)
+
+// `HasLeadingTerm F γ G`
+
+pred hasLeadingTerm(f: Polynomial, gamma: ExponentVector, a: Polynomial)
+
+// `γ ≺[columnOrder] δ`
+
+pred precedesInColumnOrder(gamma: ExponentVector, delta: ExponentVector)
+
+// `rankAt n`
+
+oper rankAt(n: PlaceShape) => NatFamily
+
+// `Fintype`-indexed row type of the places
+
+oper placeIndex(n: PlaceShape) => IndexType
+
+// `schur κ z`
+
+oper schur(kappa: WeightFamily, z: MatrixFamily) => RingMatrix
+
+// `schurDetExp n n' κ`
+
+oper schurDetExp(n: PlaceShape, n2: PlaceShape, kappa: WeightFamily) => NatFamily
+
+// `fun τ ↦ g τ * z τ`
+
+oper familyMul(g: MatrixFamily, z: MatrixFamily) => MatrixFamily
+
+// `fun τ ↦ (g τ)ᵀ`
+
+oper familyTranspose(g: MatrixFamily) => MatrixFamily
+
+// `fun τ ↦ of (φ <| z τ · ·)`
+
+oper familyMap(phi: RingHom, z: MatrixFamily) => MatrixFamily
+
+// `fun τ ↦ t τ • z τ`
+
+oper familyScale(t: ScalarFamily, z: MatrixFamily) => MatrixFamily
+
+// `z τ`
+
+oper familyAt(z: MatrixFamily, tau: Place) => RingMatrix
+
+// `fun τ ↦ diagonal (x τ)`
+
+oper diagonalFamily(x: EntryFamily) => MatrixFamily
+
+// `fun τ ↦ of fun i a ↦ y (⟨τ, a⟩, i.1)`
+
+oper arrayAsFamily(y: ArrayFamily) => MatrixFamily
+
+// `diagonal v`
+
+oper diagonalMatrixOf(v: FillingValues) => RingMatrix
+
+// `fun i ↦ ∏ τ, ∏ h, ∏ j, ∏ s, x τ ((i τ).1 h j s)`
+
+oper fillingMonomials(n: PlaceShape, kappa: WeightFamily, x: EntryFamily) => FillingValues
+
+// `fun i ↦ ∏ τ, ∏ a, x τ a ^ tableauWeight i τ a`
+
+oper tableauWeightMonomials(n: PlaceShape, kappa: WeightFamily, x: EntryFamily) => FillingValues
+
+// `∏ τ, ∏ a, g τ a a ^ diagramWeight (rankAt n) κ (τ, e τ a)`
+
+oper diagonalPowerProduct(
+  n: PlaceShape,
+  kappa: WeightFamily,
+  g: MatrixFamily,
+  e: RowNumbering) => RingElement
+
+// `∏ τ, t τ ^ ∑ i ∈ range (rankAt n' τ), i * κ τ i`
+
+oper scalarPowerProduct(t: ScalarFamily, n2: PlaceShape, kappa: WeightFamily) => RingElement
+
+// `det ((z τ).submatrix I (rowPos n τ).symm)`
+
+oper submatrixDeterminant(
+  z: MatrixFamily,
+  tau: Place,
+  i: RowSelection,
+  n: PlaceShape) => RingElement
+
+// `rowSubst z f`
+
+oper rowSubst(z: MatrixFamily, f: Polynomial) => Polynomial
+
+// `f * g`
+
+oper polyMul(f: Polynomial, g: Polynomial) => Polynomial
+
+// `a • f`
+
+oper polyScale(a: RingElement, f: Polynomial) => Polynomial
+
+// `map φ f`
+
+oper mapPolynomial(phi: RingHom, f: Polynomial) => Polynomial
+
+// `a * b`
+
+oper ringMul(a: RingElement, b: RingElement) => RingElement
+
+// `0 : R`
+
+oper ringZero(r: CommRing) => RingElement
+
+// `eval y f`
+
+oper evalPolynomial(y: ArrayFamily, f: Polynomial) => RingElement
+
+// `aeval y f` over the `R`-algebra `S`
+
+oper aevalPolynomial(s: CommRing, y: ArrayFamily, f: Polynomial) => RingElement
+
+// `eval (C ∘ y) f`
+
+oper evalAtConstants(y: ArrayFamily, f: Polynomial) => Polynomial
+
+// `φ ∘ y`
+
+oper composeArray(phi: RingHom, y: ArrayFamily) => ArrayFamily
+
+// `fun x ↦ ∑ a, z _ x.1.2 a * y (⟨_, a⟩, x.2)`
+
+oper substituteArray(z: MatrixFamily, y: ArrayFamily) => ArrayFamily
+
+// `permArray e`
+
+oper permArray(e: RowNumbering) => ArrayFamily
+
+// `e τ a`
+
+oper rowNumber(e: RowNumbering, tau: Place, a: Position) => Position
+
+// `f.coeff d`
+
+oper coefficientAt(f: Polynomial, d: ExponentVector) => RingElement
+
+// `a • v`
+
+oper scaleVector(a: RingElement, v: RingVector) => RingVector
+
+// `c ᵥ* M`
+
+oper vecMul(c: RingVector, m: RingMatrix) => RingVector
+
+// `x i`
+
+oper vectorEntry(x: RingVector, i: Filling) => RingElement
+
+// `-l`
+
+oper negateIntVector(l: RingVector) => RingVector
+
+// `decrPosition l a`
+
+oper decrPosition(l: RingVector, a: Position) => peano.Nat
+
+// `(e a).val`
+
+oper finValue(p: Position) => peano.Nat
+
+// `((e a).rev).val`
+
+oper finRevValue(e: Equivalence, a: Position) => peano.Nat
+
+// `weylEval n κ y`
+
+oper weylEval(n: PlaceShape, kappa: WeightFamily, y: ArrayFamily) => RingVector
+
+// `weylEval n κ y i`
+
+oper weylEvalAt(n: PlaceShape, kappa: WeightFamily, y: ArrayFamily, i: Filling) => RingElement
+
+// `weylEval n κ y` over ℂ
+
+oper weylEvalComplex(n: PlaceShape, kappa: WeightFamily, y: ArrayFamily) => WeylVector
+
+// `nablaBasis R n κ i`
+
+oper nablaBasis(r: CommRing, n: PlaceShape, kappa: WeightFamily, i: Filling) => Polynomial
+
+// `nablaBasis R n κ`
+
+oper nablaBasisFamily(r: CommRing, n: PlaceShape, kappa: WeightFamily) => PolynomialFamily
+
+// `nablaBasis R n κ · * detPow R n e`
+
+oper nablaBasisTimesDetPow(
+  r: CommRing,
+  n: PlaceShape,
+  kappa: WeightFamily,
+  e: NatFamily) => PolynomialFamily
+
+// `nablaCombination κ c`
+
+oper nablaCombination(n: PlaceShape, kappa: WeightFamily, c: RingVector) => Polynomial
+
+// `∑ j, M i j • (nablaBasis R n κ j * detPow R n e)`
+
+oper nablaExpansion(
+  m: RingMatrix,
+  i: Filling,
+  n: PlaceShape,
+  kappa: WeightFamily,
+  e: NatFamily) => Polynomial
+
+// `∑ j, x j • (nablaBasis R n κ j * detPow R n e)`
+
+oper nablaExpansionOf(x: RingVector, n: PlaceShape, kappa: WeightFamily, e: NatFamily) => Polynomial
+
+// `∑ i, invFun (nablaCombination κ) f i • nablaBasis R n κ i`
+
+oper nablaCoordinateExpansion(n: PlaceShape, kappa: WeightFamily, f: Polynomial) => Polynomial
+
+// `toPoly n κ ξ`
+
+oper toPoly(n: PlaceShape, kappa: WeightFamily, xi: RingVector) => Polynomial
+
+// `detPow R n e`
+
+oper detPow(r: CommRing, n: PlaceShape, e: NatFamily) => Polynomial
+
+// `weylGramOver`
+
+oper weylGramOver(r: CommRing, n: PlaceShape, kappa: WeightFamily) => RingMatrix
+
+// `weylGram n κ`
+
+oper weylGram(n: PlaceShape, kappa: WeightFamily) => RingMatrix
+
+// `weylKernel n κ y`
+
+oper weylKernel(n: PlaceShape, kappa: WeightFamily, y: ArrayFamily) => Polynomial
+
+// `weylKernel n κ X`
+
+oper genericKernel(n: PlaceShape, kappa: WeightFamily) => Polynomial
+
+// `borelMul c b y`
+
+oper borelMulArray(c: ColourMap, b: BorelArray, y: ArrayFamily) => ArrayFamily
+
+// `l.prod fun p k ↦ (b (p.1, p.2, p.2) : S) ^ k`
+
+oper diagonalWeightPower(l: WeightMap, b: BorelArray) => RingElement
+
+// `diagramWeight N κ`
+
+oper diagramWeight(ranks: NatFamily, kappa: WeightFamily) => WeightMap
+
+// `diagramWeight N κ (τ, p)`
+
+oper diagramWeightAt(ranks: NatFamily, kappa: WeightFamily, tau: Place, p: Position) => peano.Nat
+
+// `∑ τ, d τ • (range (N τ)).sum (.single ⟨τ, ·⟩ 1)`
+
+oper detExpWeight(d: NatFamily, ranks: NatFamily) => WeightMap
+
+// `l + m`
+
+oper addWeights(l: WeightMap, m: WeightMap) => WeightMap
+
+// `tableauWeight i τ a`
+
+oper tableauWeight(i: Filling, tau: Place, a: Position) => peano.Nat
+
+// `A.sum (tableauWeight i τ ·)`
+
+oper rowSetWeight(i: Filling, tau: Place, a: RowSet) => peano.Nat
+
+// `(range #A).sum (diagramWeight N κ ⟨τ, ·⟩)`
+
+oper weightPrefixSum(ranks: NatFamily, kappa: WeightFamily, tau: Place, a: RowSet) => peano.Nat
+
+// `#A`
+
+oper rowSetCard(a: RowSet) => peano.Nat
+
+// `(i τ).1 h j s`
+
+oper entryOfColumn(i: Filling, tau: Place, h: Position, j: Position, s: Position) => Position
+
+// `hookNumber κ N`
+
+oper hookNumber(kappa: WeightFamily, ranks: NatFamily) => RingElement
+
+// `highestPoly R κ N`
+
+oper highestPoly(r: CommRing, kappa: WeightFamily, ranks: NatFamily) => Polynomial
+
+// `∏ τ, ∏ h ∈ range (N τ), (of fun s t : Fin h ↦ ∑ a, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det ^ κ τ h`
+
+oper leadingMinorProduct(
+  y: ArrayFamily,
+  n: PlaceShape,
+  kappa: WeightFamily,
+  ranks: NatFamily) => Polynomial
+
+// `fockPairing R p q`
+
+oper fockPairing(p: Polynomial, q: Polynomial) => RingElement
+
+// `fst`: the colour map of the places
+
+oper placeColouring(n: PlaceShape) => ColourMap
+
+// `columnWeight τ h`
+
+oper columnWeight(tau: ColumnColours, h: ColumnHeights) => WeightMap
+
+// `∑ i ∈ range h, .single (τ, i) 1`
+
+oper staircaseWeight(tau: Place, h: peano.Nat) => WeightMap
+
+// `minorProduct R I`
+
+oper minorProduct(r: CommRing, i: ColouredTableau) => Polynomial
+
+// `minor R I`
+
+oper minorOfRows(r: CommRing, tau: Place, i: RowSelection) => Polynomial
+
+// `(rowPos n τ).symm`
+
+oper rowPosSelection(n: PlaceShape, tau: Place) => RowSelection
+
+// `c x`
+
+oper colourOf(c: ColourMap, x: Position) => Place
+
+// `c ∘ (↑)` on the rows other than x
+
+oper restrictColouring(c: ColourMap, x: Position) => ColourMap
+
+// `l.curry τ`
+
+oper weightCurry(l: WeightMap, tau: Place) => ExponentVector
+
+// `γ.mapDomain (τ, ·)`
+
+oper mapDomainWeight(gamma: ExponentVector, tau: Place) => WeightMap
+
+// `columnOrder.degree (rowExpansion x f)`
+
+oper rowExpansionDegree(x: Position, f: Polynomial) => ExponentVector
+
+// `columnOrder.leadingCoeff (rowExpansion x f)`
+
+oper rowExpansionLeadingCoeff(x: Position, f: Polynomial) => Polynomial
+
+// `rowExpansion x f`
+
+oper rowExpansionPoly(x: Position, f: Polynomial) => Polynomial
+
+// `γ j`
+
+oper exponentValue(gamma: ExponentVector, j: peano.Nat) => peano.Nat
+
+// `degree γ`
+
+oper degreeOf(gamma: ExponentVector) => peano.Nat
+
+// `F i`, `δ i`
+
+oper polynomialAt(f: PolynomialFamily, i: Position) => Polynomial
+oper exponentAt(d: ExponentFamily, i: Position) => ExponentVector
+
+// `t.prod F`, `t.sum δ`
+
+oper subsetProduct(t: IndexSubset, f: PolynomialFamily) => Polynomial
+oper subsetSum(t: IndexSubset, d: ExponentFamily) => ExponentVector
+
+// `∏ j, ∏ s, y (I j s)`
+
+oper tableauEntryProduct(y: ComplexAssignment, i: ColouredTableau) => complex.Complex
+
+// `y x`
+
+oper assignmentAt(y: ComplexAssignment, x: Position) => complex.Complex
+
+// `z ^ n`
+
+oper complexPower(z: complex.Complex, n: peano.Nat) => complex.Complex
+
+// `(-1) ^ i.1`
+
+oper signPower(i: Position) => complex.Complex
+
+// `PolyRep.alternant x l`
+
+oper alternantValue(x: ComplexTuple, l: NatSequence) => complex.Complex
+
+// `∏ a, (x (i.succAbove a) - x i)`
+
+oper differenceProduct(x: ComplexTuple, i: Position) => complex.Complex
+
+// `∑ γ ∈ interlacing l, x i ^ degree γ * alternant (x ∘ i.succAbove) (l - γ)`
+
+oper interlacingSum(x: ComplexTuple, i: Position, l: NatSequence) => complex.Complex
+
+// `gramForm ξ η`
+
+oper gramForm(v: WeylVector, u: WeylVector) => complex.Complex
+
+// `star ξ ⬝ᵥ η` and `star ξ`
+
+oper weylDot(v: WeylVector, w: WeylVector) => complex.Complex
+oper starWeylVector(v: WeylVector) => WeylVector
+
+// `weylGramOver *ᵥ η` over ℂ
+
+oper weylGramApply(n: IndexType, kappa: WeightFamily, v: WeylVector) => WeylVector
+
+// `highestVector κ l`
+
+oper highestVector(kappa: WeightFamily, l: ParameterFamily) => WeylVector
+
+// `conjWeylRep κ e x v`
+
+oper conjWeylRep(kappa: WeightFamily, e: IntFamily, x: UnitaryFamily, v: WeylVector) => WeylVector
+
+// `weylRep κ e g`
+
+oper weylRep(kappa: WeightFamily, e: IntFamily, g: MatrixFamily) => RingMatrix
+
+// `weylRep κ e g *ᵥ v` over ℂ
+
+oper weylRepAtComplex(
+  kappa: WeightFamily,
+  e: IntFamily,
+  g: MatrixFamily,
+  v: WeylVector) => WeylVector
+
+// `∏ τ, weightMinors (e τ + diagramWeight (rankAt n) κ ⟨τ, p τ ·⟩) (g τ)`
+
+oper weightMinorsProduct(
+  n: PlaceShape,
+  kappa: WeightFamily,
+  e: IntFamily,
+  p: RowNumbering,
+  g: MatrixFamily) => complex.Complex
+
+// `(card (WeylIndex n κ) : ℂ)⁻¹`
+
+oper weylIndexCardInverse(kappa: WeightFamily) => complex.Complex
+
+// `∫ x, f (conjWeylRep κ e x c) * gramForm a (conjWeylRep κ e x⁻¹ b)` over the compact group `∏ U(n)`
+
+oper unitaryIntegral(
+  kappa: WeightFamily,
+  e: IntFamily,
+  f: WeylFunctional,
+  a: WeylVector,
+  b: WeylVector,
+  c: WeylVector) => complex.Complex
+
+// `f v`
+
+oper applyFunctional(f: WeylFunctional, v: WeylVector) => complex.Complex
+
+// `φ f`
+
+oper applyPolynomialFunctional(phi: PolynomialFunctional, f: Polynomial) => RingElement
+
+// `L B`
+
+oper applyMatrixFunctional(l: MatrixFunctional, b: RingMatrix) => complex.Complex
+
+// `S y`
+
+oper applyRepresentation(s: MatrixRepresentation, y: groups.GroupElement) => RingMatrix
+
+// `∫ g, L (S g * M * R g⁻¹) ∂ν`
+
+oper conjugationMean(
+  nu: groups.Measure,
+  s: MatrixRepresentation,
+  m: RingMatrix,
+  r: MatrixRepresentation,
+  l: MatrixFunctional) => complex.Complex
+
+// `V.field`, `V.rank`
+
+oper spaceField(v: Space) => CMField
+oper spaceRank(v: Space) => IndexType
+
+// `stdSpace E n`
+
+oper stdSpace(e: CMField, n: IndexType) => Space
+
+// `σ ∘ v`
+
+oper composeVector(sigma: RingHom, v: WeylVector) => RingVector
+
+// `(stdSpace E n).weightRep κ e γ v`
+
+oper weightRepOfStdSpace(
+  e: CMField,
+  n: IndexType,
+  kappa: WeightFamily,
+  ee: IntFamily,
+  gamma: UnitaryPoint,
+  v: WeylVector) => WeylVector
+
+// `fun τ ↦ .map ((σ.comp (PlaceEmbedding.Φ τ)).comp conj) γ`
+
+oper placeEmbeddedFamily(sigma: RingHom, gamma: UnitaryPoint) => MatrixFamily
+
+// the identity of ℂ
+
+const identityComplexHom: RingHom
+
+// `(((stdSpace E n).ratEmbed γ).1 w).1.1`
+
+oper ratEmbedAt(e: CMField, n: IndexType, gamma: UnitaryPoint, w: Place) => RingMatrix
+
+// `(PlaceEmbedding.Φ w).mapMatrix γ`
+
+oper placeMapMatrix(w: Place, gamma: UnitaryPoint) => RingMatrix
+
+// `ι → ColouredTableau c τ h`
+
+sort TableauFamily
+
+// `I : ι → ColouredTableau c τ h`
+
+pred isTableauFamilyFor(i: TableauFamily, c: ColourMap, tau: ColumnColours, h: ColumnHeights)
+
+// `Subsingleton Φ` for the colour set of `c`
+
+pred hasSinglePlace(c: ColourMap)
+
+// `fun i ↦ minorProduct R (I i)`
+
+oper minorProductFamily(r: CommRing, i: TableauFamily) => PolynomialFamily
+
+// `∑ i, ∏ j, ∏ s, x (I i j s)`
+
+oper tableauFamilySum(x: ComplexAssignment, i: TableauFamily) => complex.Complex
+
+// `x ∘ e`
+
+oper composeTuple(x: ComplexAssignment, e: Equivalence) => ComplexTuple
+
+// `0 : ℕ → ℕ`
+
+const zeroSequence: NatSequence
+
+// `columnWeight τ h ⟨t, ·⟩`
+
+oper columnWeightSequence(tau: ColumnColours, h: ColumnHeights, t: Place) => NatSequence
+
 // `gramForm_map_weightRep`: for a ring endomorphism σ of ℂ, γ in the unitary group `U (stdSpace E n).J` and vectors u, v,
 // `gramForm (σ ∘ weightRep κ e γ u) (σ ∘ weightRep κ e γ v) = gramForm (σ ∘ u) (σ ∘ v)`: the
 // Gram form is invariant under the weight representation
@@ -80,11 +965,13 @@ proof
       an-injective-linear-map-sends-nonzero-vectors-to-nonzero-vectors]
 qed
 
-// `weylRep_entry_mem` (`Lib/GLn/SchurModule/WeightRepBasic`): if g τ lies in the integral model of GL_n over A
-// for every τ, every entry of the weight representation weylRep κ e g lies in A.
-// opaque: Module
+// `weylRep_entry_mem` (`Lib/GLn/SchurModule/WeightRepBasic`): [Lean: lemma weylRep_entry_mem A {g : T → GL n R} (h : ∀ τ, g τ ∈ intGL n A) i j : weylRep κ e g i j ∈ A]
+// Not expressed: the index types T, n and the ambient ring R of A; i, j are positions of the matrix.
 
-pred theEntriesOfTheWeightRepresentationOfAnElementOfTheIntegralModelAreIntegralHolds()
+macro theEntriesOfTheWeightRepresentationOfAnElementOfTheIntegralModelAreIntegralHolds =
+  forall a: Subring; forall kappa: WeightFamily; forall e: IntFamily; forall g: MatrixFamily;
+    (forall tau: Place; isInIntGL(a, familyAt(g, tau))) ->
+    forall i: Position; forall j: Position; isInSubring(ringEntry(weylRep(kappa, e, g), i, j), a)
 
 hole theEntriesOfTheWeightRepresentationOfAnElementOfTheIntegralModelAreIntegralInternals:
   theEntriesOfTheWeightRepresentationOfAnElementOfTheIntegralModelAreIntegralHolds()
@@ -539,11 +1426,15 @@ proof
       the-jet-pairing-is-the-sum-over-the-monomials-of-the-factorials-times-the-coefficients]
 qed
 
-// `IsHCParam.exists_decrPosition_eq`.
-// `exists_equiv_decrPosition`: for an injective l : n → ℤ on a finite type there is an equivalence e : n ≃ Fin (card n) with e a the number of indices j with l a < l j
-// opaque: Fin n, isomorphisms, IsHCParam.exists_decrPosition_eq
+// `exists_equiv_decrPosition`: [Lean: lemma exists_equiv_decrPosition {l} (h : l.Injective) : ∃ e : n ≃ Fin (card n), ∀ a, decrPosition l a = e a ∧ decrPosition (-l) a = (e a).rev]
+// Not expressed: the type n and the target Fin (card n); `finValue` is the underlying natural number of a position and `finRevValue e a` that of `(e a).rev`.
 
-pred theWeightsOfADecreasingParameterAreIndexedByTheirDecreasingPositionsHolds()
+macro theWeightsOfADecreasingParameterAreIndexedByTheirDecreasingPositionsHolds =
+  forall l: RingVector;
+    isInjectiveVector(l) ->
+    exists e: Equivalence; forall a: Position;
+      (finValue(applyEquivalence(e, a)) = decrPosition(l, a) and
+       finRevValue(e, a) = decrPosition(negateIntVector(l), a))
 
 hole theWeightsOfADecreasingParameterAreIndexedByTheirDecreasingPositionsInternals:
   mathlib_g6.theLemmaExistsEquivFinLtIffHolds() ->
@@ -567,10 +1458,22 @@ proof
       s1 s2]
 qed
 
-// lemma vecMul_schur_eq_iff
-// opaque: the vocabulary of the quoted Lean statement
+// `vecMul_schur_eq_iff`: [Lean: lemma PolyRep.vecMul_schur_eq_iff {c x} : c ᵥ* schur κ z = x ↔ rowSubst z (nablaCombination κ c) = nablaCombination κ x * detPow R n (schurDetExp n n' κ)]
+// Not expressed: the index types of the places.
 
-pred theVectorTimesTheSchurMatrixIsDeterminedByTheMinorsHolds()
+macro theVectorTimesTheSchurMatrixIsDeterminedByTheMinorsHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall c: RingVector;
+        isCoordinateVector(c, r, n2, kappa) ->
+        forall x: RingVector;
+          isCoordinateVector(x, r, n, kappa) ->
+          (vecMul(c, schur(kappa, z)) = x iff
+           rowSubst(z, nablaCombination(n2, kappa, c)) =
+             polyMul(nablaCombination(n, kappa, x), detPow(r, n, schurDetExp(n, n2, kappa))))
 
 hole theVectorTimesTheSchurMatrixIsDeterminedByTheMinorsInternals:
   theLemmaIsRegularDetPowHolds() ->
@@ -593,10 +1496,14 @@ proof
     [using specialize theVectorTimesTheSchurMatrixIsDeterminedByTheMinorsInternals s1 s2]
 qed
 
-// lemma nablaCombination_weylGramOver_mulVec
-// opaque: the vocabulary of the quoted Lean statement
+// `nablaCombination_weylGramOver_mulVec`: [Lean: lemma nablaCombination_weylGramOver_mulVec : nablaCombination κ (weylGramOver *ᵥ ξ) = toPoly n κ ξ]
 
-pred theWeylGramActsOnTheNablaCombinationAsTheNablaCombinationHolds()
+macro theWeylGramActsOnTheNablaCombinationAsTheNablaCombinationHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall xi: RingVector;
+      isCoordinateVector(xi, r, n, kappa) ->
+      nablaCombination(n, kappa, mulVec(weylGramOver(r, n, kappa), xi)) = toPoly(n, kappa, xi)
 
 hole theWeylGramActsOnTheNablaCombinationAsTheNablaCombinationInternals:
   theWeylGramActsOnTheNablaCombinationAsTheNablaCombinationHolds()
@@ -611,10 +1518,18 @@ proof
     [by cite theWeylGramActsOnTheNablaCombinationAsTheNablaCombinationInternals]
 qed
 
-// lemma rowSubst_rowSubst
-// opaque: the vocabulary of the quoted Lean statement
+// `rowSubst_rowSubst`: [Lean: lemma rowSubst_rowSubst z' f : rowSubst z (rowSubst (n' := n'') z' f) = rowSubst (fun τ ↦ z' τ * z τ) f]
+// Not expressed: the index types of the places.
 
-pred substitutingRowsTwiceIsSubstitutingByTheProductHolds()
+macro substitutingRowsTwiceIsSubstitutingByTheProductHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall n3: PlaceShape;
+    isCommutativeRing(r) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall z2: MatrixFamily;
+        isMatrixFamily(z2, r, n3, n2) ->
+        forall f: Polynomial;
+          isPolynomialOver(f, r, n3) -> rowSubst(z, rowSubst(z2, f)) = rowSubst(familyMul(z2, z), f)
 
 hole substitutingRowsTwiceIsSubstitutingByTheProductInternals:
   substitutingRowsTwiceIsSubstitutingByTheProductHolds()
@@ -629,10 +1544,13 @@ proof
     [by cite substitutingRowsTwiceIsSubstitutingByTheProductInternals]
 qed
 
-// lemma gramForm_conjWeylRep
-// opaque: the vocabulary of the quoted Lean statement
+// `gramForm_conjWeylRep`: [Lean: lemma gramForm_conjWeylRep (x : T → USign 1) ξ η : gramForm (n := n) (conjWeylRep κ e x ξ) (conjWeylRep κ e x η) = gramForm ξ η]
+// Not expressed: the index types T, n of the unitary family and of the coordinate vectors.
 
-pred theGramFormIsInvariantUnderTheConjugateWeylRepresentationOfTheInverseHolds()
+macro theGramFormIsInvariantUnderTheConjugateWeylRepresentationOfTheInverseHolds =
+  forall kappa: WeightFamily; forall e: IntFamily; forall x: UnitaryFamily; forall xi: WeylVector;
+  forall eta: WeylVector;
+    gramForm(conjWeylRep(kappa, e, x, xi), conjWeylRep(kappa, e, x, eta)) = gramForm(xi, eta)
 
 hole theGramFormIsInvariantUnderTheConjugateWeylRepresentationOfTheInverseInternals:
   cusp_forms.theSchurConjugateTransposeOfTheWeylGramIsTheScaledWeylGramOfTheProductHolds() ->
@@ -652,10 +1570,10 @@ proof
       s1]
 qed
 
-// lemma conj_gramForm
-// opaque: the vocabulary of the quoted Lean statement
+// `conj_gramForm`: [Lean: lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ]
 
-pred theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesHolds()
+macro theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesHolds =
+  forall xi: WeylVector; forall eta: WeylVector; complex.conj(gramForm(xi, eta)) = gramForm(eta, xi)
 
 hole theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesInternals:
   frame_action.theStarFormFactHolds() ->
@@ -678,10 +1596,11 @@ proof
     [using specialize theConjugateOfTheGramFormIsTheGramFormOfTheConjugatesInternals s1 s2]
 qed
 
-// `star_highestVector`: lemma star_highestVector : star (highestVector Îº l) = highestVector Îº l
-// opaque: the vocabulary of the quoted Lean statement
+// `star_highestVector`: [Lean: lemma star_highestVector : star (highestVector κ l) = highestVector κ l]
 
-pred theStarHighestVectorFactHolds()
+macro theStarHighestVectorFactHolds =
+  forall kappa: WeightFamily; forall l: ParameterFamily;
+    starWeylVector(highestVector(kappa, l)) = highestVector(kappa, l)
 
 hole theStarHighestVectorFactInternals:
   branching.theStarOfTheWeylEvaluationIsTheWeylEvaluationOfTheStarStatement() ->
@@ -700,9 +1619,19 @@ proof
 qed
 
 // `schur_eq_of_expansion`: [Lean: lemma schur_eq_of_expansion {z} (h : ∀ i, ∑ j, M i j • (nablaBasis R n κ j * detPow R n (schurDetExp n n' κ)) = rowSubst z (nablaBasis R n' κ i)) : schur κ z = M]
-// opaque: the vocabulary of the quoted Lean statement
+// `nablaExpansion M i n κ e` is `∑ j, M i j • (nablaBasis R n κ j * detPow R n e)`.
 
-pred theSchurMatrixIsDeterminedByItsExpansionInTheNablaBasisHolds()
+macro theSchurMatrixIsDeterminedByItsExpansionInTheNablaBasisHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall m: RingMatrix;
+        (forall i: Filling;
+           isFillingOf(i, n2, kappa) ->
+           nablaExpansion(m, i, n, kappa, schurDetExp(n, n2, kappa)) =
+             rowSubst(z, nablaBasis(r, n2, kappa, i))) ->
+        schur(kappa, z) = m
 
 hole theSchurMatrixIsDeterminedByItsExpansionInTheNablaBasisInternals:
   theNablaBasisTimesThePowerOfTheDeterminantIsLinearlyIndependentHolds() ->
@@ -721,10 +1650,18 @@ proof
     [using specialize theSchurMatrixIsDeterminedByItsExpansionInTheNablaBasisInternals s1]
 qed
 
-// `sum_schur_smul_nablaBasis`: [Lean: lemma sum_schur_smul_nablaBasis : ∑ j, schur κ z i j • (nablaBasis R n κ j * detPow R n (schurDetExp n n' κ)) = rowSubst z (nablaBasis R _ κ i)]
-// opaque: the vocabulary of the quoted Lean statement
+// `sum_schur_smul_nablaBasis`: [Lean: lemma sum_schur_smul_nablaBasis : ∑ j, schur κ z i j • (nablaBasis R n κ j * detPow R n (schurDetExp n n' κ)) = rowSubst z (nablaBasis R _ κ i)] (under `h : FitsRanks n n' κ`)
 
-pred theNablaBasisPolynomialsOfARowSubstitutionAreTheSchurCombinationHolds()
+macro theNablaBasisPolynomialsOfARowSubstitutionAreTheSchurCombinationHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall i: Filling;
+        isFillingOf(i, n2, kappa) ->
+        nablaExpansion(schur(kappa, z), i, n, kappa, schurDetExp(n, n2, kappa)) =
+          rowSubst(z, nablaBasis(r, n2, kappa, i))
 
 hole theNablaBasisPolynomialsOfARowSubstitutionAreTheSchurCombinationInternals:
   theLemmaPolyRepDiagramWeightEqOfFitsRanksHolds() ->
@@ -757,9 +1694,19 @@ proof
 qed
 
 // `schur_mulVec_weylEval`: [Lean: lemma schur_mulVec_weylEval (h : FitsRanks n n' κ) z y : (detPow R n (schurDetExp n n' κ)).eval y • schur κ z *ᵥ weylEval n κ y = weylEval n' κ fun x ↦ ∑ a, z _ x.1.2 a * y (⟨_, a⟩, x.2)]
-// opaque: the vocabulary of the quoted Lean statement
+// `substituteArray z y` is `fun x ↦ ∑ a, z _ x.1.2 a * y (⟨_, a⟩, x.2)`.
 
-pred theSchurMatrixActsOnTheWeylEvaluationByTheSubstitutedRowsHolds()
+macro theSchurMatrixActsOnTheWeylEvaluationByTheSubstitutedRowsHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall y: ArrayFamily;
+        mulVec(schur(kappa, z),
+          scaleVector(evalPolynomial(y, detPow(r, n, schurDetExp(n, n2, kappa))),
+            weylEval(n, kappa, y))) =
+          weylEval(n2, kappa, substituteArray(z, y))
 
 hole theSchurMatrixActsOnTheWeylEvaluationByTheSubstitutedRowsInternals:
   theLemmaEvalRowSubstHolds() ->
@@ -783,9 +1730,10 @@ proof
 qed
 
 // `PolyRep.linearIndependent_nablaBasis_mul_detPow`: [Lean: lemma linearIndependent_nablaBasis_mul_detPow : LinearIndependent R (nablaBasis R n κ · * detPow R n e)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theNablaBasisTimesThePowerOfTheDeterminantIsLinearlyIndependentHolds()
+macro theNablaBasisTimesThePowerOfTheDeterminantIsLinearlyIndependentHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily; forall e: NatFamily;
+    isCommutativeRing(r) -> isLinearlyIndependentOver(r, nablaBasisTimesDetPow(r, n, kappa, e))
 
 hole theNablaBasisTimesThePowerOfTheDeterminantIsLinearlyIndependentInternals:
   mathlib_g6.linearIndependenceIsPreservedByAnInjectiveLinearMapOnTheSpanHolds() ->
@@ -814,9 +1762,12 @@ proof
 qed
 
 // `minorProduct_mem_nabla`: [Lean: lemma minorProduct_mem_nabla : minorProduct R I ∈ nabla R c (columnWeight τ h)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aProductOfMinorsLiesInTheNablaSpaceOfItsWeightHolds()
+macro aProductOfMinorsLiesInTheNablaSpaceOfItsWeightHolds =
+  forall r: CommRing; forall c: ColourMap; forall tau: ColumnColours; forall h: ColumnHeights;
+    isCommutativeRing(r) ->
+    forall i: ColouredTableau;
+      isColouredTableau(i, c, tau, h) -> isInNabla(minorProduct(r, i), r, c, columnWeight(tau, h))
 
 hole aProductOfMinorsLiesInTheNablaSpaceOfItsWeightInternals:
   theLemmaMinorMemNablaHolds() -> aProductOfMinorsLiesInTheNablaSpaceOfItsWeightHolds()
@@ -835,9 +1786,11 @@ proof
 qed
 
 // `Space.IsStd.eq_stdSpace`: [Lean: lemma eq_stdSpace V [IsStd V] : V = stdSpace E n]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the sign vector s of the space V (IsStd fixes it to 1).
 
-pred theLemmaSpaceIsStdEqStdSpaceHolds()
+macro theLemmaSpaceIsStdEqStdSpaceHolds =
+  forall e: CMField; forall n: IndexType; forall v: Space;
+    (spaceField(v) = e and spaceRank(v) = n and isStdSpace(v)) -> v = stdSpace(e, n)
 
 hole theLemmaSpaceIsStdEqStdSpaceInternals: theLemmaSpaceIsStdEqStdSpaceHolds()
 
@@ -851,9 +1804,11 @@ proof
 qed
 
 // `gramForm_apply`: [Lean: lemma gramForm_apply (ξ η : WeylIndex n κ → ℂ) : gramForm ξ η = star ξ ⬝ᵥ weylGramOver *ᵥ η]
-// opaque: the vocabulary of the quoted Lean statement
+// `weylGramApply n κ η` is `weylGramOver *ᵥ η` over ℂ and `weylDot` is `star ξ ⬝ᵥ _`.
 
-pred theLemmaGramFormApplyHolds()
+macro theLemmaGramFormApplyHolds =
+  forall n: IndexType; forall kappa: WeightFamily; forall xi: WeylVector; forall eta: WeylVector;
+    gramForm(xi, eta) = weylDot(starWeylVector(xi), weylGramApply(n, kappa, eta))
 
 hole theLemmaGramFormApplyInternals: theLemmaGramFormApplyHolds()
 
@@ -867,9 +1822,13 @@ proof
 qed
 
 // `HasLeadingTerm.prod`: [Lean: lemma HasLeadingTerm.prod (h : ∀ i, HasLeadingTerm (F i) (δ i) (G i : R)) : HasLeadingTerm (t.prod F) (t.sum δ) (t.prod G)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaHasLeadingTermProdHolds()
+macro theLemmaHasLeadingTermProdHolds =
+  forall t: IndexSubset; forall f: PolynomialFamily; forall d: ExponentFamily;
+  forall g: PolynomialFamily;
+    (forall i: Position;
+       hasLeadingTerm(polynomialAt(f, i), exponentAt(d, i), polynomialAt(g, i))) ->
+    hasLeadingTerm(subsetProduct(t, f), subsetSum(t, d), subsetProduct(t, g))
 
 hole theLemmaHasLeadingTermProdInternals: theLemmaHasLeadingTermProdHolds()
 
@@ -882,10 +1841,18 @@ proof
     [by cite theLemmaHasLeadingTermProdInternals]
 qed
 
-// `weylGram_mul_schur`: [Lean: lemma weylGram_mul_schur : weylGramOver * schur κ g = (schur κ fun τ ↦ (g τ)ᵀ)ᵀ * weylGramOver]
-// opaque: the vocabulary of the quoted Lean statement
+// `weylGram_mul_schur`: [Lean: lemma weylGram_mul_schur : weylGramOver * schur κ g = (schur κ fun τ ↦ (g τ)ᵀ)ᵀ * weylGramOver] (over a domain of characteristic zero)
 
-pred theLemmaWeylGramMulSchurHolds()
+macro theLemmaWeylGramMulSchurHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    isIntegralDomain(r) ->
+    hasCharacteristicZero(r) ->
+    forall g: MatrixFamily;
+      isMatrixFamily(g, r, n, n) ->
+      mulRingMatrix(weylGramOver(r, n, kappa), schur(kappa, g)) =
+        mulRingMatrix(transposeRingMatrix(schur(kappa, familyTranspose(g))),
+          weylGramOver(r, n, kappa))
 
 hole theLemmaWeylGramMulSchurInternals:
   theLemmaNablaCombinationWeylGramOverMulVecHolds() ->
@@ -908,9 +1875,13 @@ proof
 qed
 
 // `tableau_col_injective`: [Lean: lemma tableau_col_injective τ h j : ((i τ).1 h j).Injective]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the types Fin (rankAt n τ), Fin (κ τ h) of the positions h, j; `isColumnIndex` records them.
 
-pred theLemmaTableauColInjectiveHolds()
+macro theLemmaTableauColInjectiveHolds =
+  forall n: PlaceShape; forall kappa: WeightFamily; forall i: Filling;
+    isFillingOf(i, n, kappa) ->
+    forall tau: Place; forall h: Position; forall j: Position;
+      isColumnIndex(i, tau, h, j) -> isInjectiveColumn(i, tau, h, j)
 
 hole theLemmaTableauColInjectiveInternals:
   theLemmaLinearIndependentNablaBasisHolds() -> theLemmaTableauColInjectiveHolds()
@@ -928,9 +1899,14 @@ proof
 qed
 
 // `PolyRep.diagramWeight_eq_of_fitsRanks`: [Lean: lemma diagramWeight_eq_of_fitsRanks : diagramWeight (rankAt n') κ = diagramWeight (rankAt n) κ + ∑ τ, schurDetExp n n' κ τ • (range (rankAt n τ)).sum (.single ⟨τ, ·⟩ 1)]
-// opaque: the vocabulary of the quoted Lean statement
+// `detExpWeight d N` is `∑ τ, d τ • (range (N τ)).sum (.single ⟨τ, ·⟩ 1)`.
 
-pred theLemmaPolyRepDiagramWeightEqOfFitsRanksHolds()
+macro theLemmaPolyRepDiagramWeightEqOfFitsRanksHolds =
+  forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    fitsRanks(n, n2, kappa) ->
+    diagramWeight(rankAt(n2), kappa) =
+      addWeights(diagramWeight(rankAt(n), kappa),
+        detExpWeight(schurDetExp(n, n2, kappa), rankAt(n)))
 
 hole theLemmaPolyRepDiagramWeightEqOfFitsRanksInternals:
   theLemmaPolyRepDiagramWeightEqOfFitsRanksHolds()
@@ -945,9 +1921,14 @@ proof
 qed
 
 // `schur_diagonal_eq_prod`: [Lean: lemma schur_diagonal_eq_prod : schur κ (diagonal <| x ·) = diagonal fun i ↦ ∏ τ, ∏ h, ∏ j, ∏ s, x τ ((i τ).1 h j s)]
-// opaque: the vocabulary of the quoted Lean statement
+// `fillingMonomials n κ x` is `fun i ↦ ∏ τ, ∏ h, ∏ j, ∏ s, x τ ((i τ).1 h j s)`.
 
-pred theLemmaSchurDiagonalEqProdHolds()
+macro theLemmaSchurDiagonalEqProdHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall x: EntryFamily;
+      isEntryFamily(x, r, n) ->
+      schur(kappa, diagonalFamily(x)) = diagonalMatrixOf(fillingMonomials(n, kappa, x))
 
 hole theLemmaSchurDiagonalEqProdInternals:
   theSchurMatrixIsDeterminedByItsExpansionInTheNablaBasisHolds() ->
@@ -966,7 +1947,7 @@ proof
 qed
 
 // `Space.IsStd.std_induction`: [Lean: lemma std_induction {p : ∀ _ V, V.IsStd → Prop} (h : p 1 (stdSpace E n) ⟨rfl, rfl⟩) {s V} i : p s V i]
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: quantifies over a predicate p on (s, V, proof of IsStd); the checker has no predicate-valued quantifier
 
 pred theLemmaSpaceIsStdStdInductionHolds()
 
@@ -986,9 +1967,17 @@ proof
 qed
 
 // `map_weightRep`: [Lean: lemma map_weightRep (σ : ℂ →+* R) γ v : σ ∘ (stdSpace E n).weightRep κ e γ v = weylRep κ e (fun τ ↦ .map ((σ.comp (PlaceEmbedding.Φ τ)).comp conj) γ) *ᵥ σ ∘ v]
-// opaque: the vocabulary of the quoted Lean statement
+// `placeEmbeddedFamily σ γ` is `fun τ ↦ .map ((σ.comp (PlaceEmbedding.Φ τ)).comp conj) γ`; `composeVector σ v` is `σ ∘ v`.
 
-pred theLemmaMapWeightRepHolds()
+macro theLemmaMapWeightRepHolds =
+  forall e: CMField; forall n: IndexType; forall kappa: WeightFamily; forall ee: IntFamily;
+  forall sigma: RingHom;
+    isComplexRingHom(sigma) ->
+    forall gamma: UnitaryPoint;
+      isStdUnitaryPoint(gamma, e, n) ->
+      forall v: WeylVector;
+        composeVector(sigma, weightRepOfStdSpace(e, n, kappa, ee, gamma, v)) =
+          mulVec(weylRep(kappa, ee, placeEmbeddedFamily(sigma, gamma)), composeVector(sigma, v))
 
 hole theLemmaMapWeightRepInternals:
   theLemmaStdSpaceWeightRepApplyHolds() ->
@@ -1010,10 +1999,19 @@ proof
     [using specialize theLemmaMapWeightRepInternals s1 s2]
 qed
 
-// `weylRep_coeff_eq_prod_weightMinors`: [Lean: lemma weylRep_coeff_eq_prod_weightMinors {n} [∀ τ, Fintype (n τ)] (p : ∀ τ, n τ ≃ Fin (rankAt n τ)) g : let v]
-// opaque: the vocabulary of the quoted Lean statement
+// `weylRep_coeff_eq_prod_weightMinors`: [Lean: lemma weylRep_coeff_eq_prod_weightMinors {n} [∀ τ, Fintype (n τ)] (p : ∀ τ, n τ ≃ Fin (rankAt n τ)) g : let v := weylEval n κ (permArray p); v ⬝ᵥ weylGramOver *ᵥ weylRep κ e g *ᵥ v = ∏ τ, weightMinors (e τ + diagramWeight (rankAt n) κ ⟨τ, p τ ·⟩) (g τ)]
+// `shiftedWeight e τ p` is the integer vector `e τ + diagramWeight (rankAt n) κ ⟨τ, p τ ·⟩`; `weightMinorsProduct` is the product over τ of `weightMinors (shiftedWeight …) (g τ)`.
+// `v ⬝ᵥ w` is `weylDot(starWeylVector(v), w)`. Not expressed: the index types n τ.
 
-pred theLemmaWeylRepCoeffEqProdWeightMinorsHolds()
+macro theLemmaWeylRepCoeffEqProdWeightMinorsHolds =
+  forall n: PlaceShape; forall kappa: WeightFamily; forall e: IntFamily; forall p: RowNumbering;
+  forall g: MatrixFamily;
+    isMatrixFamily(g, groups.COMPLEX_RING, n, n) ->
+    (forall tau: Place; groups.isUnitMatrix(familyAt(g, tau))) ->
+    weylDot(starWeylVector(weylEvalComplex(n, kappa, permArray(p))),
+      weylGramApply(placeIndex(n), kappa,
+        weylRepAtComplex(kappa, e, g, weylEvalComplex(n, kappa, permArray(p))))) =
+      weightMinorsProduct(n, kappa, e, p, g)
 
 hole theLemmaWeylRepCoeffEqProdWeightMinorsInternals:
   theLemmaEvalRowSubstHolds() ->
@@ -1036,9 +2034,11 @@ proof
 qed
 
 // `gramForm_highestVector_self`: [Lean: lemma gramForm_highestVector_self (h : ∀ w, (l w).Injective) : gramForm (highestVector κ l) (highestVector κ l) = 1]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaGramFormHighestVectorSelfHolds()
+macro theLemmaGramFormHighestVectorSelfHolds =
+  forall kappa: WeightFamily; forall l: ParameterFamily;
+    hasInjectiveParameters(l) ->
+    gramForm(highestVector(kappa, l), highestVector(kappa, l)) = complex.ONE
 
 hole theLemmaGramFormHighestVectorSelfInternals:
   branching.theLemmaCoeWeylNormSqHolds() ->
@@ -1064,10 +2064,15 @@ proof
     [using specialize theLemmaGramFormHighestVectorSelfInternals s1 s2 s3]
 qed
 
-// `schur_orthogonality`: [Lean: lemma schur_orthogonality e (f : _ →ₗ[ℂ] ℂ) a b c : ∫ x, f (conjWeylRep κ e x c) * gramForm (n]
-// opaque: the vocabulary of the quoted Lean statement
+// `schur_orthogonality`: [Lean: lemma schur_orthogonality e (f : _ →ₗ[ℂ] ℂ) a b c : ∫ x, f (conjWeylRep κ e x c) * gramForm (n := n) a (conjWeylRep κ e (s := 1) x⁻¹ b) = (card (WeylIndex n κ) : ℂ)⁻¹ * gramForm a c * f b]
+// `unitaryIntegral κ e f a b c` is the Haar integral over the compact group ∏ U(n) of `x ↦ f (conjWeylRep κ e x c) * gramForm a (conjWeylRep κ e x⁻¹ b)`.
+// Not expressed: the integrand and the measure are folded into `unitaryIntegral`.
 
-pred theLemmaSchurOrthogonalityHolds()
+macro theLemmaSchurOrthogonalityHolds =
+  forall kappa: WeightFamily; forall e: IntFamily; forall f: WeylFunctional; forall a: WeylVector;
+  forall b: WeylVector; forall c: WeylVector;
+    unitaryIntegral(kappa, e, f, a, b, c) =
+      complex.mul(complex.mul(weylIndexCardInverse(kappa), gramForm(a, c)), applyFunctional(f, b))
 
 hole theLemmaSchurOrthogonalityInternals:
   theLemmaExistsIntertwiningMeanHolds() ->
@@ -1090,7 +2095,7 @@ proof
 qed
 
 // `std_induction` (`lib/gln/schur-module.b4m`): `@[elab_as_elim, induction_eliminator] lemma Space.IsStd.std_induction {p : ∀ _ V, V.IsStd → Prop} (h : p 1 (stdSpace E n) ⟨rfl, rfl⟩) {s V} i : p s V i`
-// opaque: Space.IsStd.std_induction, V.IsStd
+// opaque: quantifies over a predicate p on (s, V, proof of IsStd); the checker has no predicate-valued quantifier
 
 pred theStdInductionResultHolds()
 
@@ -1109,10 +2114,17 @@ proof
     [using specialize theStdInductionResultInternals s1]
 qed
 
-// `schur_mul_left` (`lib/gln/schur-module.b4m`): `@[simp ←] lemma schur_mul_left (g : ∀ τ, Matrix (n' τ) (n' τ) R) : (schur κ fun τ ↦ g τ * z τ) = schur κ g * schur κ z`
-// opaque: Matrix
+// `schur_mul_left`: [Lean: @[simp ←] lemma schur_mul_left (g : ∀ τ, Matrix (n' τ) (n' τ) R) : (schur κ fun τ ↦ g τ * z τ) = schur κ g * schur κ z] (under `h : FitsRanks n n' κ`)
 
-pred theSchurMulLeftResultHolds()
+macro theSchurMulLeftResultHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall g: MatrixFamily;
+        isMatrixFamily(g, r, n2, n2) ->
+        schur(kappa, familyMul(g, z)) = mulRingMatrix(schur(kappa, g), schur(kappa, z))
 
 hole theSchurMulLeftResultInternals:
   theSchurMatrixIsDeterminedByItsExpansionInTheNablaBasisHolds() -> theSchurMulLeftResultHolds()
@@ -1129,10 +2141,20 @@ proof
     [using specialize theSchurMulLeftResultInternals s1]
 qed
 
-// `map_schur`: lemma map_schur i j : φ (schur κ z i j) = schur κ (fun τ ↦ of (φ <| z τ · ·)) i j
-// opaque: the vocabulary of the quoted Lean statement
+// `map_schur`: [Lean: lemma map_schur i j : φ (schur κ z i j) = schur κ (fun τ ↦ of (φ <| z τ · ·)) i j] (under `h : FitsRanks n n' κ`, φ a ring homomorphism R → S)
 
-pred theMapSchurFactHolds()
+macro theMapSchurFactHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall phi: RingHom; forall i: Filling;
+        isFillingOf(i, n2, kappa) ->
+        forall j: Filling;
+          isFillingOf(j, n, kappa) ->
+          applyHom(phi, ringEntry(schur(kappa, z), i, j)) =
+            ringEntry(schur(kappa, familyMap(phi, z)), i, j)
 
 hole theMapSchurFactInternals:
   theSchurMatrixOfAMappedMatrixIsTheMappedSchurMatrixStatement() -> theMapSchurFactHolds()
@@ -1150,9 +2172,16 @@ proof
 qed
 
 // `map_fockPairing`: [Lean: lemma map_fockPairing : φ (fockPairing R p q) = fockPairing S (map φ p) (map φ q)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the variable type σ of the polynomials.
 
-pred theLemmaMapFockPairingHolds()
+macro theLemmaMapFockPairingHolds =
+  forall r: CommRing;
+    isCommutativeRing(r) ->
+    forall phi: RingHom; forall p: Polynomial;
+      isMvPolynomialOver(p, r) ->
+      forall q: Polynomial;
+        isMvPolynomialOver(q, r) ->
+        applyHom(phi, fockPairing(p, q)) = fockPairing(mapPolynomial(phi, p), mapPolynomial(phi, q))
 
 hole theLemmaMapFockPairingInternals:
   theJetOfAPolynomialMapsToTheJetOfTheMappedPolynomialStatement() -> theLemmaMapFockPairingHolds()
@@ -1170,9 +2199,10 @@ proof
 qed
 
 // `isRegular_detPow`: [Lean: lemma isRegular_detPow {e} : IsRegular (detPow R n e)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsRegularDetPowHolds()
+macro theLemmaIsRegularDetPowHolds =
+  forall r: CommRing; forall n: PlaceShape; forall e: NatFamily;
+    isCommutativeRing(r) -> isRegularPolynomial(detPow(r, n, e))
 
 hole theLemmaIsRegularDetPowInternals: theLemmaIsRegularDetPowHolds()
 
@@ -1185,10 +2215,17 @@ proof
     [by cite theLemmaIsRegularDetPowInternals]
 qed
 
-// `nablaCombination_injective`: [Lean: lemma PolyRep.nablaCombination_injective : Injective (nablaCombination (R]
-// opaque: the vocabulary of the quoted Lean statement
+// `PolyRep.nablaCombination_injective`: [Lean: lemma PolyRep.nablaCombination_injective : Injective (nablaCombination (R := R) (n := n) κ)]
 
-pred theLemmaNablaCombinationInjectiveHolds()
+macro theLemmaNablaCombinationInjectiveHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall c: RingVector;
+      isCoordinateVector(c, r, n, kappa) ->
+      forall c2: RingVector;
+        isCoordinateVector(c2, r, n, kappa) ->
+        nablaCombination(n, kappa, c) = nablaCombination(n, kappa, c2) ->
+        c = c2
 
 hole theLemmaNablaCombinationInjectiveInternals:
   theLemmaLinearIndependentNablaBasisHolds() -> theLemmaNablaCombinationInjectiveHolds()
@@ -1206,9 +2243,10 @@ proof
 qed
 
 // `weylGram_posDef`: [Lean: lemma weylGram_posDef : (weylGramOver : Matrix (WeylIndexFam n κ) _ ℂ).PosDef]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylGramPosDefHolds()
+macro theLemmaWeylGramPosDefHolds =
+  forall n: PlaceShape; forall kappa: WeightFamily;
+    isPositiveDefinite(weylGramOver(groups.COMPLEX_RING, n, kappa))
 
 hole theLemmaWeylGramPosDefInternals:
   theFockPairingOfAPolynomialWithItsConjugateIsPositiveWhenNonzeroStatement() ->
@@ -1235,9 +2273,15 @@ proof
 qed
 
 // `nabla_le_span_nablaBasis_mul_detPow`: [Lean: lemma nabla_le_span_nablaBasis_mul_detPow : nabla R fst (diagramWeight (rankAt n) κ + ∑ τ, e τ • (range (rankAt n τ)).sum (.single ⟨τ, ·⟩ 1)) ≤ (Fintype.linearCombination R (nablaBasis R n κ · * detPow R n e)).range]
-// opaque: the vocabulary of the quoted Lean statement
+// The inclusion `≤` of submodules is stated pointwise; `detExpWeight e N` is `∑ τ, e τ • (range (N τ)).sum (.single ⟨τ, ·⟩ 1)`.
 
-pred theLemmaNablaLeSpanNablaBasisMulDetPowHolds()
+macro theLemmaNablaLeSpanNablaBasisMulDetPowHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily; forall e: NatFamily;
+    isCommutativeRing(r) ->
+    forall f: Polynomial;
+      isInNabla(f, r, placeColouring(n),
+        addWeights(diagramWeight(rankAt(n), kappa), detExpWeight(e, rankAt(n)))) ->
+      isInSpanOf(f, r, nablaBasisTimesDetPow(r, n, kappa, e))
 
 hole theLemmaNablaLeSpanNablaBasisMulDetPowInternals:
   theDiagramWeightIsTheColumnWeightStatement() ->
@@ -1268,9 +2312,14 @@ proof
 qed
 
 // `rowSubst_mem_nabla`: [Lean: lemma rowSubst_mem_nabla {f} (h : f ∈ nabla R fst l) : rowSubst z f ∈ nabla R fst l]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaRowSubstMemNablaHolds()
+macro theLemmaRowSubstMemNablaHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape;
+    isCommutativeRing(r) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall l: WeightMap; forall f: Polynomial;
+        isInNabla(f, r, placeColouring(n2), l) -> isInNabla(rowSubst(z, f), r, placeColouring(n), l)
 
 hole theLemmaRowSubstMemNablaInternals: theLemmaMemNablaHolds() -> theLemmaRowSubstMemNablaHolds()
 
@@ -1286,10 +2335,17 @@ proof
     [using specialize theLemmaRowSubstMemNablaInternals s1]
 qed
 
-// `eval_rowSubst`: [Lean: lemma PolyRep.eval_rowSubst z y f : eval y (@rowSubst Φ R _ n n' _ z f) = eval (fun x ↦ ∑ a, z _ x.1.2 a * y (⟨_, a⟩, x.2)) f]
-// opaque: the vocabulary of the quoted Lean statement
+// `PolyRep.eval_rowSubst`: [Lean: lemma PolyRep.eval_rowSubst z y f : eval y (@rowSubst Φ R _ n n' _ z f) = eval (fun x ↦ ∑ a, z _ x.1.2 a * y (⟨_, a⟩, x.2)) f]
+// `substituteArray z y` is `fun x ↦ ∑ a, z _ x.1.2 a * y (⟨_, a⟩, x.2)`.
 
-pred theLemmaEvalRowSubstHolds()
+macro theLemmaEvalRowSubstHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape;
+    isCommutativeRing(r) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall y: ArrayFamily; forall f: Polynomial;
+        isPolynomialOver(f, r, n2) ->
+        evalPolynomial(y, rowSubst(z, f)) = evalPolynomial(substituteArray(z, y), f)
 
 hole theLemmaEvalRowSubstInternals: theLemmaEvalRowSubstHolds()
 
@@ -1303,9 +2359,10 @@ proof
 qed
 
 // `linearIndependent_nablaBasis`: [Lean: lemma linearIndependent_nablaBasis : LinearIndependent R (nablaBasis R n κ)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaLinearIndependentNablaBasisHolds()
+macro theLemmaLinearIndependentNablaBasisHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) -> isLinearlyIndependentOver(r, nablaBasisFamily(r, n, kappa))
 
 hole theLemmaLinearIndependentNablaBasisInternals:
   theLemmaIsStdTableauSetEpsilonHolds() -> theLemmaLinearIndependentNablaBasisHolds()
@@ -1323,9 +2380,13 @@ proof
 qed
 
 // `minor_mem_nabla`: [Lean: lemma minor_mem_nabla {h τ} {I : Fin h → m} (hI : ∀ s, c (I s) = τ) : minor R I ∈ nabla R c (∑ i ∈ range h, .single (τ, i) 1)]
-// opaque: the vocabulary of the quoted Lean statement
+// `staircaseWeight τ h` is `∑ i ∈ range h, .single (τ, i) 1`.
 
-pred theLemmaMinorMemNablaHolds()
+macro theLemmaMinorMemNablaHolds =
+  forall r: CommRing; forall c: ColourMap; forall tau: Place; forall h: peano.Nat;
+    isCommutativeRing(r) ->
+    forall i: RowSelection;
+      hasColour(i, c, tau) -> isInNabla(minorOfRows(r, tau, i), r, c, staircaseWeight(tau, h))
 
 hole theLemmaMinorMemNablaInternals: theLemmaMemNablaHolds() -> theLemmaMinorMemNablaHolds()
 
@@ -1342,9 +2403,13 @@ proof
 qed
 
 // `nablaCombination_weylGramOver_mulVec`: [Lean: lemma nablaCombination_weylGramOver_mulVec : nablaCombination κ (weylGramOver *ᵥ ξ) = toPoly n κ ξ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaNablaCombinationWeylGramOverMulVecHolds()
+macro theLemmaNablaCombinationWeylGramOverMulVecHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall xi: RingVector;
+      isCoordinateVector(xi, r, n, kappa) ->
+      nablaCombination(n, kappa, mulVec(weylGramOver(r, n, kappa), xi)) = toPoly(n, kappa, xi)
 
 hole theLemmaNablaCombinationWeylGramOverMulVecInternals:
   theLemmaNablaCombinationWeylGramOverMulVecHolds()
@@ -1360,9 +2425,21 @@ proof
 qed
 
 // `vecMul_schur_eq_iff`: [Lean: lemma PolyRep.vecMul_schur_eq_iff {c x} : c ᵥ* schur κ z = x ↔ rowSubst z (nablaCombination κ c) = nablaCombination κ x * detPow R n (schurDetExp n n' κ)]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types of the places.
 
-pred theLemmaVecMulSchurEqIffHolds()
+macro theLemmaVecMulSchurEqIffHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall c: RingVector;
+        isCoordinateVector(c, r, n2, kappa) ->
+        forall x: RingVector;
+          isCoordinateVector(x, r, n, kappa) ->
+          (vecMul(c, schur(kappa, z)) = x iff
+           rowSubst(z, nablaCombination(n2, kappa, c)) =
+             polyMul(nablaCombination(n, kappa, x), detPow(r, n, schurDetExp(n, n2, kappa))))
 
 hole theLemmaVecMulSchurEqIffInternals:
   theLemmaIsRegularDetPowHolds() ->
@@ -1385,9 +2462,15 @@ proof
 qed
 
 // `stdSpace_weightRep_apply`: [Lean: lemma stdSpace_weightRep_apply : (stdSpace E n).weightRep κ e γ v = weylRep κ e (fun τ ↦ .map ((PlaceEmbedding.Φ τ).comp conj) γ) *ᵥ v]
-// opaque: the vocabulary of the quoted Lean statement
+// `placeEmbeddedFamily` with the identity-on-ℂ homomorphism stands for `fun τ ↦ .map ((PlaceEmbedding.Φ τ).comp conj) γ`.
 
-pred theLemmaStdSpaceWeightRepApplyHolds()
+macro theLemmaStdSpaceWeightRepApplyHolds =
+  forall e: CMField; forall n: IndexType; forall kappa: WeightFamily; forall ee: IntFamily;
+  forall gamma: UnitaryPoint;
+    isStdUnitaryPoint(gamma, e, n) ->
+    forall v: WeylVector;
+      weightRepOfStdSpace(e, n, kappa, ee, gamma, v) =
+        weylRepAtComplex(kappa, ee, placeEmbeddedFamily(identityComplexHom, gamma), v)
 
 hole theLemmaStdSpaceWeightRepApplyInternals:
   theLemmaStdSpaceRatEmbedApplyHolds() -> theLemmaStdSpaceWeightRepApplyHolds()
@@ -1404,10 +2487,27 @@ proof
     [using specialize theLemmaStdSpaceWeightRepApplyInternals s1]
 qed
 
-// `exists_intertwining_mean`: [Lean: lemma exists_intertwining_mean {G} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] ν [Measure.IsHaarMeasure ν] (S : G →* Matrix Φ Φ ℂ) (R : G →* Matrix n n ℂ) (M : Matrix Φ n ℂ) (h : Continuous fun g ↦ S g * M * R g⁻¹]
-// opaque: the vocabulary of the quoted Lean statement
+// `exists_intertwining_mean`: [Lean: lemma exists_intertwining_mean {G} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] ν [Measure.IsHaarMeasure ν] (S : G →* Matrix Φ Φ ℂ) (R : G →* Matrix n n ℂ) (M : Matrix Φ n ℂ) (h : Continuous fun g ↦ S g * M * R g⁻¹ := by fun_prop) : ∃ B, (∀ y, B * R y = S y * B) ∧ ∀ L : _ →ₗ[ℂ] ℂ, ∫ g, L (S g * M * R g⁻¹) ∂ν = L B]
+// `conjugationMean ν S M R L` is `∫ g, L (S g * M * R g⁻¹) ∂ν`.
+// Not expressed: the measurable-space structure (`MeasurableSpace G`, `BorelSpace G`) on G; the index types Φ, n of the matrices.
 
-pred theLemmaExistsIntertwiningMeanHolds()
+macro theLemmaExistsIntertwiningMeanHolds =
+  forall g: groups.GroupObject; forall nu: groups.Measure;
+    groups.isTopologicalGroup(g) ->
+    groups.isCompactGroup(g) ->
+    isHaarMeasureOn(nu, g) ->
+    forall s: MatrixRepresentation;
+      isRepresentationOf(s, g) ->
+      forall r: MatrixRepresentation;
+        isRepresentationOf(r, g) ->
+        forall m: RingMatrix;
+          isContinuousConjugation(s, m, r) ->
+          exists b: RingMatrix;
+            (forall y: groups.GroupElement;
+               mulRingMatrix(b, applyRepresentation(r, y)) =
+                 mulRingMatrix(applyRepresentation(s, y), b)) and
+            (forall l: MatrixFunctional;
+               conjugationMean(nu, s, m, r, l) = applyMatrixFunctional(l, b))
 
 hole theLemmaExistsIntertwiningMeanInternals:
   groups.theIntegrableOfCompactSpaceResultHolds() -> theLemmaExistsIntertwiningMeanHolds()
@@ -1425,9 +2525,23 @@ proof
 qed
 
 // `map_nablaBasis_eq_mul_weylEval`: [Lean: lemma map_nablaBasis_eq_mul_weylEval (φ : _ →ₗ[R] R) (h : φ (nablaBasis R n κ i) ≠ 0 → ∀ τ a, diagramWeight (rankAt n) κ (τ, e τ a) ≤ tableauWeight i τ a) : φ (nablaBasis R n κ i) = φ (weylKernel n κ (permArray e)) * weylEval n κ (permArray e) i]
-// opaque: the vocabulary of the quoted Lean statement
+// `e τ a` is `finValue`-valued: `diagramWeightAt` and `tableauWeight` are read at the position `e τ a`; the order `≤` on ℕ is `lessThan or =`.
 
-pred theLemmaMapNablaBasisEqMulWeylEvalHolds()
+macro theLemmaMapNablaBasisEqMulWeylEvalHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily; forall e: RowNumbering;
+    isCommutativeRing(r) ->
+    forall i: Filling;
+      isFillingOf(i, n, kappa) ->
+      forall phi: PolynomialFunctional;
+        ((not (applyPolynomialFunctional(phi, nablaBasis(r, n, kappa, i)) = ringZero(r))) ->
+         forall tau: Place; forall a: Position;
+           (peano.lessThan(diagramWeightAt(rankAt(n), kappa, tau, rowNumber(e, tau, a)),
+              tableauWeight(i, tau, a)) or
+            diagramWeightAt(rankAt(n), kappa, tau, rowNumber(e, tau, a)) =
+              tableauWeight(i, tau, a))) ->
+        applyPolynomialFunctional(phi, nablaBasis(r, n, kappa, i)) =
+          ringMul(applyPolynomialFunctional(phi, weylKernel(n, kappa, permArray(e))),
+            weylEvalAt(n, kappa, permArray(e), i))
 
 hole theLemmaMapNablaBasisEqMulWeylEvalInternals:
   theLemmaSumTableauWeightLeHolds() -> theLemmaMapNablaBasisEqMulWeylEvalHolds()
@@ -1445,9 +2559,16 @@ proof
 qed
 
 // `rowSubst_weylKernel_permArray`: [Lean: lemma rowSubst_weylKernel_permArray (hg : ∀ τ, (g τ)ᵀ.BlockTriangular (e τ)) : rowSubst g (weylKernel n κ (permArray e)) = (∏ τ, ∏ a, g τ a a ^ diagramWeight (rankAt n) κ (τ, e τ a)) • weylKernel n κ (permArray e)]
-// opaque: the vocabulary of the quoted Lean statement
+// `diagonalPowerProduct g e` is `∏ τ, ∏ a, g τ a a ^ diagramWeight (rankAt n) κ (τ, e τ a)`.
 
-pred theLemmaRowSubstWeylKernelPermArrayHolds()
+macro theLemmaRowSubstWeylKernelPermArrayHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily; forall e: RowNumbering;
+    isCommutativeRing(r) ->
+    forall g: MatrixFamily;
+      isMatrixFamily(g, r, n, n) ->
+      (forall tau: Place; isBlockTriangularTranspose(familyAt(g, tau), e, tau)) ->
+      rowSubst(g, weylKernel(n, kappa, permArray(e))) =
+        polyScale(diagonalPowerProduct(n, kappa, g, e), weylKernel(n, kappa, permArray(e)))
 
 hole theLemmaRowSubstWeylKernelPermArrayInternals:
   groups.theReindexEquivFactHolds() ->
@@ -1474,9 +2595,14 @@ proof
 qed
 
 // `schur_diagonal`: [Lean: lemma schur_diagonal : schur κ (diagonal <| x ·) = diagonal (∏ τ, ∏ a, x τ a ^ tableauWeight · τ a)]
-// opaque: the vocabulary of the quoted Lean statement
+// `tableauWeightMonomials n κ x` is `fun i ↦ ∏ τ, ∏ a, x τ a ^ tableauWeight i τ a`.
 
-pred theLemmaSchurDiagonalHolds()
+macro theLemmaSchurDiagonalHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall x: EntryFamily;
+      isEntryFamily(x, r, n) ->
+      schur(kappa, diagonalFamily(x)) = diagonalMatrixOf(tableauWeightMonomials(n, kappa, x))
 
 hole theLemmaSchurDiagonalInternals: theLemmaSchurDiagonalHolds()
 
@@ -1489,10 +2615,19 @@ proof
     [by cite theLemmaSchurDiagonalInternals]
 qed
 
-// `toPoly_injective`: [Lean: lemma toPoly_injective : Injective (toPoly (R]
-// opaque: the vocabulary of the quoted Lean statement
+// `toPoly_injective`: [Lean: lemma toPoly_injective : Injective (toPoly (R := R) n κ)] (over a domain of characteristic zero)
 
-pred theLemmaToPolyInjectiveHolds()
+macro theLemmaToPolyInjectiveHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    isIntegralDomain(r) ->
+    hasCharacteristicZero(r) ->
+    forall xi: RingVector;
+      isCoordinateVector(xi, r, n, kappa) ->
+      forall eta: RingVector;
+        isCoordinateVector(eta, r, n, kappa) ->
+        toPoly(n, kappa, xi) = toPoly(n, kappa, eta) ->
+        xi = eta
 
 hole theLemmaToPolyInjectiveInternals: theLemmaToPolyInjectiveHolds()
 
@@ -1506,9 +2641,11 @@ proof
 qed
 
 // `toPoly_weylEval`: [Lean: @[simp] lemma toPoly_weylEval : toPoly n κ (weylEval n κ y) = weylKernel n κ y]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaToPolyWeylEvalHolds()
+macro theLemmaToPolyWeylEvalHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall y: ArrayFamily; toPoly(n, kappa, weylEval(n, kappa, y)) = weylKernel(n, kappa, y)
 
 hole theLemmaToPolyWeylEvalInternals:
   theLemmaCoordMemOfCoeffMemHolds() ->
@@ -1547,9 +2684,10 @@ proof
 qed
 
 // `weylGram_isSymm`: [Lean: lemma weylGram_isSymm : (weylGram n κ).IsSymm]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylGramIsSymmHolds()
+macro theLemmaWeylGramIsSymmHolds =
+  forall n: PlaceShape; forall kappa: WeightFamily;
+    transposeRingMatrix(weylGram(n, kappa)) = weylGram(n, kappa)
 
 hole theLemmaWeylGramIsSymmInternals:
   theFockPairingIsSymmetricStatement() ->
@@ -1572,9 +2710,22 @@ proof
 qed
 
 // `exists_minorProduct_basis`: [Lean: lemma PolyRep.exists_minorProduct_basis {Φ J m} [Fintype m] [Fintype J] c τ h : ∃ (ι : Type) (_ : Fintype ι) (I : ι → @ColouredTableau Φ J m c τ h), (∀ R [CommRing R], LinearIndependent R (fun i ↦ minorProduct R (I i)) ∧ nabla R c (columnWeight τ h) ≤ span R (.range fun i ↦ minorProduct R (I i))) ∧ ∀ [Subsingleton Φ] t N (e : Fin N ≃ m) (x : m → ℂ), (∑ i, ∏ j, ∏ s, x (I i j s)) * alternant (x ∘ e) 0 = alternant (x ∘ e) (columnWeight τ h ⟨t, ·⟩)]
-// opaque: the vocabulary of the quoted Lean statement
+// `tableauFamilySum x I` is `∑ i, ∏ j, ∏ s, x (I i j s)`, `columnWeightSequence τ h t` is `columnWeight τ h ⟨t, ·⟩`, `zeroSequence` is `0 : ℕ → ℕ`, `composeTuple x e` is `x ∘ e`, and `≤` of submodules is stated pointwise.
+// Not expressed: the finite index type ι of the family, the length N of the tuple.
 
-pred theLemmaExistsMinorProductBasisHolds()
+macro theLemmaExistsMinorProductBasisHolds =
+  forall c: ColourMap; forall tau: ColumnColours; forall h: ColumnHeights; exists i: TableauFamily;
+    isTableauFamilyFor(i, c, tau, h) and
+    (forall r: CommRing;
+       isCommutativeRing(r) ->
+       (isLinearlyIndependentOver(r, minorProductFamily(r, i)) and
+        (forall f: Polynomial;
+           isInNabla(f, r, c, columnWeight(tau, h)) ->
+           isInSpanOf(f, r, minorProductFamily(r, i))))) and
+    (hasSinglePlace(c) ->
+     forall t: Place; forall e: Equivalence; forall x: ComplexAssignment;
+       complex.mul(tableauFamilySum(x, i), alternantValue(composeTuple(x, e), zeroSequence)) =
+         alternantValue(composeTuple(x, e), columnWeightSequence(tau, h, t)))
 
 hole theLemmaExistsMinorProductBasisInternals:
   theLemmaAlternantSuccHolds() ->
@@ -1613,9 +2764,10 @@ proof
 qed
 
 // `isStdTableauSet_epsilon`: [Lean: lemma isStdTableauSet_epsilon {k} : IsStdTableauSet (epsilon (@IsStdTableauSet ι M k))]
-// opaque: the vocabulary of the quoted Lean statement
+// `epsilon (@IsStdTableauSet ι M k)` is a choice of a set satisfying `IsStdTableauSet`; the statement is that such a set exists. Not expressed: the row type ι.
 
-pred theLemmaIsStdTableauSetEpsilonHolds()
+macro theLemmaIsStdTableauSetEpsilonHolds =
+  forall m: peano.Nat; forall k: ColumnCounts; exists s: TableauSet; isStdTableauSet(s, m, k)
 
 hole theLemmaIsStdTableauSetEpsilonInternals:
   theLemmaExistsMinorProductBasisHolds() ->
@@ -1637,10 +2789,18 @@ proof
     [using specialize theLemmaIsStdTableauSetEpsilonInternals s1 s2]
 qed
 
-// `rowSubst_minor`: [Lean: lemma PolyRep.rowSubst_minor τ I : rowSubst z (minor R (⟨τ, I ·⟩)) = det ((z τ).submatrix I (rowPos n τ).symm) • minor R (⟨τ, (rowPos n τ).symm ·⟩)]
-// opaque: the vocabulary of the quoted Lean statement
+// `PolyRep.rowSubst_minor`: [Lean: lemma PolyRep.rowSubst_minor τ I : rowSubst z (minor R (⟨τ, I ·⟩)) = det ((z τ).submatrix I (rowPos n τ).symm) • minor R (⟨τ, (rowPos n τ).symm ·⟩)]
+// `rowPosSelection n τ` is `(rowPos n τ).symm`.
 
-pred theLemmaRowSubstMinorHolds()
+macro theLemmaRowSubstMinorHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape;
+    isCommutativeRing(r) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall tau: Place; forall i: RowSelection;
+        rowSubst(z, minorOfRows(r, tau, i)) =
+          polyScale(submatrixDeterminant(z, tau, i, n),
+            minorOfRows(r, tau, rowPosSelection(n, tau)))
 
 hole theLemmaRowSubstMinorInternals:
   groups.theReindexEquivFactHolds() -> theLemmaRowSubstMinorHolds()
@@ -1658,9 +2818,18 @@ proof
 qed
 
 // `mem_nabla`: [Lean: lemma mem_nabla : f ∈ nabla R c l ↔ ∀ S [CommRing S] [Algebra R S] b y, aeval (borelMul c b y) f = (l.prod fun p k ↦ (b (p.1, p.2, p.2) : S) ^ k) * aeval y f]
-// opaque: the vocabulary of the quoted Lean statement
+// `aevalPolynomial s y f` is `aeval y f` over the R-algebra S; `borelMulArray c b y` is `borelMul c b y`; `diagonalWeightPower l b` is `l.prod fun p k ↦ (b (p.1, p.2, p.2) : S) ^ k`.
 
-pred theLemmaMemNablaHolds()
+macro theLemmaMemNablaHolds =
+  forall r: CommRing; forall c: ColourMap; forall l: WeightMap; forall f: Polynomial;
+    isCommutativeRing(r) ->
+    (isInNabla(f, r, c, l) iff
+     (forall s: CommRing;
+        isCommutativeRing(s) ->
+        isAlgebraOver(s, r) ->
+        forall b: BorelArray; forall y: ArrayFamily;
+          aevalPolynomial(s, borelMulArray(c, b, y), f) =
+            ringMul(diagonalWeightPower(l, b), aevalPolynomial(s, y, f))))
 
 hole theLemmaMemNablaInternals: theLemmaMemNablaHolds()
 
@@ -1674,9 +2843,11 @@ proof
 qed
 
 // `stdSpace_ratEmbed_apply`: [Lean: lemma stdSpace_ratEmbed_apply w : (((stdSpace E n).ratEmbed γ).1 w).1.1 = (PlaceEmbedding.Φ w).mapMatrix γ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaStdSpaceRatEmbedApplyHolds()
+macro theLemmaStdSpaceRatEmbedApplyHolds =
+  forall e: CMField; forall n: IndexType; forall gamma: UnitaryPoint;
+    isStdUnitaryPoint(gamma, e, n) ->
+    forall w: Place; ratEmbedAt(e, n, gamma, w) = placeMapMatrix(w, gamma)
 
 hole theLemmaStdSpaceRatEmbedApplyInternals: theLemmaStdSpaceRatEmbedApplyHolds()
 
@@ -1690,9 +2861,21 @@ proof
 qed
 
 // `sum_tableauWeight_le`: [Lean: lemma sum_tableauWeight_le τ A : A.sum (tableauWeight i τ ·) ≤ (range #A).sum (diagramWeight (rankAt n) κ ⟨τ, ·⟩) ∧ (∑ x ∈ range #A, (diagramWeight (rankAt n) κ) (τ, x) ≤ A.sum (tableauWeight i τ ·) → ∀ h j s, h.1 ≤ #A → (i τ).1 h j s ∈ A)]
-// opaque: the vocabulary of the quoted Lean statement
+// `rowSetWeight i τ A` is `A.sum (tableauWeight i τ ·)`, `weightPrefixSum N κ τ A` is `(range #A).sum (diagramWeight N κ ⟨τ, ·⟩)`; `≤` on ℕ is `lessThan or =`.
+// Not expressed: the types Fin (rankAt n τ), Fin (κ τ h) of h, j; `isColumnIndex` records them.
 
-pred theLemmaSumTableauWeightLeHolds()
+macro theLemmaSumTableauWeightLeHolds =
+  forall n: PlaceShape; forall kappa: WeightFamily; forall i: Filling;
+    isFillingOf(i, n, kappa) ->
+    forall tau: Place; forall a: RowSet;
+      ((peano.lessThan(rowSetWeight(i, tau, a), weightPrefixSum(rankAt(n), kappa, tau, a)) or
+        rowSetWeight(i, tau, a) = weightPrefixSum(rankAt(n), kappa, tau, a)) and
+       ((peano.lessThan(weightPrefixSum(rankAt(n), kappa, tau, a), rowSetWeight(i, tau, a)) or
+         weightPrefixSum(rankAt(n), kappa, tau, a) = rowSetWeight(i, tau, a)) ->
+        forall h: Position; forall j: Position; forall s: Position;
+          isColumnIndex(i, tau, h, j) ->
+          (peano.lessThan(finValue(h), rowSetCard(a)) or finValue(h) = rowSetCard(a)) ->
+          isInRowSet(entryOfColumn(i, tau, h, j, s), a)))
 
 hole theLemmaSumTableauWeightLeInternals:
   theLemmaTableauColInjectiveHolds() -> theLemmaSumTableauWeightLeHolds()
@@ -1709,10 +2892,18 @@ proof
     [using specialize theLemmaSumTableauWeightLeInternals s1]
 qed
 
-// `rowSubst_rowSubst`: [Lean: lemma rowSubst_rowSubst z' f : rowSubst z (rowSubst (n']
-// opaque: the vocabulary of the quoted Lean statement
+// `rowSubst_rowSubst`: [Lean: lemma rowSubst_rowSubst z' f : rowSubst z (rowSubst (n' := n'') z' f) = rowSubst (fun τ ↦ z' τ * z τ) f]
+// Not expressed: the index types of the places.
 
-pred theLemmaRowSubstRowSubstHolds()
+macro theLemmaRowSubstRowSubstHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall n3: PlaceShape;
+    isCommutativeRing(r) ->
+    forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      forall z2: MatrixFamily;
+        isMatrixFamily(z2, r, n3, n2) ->
+        forall f: Polynomial;
+          isPolynomialOver(f, r, n3) -> rowSubst(z, rowSubst(z2, f)) = rowSubst(familyMul(z2, z), f)
 
 hole theLemmaRowSubstRowSubstInternals: theLemmaRowSubstRowSubstHolds()
 
@@ -1726,9 +2917,13 @@ proof
 qed
 
 // `weylKernel_borelMul`: [Lean: lemma weylKernel_borelMul b : weylKernel n κ (borelMul fst b y) = ((diagramWeight (rankAt n) κ).prod fun p ↦ (b (p.1, p.2, p.2) ^ ·)) • weylKernel n κ y]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylKernelBorelMulHolds()
+macro theLemmaWeylKernelBorelMulHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall b: BorelArray; forall y: ArrayFamily;
+      weylKernel(n, kappa, borelMulArray(placeColouring(n), b, y)) =
+        polyScale(diagonalWeightPower(diagramWeight(rankAt(n), kappa), b), weylKernel(n, kappa, y))
 
 hole theLemmaWeylKernelBorelMulInternals:
   theLemmaMemNablaHolds() ->
@@ -1754,10 +2949,18 @@ proof
     [using specialize theLemmaWeylKernelBorelMulInternals s1 s2 s3]
 qed
 
-// `coord_mem_of_coeff_mem`: [Lean: lemma PolyRep.coord_mem_of_coeff_mem {x : _ → R} (H : ∑ j, x j • (nablaBasis R n κ j * detPow R n e) = f) (h : ∀ d, f.coeff d ∈ A) i : x i ∈ A]
-// opaque: the vocabulary of the quoted Lean statement
+// `PolyRep.coord_mem_of_coeff_mem`: [Lean: lemma PolyRep.coord_mem_of_coeff_mem {x : _ → R} (H : ∑ j, x j • (nablaBasis R n κ j * detPow R n e) = f) (h : ∀ d, f.coeff d ∈ A) i : x i ∈ A]
+// `nablaExpansionOf x n κ e` is `∑ j, x j • (nablaBasis R n κ j * detPow R n e)`; `coefficientAt f d` is `f.coeff d`.
 
-pred theLemmaCoordMemOfCoeffMemHolds()
+macro theLemmaCoordMemOfCoeffMemHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily; forall e: NatFamily;
+    isCommutativeRing(r) ->
+    forall a: AddSubgroup; forall x: RingVector;
+      isCoordinateVector(x, r, n, kappa) ->
+      forall f: Polynomial;
+        nablaExpansionOf(x, n, kappa, e) = f ->
+        (forall d: ExponentVector; isInAddSubgroup(coefficientAt(f, d), a)) ->
+        forall i: Filling; isFillingOf(i, n, kappa) -> isInAddSubgroup(vectorEntry(x, i), a)
 
 hole theLemmaCoordMemOfCoeffMemInternals:
   theNablaBasisTimesThePowerOfTheDeterminantIsLinearlyIndependentHolds() ->
@@ -1776,9 +2979,12 @@ proof
 qed
 
 // `map_weylKernel`: [Lean: lemma map_weylKernel : map φ (weylKernel n κ y) = weylKernel n κ (φ ∘ y)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaMapWeylKernelHolds()
+macro theLemmaMapWeylKernelHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall phi: RingHom; forall y: ArrayFamily;
+      mapPolynomial(phi, weylKernel(n, kappa, y)) = weylKernel(n, kappa, composeArray(phi, y))
 
 hole theLemmaMapWeylKernelInternals: theLemmaMapWeylKernelHolds()
 
@@ -1792,9 +2998,13 @@ proof
 qed
 
 // `sum_coords_nablaBasis`: [Lean: lemma sum_coords_nablaBasis (h : f ∈ nablaFam R n κ) : ∑ i, invFun (nablaCombination κ) f i • nablaBasis R n κ i = f]
-// opaque: the vocabulary of the quoted Lean statement
+// `nablaCoordinateExpansion n κ f` is `∑ i, invFun (nablaCombination κ) f i • nablaBasis R n κ i`.
 
-pred theLemmaSumCoordsNablaBasisHolds()
+macro theLemmaSumCoordsNablaBasisHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall f: Polynomial;
+      isInNablaFamily(f, r, n, kappa) -> nablaCoordinateExpansion(n, kappa, f) = f
 
 hole theLemmaSumCoordsNablaBasisInternals:
   theLemmaSpanNablaBasisHolds() -> theLemmaSumCoordsNablaBasisHolds()
@@ -1812,9 +3022,11 @@ proof
 qed
 
 // `weylKernel_mem_nablaFam`: [Lean: lemma weylKernel_mem_nablaFam y : weylKernel n κ y ∈ nablaFam R n κ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaWeylKernelMemNablaFamHolds()
+macro theLemmaWeylKernelMemNablaFamHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall y: ArrayFamily; isInNablaFamily(weylKernel(n, kappa, y), r, n, kappa)
 
 hole theLemmaWeylKernelMemNablaFamInternals:
   theProductOfTableauPolynomialsLiesInTheNablaSpaceOfTheDiagramWeightStatement() ->
@@ -1837,9 +3049,14 @@ proof
 qed
 
 // `alternant_succ`: [Lean: lemma alternant_succ {N} (A : Antitone l) i x : @alternant (N + 1) x l = (-1) ^ i.1 * (∏ a, (x (i.succAbove a) - x i)) * ∑ γ ∈ interlacing l, x i ^ degree γ * alternant (x ∘ i.succAbove) (l - γ)]
-// opaque: the vocabulary of the quoted Lean statement
+// `differenceProduct x i` is `∏ a, (x (i.succAbove a) - x i)` and `interlacingSum x i l` is `∑ γ ∈ interlacing l, x i ^ degree γ * alternant (x ∘ i.succAbove) (l - γ)`; `signPower i` is `(-1) ^ i.1`.
 
-pred theLemmaAlternantSuccHolds()
+macro theLemmaAlternantSuccHolds =
+  forall l: NatSequence;
+    isAntitoneSequence(l) ->
+    forall x: ComplexTuple; forall i: Position;
+      alternantValue(x, l) =
+        complex.mul(complex.mul(signPower(i), differenceProduct(x, i)), interlacingSum(x, i, l))
 
 hole theLemmaAlternantSuccInternals:
   linear_algebra.theDeterminantOfAMatrixIsTheClassicalDeterminantStatement() ->
@@ -1858,9 +3075,13 @@ proof
 qed
 
 // `degree_rowExpansion_mem_interlacing`: [Lean: lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) : columnOrder.degree (rowExpansion x f) ∈ interlacing (l.curry (c x))]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaDegreeRowExpansionMemInterlacingHolds()
+macro theLemmaDegreeRowExpansionMemInterlacingHolds =
+  forall r: CommRing; forall c: ColourMap; forall l: WeightMap; forall x: Position;
+  forall f: Polynomial;
+    isCommutativeRing(r) ->
+    isInNabla(f, r, c, l) ->
+    isInInterlacing(rowExpansionDegree(x, f), weightCurry(l, colourOf(c, x)))
 
 hole theLemmaDegreeRowExpansionMemInterlacingInternals:
   theLemmaColumnOrderLtOfEqAboveHolds() ->
@@ -1883,9 +3104,27 @@ proof
 qed
 
 // `exists_bordering`: [Lean: lemma exists_bordering h (H : γ ∈ interlacing ((columnWeight τ h).curry (c x))) : ∃ k, columnWeight τ h = γ.mapDomain (c x, ·) + columnWeight τ k ∧ ∀ I : ColouredTableau (c ∘ (↑)) τ k, ∃ K : ColouredTableau c τ h, (∀ R [CommRing R], HasLeadingTerm (rowExpansion x (minorProduct R K)) γ (minorProduct R I)) ∧ ∀ y : m → ℂ, ∏ j, ∏ s, y (K j s) = y x ^ degree γ * ∏ j, ∏ s, y (I j s)]
-// opaque: the vocabulary of the quoted Lean statement
+// `restrictColouring c x` is `c ∘ (↑)` on the rows other than x, `mapDomainWeight γ τ` is `γ.mapDomain (τ, ·)`, `tableauEntryProduct y I` is `∏ j, ∏ s, y (I j s)`.
 
-pred theLemmaExistsBorderingHolds()
+macro theLemmaExistsBorderingHolds =
+  forall c: ColourMap; forall tau: ColumnColours; forall h: ColumnHeights; forall x: Position;
+  forall gamma: ExponentVector;
+    isInInterlacing(gamma, weightCurry(columnWeight(tau, h), colourOf(c, x))) ->
+    exists k: ColumnHeights;
+      columnWeight(tau, h) =
+        addWeights(mapDomainWeight(gamma, colourOf(c, x)), columnWeight(tau, k)) and
+      (forall i: ColouredTableau;
+         isColouredTableau(i, restrictColouring(c, x), tau, k) ->
+         exists kk: ColouredTableau;
+           isColouredTableau(kk, c, tau, h) and
+           (forall r: CommRing;
+              isCommutativeRing(r) ->
+              hasLeadingTerm(rowExpansionPoly(x, minorProduct(r, kk)), gamma,
+                minorProduct(r, i))) and
+           (forall y: ComplexAssignment;
+              tableauEntryProduct(y, kk) =
+                complex.mul(complexPower(assignmentAt(y, x), degreeOf(gamma)),
+                  tableauEntryProduct(y, i))))
 
 hole theLemmaExistsBorderingInternals:
   theLemmaColumnOrderLtOfEqAboveHolds() -> theLemmaExistsBorderingHolds()
@@ -1902,10 +3141,14 @@ proof
     [using specialize theLemmaExistsBorderingInternals s1]
 qed
 
-// `leadingCoeff_mem_nabla`: [Lean: lemma HasLeadingTerm.leadingCoeff_mem_nabla (hf : f ∈ nabla R c ((columnOrder.degree (rowExpansion x f)).mapDomain (c x, ·) + l)) : columnOrder.leadingCoeff (rowExpansion x f) ∈ nabla R (c ∘ (↑)) l]
-// opaque: the vocabulary of the quoted Lean statement
+// `HasLeadingTerm.leadingCoeff_mem_nabla`: [Lean: lemma HasLeadingTerm.leadingCoeff_mem_nabla (hf : f ∈ nabla R c ((columnOrder.degree (rowExpansion x f)).mapDomain (c x, ·) + l)) : columnOrder.leadingCoeff (rowExpansion x f) ∈ nabla R (c ∘ (↑)) l]
 
-pred theLemmaLeadingCoeffMemNablaHolds()
+macro theLemmaLeadingCoeffMemNablaHolds =
+  forall r: CommRing; forall c: ColourMap; forall l: WeightMap; forall x: Position;
+  forall f: Polynomial;
+    isCommutativeRing(r) ->
+    isInNabla(f, r, c, addWeights(mapDomainWeight(rowExpansionDegree(x, f), colourOf(c, x)), l)) ->
+    isInNabla(rowExpansionLeadingCoeff(x, f), r, restrictColouring(c, x), l)
 
 hole theLemmaLeadingCoeffMemNablaInternals:
   theLemmaColumnOrderLtOfEqAboveHolds() ->
@@ -1928,9 +3171,15 @@ proof
 qed
 
 // `span_nablaBasis`: [Lean: lemma span_nablaBasis : (nablaCombination κ).range = nablaFam R n κ]
-// opaque: the vocabulary of the quoted Lean statement
+// The equality of submodules is stated pointwise.
 
-pred theLemmaSpanNablaBasisHolds()
+macro theLemmaSpanNablaBasisHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall f: Polynomial;
+      ((exists c: RingVector;
+          isCoordinateVector(c, r, n, kappa) and nablaCombination(n, kappa, c) = f) iff
+       isInNablaFamily(f, r, n, kappa))
 
 hole theLemmaSpanNablaBasisInternals:
   theLemmaNablaLeSpanNablaBasisMulDetPowHolds() ->
@@ -1952,10 +3201,20 @@ proof
     [using specialize theLemmaSpanNablaBasisInternals s1 s2]
 qed
 
-// `fockPairing_toPoly_toPoly`: [Lean: @[simp] lemma fockPairing_toPoly_toPoly : fockPairing R (toPoly n κ ξ) (toPoly n κ η) = hookNumber κ (rankAt n) * ξ ⬝ᵥ weylGramOver *ᵥ η]
-// opaque: the vocabulary of the quoted Lean statement
+// `fockPairing_toPoly_toPoly`: [Lean: @[simp] lemma fockPairing_toPoly_toPoly : fockPairing R (toPoly n κ ξ) (toPoly n κ η) = hookNumber κ (rankAt n) * ξ ⬝ᵥ weylGramOver *ᵥ η] (over a domain of characteristic zero)
 
-pred theLemmaFockPairingToPolyToPolyHolds()
+macro theLemmaFockPairingToPolyToPolyHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    isIntegralDomain(r) ->
+    hasCharacteristicZero(r) ->
+    forall xi: RingVector;
+      isCoordinateVector(xi, r, n, kappa) ->
+      forall eta: RingVector;
+        isCoordinateVector(eta, r, n, kappa) ->
+        fockPairing(toPoly(n, kappa, xi), toPoly(n, kappa, eta)) =
+          ringMul(hookNumber(kappa, rankAt(n)),
+            dotProduct(xi, mulVec(weylGramOver(r, n, kappa), eta)))
 
 hole theLemmaFockPairingToPolyToPolyInternals:
   theLemmaNablaCombinationWeylGramOverMulVecHolds() -> theLemmaFockPairingToPolyToPolyHolds()
@@ -1973,9 +3232,12 @@ proof
 qed
 
 // `weylKernel_symm`: [Lean: lemma weylKernel_symm : weylKernel n κ y = eval (C ∘ y) (weylKernel n κ X)]
-// opaque: the vocabulary of the quoted Lean statement
+// `evalAtConstants y f` is `eval (C ∘ y) f` and `genericKernel n κ` is `weylKernel n κ X`.
 
-pred theLemmaWeylKernelSymmHolds()
+macro theLemmaWeylKernelSymmHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    forall y: ArrayFamily; weylKernel(n, kappa, y) = evalAtConstants(y, genericKernel(n, kappa))
 
 hole theLemmaWeylKernelSymmInternals:
   theLemmaRowSubstHighestPolyHolds() -> theLemmaWeylKernelSymmHolds()
@@ -1993,9 +3255,13 @@ proof
 qed
 
 // `columnOrder_lt_of_eq_above`: [Lean: lemma columnOrder_lt_of_eq_above i δ : (∀ j > i, γ j = δ j) → γ i < δ i → γ ≺[columnOrder] δ]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaColumnOrderLtOfEqAboveHolds()
+macro theLemmaColumnOrderLtOfEqAboveHolds =
+  forall gamma: ExponentVector; forall delta: ExponentVector; forall i: peano.Nat;
+    (forall j: peano.Nat;
+       peano.lessThan(i, j) -> exponentValue(gamma, j) = exponentValue(delta, j)) ->
+    peano.lessThan(exponentValue(gamma, i), exponentValue(delta, i)) ->
+    precedesInColumnOrder(gamma, delta)
 
 hole theLemmaColumnOrderLtOfEqAboveInternals: theLemmaColumnOrderLtOfEqAboveHolds()
 
@@ -2009,9 +3275,14 @@ proof
 qed
 
 // `rowSubst_highestPoly`: [Lean: lemma rowSubst_highestPoly : rowSubst (fun τ ↦ of fun i a ↦ y (⟨τ, a⟩, i.1)) (highestPoly R κ N) = ∏ τ, ∏ h ∈ range (N τ), (of fun s t : Fin h ↦ ∑ a, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det ^ κ τ h]
-// opaque: the vocabulary of the quoted Lean statement
+// `arrayAsFamily y` is `fun τ ↦ of fun i a ↦ y (⟨τ, a⟩, i.1)`; `leadingMinorProduct y n κ N` is the product of the determinants on the right.
 
-pred theLemmaRowSubstHighestPolyHolds()
+macro theLemmaRowSubstHighestPolyHolds =
+  forall r: CommRing; forall n: PlaceShape; forall kappa: WeightFamily; forall ranks: NatFamily;
+    isCommutativeRing(r) ->
+    forall y: ArrayFamily;
+      rowSubst(arrayAsFamily(y), highestPoly(r, kappa, ranks)) =
+        leadingMinorProduct(y, n, kappa, ranks)
 
 hole theLemmaRowSubstHighestPolyInternals: theLemmaRowSubstHighestPolyHolds()
 
@@ -2024,10 +3295,17 @@ proof
     [by cite theLemmaRowSubstHighestPolyInternals]
 qed
 
-// `schur_smul`: [Lean: lemma schur_smul : (schur κ fun τ ↦ t τ • z τ) = (∏ τ, t τ ^ ∑ i ∈ range (rankAt n' τ), i * κ τ i) • schur κ z]
-// opaque: the vocabulary of the quoted Lean statement
+// `schur_smul`: [Lean: lemma schur_smul : (schur κ fun τ ↦ t τ • z τ) = (∏ τ, t τ ^ ∑ i ∈ range (rankAt n' τ), i * κ τ i) • schur κ z] (under `h : FitsRanks n n' κ`)
+// `scalarPowerProduct t n' κ` is `∏ τ, t τ ^ ∑ i ∈ range (rankAt n' τ), i * κ τ i`.
 
-pred theSchurSmulFactHolds()
+macro theSchurSmulFactHolds =
+  forall r: CommRing; forall n: PlaceShape; forall n2: PlaceShape; forall kappa: WeightFamily;
+    isCommutativeRing(r) ->
+    fitsRanks(n, n2, kappa) ->
+    forall t: ScalarFamily; forall z: MatrixFamily;
+      isMatrixFamily(z, r, n2, n) ->
+      schur(kappa, familyScale(t, z)) =
+        groups.scaleRingMatrix(scalarPowerProduct(t, n2, kappa), schur(kappa, z))
 
 // `schur_smul`.
 hole theSchurSmulFactInternals:

@@ -9,6 +9,14 @@ theory lattice_chart <<< "../filling/lattice-chart.b4m"
 theory unitary <<< "../../lib/adelic/unitary.b4m"
 theory peano <<< "std/peano.b4m"
 
+sort Grading = equal_lines_orbit.Grading
+sort FiniteGroupElement = equal_lines_orbit.FiniteGroupElement
+sort FiniteCompactElement = equal_lines_orbit.FiniteCompactElement
+
+pred isInKf = equal_lines_orbit.isInKf
+
+const ZERO_NAT = peano.ZERO
+
 sort Nat = peano.Nat
 sort CMField = unitary.CMField
 
@@ -16,7 +24,44 @@ sort CMField = unitary.CMField
 // opaque: the vocabulary of the quoted Lean statement
 
 pred leanMulApplyStringOfBlockTriangularHolds = equal_lines_orbit.leanMulApplyStringOfBlockTriangularHolds
-pred leanHasNearLinesZeroHolds(E: CMField, n: Nat)
+
+// the idele data `a`, `π`, `u` of the lattice basis and a subgroup `K` of the finite group, a finite set `Q` of places
+
+sort IdeleDatum
+sort FiniteSubgroup
+sort PlaceFinset
+
+// `divStar a ^ n`
+
+oper divStarPower(a: IdeleDatum, n: Nat) => IdeleDatum
+
+// `Y.SpansLattice a π u`
+
+pred spansLattice(y: Grading, a: IdeleDatum, pi: IdeleDatum, u: IdeleDatum)
+
+// `K ≤ Kf ..`
+
+pred isSubgroupOfKf(k: FiniteSubgroup)
+
+// `r ∈ Y.besselFin`, `r * x ∈ K`
+
+pred isInBesselFinOf(y: Grading, r: FiniteCompactElement)
+pred productIsInSubgroup(k: FiniteSubgroup, r: FiniteCompactElement, x: FiniteGroupElement)
+
+// `Y.HasNearLines a Q n k x`
+
+pred hasNearLines(y: Grading, a: IdeleDatum, q: PlaceFinset, n: Nat, k: Nat, x: FiniteGroupElement)
+
+// Lean: `lemma Grading.hasNearLines_zero {x Q K n} (hL : Y.SpansLattice a π (divStar a ^ n)) (l : K ≤ Kf ..) (H : ∃ r ∈ Y.besselFin, r * x ∈ K) : Y.HasNearLines a Q n 0 x`.
+
+macro leanHasNearLinesZeroHolds(E, n) =
+  forall y: Grading; forall a, pi: IdeleDatum; forall x: FiniteGroupElement; forall q: PlaceFinset;
+  forall k: FiniteSubgroup;
+    spansLattice(y, a, pi, divStarPower(a, n)) ->
+    isSubgroupOfKf(k) ->
+    (exists r: FiniteCompactElement; isInBesselFinOf(y, r) and productIsInSubgroup(k, r, x)) ->
+    hasNearLines(y, a, q, n, ZERO_NAT, x)
+
 pred theMemBesselGroupIffFactHolds = periods.theMemBesselGroupIffFactHolds
 
 // `ratCoordMatrix_inr`: Lean signature: lemma Space.ratCoordMatrix_inr g a b : V.ratCoordMatrix (1, g) a b = ((1 : Matrix ..) a b, V.ratCoordMatrixFin g a b)
@@ -80,7 +125,23 @@ intheory aLatticeSpannedAtTheStandardLevelAndMovedIntoTheLevelByTheBesselGroupHa
 // `inclXFin_mem_Kf`: Lean signature: lemma Grading.inclXFin_mem_Kf {P u h} (hL : Y.SpansLattice a π u) (p : IsSplitSquarefree P N π) (H : h.1 ∈ congruenceGL (Ô E ∙ ↑π) .inr) : Y.inclXFin h ∈ Kf ..
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanInclXFinMemKfHolds(E: CMField, N: Nat)
+// `IsSplitSquarefree P N π`, `h.1 ∈ congruenceGL (Ô E ∙ ↑π) .inr`, `Y.inclXFin h ∈ Kf ..`, for `h` in the unitary group of `X`
+
+sort PlaceSetData
+sort XUnitaryElement
+
+pred isSplitSquarefree(p: PlaceSetData, n: Nat, pi: IdeleDatum)
+pred isInCongruenceSubgroup(pi: IdeleDatum, h: XUnitaryElement)
+pred inclusionIsInKf(y: Grading, h: XUnitaryElement)
+
+// Lean: `lemma Grading.inclXFin_mem_Kf {P u h} (hL : Y.SpansLattice a π u) (p : IsSplitSquarefree P N π) (H : h.1 ∈ congruenceGL (Ô E ∙ ↑π) .inr) : Y.inclXFin h ∈ Kf ..`.
+
+macro leanInclXFinMemKfHolds(E, N) =
+  forall y: Grading; forall a, pi, u: IdeleDatum; forall p: PlaceSetData; forall h: XUnitaryElement;
+    spansLattice(y, a, pi, u) ->
+    isSplitSquarefree(p, N, pi) ->
+    isInCongruenceSubgroup(pi, h) ->
+    inclusionIsInKf(y, h)
 
 // `isIntMatrix_scaleAt_sub_one`: Lean signature: lemma isIntMatrix_scaleAt_sub_one {κ} [Fintype κ] (p : (𝔸f E)ˣ) o (hp : ∀ w, Valued.v (p.1 w) = 1 ∨ Valued.v (p.1 (star w)) = 1) {k : Gf E κ} (h : k.1 ∈ congruenceGL (Ô E ∙ ↑p) fun () ↦ o) : IsIntMatrix (Ô E) (scaleAt p⁻¹.1 o * ((k.1.1 - 1) * scaleAt (star p⁻¹.1) o))
 // opaque: the vocabulary of the quoted Lean statement

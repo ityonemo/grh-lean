@@ -7,11 +7,71 @@ theory adelic_modulus <<< "adelic-modulus.b4m"
 theory hecke_l <<< "../class-field/hecke-l.b4m"
 theory mathlib_k1 <<< "../../mathlib-k1.b4m"
 theory places <<< "../class-field/places.b4m"
+theory std_real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort NumberField = adele_topology.NumberField
+sort FinitePlace = adele_topology.FinitePlace
+sort Nat = peano.Nat
+sort Real = std_real.Real
+
+oper powerNat = peano.power
+
+// `Algebra K L` for number fields K and L: L is an algebra over K
+// to relocate to lib/class-field/places.b4m
+
+pred isAlgebraOver(l: NumberField, k: NumberField)
+
+// a finite idele of L
+
+sort FiniteIdele
+
+// an element of the units of the completion L_w, a local idele
+
+sort LocalIdele
+
+// the value of a valuation, in `WithZero (Multiplicative ℤ)`
+
+sort ValuationValue
+
+// `finIdeleAbs y`
+
+oper finiteIdeleAbs(y: FiniteIdele) => Real
+
+// `.map (adeleNorm K L) y`
+
+oper adeleNormOfFiniteIdele(k: NumberField, l: NumberField, y: FiniteIdele) => FiniteIdele
+
+// `localNorm K w y`
+
+oper localNorm(k: NumberField, w: FinitePlace, y: LocalIdele) => LocalIdele
+
+// `‖y.1‖`
+
+oper localIdeleNorm(y: LocalIdele) => Real
+
+// `v y.1`
+
+oper localIdeleValuation(y: LocalIdele) => ValuationValue
+
+// `x ^ f` in the valuation group
+
+oper valuationPower(x: ValuationValue, f: Nat) => ValuationValue
+
+// `w.below K`, the place of K under w
+
+oper placeBelow(k: NumberField, w: FinitePlace) => FinitePlace
+
+// `w.q`, the cardinality of the residue field at w
+
+oper residueCardinality(w: FinitePlace) => Nat
 
 // `finIdeleAbs_adeleNorm`: for number fields L/K and a finite idele y of L, finIdeleAbs (.map (adeleNorm K L) y) = finIdeleAbs y
-// opaque: finIdeleAbs, adeleNorm
 
-pred theAdelicNormOfAFiniteIdelePreservesItsModuleHolds()
+macro theAdelicNormOfAFiniteIdelePreservesItsModuleHolds =
+  forall k: NumberField; forall l: NumberField;
+    isAlgebraOver(l, k) ->
+    forall y: FiniteIdele; finiteIdeleAbs(adeleNormOfFiniteIdele(k, l, y)) = finiteIdeleAbs(y)
 
 hole theAdelicNormOfAFiniteIdelePreservesItsModuleInternals:
   mathlib_k1.aPowerFunctionOnTheNonnegativeRealsIsInjectiveForANonzeroExponentHolds() ->
@@ -72,9 +132,12 @@ proof
 qed
 
 // `norm_localNorm`: ‖(localNorm K w y).1‖ = ‖y.1‖
-// opaque: localNorm
 
-pred theNormOfTheLocalNormOfALocalIdeleIsTheNormOfTheIdeleHolds()
+macro theNormOfTheLocalNormOfALocalIdeleIsTheNormOfTheIdeleHolds =
+  forall k: NumberField; forall l: NumberField;
+    isAlgebraOver(l, k) ->
+    forall w: FinitePlace; forall y: LocalIdele;
+      localIdeleNorm(localNorm(k, w, y)) = localIdeleNorm(y)
 
 hole theNormOfTheLocalNormOfALocalIdeleIsTheNormOfTheIdeleInternals:
   adelic_modulus.theFinIdeleAbsLocIdeleFactHolds() ->
@@ -106,9 +169,14 @@ proof
 qed
 
 // `v_localNorm`: [Lean: lemma v_localNorm {f} (hf : (w.below K).q ^ f = w.q) y : v (localNorm K w y).1 = v y.1 ^ f]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaVLocalNormHolds()
+macro theLemmaVLocalNormHolds =
+  forall k: NumberField; forall l: NumberField;
+    isAlgebraOver(l, k) ->
+    forall w: FinitePlace; forall f: Nat;
+      powerNat(residueCardinality(placeBelow(k, w)), f) = residueCardinality(w) ->
+      forall y: LocalIdele;
+        localIdeleValuation(localNorm(k, w, y)) = valuationPower(localIdeleValuation(y), f)
 
 hole theValuationOfTheLocalNormOfALocalIdeleIsThePowerOfTheValuationOfTheIdeleInternals:
   theNormOfTheLocalNormOfALocalIdeleIsTheNormOfTheIdeleHolds() ->

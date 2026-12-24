@@ -873,11 +873,84 @@ proof
       a-map-from-a-finite-type-is-bijective-exactly-when-it-is-injective-and-the-cardinalities-agree]
 qed
 
-// `levelSpace_smoothFormRep_apply`: a form of level (K, chi) satisfies phi(e(gamma) g k) = chi(k) rho(gamma)(phi g)
-// Hypotheses of the Lean statement not quoted above: [IsTopologicalGroup G] ; (hφ : φ ∈ levelSpace (smoothFormRep e ρ) K χ).
-// opaque: the vocabulary of the quoted Lean statement
+sort TopologicalGroup = class_mean.TopologicalGroup
+sort GroupElement = class_mean.GroupElement
+sort Subgroup = class_mean.Subgroup
+sort GroupFunction = class_mean.GroupFunction
+sort ModuleElement = class_mean.ModuleElement
+sort RationalModule = class_mean.RationalModule
 
-pred aLevelFormTakesTheCharacterOfTheLevelOnTheRightAndTheRepresentationOnTheLeftHolds()
+oper elementGroup = class_mean.elementGroup
+oper mulGroup = class_mean.mulGroup
+oper subgroupGroup = class_mean.subgroupGroup
+oper functionGroup = class_mean.functionGroup
+oper applyFunction = class_mean.applyFunction
+
+pred isSmoothInvariant = class_mean.isSmoothInvariant
+
+// `e : Γ → G` a homomorphism of groups with its image `e γ`; `ρ : Γ → GL W` a representation with its value
+// `ρ γ w`; `χ : K →* ℂ` a character with its value `χ k`; the scalar multiple `c • w` of a vector by a
+// complex number; membership of `k` in `K`; and `φ ∈ levelSpace (smoothFormRep e ρ) K χ`
+// lost: the abstract groups, homomorphisms, representations and characters are one sort each;
+// `embeddingSource`, `embeddingTarget`, `representationGroup`, `representationModule`,
+// `characterGroup`, `characterSubgroup` and `abstractGroupOf` record the groups
+
+sort AbstractGroup
+sort AbstractElement
+
+oper abstractGroupOf(gam: AbstractElement) => AbstractGroup
+
+sort GroupEmbedding
+
+oper embeddingSource(e: GroupEmbedding) => AbstractGroup
+oper embeddingTarget(e: GroupEmbedding) => TopologicalGroup
+oper applyEmbedding(e: GroupEmbedding, gam: AbstractElement) => GroupElement
+
+sort GroupRepresentation
+
+oper representationGroup(rho: GroupRepresentation) => AbstractGroup
+oper representationModule(rho: GroupRepresentation) => RationalModule
+oper applyRepresentation(
+  rho: GroupRepresentation,
+  gam: AbstractElement,
+  w: ModuleElement) => ModuleElement
+
+sort GroupCharacter
+
+oper characterSubgroup(chi: GroupCharacter) => Subgroup
+oper applyCharacter(chi: GroupCharacter, k: GroupElement) => ModuleElement
+oper scaleByCharacterValue(c: ModuleElement, w: ModuleElement) => ModuleElement
+
+pred isInSubgroup(k: GroupElement, K: Subgroup)
+pred isInLevelSpace(
+  e: GroupEmbedding,
+  rho: GroupRepresentation,
+  K: Subgroup,
+  chi: GroupCharacter,
+  phi: GroupFunction)
+
+// `levelSpace_smoothFormRep_apply`: a form of level (K, chi) satisfies phi(e(gamma) g k) = chi(k) rho(gamma)(phi g)
+// Hypotheses of the Lean statement: [IsTopologicalGroup G] ; (hφ : φ ∈ levelSpace (smoothFormRep e ρ) K χ).
+// Hypotheses of the Lean statement: [IsTopologicalGroup G], (hφ : φ ∈ levelSpace (smoothFormRep e ρ) K χ).
+// lost: the complex scalar `χ k` acts through `scaleByCharacterValue`
+
+macro aLevelFormTakesTheCharacterOfTheLevelOnTheRightAndTheRepresentationOnTheLeftHolds =
+  forall G: TopologicalGroup; forall e: GroupEmbedding; forall rho: GroupRepresentation;
+  forall K: Subgroup; forall chi: GroupCharacter; forall phi: GroupFunction;
+    embeddingTarget(e) = G ->
+    representationGroup(rho) = embeddingSource(e) ->
+    subgroupGroup(K) = G ->
+    characterSubgroup(chi) = K ->
+    functionGroup(phi) = G ->
+    isInLevelSpace(e, rho, K, chi, phi) ->
+    forall gam: AbstractElement; forall g: GroupElement; forall k: GroupElement;
+      abstractGroupOf(gam) = embeddingSource(e) ->
+      elementGroup(g) = G ->
+      elementGroup(k) = G ->
+      isInSubgroup(k, K) ->
+      applyFunction(phi, mulGroup(mulGroup(applyEmbedding(e, gam), g), k)) =
+        scaleByCharacterValue(applyCharacter(chi, k),
+          applyRepresentation(rho, gam, applyFunction(phi, g)))
 
 intheory aLevelFormTakesTheCharacterOfTheLevelOnTheRightAndTheRepresentationOnTheLeft
 
@@ -1067,10 +1140,26 @@ proof
 qed
 
 // `levelSpace_smoothFormRep_apply`: action of the smooth form representation on the level space
-// Hypotheses of the Lean statement not quoted above: [IsTopologicalGroup G] ; (hφ : φ ∈ levelSpace (smoothFormRep e ρ) K χ).
-// opaque: the vocabulary of the quoted Lean statement
+// Hypotheses of the Lean statement: [IsTopologicalGroup G] ; (hφ : φ ∈ levelSpace (smoothFormRep e ρ) K χ).
+// Lean statement: lemma levelSpace_smoothFormRep_apply {φ} (h : φ ∈ levelSpace (smoothFormRep e ρ) K χ) γ g (k : K) : φ.1 (e γ * g * k) = χ k • ρ γ (φ.1 g)
 
-pred theLevelSpaceSmoothFormRepresentationIsTheTranslateHolds()
+macro theLevelSpaceSmoothFormRepresentationIsTheTranslateHolds =
+  forall G: TopologicalGroup; forall e: GroupEmbedding; forall rho: GroupRepresentation;
+  forall K: Subgroup; forall chi: GroupCharacter; forall phi: GroupFunction;
+    embeddingTarget(e) = G ->
+    representationGroup(rho) = embeddingSource(e) ->
+    subgroupGroup(K) = G ->
+    characterSubgroup(chi) = K ->
+    functionGroup(phi) = G ->
+    isInLevelSpace(e, rho, K, chi, phi) ->
+    forall gam: AbstractElement; forall g: GroupElement; forall k: GroupElement;
+      abstractGroupOf(gam) = embeddingSource(e) ->
+      elementGroup(g) = G ->
+      elementGroup(k) = G ->
+      isInSubgroup(k, K) ->
+      applyFunction(phi, mulGroup(mulGroup(applyEmbedding(e, gam), g), k)) =
+        scaleByCharacterValue(applyCharacter(chi, k),
+          applyRepresentation(rho, gam, applyFunction(phi, g)))
 
 intheory theLevelSpaceSmoothFormRepresentationIsTheTranslate
 
@@ -1087,10 +1176,62 @@ proof
     [by cite theLevelSpaceSmoothFormRepresentationIsTheTranslateInternals]
 qed
 
-// for forms φ, ψ of type κ on the space V and an invariant bilinear form B, g ↦ B (φ g) (ψ g) is a smooth invariant of Γf
-// opaque: the vocabulary of the quoted Lean statement
+// a definite space V with its field and its group Γf; the weight κ; the forms `V.forms κ` with their function
+// on `Gf E n`; the weight representation `V.weightRep κ γ v` of a rational point on a vector; a σ-sesquilinear
+// form `B` with its value `B v v'`; and the pointwise function `g ↦ B (φ g) (ψ g)`
+// lost: the spaces, weights, forms, rational points and vectors are one sort each for all fields and
+// dimensions; `spaceField` records the field; the index type n is the dimension; the ring homomorphism σ of
+// the sesquilinear form is not recorded
 
-pred thePairingOfTwoFormsIsASmoothInvariantHolds(E: CMField, n: Nat)
+sort WeightVector
+sort SpaceWeight
+sort SpaceRationalPoint
+
+oper spaceField(V: Space) => CMField
+oper spaceDimension(V: Space) => Nat
+
+pred isDefiniteSpace(V: Space)
+
+oper spaceFiniteRationalGroup(V: Space) => Subgroup
+oper rationalPointSpace(gam: SpaceRationalPoint) => Space
+oper weightRepresentation(
+  V: Space,
+  kappa: SpaceWeight,
+  gam: SpaceRationalPoint,
+  v: WeightVector) => WeightVector
+
+sort SesquilinearForm
+
+oper applySesquilinearForm(B: SesquilinearForm, v: WeightVector, w: WeightVector) => ModuleElement
+
+sort SmoothFormOfWeight
+
+oper formSpace(phi: SmoothFormOfWeight) => Space
+oper formWeight(phi: SmoothFormOfWeight) => SpaceWeight
+oper formFunction(phi: SmoothFormOfWeight) => GroupFunction
+oper formValue(phi: SmoothFormOfWeight, g: GroupElement) => WeightVector
+
+// for forms φ, ψ of type κ on the space V and an invariant bilinear form B, g ↦ B (φ g) (ψ g) is a smooth invariant of Γf
+// Hypotheses of the Lean statement: V : Space E n 1, κ : Weight E, hB : ∀ γ v v', B (V.weightRep κ γ v) (V.weightRep κ γ v') = B v v'.
+
+macro thePairingOfTwoFormsIsASmoothInvariantHolds(E, n) =
+  forall V: Space; forall kappa: SpaceWeight; forall B: SesquilinearForm;
+    spaceField(V) = E ->
+    spaceDimension(V) = n ->
+    isDefiniteSpace(V) ->
+    (forall gam: SpaceRationalPoint; forall v: WeightVector; forall v2: WeightVector;
+       rationalPointSpace(gam) = V ->
+       applySesquilinearForm(B, weightRepresentation(V, kappa, gam, v),
+         weightRepresentation(V, kappa, gam, v2)) =
+         applySesquilinearForm(B, v, v2)) ->
+    forall phi: SmoothFormOfWeight; forall psi: SmoothFormOfWeight; forall F: GroupFunction;
+      formSpace(phi) = V ->
+      formSpace(psi) = V ->
+      formWeight(phi) = kappa ->
+      formWeight(psi) = kappa ->
+      (forall g: GroupElement;
+         applyFunction(F, g) = applySesquilinearForm(B, formValue(phi, g), formValue(psi, g))) ->
+      isSmoothInvariant(spaceFiniteRationalGroup(V), F)
 
 intheory thePairingOfTwoFormsIsASmoothInvariant
 
@@ -1112,10 +1253,44 @@ proof
       a-subgroup-containing-an-open-subgroup-is-open]
 qed
 
-// smoothPairing B hB (formTranslation a φ) (formTranslation a φ') = smoothPairing B hB φ φ'
-// opaque: the vocabulary of the quoted Lean statement
+// the finite adelic unitary group `Gf E n` of the standard space, its elements
 
-pred theSmoothPairingIsInvariantUnderFormTranslationHolds(E: CMField, n: Nat)
+sort FiniteUnitaryGroupElement
+
+// the right translation `V.formTranslation κ a φ` of a form by an element a of the finite unitary group, and the
+// pairing `smoothPairing B hB φ φ'` of two forms
+
+oper formTranslation(
+  V: Space,
+  kappa: SpaceWeight,
+  a: FiniteUnitaryGroupElement,
+  phi: SmoothFormOfWeight) => SmoothFormOfWeight
+oper smoothPairing(
+  B: SesquilinearForm,
+  phi: SmoothFormOfWeight,
+  psi: SmoothFormOfWeight) => ModuleElement
+
+// smoothPairing B hB (formTranslation a φ) (formTranslation a φ') = smoothPairing B hB φ φ'
+// Hypotheses of the Lean statement: V : Space E n 1, κ : Weight E, a, φ, φ', hB : ∀ γ v v', B (V.weightRep κ γ v) (V.weightRep κ γ v') = B v v'.
+
+macro theSmoothPairingIsInvariantUnderFormTranslationHolds(E, n) =
+  forall V: Space; forall kappa: SpaceWeight; forall B: SesquilinearForm;
+    spaceField(V) = E ->
+    spaceDimension(V) = n ->
+    isDefiniteSpace(V) ->
+    (forall gam: SpaceRationalPoint; forall v: WeightVector; forall v2: WeightVector;
+       rationalPointSpace(gam) = V ->
+       applySesquilinearForm(B, weightRepresentation(V, kappa, gam, v),
+         weightRepresentation(V, kappa, gam, v2)) =
+         applySesquilinearForm(B, v, v2)) ->
+    forall a: FiniteUnitaryGroupElement; forall phi: SmoothFormOfWeight;
+    forall psi: SmoothFormOfWeight;
+      formSpace(phi) = V ->
+      formSpace(psi) = V ->
+      formWeight(phi) = kappa ->
+      formWeight(psi) = kappa ->
+      smoothPairing(B, formTranslation(V, kappa, a, phi), formTranslation(V, kappa, a, psi)) =
+        smoothPairing(B, phi, psi)
 
 intheory theSmoothPairingIsInvariantUnderFormTranslation
 
@@ -1137,11 +1312,42 @@ proof
       the-class-integral-commutes-with-a-linear-map-and-a-translation]
 qed
 
-// `eq_hcParameter`: IsHCParam.eq_hcParameter i : l w i = hcParameter κ e (card n) w (decrPosition (l w) i)
-// Hypotheses of the Lean statement not quoted above: (h : IsHCParam κ e l).
-// opaque: IsHCParam.eq_hcParameter
+theory integer <<< "std/integer.b4m"
 
-pred aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n: Nat)
+sort Int = integer.Int
+sort InfinitePlace = weight_parameter.InfinitePlace
+sort WeightFamily = weight_parameter.WeightFamily
+sort PlaceWeight = weight_parameter.PlaceWeight
+sort ParameterFamily = weight_parameter.ParameterFamily
+sort HCParameter = weight_parameter.HCParameter
+
+oper parameterAt = weight_parameter.parameterAt
+oper hcParameter = weight_parameter.hcParameter
+
+pred isHCParam = weight_parameter.isHCParam
+
+// `l w i` for `i : n`, its position `decrPosition (l w) i` in the decreasing order of the entries
+// of `l w`, and the dimensions of the index types
+// lost: the finite index type n is its cardinality; `parameterDimension` and `positionDimension` record it
+
+sort PositionIndex
+
+oper parameterDimension(lw: HCParameter) => Nat
+oper positionDimension(i: PositionIndex) => Nat
+oper parameterEntry(lw: HCParameter, i: PositionIndex) => Int
+oper decrPosition(lw: HCParameter, i: PositionIndex) => Nat
+
+// `eq_hcParameter`: IsHCParam.eq_hcParameter i : l w i = hcParameter κ e (card n) w (decrPosition (l w) i)
+// Hypotheses of the Lean statement: (h : IsHCParam κ e l).
+
+macro aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositionsHolds(n) =
+  forall kappa: WeightFamily; forall e: PlaceWeight; forall l: ParameterFamily;
+    isHCParam(kappa, e, l) ->
+    forall w: InfinitePlace; forall i: PositionIndex;
+      parameterDimension(parameterAt(l, w)) = n ->
+      positionDimension(i) = n ->
+      parameterEntry(parameterAt(l, w), i) =
+        hcParameter(kappa, e, n, w, decrPosition(parameterAt(l, w), i))
 
 intheory aHarishChandraParameterIsTheStandardParameterAtItsDecreasingPositions
 
@@ -1168,14 +1374,79 @@ proof
       a-finite-set-of-indices-in-bijection-with-an-initial-segment-has-that-cardinality]
 qed
 
-// `integral_mul_eq_classIntegral`: K [IsLevel K] {Φ} (hΦ : V.IsAutomorphic Φ) (L : _ → _ →ₗ[ℂ] ℂ) (H : ∀ x g, Φ (x, g) = L g (conjWeylRep κ e x (highestVector κ l))) : ∫ g, Φ g * ofAlgForm l s φ g ∂V.quotMeasure = (Fintype.card (WeylIndex n κ) * stdLevelIndex K : ℂ)⁻¹ * classIntegral stdRatPoints K fun g ↦ L g (φ.1 g)
-// opaque: Fintype, Measure, LinearMap, the Bochner integral, Fintype.card, V.IsAutomorphic, V.quotMeasure, instance [IsLevel K]
-// Hypotheses of the Lean statement not quoted above: [hV : V.IsStd].
-// opaque: Fintype, LinearMap, Measure, the Bochner integral, Fintype.card, V.IsAutomorphic, V.quotMeasure, instance [IsLevel K]
+theory complex <<< "std/complex.b4m"
 
-pred theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds(
-  E: CMField,
-  n: Nat)
+sort Complex = complex.Complex
+sort AdelicFunction = algebraic_forms.AdelicFunction
+sort AlgebraicForm = algebraic_forms.AlgebraicForm
+sort FiniteUnitarySubgroup = algebraic_forms.FiniteUnitarySubgroup
+sort FiniteAdelicFunction = algebraic_forms.FiniteAdelicFunction
+
+pred isLevel = algebraic_forms.isLevel
+pred isAutomorphic = algebraic_forms.isAutomorphic
+
+oper levelIndexComplex = algebraic_forms.levelIndexComplex
+oper quotientMeasureIntegral = algebraic_forms.quotientMeasureIntegral
+oper classIntegralAtLevel = algebraic_forms.classIntegralAtLevel
+
+sort WeylFunctional = weight_parameter.WeylFunctional
+sort WeylVector = weight_parameter.WeylVector
+sort UnitaryFamily = weight_parameter.UnitaryFamily
+
+oper applyFunctional = weight_parameter.applyFunctional
+oper highestVector = weight_parameter.highestVector
+oper conjWeylRep = weight_parameter.conjWeylRep
+oper weylIndexCard = weight_parameter.weylIndexCard
+
+// the form `ofAlgForm l s φ` of an algebraic form; the weight `(κ, e)` of an algebraic form φ; its value `φ.1 g`
+// in the Weyl space at a finite adelic point g; the value `Φ (x, g)` of an adelic function at an infinite part x
+// and a finite part g; the product `Φ * F`; a family `L : Gf → (W →ₗ[ℂ] ℂ)` of functionals with its member `L g`;
+// the value of a finite adelic function; and the complex number `(card n : ℂ)`
+// lost: the index type n and the field E are not recorded; the inverse of `card (WeylIndex n κ) * stdLevelIndex K`
+// is the complex r with `r * (card * stdLevelIndex K) = 1`
+
+oper ofAlgForm(l: ParameterFamily, s: SignDatum, psi: AlgebraicForm) => AdelicFunction
+oper algebraicFormWeight(psi: AlgebraicForm) => WeightFamily
+oper algebraicFormPlaceWeight(psi: AlgebraicForm) => PlaceWeight
+oper algFormValue(psi: AlgebraicForm, g: FiniteUnitaryGroupElement) => WeylVector
+oper adelicValue(F: AdelicFunction, x: UnitaryFamily, g: FiniteUnitaryGroupElement) => Complex
+oper adelicProduct(F: AdelicFunction, G: AdelicFunction) => AdelicFunction
+
+sort FunctionalFamily
+
+oper functionalAt(L: FunctionalFamily, g: FiniteUnitaryGroupElement) => WeylFunctional
+oper finiteFunctionValue(f: FiniteAdelicFunction, g: FiniteUnitaryGroupElement) => Complex
+oper naturalAsComplex(n: Nat) => Complex
+
+// `integral_mul_eq_classIntegral`: K [IsLevel K] {Φ} (hΦ : V.IsAutomorphic Φ) (L : _ → _ →ₗ[ℂ] ℂ) (H : ∀ x g, Φ (x, g) = L g (conjWeylRep κ e x (highestVector κ l))) : ∫ g, Φ g * ofAlgForm l s φ g ∂V.quotMeasure = (Fintype.card (WeylIndex n κ) * stdLevelIndex K : ℂ)⁻¹ * classIntegral stdRatPoints K fun g ↦ L g (φ.1 g)
+// Hypotheses of the Lean statement: [hV : V.IsStd].
+// Hypotheses of the Lean statement: [hV : V.IsStd], (h : IsHCParam κ e l), [IsLevel K], (hΦ : V.IsAutomorphic Φ), (H : ∀ x g, Φ (x, g) = L g (conjWeylRep κ e x (highestVector κ l))).
+
+macro theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactorHolds(E, n) =
+  forall V: Space;
+    isStandardSpace(V) ->
+    forall K: FiniteUnitarySubgroup;
+      isLevel(K) ->
+      forall Phi: AdelicFunction;
+        isAutomorphic(V, Phi) ->
+        forall l: ParameterFamily; forall psi: AlgebraicForm; forall L: FunctionalFamily;
+          isHCParam(algebraicFormWeight(psi), algebraicFormPlaceWeight(psi), l) ->
+          (forall x: UnitaryFamily; forall g: FiniteUnitaryGroupElement;
+             adelicValue(Phi, x, g) =
+               applyFunctional(functionalAt(L, g),
+                 conjWeylRep(algebraicFormWeight(psi), algebraicFormPlaceWeight(psi), x,
+                   highestVector(algebraicFormWeight(psi), l)))) ->
+          forall f: FiniteAdelicFunction;
+            (forall g: FiniteUnitaryGroupElement;
+               finiteFunctionValue(f, g) =
+                 applyFunctional(functionalAt(L, g), algFormValue(psi, g))) ->
+            forall r: Complex;
+              complex.mul(r,
+                complex.mul(naturalAsComplex(weylIndexCard(algebraicFormWeight(psi))),
+                  levelIndexComplex(K))) =
+                complex.ONE ->
+              quotientMeasureIntegral(V, adelicProduct(Phi, ofAlgForm(l, spaceSigns(V), psi))) =
+                complex.mul(r, classIntegralAtLevel(K, f))
 
 intheory theIntegralOfAFormTimesAnAlgebraicFormIsTheClassIntegralOfTheLocalFactor
 
@@ -1205,11 +1476,28 @@ proof
       the-coefficient-function-of-an-algebraic-form-is-automorphic]
 qed
 
-// `isCuspKernel_typeKernel`: [Nonempty n] {l B} (h : â w, (toHCParam s (l w)).HasLargeGap B) : IsCuspKernel B (typeKernel (E := E) l s)
-// Hypotheses of the Lean statement not quoted above: (h : ∀ w : NumberField.InfinitePlace E, (toHCParam s (l w)).HasLargeGap B).
-// opaque: instance [Nonempty n]
+sort ArchimedeanFunction = reproducing_kernel.ArchimedeanFunction
 
-pred theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds(E: CMField, n: Nat)
+pred isCuspKernel = reproducing_kernel.isCuspKernel
+
+// the sign datum s, the type kernel `typeKernel l s` at the infinite places, the parameter `toHCParam s (l w)`
+// having a large gap B, and `IsCuspKernel B e`
+
+oper typeKernel(l: ParameterFamily, s: SignDatum) => ArchimedeanFunction
+
+pred hasLargeGap(lw: HCParameter, s: SignDatum, bound: Nat)
+
+// `isCuspKernel_typeKernel`: [Nonempty n] {l B} (h : â w, (toHCParam s (l w)).HasLargeGap B) : IsCuspKernel B (typeKernel (E := E) l s)
+// Hypotheses of the Lean statement: (h : ∀ w : NumberField.InfinitePlace E, (toHCParam s (l w)).HasLargeGap B).
+// Hypotheses of the Lean statement: [Nonempty n], (h : ∀ w, (toHCParam s (l w)).HasLargeGap B).
+// lost: the place w ranges over the infinite places of E; the index type n is its cardinality
+
+macro theTypeKernelOfAParameterWithALargeGapIsACuspKernelHolds(E, n) =
+  n != ZERO_NAT ->
+  forall l: ParameterFamily; forall s: SignDatum; forall bound: Nat;
+    signDatumField(s) = E ->
+    (forall w: InfinitePlace; hasLargeGap(parameterAt(l, w), s, bound)) ->
+    isCuspKernel(bound, typeKernel(l, s))
 
 intheory theTypeKernelOfAParameterWithALargeGapIsACuspKernel
 
@@ -1305,11 +1593,24 @@ proof
       the-discrete-series-coefficient-is-bounded-by-apower-of-the-height]
 qed
 
-// `isForm_ofAlgForm`: V.IsForm (typeKernel l s) (ofAlgForm l s ψ)
-// Hypotheses of the Lean statement not quoted above: [hV : V.IsStd].
-// opaque: V.IsForm
+// `V.IsForm e F`, the sign datum `s` of a space V, and the weight `(κ, e)` of an algebraic form
 
-pred theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E: CMField, n: Nat)
+pred isForm = reproducing_kernel.isForm
+
+oper spaceSigns(V: Space) => SignDatum
+
+// `isForm_ofAlgForm`: V.IsForm (typeKernel l s) (ofAlgForm l s ψ)
+// Hypotheses of the Lean statement: [hV : V.IsStd].
+// Hypotheses of the Lean statement: [hV : V.IsStd], (h : IsHCParam κ e l), φ : AlgForm n κ e.
+
+macro theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelTypeHolds(E, n) =
+  forall V: Space;
+    spaceField(V) = E ->
+    spaceDimension(V) = n ->
+    isStandardSpace(V) ->
+    forall l: ParameterFamily; forall psi: AlgebraicForm;
+      isHCParam(algebraicFormWeight(psi), algebraicFormPlaceWeight(psi), l) ->
+      isForm(V, typeKernel(l, spaceSigns(V)), ofAlgForm(l, spaceSigns(V), psi))
 
 intheory theFormOfAnAlgebraicFormIsAFormOfTheTypeKernelType
 
@@ -1348,10 +1649,15 @@ proof
       the-product-of-the-formal-degrees-of-the-components-is-the-formal-degree]
 qed
 
-// `isHCParam_hcParameter`: n [Fintype n] κ e : IsHCParam κ e fun (w : Φ) i ↦ hcParameter κ e (card n) w (equivFin n i)
-// opaque: Fin n, Fintype, instance [Fintype n]
+// the family `fun w i ↦ hcParameter κ e (card n) w (equivFin n i)` of standard parameters
 
-pred theStandardParameterIsAHarishChandraParameterHolds(n: Nat)
+oper standardParameterFamily(kappa: WeightFamily, e: PlaceWeight, n: Nat) => ParameterFamily
+
+// `isHCParam_hcParameter`: n [Fintype n] κ e : IsHCParam κ e fun (w : Φ) i ↦ hcParameter κ e (card n) w (equivFin n i)
+
+macro theStandardParameterIsAHarishChandraParameterHolds(n) =
+  forall kappa: WeightFamily; forall e: PlaceWeight;
+    isHCParam(kappa, e, standardParameterFamily(kappa, e, n))
 
 intheory theStandardParameterIsAHarishChandraParameter
 
@@ -1373,11 +1679,27 @@ proof
       the-standard-harish-chandra-parameter-is-strictly-decreasing]
 qed
 
-// `isStd_signedSpace`: [StablyUnram E] (hs : s = 1) : (signedSpace E s).IsStd
-// Hypotheses of the Lean statement not quoted above: [HasPrimitiveRoot5040 E].
-// opaque: the vocabulary of the quoted Lean statement
+// the signed space `signedSpace E s`, the sign data `s`, `s = 1`, and `V.IsStd`
+// lost: the index type n of the space is not recorded; `[HasPrimitiveRoot5040 E]` is `isStablyUnramified E`
 
-pred theSignedSpaceOfAllOnesIsStandardHolds(E: CMField)
+sort Space = space_basic.Space
+sort SignDatum
+
+oper signDatumField(s: SignDatum) => CMField
+
+pred isAllOnesSigns(s: SignDatum)
+
+oper signedSpace(E: CMField, s: SignDatum) => Space
+
+pred isStandardSpace(V: Space)
+
+// `isStd_signedSpace`: [StablyUnram E] (hs : s = 1) : (signedSpace E s).IsStd
+// Hypotheses of the Lean statement: [HasPrimitiveRoot5040 E].
+
+macro theSignedSpaceOfAllOnesIsStandardHolds(E) =
+  isStablyUnramified(E) ->
+  forall s: SignDatum;
+    signDatumField(s) = E -> isAllOnesSigns(s) -> isStandardSpace(signedSpace(E, s))
 
 intheory theSignedSpaceOfAllOnesIsStandard
 
@@ -1394,11 +1716,24 @@ proof
     [by cite theSignedSpaceOfAllOnesIsStandardInternals]
 qed
 
-// `lowestKType_eq`: IsHCParam.lowestKType_eq i : (l w).lowestKType i = e w + diagramWeight (rankAt n) κ (w, decrPosition (l w) i)
-// Hypotheses of the Lean statement not quoted above: (h : IsHCParam κ e l).
-// opaque: IsHCParam.lowestKType_eq
+// `(l w).lowestKType i`, `e w`, and `diagramWeight (rankAt n) κ (w, p)`
 
-pred theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n: Nat)
+oper lowestKType(lw: HCParameter, i: PositionIndex) => Int
+oper placeWeightAt(e: PlaceWeight, w: InfinitePlace) => Int
+oper diagramWeight(n: Nat, kappa: WeightFamily, w: InfinitePlace, p: Nat) => Int
+
+// `lowestKType_eq`: IsHCParam.lowestKType_eq i : (l w).lowestKType i = e w + diagramWeight (rankAt n) κ (w, decrPosition (l w) i)
+// Hypotheses of the Lean statement: (h : IsHCParam κ e l).
+
+macro theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeightHolds(n) =
+  forall kappa: WeightFamily; forall e: PlaceWeight; forall l: ParameterFamily;
+    isHCParam(kappa, e, l) ->
+    forall w: InfinitePlace; forall i: PositionIndex;
+      parameterDimension(parameterAt(l, w)) = n ->
+      positionDimension(i) = n ->
+      lowestKType(parameterAt(l, w), i) =
+        integer.add(placeWeightAt(e, w),
+          diagramWeight(n, kappa, w, decrPosition(parameterAt(l, w), i)))
 
 intheory theLowestKTypeOfAHarishChandraParameterIsTheWeightPlusTheDiagramWeight
 
@@ -1442,10 +1777,19 @@ proof
       the-number-of-smaller-plus-larger-indices-is-the-count-minus-one]
 qed
 
-// `mem_rapidFunctions`: Space.IsAutomorphic.mem_rapidFunctions (h : V.IsAutomorphic F) (d : â i j, s i = s j := by simp) : F â V.rapidFunctions
-// opaque: Space.IsAutomorphic.mem_rapidFunctions, V.IsAutomorphic, V.rapidFunctions
+// `V.rapidFunctions`: the rapidly decreasing functions of V, and `∀ i j, s i = s j` for the signs of V
 
-pred anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E: CMField, n: Nat)
+pred isRapidFunction(V: Space, F: AdelicFunction)
+pred hasConstantSigns(V: Space)
+
+// `mem_rapidFunctions`: Space.IsAutomorphic.mem_rapidFunctions (h : V.IsAutomorphic F) (d : â i j, s i = s j := by simp) : F â V.rapidFunctions
+// lost: the index type n and the signs s are not recorded beyond `spaceDimension` and `hasConstantSigns`
+
+macro anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasingHolds(E, n) =
+  forall V: Space;
+    spaceField(V) = E ->
+    spaceDimension(V) = n ->
+    forall F: AdelicFunction; isAutomorphic(V, F) -> hasConstantSigns(V) -> isRapidFunction(V, F)
 
 intheory anAutomorphicFunctionOfDefiniteSignsIsRapidlyDecreasing
 
@@ -1479,11 +1823,24 @@ proof
       a-definite-space-has-acompact-fundamental-set a-form-of-atype-kernel-is-rapidly-decreasing]
 qed
 
-// `ofAlgForm_toAlgForm`: y : ofAlgForm l s (V.toAlgForm h y) = y
-// Hypotheses of the Lean statement not quoted above: [V.IsStd].
-// opaque: V.toAlgForm
+// `V.toAlgForm h y`, the algebraic form of a form y of type kernel `typeKernel l s`
 
-pred theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E: CMField, n: Nat)
+oper toAlgForm(V: Space, l: ParameterFamily, y: AdelicFunction) => AlgebraicForm
+
+// `ofAlgForm_toAlgForm`: y : ofAlgForm l s (V.toAlgForm h y) = y
+// Hypotheses of the Lean statement: [V.IsStd].
+// Hypotheses of the Lean statement: [V.IsStd], (h : IsHCParam κ e l), y : V.Form (typeKernel l s).
+
+macro theFormOfTheAlgebraicFormOfAFormIsTheFormHolds(E, n) =
+  forall V: Space;
+    spaceField(V) = E ->
+    spaceDimension(V) = n ->
+    isStandardSpace(V) ->
+    forall kappa: WeightFamily; forall e: PlaceWeight; forall l: ParameterFamily;
+      isHCParam(kappa, e, l) ->
+      forall y: AdelicFunction;
+        isForm(V, typeKernel(l, spaceSigns(V)), y) ->
+        ofAlgForm(l, spaceSigns(V), toAlgForm(V, l, y)) = y
 
 intheory theFormOfTheAlgebraicFormOfAFormIsTheForm
 
@@ -1500,11 +1857,45 @@ proof
     [by cite theFormOfTheAlgebraicFormOfAFormIsTheFormInternals]
 qed
 
-// `schur_conjTranspose_weylGram_schur`: PolyRep.schur_conjTranspose_weylGram_schur (hF : FitsRanks n n' κ) (w z : ∀ τ, Matrix (n' τ) (n τ) ℂ) : (schur κ w)ᴴ * ((weylGram n' κ).map (@Int.cast ℂ _) * schur κ z) = (∏ τ, ((w τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ) • (weylGramOver * schur κ fun τ ↦ (w τ)ᴴ * z τ)
-// opaque: Int, Matrix, finite products over a Finset, Int.cast
-// opaque: Finset, Int, Matrix, finite products over a Finset, Int.cast
+// the rank data `n, n' : Φ → Type` with `FitsRanks n n' κ`; a family `w : ∀ τ, Matrix (n' τ) (n τ) ℂ` with its
+// rank data; the matrix `schur κ w`; the conjugate transpose `Mᴴ`, product and scalar multiple of complex
+// matrices; the Gram matrices `(weylGram n' κ).map Int.cast` and `weylGramOver`; the family `fun τ ↦ (w τ)ᴴ * z τ`;
+// and the scalar `∏ τ, ((w τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ`
+// lost: the finite index types Φ, n τ, n' τ are the sort `RankDatum`; the product over τ of the powers of
+// determinants is the opaque `schurDeterminantFactor`
 
-pred theSchurConjugateTransposeOfTheWeylGramIsTheScaledWeylGramOfTheProductHolds()
+sort RankDatum
+
+pred fitsRanks(R: RankDatum, kappa: WeightFamily)
+
+sort MatrixFamily
+
+oper familyShape(w: MatrixFamily) => RankDatum
+oper conjugateProductFamily(w: MatrixFamily, z: MatrixFamily) => MatrixFamily
+oper schurMatrix(kappa: WeightFamily, w: MatrixFamily) => ComplexMatrix
+oper conjugateTransposeMatrix(m: ComplexMatrix) => ComplexMatrix
+oper mulMatrix(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper scaleMatrix(c: Complex, m: ComplexMatrix) => ComplexMatrix
+oper weylGramIntegral(R: RankDatum, kappa: WeightFamily) => ComplexMatrix
+oper weylGramOver(R: RankDatum, kappa: WeightFamily) => ComplexMatrix
+oper schurDeterminantFactor(
+  R: RankDatum,
+  kappa: WeightFamily,
+  w: MatrixFamily,
+  z: MatrixFamily) => Complex
+
+// `schur_conjTranspose_weylGram_schur`: PolyRep.schur_conjTranspose_weylGram_schur (hF : FitsRanks n n' κ) (w z : ∀ τ, Matrix (n' τ) (n τ) ℂ) : (schur κ w)ᴴ * ((weylGram n' κ).map (@Int.cast ℂ _) * schur κ z) = (∏ τ, ((w τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ) • (weylGramOver * schur κ fun τ ↦ (w τ)ᴴ * z τ)
+
+macro theSchurConjugateTransposeOfTheWeylGramIsTheScaledWeylGramOfTheProductHolds =
+  forall kappa: WeightFamily; forall R: RankDatum;
+    fitsRanks(R, kappa) ->
+    forall w: MatrixFamily; forall z: MatrixFamily;
+      familyShape(w) = R ->
+      familyShape(z) = R ->
+      mulMatrix(conjugateTransposeMatrix(schurMatrix(kappa, w)),
+        mulMatrix(weylGramIntegral(R, kappa), schurMatrix(kappa, z))) =
+        scaleMatrix(schurDeterminantFactor(R, kappa, w, z),
+          mulMatrix(weylGramOver(R, kappa), schurMatrix(kappa, conjugateProductFamily(w, z))))
 
 intheory theSchurConjugateTransposeOfTheWeylGramIsTheScaledWeylGramOfTheProduct
 
@@ -1592,10 +1983,22 @@ proof
       the-determinant-of-atranspose-is-the-determinant-and-of-aconjugate-by-amatrix-with-atwo-sided-inverse-is-the-determinant]
 qed
 
-// `star_ofAlgForm`: (h : s = 1) x g : star (ofAlgForm l s φ (x, g)) = gramForm (φ.1 g) (conjWeylRep κ e x (highestVector κ l))
-// opaque: the vocabulary of the quoted Lean statement
+oper gramForm = weight_parameter.gramForm
 
-pred theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds(E: CMField, n: Nat)
+// `gramForm`, the complex conjugate `star z`, and the sign datum `s = 1`
+
+// `star_ofAlgForm`: (h : s = 1) x g : star (ofAlgForm l s φ (x, g)) = gramForm (φ.1 g) (conjWeylRep κ e x (highestVector κ l))
+// Hypotheses of the Lean statement: (h : s = 1), x : the infinite part, g : the finite part.
+
+macro theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVectorHolds(E, n) =
+  forall l: ParameterFamily; forall s: SignDatum; forall psi: AlgebraicForm;
+    signDatumField(s) = E ->
+    isAllOnesSigns(s) ->
+    forall x: UnitaryFamily; forall g: FiniteUnitaryGroupElement;
+      complex.conj(adelicValue(ofAlgForm(l, s, psi), x, g)) =
+        gramForm(algFormValue(psi, g),
+          conjWeylRep(algebraicFormWeight(psi), algebraicFormPlaceWeight(psi), x,
+            highestVector(algebraicFormWeight(psi), l)))
 
 intheory theStarOfAnAlgebraicFormIsTheGramFormAtTheHighestVector
 
@@ -3028,11 +3431,30 @@ proof
       every-positive-real-lies-between-consecutive-powers-of-an-integer-base]
 qed
 
-// `hcParameter_eq_of_steps` (`lib/adelic/cusp-forms.b4m`): `lemma hcParameter_eq_of_steps (L : ℕ → ℤ) (hs : ∀ p, p + 1 < N → L p = L (p + 1) + 2 * κ w (p + 1) + 2) {q} (h₀ : q < N) (h : L q = hcParameter κ e N w q) : ∀ p < N, hcParameter κ e N w p = L p`
-// Hypotheses of the Lean statement not quoted above: (h_step : ∀ p : ℕ, p + 1 < N → L p = L (p + 1) + 2 * κ w (p + 1) + 2).
-// opaque: hcParameter, the weight κ w, the integer sequence L
+// the integer sequence `L : ℕ → ℤ` with its value `L p`, and the integer weight `κ w p`
 
-pred theHcParameterEqOfStepsResultHolds(N: Nat)
+sort IntegerSequence
+
+oper sequenceAt(L: IntegerSequence, p: Nat) => Int
+oper weightAt(kappa: WeightFamily, w: InfinitePlace, p: Nat) => Int
+
+// `hcParameter_eq_of_steps` (`lib/adelic/cusp-forms.b4m`): `lemma hcParameter_eq_of_steps (L : ℕ → ℤ) (hs : ∀ p, p + 1 < N → L p = L (p + 1) + 2 * κ w (p + 1) + 2) {q} (h₀ : q < N) (h : L q = hcParameter κ e N w q) : ∀ p < N, hcParameter κ e N w p = L p`
+// Hypotheses of the Lean statement: (h_step : ∀ p : ℕ, p + 1 < N → L p = L (p + 1) + 2 * κ w (p + 1) + 2).
+
+macro theHcParameterEqOfStepsResultHolds(N) =
+  forall kappa: WeightFamily; forall e: PlaceWeight; forall w: InfinitePlace;
+  forall L: IntegerSequence;
+    (forall p: Nat;
+       peano.lessThan(peano.succ(p), N) ->
+       sequenceAt(L, p) =
+         integer.add(
+           integer.add(sequenceAt(L, peano.succ(p)),
+             integer.mul(integer.add(integer.ONE, integer.ONE), weightAt(kappa, w, peano.succ(p)))),
+           integer.add(integer.ONE, integer.ONE))) ->
+    forall q: Nat;
+      peano.lessThan(q, N) ->
+      sequenceAt(L, q) = hcParameter(kappa, e, N, w, q) ->
+      forall p: Nat; peano.lessThan(p, N) -> hcParameter(kappa, e, N, w, p) = sequenceAt(L, p)
 
 hole theHcParameterEqOfStepsResultInternals: forall N: Nat; theHcParameterEqOfStepsResultHolds(N)
 
@@ -3045,10 +3467,36 @@ proof
     [by cite theHcParameterEqOfStepsResultInternals]
 qed
 
-// `isOfFinOrder_level_char`: Lean signature: lemma isOfFinOrder_level_char k : IsOfFinOrder (χ.comp (levelOf.reduction ..) k)
-// opaque: the vocabulary of the quoted Lean statement
+// the places `S`, the subgroup `H` of the product of the general linear groups of the residue fields, a
+// character `χ : H →* ℂ`, the level `levelOf S H`, and the value `χ (levelOf.reduction _ H k)` for k in the level
+// lost: the fields, the index type n and the groups are one sort each; `levelField` and `levelDimension` record
+// the field and the dimension
 
-pred leanIsOfFinOrderLevelCharHolds(E: CMField, n: Nat)
+sort LevelPlaces
+sort LevelReductionSubgroup
+sort LevelCharacter
+sort LevelElement
+
+oper levelPlacesField(S: LevelPlaces) => CMField
+oper levelPlacesDimension(S: LevelPlaces) => Nat
+oper levelCharacterSubgroup(chi: LevelCharacter) => LevelReductionSubgroup
+
+pred isInLevelOf(k: LevelElement, S: LevelPlaces, H: LevelReductionSubgroup)
+
+oper levelCharacterValue(chi: LevelCharacter, k: LevelElement) => Complex
+
+pred isOfFiniteOrder(z: Complex)
+
+// `isOfFinOrder_level_char`: Lean signature: lemma isOfFinOrder_level_char k : IsOfFinOrder (χ.comp (levelOf.reduction ..) k)
+
+macro leanIsOfFinOrderLevelCharHolds(E, n) =
+  forall S: LevelPlaces; forall H: LevelReductionSubgroup; forall chi: LevelCharacter;
+  forall k: LevelElement;
+    levelPlacesField(S) = E ->
+    levelPlacesDimension(S) = n ->
+    levelCharacterSubgroup(chi) = H ->
+    isInLevelOf(k, S, H) ->
+    isOfFiniteOrder(levelCharacterValue(chi, k))
 
 hole leanIsOfFinOrderLevelCharInternals:
   leanIsOpenLevelOfHolds() -> forall E: CMField; forall n: Nat; leanIsOfFinOrderLevelCharHolds(E, n)

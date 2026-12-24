@@ -13,6 +13,99 @@ sort Nat = mathlib_lib.Nat
 
 oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
 
+theory std_complex <<< "std/complex.b4m"
+
+sort Complex = std_complex.Complex
+
+// `f : K →+* L`, a field homomorphism between number fields
+// to relocate to lib/adelic/adele-topology.b4m
+
+sort FieldHom
+
+pred isFieldHomBetween(f: FieldHom, k: NumberField, l: NumberField)
+
+// `comap f w`, the place of K under the place w of L
+
+oper comapPlace(f: FieldHom, w: FinitePlace) => FinitePlace
+
+// a finite adele of a number field
+
+sort FiniteAdele
+
+pred isFiniteAdeleOf(x: FiniteAdele, k: NumberField)
+
+// `star x`
+
+oper starAdele(x: FiniteAdele) => FiniteAdele
+
+// `adeleMap (starRingEnd K) x`
+
+oper adeleMapOfStar(k: NumberField, x: FiniteAdele) => FiniteAdele
+
+// `b : Basis ι K L`
+
+sort FieldBasis
+
+pred isBasisOver(b: FieldBasis, l: NumberField, k: NumberField)
+
+// `x : L`
+
+sort FieldElement
+
+pred isFieldElementOf(x: FieldElement, l: NumberField)
+
+// `adeleCombination b (Pi.map (fun _ ↦ (↑)) (b.repr x))`
+
+oper adeleCombinationOfRepr(b: FieldBasis, x: FieldElement) => FiniteAdele
+
+// `(↑x : 𝔸f L)`
+
+oper coerceToAdele(x: FieldElement) => FiniteAdele
+
+// `k` is a finite field
+
+sort FiniteField
+
+// `W : Submodule k (n → k)`, for an index type of cardinality n
+
+sort Subspace
+
+pred isSubspaceOf(w: Subspace, k: FiniteField, n: Nat)
+
+// `Nat.card k`
+
+oper fieldCardinality(k: FiniteField) => Nat
+
+// `finrank k W`
+
+oper dimensionOf(w: Subspace) => Nat
+
+// `∑ U with U ≤ W, heckePolyCoeff X U`
+
+oper subspaceSum(w: Subspace, x: Complex) => Complex
+
+// `trivialHecke q m X`, the product of `1 - q ^ l * X` over `l < m`
+
+oper trivialHecke(q: Nat, m: Nat, x: Complex) => Complex
+
+// `[IsGalois K M]` for `[Algebra K M]`
+
+pred isGaloisExtension(m: NumberField, k: NumberField)
+
+// `g : Gal(M/K)`
+
+sort GaloisElement
+
+pred isGaloisElementOf(g: GaloisElement, m: NumberField, k: NumberField)
+
+// `u.below K`
+
+oper placeBelow(k: NumberField, u: FinitePlace) => FinitePlace
+
+// `u.comap g`
+
+oper comapPlaceByGalois(g: GaloisElement, u: FinitePlace) => FinitePlace
+
 pred isCMField = mathlib_lib.isCMField
 
 sort NumberField = adele_topology.NumberField
@@ -21,9 +114,12 @@ pred theFieldIsDenseInItsFiniteAdelesAsAPredicate = adele_topology.theFieldIsDen
 pred anIntegralExtensionOfDedekindDomainsHasAPrimeOverEveryPrimeHolds = mathlib_e2.anIntegralExtensionOfDedekindDomainsHasAPrimeOverEveryPrimeHolds
 
 // lemma FinPlace.comap_surjective : (comap f).Surjective
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K: NumberField, L: NumberField)
+macro theMapOfFinitePlacesInducedByAFieldMapIsSurjectiveHolds(K, L) =
+  forall f: FieldHom;
+    isFieldHomBetween(f, K, L) ->
+    forall p: FinitePlace;
+      fieldOfPlace(p) = K -> exists w: FinitePlace; fieldOfPlace(w) = L and comapPlace(f, w) = p
 
 intheory theMapOfFinitePlacesInducedByAFieldMapIsSurjective
 
@@ -77,9 +173,9 @@ proof
 qed
 
 // `star_eq_adeleMap`: lemma star_eq_adeleMap [IsCMField K] x : star x = adeleMap (starRingEnd K) x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theStarEqAdeleMapFactHolds(K: NumberField)
+macro theStarEqAdeleMapFactHolds(K) =
+  forall x: FiniteAdele; isFiniteAdeleOf(x, K) -> starAdele(x) = adeleMapOfStar(K, x)
 
 hole theStarEqAdeleMapFactInternals:
   forall K: NumberField; isCMField(K) -> theStarEqAdeleMapFactHolds(K)
@@ -94,9 +190,14 @@ proof
 qed
 
 // `adeleCombination_repr`: lemma adeleCombination_repr x : adeleCombination b (Pi.map (fun _ ↦ (↑)) (b.repr x)) = x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theAdeleCombinationReprFactHolds(K: NumberField, L: NumberField)
+// Not expressed: the finite index type ι of the basis (it is carried by the sort FieldBasis).
+
+macro theAdeleCombinationReprFactHolds(K, L) =
+  forall b: FieldBasis;
+    isBasisOver(b, L, K) ->
+    forall x: FieldElement;
+      isFieldElementOf(x, L) -> adeleCombinationOfRepr(b, x) = coerceToAdele(x)
 
 hole theAdeleCombinationReprFactInternals:
   mathlib_g4.aLocallyCompactAdditiveGroupIsCompleteHolds() ->
@@ -117,10 +218,13 @@ proof
 qed
 
 // `q_binomial_submodule`: lemma q_binomial_submodule n k [Finite n] [Field k] [Finite k] (W : Submodule k (n → k)) X : ∑ U with U ≤ W, heckePolyCoeff X U = trivialHecke (.card k) (finrank k W) X
-// opaque: finite sums over a Finset, instance [Finite n], instance [Field k], instance [Finite k]
-// opaque: Finset, finite sums over a Finset, instance [Finite n], instance [Field k], instance [Finite k]
 
-pred theQBinomialSubmoduleFactHolds(n: Nat)
+// Not expressed: the index type of cardinality n is only its cardinality; `[Finite n]` is dropped.
+
+macro theQBinomialSubmoduleFactHolds(n) =
+  forall k: FiniteField; forall w: Subspace;
+    isSubspaceOf(w, k, n) ->
+    forall x: Complex; subspaceSum(w, x) = trivialHecke(fieldCardinality(k), dimensionOf(w), x)
 
 hole theQBinomialSubmoduleFactInternals:
   mathlib_g4.theNumberOfSubspacesOfAGivenDimensionOfAFiniteVectorSpaceIsAQBinomialHolds() ->
@@ -140,9 +244,13 @@ proof
 qed
 
 // `exists_gal_comap_eq`: [Lean: lemma FinPlace.exists_gal_comap_eq [Algebra K M] [IsGalois K M] (h : u.below K = v.below K) : ∃ g : Gal(M/K), u.comap g = v]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaExistsGalComapEqHolds(K: NumberField, M: NumberField, u: FinitePlace, v: FinitePlace)
+macro theLemmaExistsGalComapEqHolds(K, M, u, v) =
+  isGaloisExtension(M, K) ->
+  fieldOfPlace(u) = M ->
+  fieldOfPlace(v) = M ->
+  placeBelow(K, u) = placeBelow(K, v) ->
+  exists g: GaloisElement; isGaloisElementOf(g, M, K) and comapPlaceByGalois(g, u) = v
 
 hole twoFinitePlacesOverTheSamePlaceOfTheBaseAreConjugateUnderTheGaloisGroupInternals:
   mathlib_k1.aFiniteGaloisGroupActsTransitivelyOnTheIdealsLyingOverAGivenIdealHolds() ->

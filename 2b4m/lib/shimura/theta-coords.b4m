@@ -1,5 +1,11 @@
 // examples/grh-lean/2b4m/lib/shimura/theta-coords.b4m — the reference's `Lib/Shimura/Uniformisation/ThetaCoords`'s directory: mirrored lemmas.
 
+theory frames <<< "frames.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort CMBase = frames.CMBase
+sort Complex = complex.Complex
+
 theory theta_family <<< "theta-family.b4m"
 
 pred theFiniteFlatOfQuasiFiniteFactHolds = theta_family.theFiniteFlatOfQuasiFiniteFactHolds
@@ -25,7 +31,38 @@ pred aHolomorphicFunctionWithAQuadraticFormLogarithmicDerivativeIsAConstantMulti
 // lemma ThetaObject.obj_isThetaStructure (x : ThetaObject X (AlgebraicGeometry.Spec ⟨R⟩)) [IsLocalRing R] : IsThetaStructure (D.lagrangian.addSubgroupOf _) (.comp x.levelPoints (AddSubgroup.inclusion D.T_le_levelTorsion)) x.isProjEmbedding.1 (X.theta_law _ x.isGroupBaseChange).choose
 // opaque: Subgroup, AddSubgroup.inclusion, AlgebraicGeometry.Spec, D.T_le_levelTorsion, D.lagrangian.addSubgroupOf, ThetaObject.obj_isThetaStructure, instance [IsLocalRing R]
 
-pred theObjIsThetaStructureFactHolds()
+// not expressed: the index data Z, τ of the family, the group `Subgroup`/`AddSubgroup.inclusion` plumbing of the arguments (carried by the opaque opers `lagrangianSubgroup`, `levelEmbedding`, `objectLineBundle`, `thetaLawCharacters`); `x.isProjEmbedding.1` is `objectLineBundle`
+
+// `PEL E`, `ThetaFamily D Z τ`, `ThetaObject X (Spec ⟨R⟩)` over a local ring R, and `IsThetaStructure Lg η hN c`
+
+sort PelDatum
+sort ThetaFamily
+sort ThetaObject
+sort LagrangianSubgroup
+sort LevelEmbedding
+sort ThetaLineBundle
+sort ThetaCharacters
+
+pred isThetaFamilyOf(b: CMBase, d: PelDatum, x: ThetaFamily)
+pred isThetaObjectOverLocalRing(x: ThetaFamily, y: ThetaObject)
+pred isThetaStructure(
+  lg: LagrangianSubgroup,
+  eta: LevelEmbedding,
+  n: ThetaLineBundle,
+  c: ThetaCharacters)
+
+oper lagrangianSubgroup(d: PelDatum) => LagrangianSubgroup
+oper levelEmbedding(d: PelDatum, y: ThetaObject) => LevelEmbedding
+oper objectLineBundle(y: ThetaObject) => ThetaLineBundle
+oper thetaLawCharacters(x: ThetaFamily, y: ThetaObject) => ThetaCharacters
+
+macro theObjIsThetaStructureFactHolds =
+  forall b: CMBase; forall d: PelDatum; forall x: ThetaFamily;
+    isThetaFamilyOf(b, d, x) ->
+    forall y: ThetaObject;
+      isThetaObjectOverLocalRing(x, y) ->
+      isThetaStructure(lagrangianSubgroup(d), levelEmbedding(d, y), objectLineBundle(y),
+        thetaLawCharacters(x, y))
 
 intheory theObjIsThetaStructureFact
 
@@ -43,7 +80,72 @@ qed
 // lemma riemannForm_eq_of_isFrame (h : HasThetaCoords L e N B χ θ) (h' : HasThetaCoords L e M B' χ' θ') [IsFullRankLattice L] {w : ι × κ → PointFn S} (hw : (N.mul M.inv).IsFrame w) (he : ∀ z : V, HolomorphicAt e z) (hL : ∀ l ∈ L, ∀ z : V, e (z + l) = e z) : B.riemannForm = B'.riemannForm ∧ (∀ l ∈ L, χ l = χ' l) ∧ ∃ c : ℂ, ∀ (i : ι) (a : κ) (z : V), θ z i ≠ 0 → θ' z a ≠ 0 → w (i, a) (CommRingCat.of ℂ) (e z) = c * exp ((B z z - B' z z) / 2) * θ' z a / θ z i
 // opaque: B'.riemannForm, B.riemannForm, CommRingCat.of, M.inv, N.mul, instance [IsFullRankLattice L]
 
-pred theRiemannFormEqOfIsFrameFactHolds()
+// not expressed: the index types ι, κ and the scheme S (opaque sorts); the line bundles N, M and their `mul`/`inv` are carried by `isFrameOfQuotient`; the target of `e` is the opaque sort ComplexPoint; instance [IsFullRankLattice L] is `isFullRankLattice(l)`
+
+sort SpaceLattice
+sort SpacePoint
+sort LatticeForm
+sort LatticeCharacter
+sort ThetaCoordinates
+sort ThetaIndex
+sort ThetaIndexTwo
+sort PointFamily
+sort HolomorphicMap
+sort ComplexPoint
+sort ThetaBundle
+
+pred isFullRankLattice(l: SpaceLattice)
+pred inLattice(l: SpaceLattice, v: SpacePoint)
+pred hasThetaCoords(
+  l: SpaceLattice,
+  e: HolomorphicMap,
+  n: ThetaBundle,
+  b: LatticeForm,
+  chi: LatticeCharacter,
+  th: ThetaCoordinates)
+pred isFrameOfQuotient(n: ThetaBundle, m: ThetaBundle, w: PointFamily)
+pred isHolomorphicAt(e: HolomorphicMap, z: SpacePoint)
+
+oper riemannForm(b: LatticeForm) => LatticeForm
+oper characterValue(chi: LatticeCharacter, v: SpacePoint) => Complex
+oper quadraticValue(b: LatticeForm, z: SpacePoint) => Complex
+oper thetaValue(th: ThetaCoordinates, z: SpacePoint, i: ThetaIndex) => Complex
+oper thetaValueTwo(th: ThetaCoordinates, z: SpacePoint, a: ThetaIndexTwo) => Complex
+oper embedPoint(e: HolomorphicMap, z: SpacePoint) => ComplexPoint
+oper evalPointFamily(w: PointFamily, i: ThetaIndex, a: ThetaIndexTwo, p: ComplexPoint) => Complex
+
+// Lean's total division of ℂ (`x / 0 = 0`)
+
+oper divideComplex(a: Complex, b: Complex) => Complex
+oper addSpacePoint(z: SpacePoint, v: SpacePoint) => SpacePoint
+
+macro theRiemannFormEqOfIsFrameFactHolds =
+  forall l: SpaceLattice; forall e: HolomorphicMap; forall n: ThetaBundle; forall m: ThetaBundle;
+  forall b: LatticeForm; forall b2: LatticeForm; forall chi: LatticeCharacter;
+  forall chi2: LatticeCharacter; forall th: ThetaCoordinates; forall th2: ThetaCoordinates;
+    hasThetaCoords(l, e, n, b, chi, th) ->
+    hasThetaCoords(l, e, m, b2, chi2, th2) ->
+    isFullRankLattice(l) ->
+    forall w: PointFamily;
+      isFrameOfQuotient(n, m, w) ->
+      (forall z: SpacePoint; isHolomorphicAt(e, z)) ->
+      (forall v: SpacePoint;
+         inLattice(l, v) ->
+         forall z: SpacePoint; embedPoint(e, addSpacePoint(z, v)) = embedPoint(e, z)) ->
+      (riemannForm(b) = riemannForm(b2) and
+       (forall v: SpacePoint;
+          inLattice(l, v) -> characterValue(chi, v) = characterValue(chi2, v)) and
+       (exists c: Complex; forall i: ThetaIndex; forall a: ThetaIndexTwo; forall z: SpacePoint;
+          complex.nonzero(thetaValue(th, z, i)) ->
+          complex.nonzero(thetaValueTwo(th2, z, a)) ->
+          evalPointFamily(w, i, a, embedPoint(e, z)) =
+            divideComplex(
+              complex.mul(
+                complex.mul(c,
+                  complex.exp(
+                    divideComplex(complex.sub(quadraticValue(b, z), quadraticValue(b2, z)),
+                      complex.add(complex.ONE, complex.ONE)))), thetaValueTwo(th2, z, a)),
+              thetaValue(th, z, i))))
 
 intheory theRiemannFormEqOfIsFrameFact
 
@@ -76,7 +178,45 @@ qed
 // lemma exists_theta_of_isSection (h : HasThetaCoords L e N B χ θ) (h' : HasThetaCoords L e M B' χ' θ') {w : ι × κ → PointFn S} (hw : (N.mul M.inv).IsSection w) (he : ∀ z : V, HolomorphicAt e z) (hL : ∀ l ∈ L, ∀ (z : V) (q : ι × κ), w q (CommRingCat.of ℂ) (e (z + l)) = w q (CommRingCat.of ℂ) (e z)) : ∃ G ∈ (B + -B').thetaSpace (χ * χ'⁻¹), ∀ (i : ι) (a : κ) (z : V), θ z i ≠ 0 → θ' z a ≠ 0 → w (i, a) (CommRingCat.of ℂ) (e z) = G z * θ' z a / θ z i
 // opaque: CommRingCat.of, M.inv, N.mul
 
-pred theExistsThetaOfIsSectionFactHolds()
+// not expressed: the index types ι, κ and the scheme S (opaque sorts); `w q ℂ (e z)` is `evalPointFamily`; `(N.mul M.inv).IsSection w` is `isSectionOfQuotient`; `G ∈ (B + -B').thetaSpace (χ * χ'⁻¹)` is `inThetaSpace` of the opaque sort SpaceFunction
+
+sort SpaceFunction
+
+pred isSectionOfQuotient(n: ThetaBundle, m: ThetaBundle, w: PointFamily)
+pred inThetaSpace(g: SpaceFunction, b: LatticeForm, chi: LatticeCharacter)
+
+oper addForm(b: LatticeForm, b2: LatticeForm) => LatticeForm
+oper negForm(b: LatticeForm) => LatticeForm
+oper mulCharacter(chi: LatticeCharacter, chi2: LatticeCharacter) => LatticeCharacter
+oper invCharacter(chi: LatticeCharacter) => LatticeCharacter
+oper applySpaceFunction(g: SpaceFunction, z: SpacePoint) => Complex
+oper evalPointFamilyAt(w: PointFamily, q: ThetaIndexPair, p: ComplexPoint) => Complex
+oper pairIndex(i: ThetaIndex, a: ThetaIndexTwo) => ThetaIndexPair
+
+sort ThetaIndexPair
+
+macro theExistsThetaOfIsSectionFactHolds =
+  forall l: SpaceLattice; forall e: HolomorphicMap; forall n: ThetaBundle; forall m: ThetaBundle;
+  forall b: LatticeForm; forall b2: LatticeForm; forall chi: LatticeCharacter;
+  forall chi2: LatticeCharacter; forall th: ThetaCoordinates; forall th2: ThetaCoordinates;
+    hasThetaCoords(l, e, n, b, chi, th) ->
+    hasThetaCoords(l, e, m, b2, chi2, th2) ->
+    forall w: PointFamily;
+      isSectionOfQuotient(n, m, w) ->
+      (forall z: SpacePoint; isHolomorphicAt(e, z)) ->
+      (forall v: SpacePoint;
+         inLattice(l, v) ->
+         forall z: SpacePoint; forall q: ThetaIndexPair;
+           evalPointFamilyAt(w, q, embedPoint(e, addSpacePoint(z, v))) =
+             evalPointFamilyAt(w, q, embedPoint(e, z))) ->
+      exists g: SpaceFunction;
+        inThetaSpace(g, addForm(b, negForm(b2)), mulCharacter(chi, invCharacter(chi2))) and
+        (forall i: ThetaIndex; forall a: ThetaIndexTwo; forall z: SpacePoint;
+           complex.nonzero(thetaValue(th, z, i)) ->
+           complex.nonzero(thetaValueTwo(th2, z, a)) ->
+           evalPointFamily(w, i, a, embedPoint(e, z)) =
+             divideComplex(complex.mul(applySpaceFunction(g, z), thetaValueTwo(th2, z, a)),
+               thetaValue(th, z, i)))
 
 intheory theExistsThetaOfIsSectionFact
 
@@ -116,7 +256,23 @@ qed
 // lemma ThetaObject.finite_flat_surjective_smul {a : 𝓞 E} (ha : a ≠ 0) : IsIsogeny (a • 𝟙 y.groupScheme)
 // opaque: ThetaObject.finite_flat_surjective_smul, y.groupScheme
 
-pred theFiniteFlatSurjectiveSmulFactHolds()
+// not expressed: the index data Z, τ of the family and the ring R; `a : 𝓞 E` is the opaque sort IntegerOfBase; `a • 𝟙 y.groupScheme` is `smulIdentity`
+
+sort IntegerOfBase
+
+pred isIntegerZero(b: CMBase, a: IntegerOfBase)
+pred isIsogeny(f: GroupMorphism)
+
+oper smulIdentity(b: CMBase, a: IntegerOfBase, y: ThetaObject) => GroupMorphism
+
+sort GroupMorphism
+
+macro theFiniteFlatSurjectiveSmulFactHolds =
+  forall b: CMBase; forall d: PelDatum; forall x: ThetaFamily;
+    isThetaFamilyOf(b, d, x) ->
+    forall y: ThetaObject;
+      isThetaObjectOverLocalRing(x, y) ->
+      forall a: IntegerOfBase; (not isIntegerZero(b, a)) -> isIsogeny(smulIdentity(b, a, y))
 
 intheory theFiniteFlatSurjectiveSmulFact
 

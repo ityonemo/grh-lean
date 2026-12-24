@@ -11,7 +11,9 @@ theory peano <<< "std/peano.b4m"
 sort Nat = peano.Nat
 
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory complex <<< "std/complex.b4m"
 
+sort Complex = complex.Complex
 sort CMField = mathlib_lib.CMField
 
 theory mathlib_f3 <<< "../../mathlib-f3.b4m"
@@ -50,7 +52,41 @@ pred theTraceOfAProductOfMatricesIsSymmetricInTheFactorsHolds = mathlib_d1.theTr
 // lemma centreCoeff_rat_mul (T : Matrix p p E) {γ : G E s} (hγ : γ ∈ W.Γ) (c : Matrix p p E) (h_frame : H.ActsOnFrame γ (c.map toAdele)) (g : G E s) : H.centreCoeff T D (γ * g) = H.centreCoeff (cᴴ * T * c) D g
 // opaque: Matrix, H.centreCoeff, H.ActsOnFrame, c.map
 
-pred theCentreCoeffRatMulFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
+// not expressed: the index types n, n₀, p of the splitting H : Splitting V V₀ p (carried by `isSplittingOf`); `W.Γ` is the arithmetic group of the space W, `γ ∈ W.Γ` is `inArithmeticGroup`; `c.map toAdele` is `mapToAdele`; the function D is arbitrary (no automorphy hypothesis in the statement)
+
+sort Space
+sort Splitting
+sort AdeleMatrix
+sort FieldMatrix
+sort GroupElement
+sort GroupFunction
+
+pred isSplittingOf(e: CMField, n: Nat, n0: Nat, p: Nat, h: Splitting)
+pred inArithmeticGroup(w: Space, g: GroupElement)
+pred actsOnFrame(h: Splitting, g: GroupElement, c: AdeleMatrix)
+pred isAutFunction(w: Space, d: GroupFunction)
+
+oper mapToAdele(c: FieldMatrix) => AdeleMatrix
+oper mulGroup(g: GroupElement, h: GroupElement) => GroupElement
+oper centreCoeffFunction(h: Splitting, t: FieldMatrix, d: GroupFunction) => GroupFunction
+oper applyGroupFunction(d: GroupFunction, g: GroupElement) => Complex
+oper conjTransposeFieldMatrix(c: FieldMatrix) => FieldMatrix
+oper mulFieldMatrix(a: FieldMatrix, b: FieldMatrix) => FieldMatrix
+
+macro theCentreCoeffRatMulFactHolds(E, n, n0, p) =
+  forall w: Space; forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall d: GroupFunction;
+      isAutFunction(w, d) ->
+      forall t: FieldMatrix; forall gamma: GroupElement;
+        inArithmeticGroup(w, gamma) ->
+        forall c: FieldMatrix;
+          actsOnFrame(h, gamma, mapToAdele(c)) ->
+          forall g: GroupElement;
+            applyGroupFunction(centreCoeffFunction(h, t, d), mulGroup(gamma, g)) =
+              applyGroupFunction(
+                centreCoeffFunction(h,
+                  mulFieldMatrix(mulFieldMatrix(conjTransposeFieldMatrix(c), t), c), d), g)
 
 intheory theCentreCoeffRatMulFact
 
@@ -74,11 +110,19 @@ qed
 // lemma mul_radicalCentre {g : G E s} {c : Matrix p p (𝔸 E)} (h : H.ActsOnFrame g c) (M : Matrix p p (𝔸 E)) : g * H.radicalCentre M = H.radicalCentre (c * M * cᴴ) * g
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(
-  E: CMField,
-  n: Nat,
-  n0: Nat,
-  p: Nat)
+// not expressed: the index types n, n₀, p and the signs of the splitting (carried by `isSplittingOf`); the matrix products are the opaque `mulAdeleMatrix`
+
+oper radicalCentre(h: Splitting, m: AdeleMatrix) => GroupElement
+oper conjTransposeAdele(a: AdeleMatrix) => AdeleMatrix
+
+macro aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentreHolds(E, n, n0, p) =
+  forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall g: GroupElement; forall c: AdeleMatrix;
+      actsOnFrame(h, g, c) ->
+      forall m: AdeleMatrix;
+        mulGroup(g, radicalCentre(h, m)) =
+          mulGroup(radicalCentre(h, mulAdeleMatrix(mulAdeleMatrix(c, m), conjTransposeAdele(c))), g)
 
 intheory aRadicalCentreElementCommutesWithAFramePreservingElementUpToTheCentre
 
@@ -181,7 +225,23 @@ qed
 // lemma centreCoeff_mul_right_sub_smul {D' : G E s → ℂ} (hD : IsAutFunction W D) (hD' : IsAutFunction W D') (c : ℂ) (Y : G E s) (T : Matrix p p E) (g : G E s) : H.centreCoeff T ((fun x : G E s ↦ D (x * Y)) - c • D') g = H.centreCoeff T D (g * Y) - c * H.centreCoeff T D' g
 // opaque: Matrix, H.centreCoeff
 
-pred theCentreCoeffMulRightSubSmulFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
+// not expressed: the index types n, n₀, p of the splitting (carried by `isSplittingOf`); `IsAutFunction W D` is the opaque predicate `isAutFunction`; `(fun x ↦ D (x * Y)) - c • D'` is built by `rightTranslate`, `subFunction`, `scaleFunction`
+
+oper rightTranslate(d: GroupFunction, y: GroupElement) => GroupFunction
+oper subFunction(d: GroupFunction, d2: GroupFunction) => GroupFunction
+oper scaleFunction(c: Complex, d: GroupFunction) => GroupFunction
+
+macro theCentreCoeffMulRightSubSmulFactHolds(E, n, n0, p) =
+  forall w: Space; forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall d: GroupFunction; forall d2: GroupFunction;
+      isAutFunction(w, d) ->
+      isAutFunction(w, d2) ->
+      forall c: Complex; forall y: GroupElement; forall t: FieldMatrix; forall g: GroupElement;
+        applyGroupFunction(
+          centreCoeffFunction(h, t, subFunction(rightTranslate(d, y), scaleFunction(c, d2))), g) =
+          complex.sub(applyGroupFunction(centreCoeffFunction(h, t, d), mulGroup(g, y)),
+            complex.mul(c, applyGroupFunction(centreCoeffFunction(h, t, d2), g)))
 
 intheory theCentreCoeffMulRightSubSmulFact
 
@@ -223,19 +283,49 @@ qed
 // lemma isAdapted_homSource [h : IsBaseAdapted A] : (A.homSource T).IsAdapted 1 (adaptedHomBasis p T)
 // opaque: A.homSource
 
-pred theIsAdaptedHomSourceFactHolds(E: CMField, n: Nat, n1: Nat, r: Nat, p: Nat)
+// not expressed: the index types n, n₁, r and the Weil data of the splitting (carried by `isSplittingOf`); `[IsBaseAdapted A]` is the hypothesis `isBaseAdapted`; `1` is `identityElementOf`
+
+pred isBaseAdapted(a: Splitting)
+pred isAdaptedAt(d: Splitting, g: GroupElement, b: AdeleMatrix)
+
+oper homSource(a: Splitting, t: FieldMatrix) => Splitting
+oper adaptedHomBasis(p: Nat, t: FieldMatrix) => AdeleMatrix
+oper identityElementOf(a: Splitting) => GroupElement
+
+macro theIsAdaptedHomSourceFactHolds(E, n, n1, r, p) =
+  forall a: Splitting;
+    isSplittingOf(E, n, n1, p, a) ->
+    isBaseAdapted(a) ->
+    forall t: FieldMatrix;
+      isAdaptedAt(homSource(a, t), identityElementOf(homSource(a, t)), adaptedHomBasis(p, t))
 
 intheory theIsAdaptedHomSourceFact
 
 // lemma frameAt_homSource : (A.homSource T).frameAt 1 (adaptedHomBasis p T) = ((1 ⊗ₖ A.kCoordᵀ).fromCols (stdForm E t ⊗ₖ A.lCoordᵀ)).fromCols (1 ⊗ₖ A.iCoordᵀ)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(
-  E: CMField,
-  n: Nat,
-  n1: Nat,
-  r: Nat,
-  p: Nat)
+// not expressed: the index types n, n₁, r, p of the splitting (carried by `isSplittingOf`); `1 ⊗ₖ A.kCoordᵀ`, `stdForm E t ⊗ₖ A.lCoordᵀ`, `1 ⊗ₖ A.iCoordᵀ` are Kronecker products `kroneckerMatrix` of the identity and the transposed coordinate matrices; `fromCols` is the column concatenation `fromCols`
+
+const identityAdeleMatrix: AdeleMatrix
+
+oper frameAt(d: Splitting, g: GroupElement, b: AdeleMatrix) => AdeleMatrix
+oper kroneckerMatrix(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper transposeMatrix(a: AdeleMatrix) => AdeleMatrix
+oper fromCols(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper kCoord(a: Splitting) => AdeleMatrix
+oper lCoord(a: Splitting) => AdeleMatrix
+oper iCoord(a: Splitting) => AdeleMatrix
+oper stdFormOf(t: FieldMatrix) => AdeleMatrix
+
+macro theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFramesHolds(E, n, n1, r, p) =
+  forall a: Splitting;
+    isSplittingOf(E, n, n1, p, a) ->
+    forall t: FieldMatrix;
+      frameAt(homSource(a, t), identityElementOf(homSource(a, t)), adaptedHomBasis(p, t)) =
+        fromCols(
+          fromCols(kroneckerMatrix(identityAdeleMatrix, transposeMatrix(kCoord(a))),
+            kroneckerMatrix(stdFormOf(t), transposeMatrix(lCoord(a)))),
+          kroneckerMatrix(identityAdeleMatrix, transposeMatrix(iCoord(a))))
 
 intheory theFrameOfTheHomSourceIsTheKroneckerOfTheStandardFrames
 
@@ -366,14 +456,40 @@ qed
 // lemma isContPeriodic_radicalCentre (hD : IsAutFunction W D) (g : G E s) : IsContPeriodic (ratMatrices E p p) fun M : Matrix p p (𝔸 E) ↦ D (H.radicalCentre M * g)
 // opaque: Matrix, adeles, H.radicalCentre
 
-pred theIsContPeriodicRadicalCentreFactHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
+// not expressed: the index types n, n₀, p of the splitting (carried by `isSplittingOf`); `fun M ↦ D (H.radicalCentre M * g)` is `radicalCentreTranslate`, a function on `Matrix p p (𝔸 E)`; `ratMatrices E p p` is the opaque subgroup `rationalMatrices`
+
+sort AdeleMatrixFunction
+sort MatrixSubgroup
+
+pred isContPeriodic(s: MatrixSubgroup, f: AdeleMatrixFunction)
+
+oper rationalMatrices(e: CMField, p: Nat) => MatrixSubgroup
+oper radicalCentreTranslate(h: Splitting, d: GroupFunction, g: GroupElement) => AdeleMatrixFunction
+
+macro theIsContPeriodicRadicalCentreFactHolds(E, n, n0, p) =
+  forall w: Space; forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall d: GroupFunction;
+      isAutFunction(w, d) ->
+      forall g: GroupElement;
+        isContPeriodic(rationalMatrices(E, p), radicalCentreTranslate(h, d, g))
 
 intheory theIsContPeriodicRadicalCentreFact
 
 // @[fun_prop] lemma continuous_radicalCentre : Continuous H.radicalCentre
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRadicalCentreIsContinuousInTheMatrixHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
+// not expressed: the index types n, n₀, p of the splitting (carried by `isSplittingOf`); `H.radicalCentre` is the opaque map from `Matrix p p (𝔸 E)` to the group
+
+sort MatrixToGroupMap
+
+pred isContinuousMatrixToGroup(m: MatrixToGroupMap)
+
+oper radicalCentreMap(h: Splitting) => MatrixToGroupMap
+
+macro theRadicalCentreIsContinuousInTheMatrixHolds(E, n, n0, p) =
+  forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) -> isContinuousMatrixToGroup(radicalCentreMap(h))
 
 intheory theRadicalCentreIsContinuousInTheMatrix
 
@@ -419,18 +535,81 @@ qed
 // theorem centreCoeff_eq_zero_of_unimodular (hK : HasLevel f (stdLevel E n ⊓ supportedOn n S)) (hf : IsAutFunction W f) {T : Matrix p p E} {s₂ : n₂ → ℤˣ} {W₀ : Space E ((p ⊕ p) ⊕ n₂) (hyperbolicSigns p ⊕ᵥ s₂)} {W₂ : Space E n₂ s₂} {U : Set (FinPlace E)} (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p) [IsBaseAdapted A] [IsBaseAdapted B] (hD : D.kAdelic = A.iAdelic * B.kAdelic) (hT : T.det ≠ 0) (hU_ne : U.Nonempty) (h_shear : ∀ g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure), A.ShearInvariant B D T f (idemAdele U) g) (h_shear_symm : ∀ g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure), A.symm.ShearInvariant B D T f (idemAdele U) g) (h_unimodular : ∀ (X : G E s) (γ : Matrix p p (𝔸 E)), D.ActsOnFrame X (idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1) → IsPrimitiveMatrix (closureIntegers S) (siegelBracket T γ) → D.centreCoeff T f X = 0) {g : G E s} (hg : g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure)) : D.centreCoeff T f g = 0
 // opaque: Matrix, adeles, S.conjClosure, D.frameStabilizer, D.centreCoeff, A.ShearInvariant, A.iAdelic, instance [IsBaseAdapted A], instance [IsBaseAdapted B]
 
-pred theCentreCoeffEqZeroOfUnimodularFactHolds(E: CMField, n: Nat, n2: Nat, p: Nat)
+// not expressed: the index types n, n₂, p and the signs s, s₂ (carried by `isSplittingOf`, `isSpaceOfRank`); the instances [IsBaseAdapted A], [IsBaseAdapted B] are hypotheses; `stdLevel E n ⊓ supportedOn n S` is the opaque `stdSupportedLevel`; `D` is a splitting tied to `A`, `B` only by `kAdelic`; idempotent adeles `idemAdele S.conjClosure` are the opaque scalars `idemAdele`, `1 - e` is `oneMinus` and `e • γ + (1 - e) • 1` is `blendMatrix`; `D.frameStabilizer e` is the predicate `inFrameStabilizer`; `A.ShearInvariant B D T f (idemAdele U) g` is the opaque `isShearInvariant`; `IsPrimitiveMatrix (closureIntegers S) (siegelBracket T γ)` is `isPrimitiveBracket`; `Nonempty U` is `isNonemptyPlaceSet`
+
+sort PlaceSet
+sort AdeleScalar
+sort LevelSubgroup
+
+pred hasLevel(f: GroupFunction, k: LevelSubgroup)
+pred isNonemptyPlaceSet(u: PlaceSet)
+pred isNonzeroDeterminant(t: FieldMatrix)
+pred inFrameStabilizer(d: Splitting, e: AdeleScalar, g: GroupElement)
+pred isShearInvariant(
+  a: Splitting,
+  b: Splitting,
+  d: Splitting,
+  t: FieldMatrix,
+  f: GroupFunction,
+  u: AdeleScalar,
+  g: GroupElement)
+pred isPrimitiveBracket(s: PlaceSet, t: FieldMatrix, gamma: AdeleMatrix)
+
+oper stdSupportedLevel(n: Nat, s: PlaceSet) => LevelSubgroup
+oper composeSplitting(a: Splitting, b: Splitting) => Splitting
+oper symmSplitting(a: Splitting) => Splitting
+oper idemAdele(s: PlaceSet) => AdeleScalar
+oper conjClosure(s: PlaceSet) => PlaceSet
+oper oneMinus(e: AdeleScalar) => AdeleScalar
+oper blendMatrix(e: AdeleScalar, gamma: AdeleMatrix) => AdeleMatrix
+oper kAdelic(d: Splitting) => AdeleMatrix
+oper iAdelic(d: Splitting) => AdeleMatrix
+oper mulAdeleMatrix(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper centreCoeffAt(d: Splitting, t: FieldMatrix, f: GroupFunction, g: GroupElement) => Complex
+
+macro theCentreCoeffEqZeroOfUnimodularFactHolds(E, n, n2, p) =
+  forall w: Space; forall a: Splitting; forall b: Splitting; forall d: Splitting;
+  forall s: PlaceSet; forall u: PlaceSet; forall f: GroupFunction; forall t: FieldMatrix;
+    hasLevel(f, stdSupportedLevel(n, s)) ->
+    isAutFunction(w, f) ->
+    isBaseAdapted(a) ->
+    isBaseAdapted(b) ->
+    kAdelic(d) = mulAdeleMatrix(iAdelic(a), kAdelic(b)) ->
+    isNonzeroDeterminant(t) ->
+    isNonemptyPlaceSet(u) ->
+    (forall g: GroupElement;
+       inFrameStabilizer(d, oneMinus(idemAdele(conjClosure(s))), g) ->
+       isShearInvariant(a, b, d, t, f, idemAdele(u), g)) ->
+    (forall g: GroupElement;
+       inFrameStabilizer(d, oneMinus(idemAdele(conjClosure(s))), g) ->
+       isShearInvariant(symmSplitting(a), b, d, t, f, idemAdele(u), g)) ->
+    (forall x: GroupElement; forall gamma: AdeleMatrix;
+       actsOnFrame(d, x, blendMatrix(idemAdele(conjClosure(s)), gamma)) ->
+       isPrimitiveBracket(s, t, gamma) ->
+       centreCoeffAt(d, t, f, x) = complex.ZERO) ->
+    forall g: GroupElement;
+      inFrameStabilizer(d, oneMinus(idemAdele(conjClosure(s))), g) ->
+      centreCoeffAt(d, t, f, g) = complex.ZERO
 
 intheory theCentreCoeffEqZeroOfUnimodularFact
 
 // lemma centreCoeff_radicalCentre_mul (M : Matrix p p (𝔸 E)) (g : G E s) : stdAddChar E (T.map toAdele * M).trace * H.centreCoeff T D (H.radicalCentre M * g) = H.centreCoeff T D g
 // opaque: stdAddChar, H.radicalCentre, H.centreCoeff, adeles
 
-pred theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(
-  E: CMField,
-  n: Nat,
-  n0: Nat,
-  p: Nat)
+// not expressed: the index types n, n₀, p of the splitting (carried by `isSplittingOf`); `stdAddChar E` is the opaque `stdAddCharAt` on the trace `traceMatrix`; the function D is arbitrary
+
+oper stdAddCharAt(e: CMField, a: AdeleScalar) => Complex
+oper traceMatrix(a: AdeleMatrix) => AdeleScalar
+
+macro theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeffHolds(E, n, n0, p) =
+  forall w: Space; forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall d: GroupFunction;
+      isAutFunction(w, d) ->
+      forall t: FieldMatrix; forall m: AdeleMatrix; forall g: GroupElement;
+        complex.mul(stdAddCharAt(E, traceMatrix(mulAdeleMatrix(mapToAdele(t), m))),
+          applyGroupFunction(centreCoeffFunction(h, t, d), mulGroup(radicalCentre(h, m), g))) =
+          applyGroupFunction(centreCoeffFunction(h, t, d), g)
 
 intheory theCentreCoeffAtARadicalCentreTranslateIsTheCharacterTimesTheCoeff
 
@@ -474,11 +653,29 @@ qed
 // lemma centreCoeff_eq_zero_of_shearElt (hT : det T ≠ 0) {X} (H : ∀ x σ, A.borderedCentreCoeff B T f σ (A.shearElt B x * X) = 0) : D.centreCoeff T f X = 0
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(
-  E: CMField,
-  n: Nat,
-  n2: Nat,
-  p: Nat)
+// not expressed: the index types n, n₂, p and the signs (carried by `isSplittingOf`); `A.borderedCentreCoeff B T f σ g` is the opaque `borderedCentreCoeff` with σ in the opaque sort BorderIndex; `A.shearElt B x` is `shearElt`; `D` is tied to `A`, `B` only by `kAdelic`
+
+sort BorderIndex
+
+oper borderedCentreCoeff(
+  a: Splitting,
+  b: Splitting,
+  t: FieldMatrix,
+  f: GroupFunction,
+  sigma: BorderIndex,
+  g: GroupElement) => Complex
+oper shearElt(a: Splitting, b: Splitting, x: AdeleMatrix) => GroupElement
+
+macro theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShearsHolds(E, n, n2, p) =
+  forall w: Space; forall a: Splitting; forall b: Splitting; forall d: Splitting;
+  forall t: FieldMatrix; forall f: GroupFunction;
+    isAutFunction(w, f) ->
+    kAdelic(d) = mulAdeleMatrix(iAdelic(a), kAdelic(b)) ->
+    isNonzeroDeterminant(t) ->
+    forall x0: GroupElement;
+      (forall x: AdeleMatrix; forall sigma: BorderIndex;
+         borderedCentreCoeff(a, b, t, f, sigma, mulGroup(shearElt(a, b, x), x0)) = complex.ZERO) ->
+      centreCoeffAt(d, t, f, x0) = complex.ZERO
 
 intheory theCentreCoefficientVanishesWhenTheBorderedCoefficientsVanishAtAllShears
 
@@ -616,11 +813,28 @@ qed
 // lemma RadicalInvariant.borderedCentreCoeff_radicalElt_mul (hf : IsAutFunction W f) {S g σ} (h : A.RadicalInvariant B T f (idemAdele S) g) (he : S.Nonempty) (k : A.borderedCentreCoeff B T f σ g ≠ 0) z : ∀ c, A.borderedCentreCoeff B T f 0 (A.radicalElt c z * g) = A.borderedCentreCoeff B T f σ g
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(
-  E: CMField,
-  n: Nat,
-  n2: Nat,
-  p: Nat)
+// not expressed: the index types n, n₂, p and the signs (carried by `isSplittingOf`); `A.RadicalInvariant B T f (idemAdele S) g` is `isRadicalInvariant`; `S.Nonempty` is `isNonemptyPlaceSet`; `A.radicalElt c z` is `radicalElement`; `0` is the border index `zeroBorderIndex`
+
+const zeroBorderIndex: BorderIndex
+
+pred isRadicalInvariant(
+  a: Splitting,
+  b: Splitting,
+  t: FieldMatrix,
+  f: GroupFunction,
+  e: AdeleScalar,
+  g: GroupElement)
+
+macro theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLineHolds(E, n, n2, p) =
+  forall w: Space; forall a: Splitting; forall b: Splitting; forall t: FieldMatrix;
+  forall f: GroupFunction; forall s: PlaceSet; forall g: GroupElement; forall sigma: BorderIndex;
+    isAutFunction(w, f) ->
+    isRadicalInvariant(a, b, t, f, idemAdele(s), g) ->
+    isNonemptyPlaceSet(s) ->
+    borderedCentreCoeff(a, b, t, f, sigma, g) != complex.ZERO ->
+    forall z: AdeleMatrix; forall c: AdeleMatrix;
+      borderedCentreCoeff(a, b, t, f, zeroBorderIndex, mulGroup(radicalElement(a, c, z), g)) =
+        borderedCentreCoeff(a, b, t, f, sigma, g)
 
 intheory theBorderedCoefficientIsInvariantUnderRadicalElementsOnTheRadicalInvariantLine
 
@@ -690,7 +904,28 @@ qed
 // lemma iwasawa (g : G E s) (wt : p → ℕ) : ∃ κ ∈ maxCompact E s, ∃ b : GL p (𝔸 E), b.val.BlockTriangular wt ∧ H.ActsOnFrame (g * κ) b.val ∧ ∃ (c : Matrix n₀ p (𝔸 E)) (z : Matrix p p (𝔸 E)) (u : G E s₀), g * κ = H.radicalElement c z * H.levi (b, u)
 // opaque: the vocabulary of the quoted Lean statement
 
-pred everyGroupElementHasAnIwasawaDecompositionHolds(E: CMField, n: Nat, n0: Nat, p: Nat)
+// not expressed: the index types n, n₀, p and the signs s, s₀ (carried by `isSplittingOf`); `maxCompact E s` is `inMaxCompact`; `b : GL p (𝔸 E)` is the opaque sort AdeleGL and `b.val.BlockTriangular wt` is `isBlockTriangular`; `wt : p → ℕ` is the opaque sort NatTuple
+
+sort AdeleGL
+sort NatTuple
+
+pred inMaxCompact(g: GroupElement)
+pred isBlockTriangular(b: AdeleGL, wt: NatTuple)
+pred actsOnFrameGL(h: Splitting, g: GroupElement, b: AdeleGL)
+
+oper radicalElement(h: Splitting, c: AdeleMatrix, z: AdeleMatrix) => GroupElement
+oper levi(h: Splitting, b: AdeleGL, u: GroupElement) => GroupElement
+
+macro everyGroupElementHasAnIwasawaDecompositionHolds(E, n, n0, p) =
+  forall h: Splitting;
+    isSplittingOf(E, n, n0, p, h) ->
+    forall g: GroupElement; forall wt: NatTuple; exists kappa: GroupElement;
+      inMaxCompact(kappa) and
+      (exists b: AdeleGL;
+         isBlockTriangular(b, wt) and
+         actsOnFrameGL(h, mulGroup(g, kappa), b) and
+         (exists c: AdeleMatrix; exists z: AdeleMatrix; exists u: GroupElement;
+            mulGroup(g, kappa) = mulGroup(radicalElement(h, c, z), levi(h, b, u))))
 
 intheory everyGroupElementHasAnIwasawaDecomposition
 
@@ -926,7 +1161,24 @@ qed
 // lemma exists_isBaseAdapted_reindex [hD : IsBaseAdapted D] (e : Unit ≃ p) : ∃ A' : V'.Splitting V Unit, IsBaseAdapted A' ∧ A'.k = D.k.submatrix id e ∧ A'.i = D.i
 // opaque: isomorphisms, A'.i, A'.k, D.i, D.k.submatrix, V'.Splitting
 
-pred theExistsIsBaseAdaptedReindexFactHolds(E: CMField, m: Nat, n: Nat, p: Nat)
+// not expressed: the index types m, n, p and the signs (carried by `isSplittingOf`); `e : Unit ≃ p` is the opaque sort IndexEquiv; `D.k.submatrix id e` is `reindexColumns`; `V'.Splitting V Unit` is read through `isSplittingOf` on the exchanged spaces
+
+sort IndexEquiv
+
+oper splitK(d: Splitting) => FieldMatrix
+oper splitI(d: Splitting) => FieldMatrix
+oper reindexColumns(k: FieldMatrix, e: IndexEquiv) => FieldMatrix
+
+macro theExistsIsBaseAdaptedReindexFactHolds(E, m, n, p) =
+  forall d: Splitting;
+    isSplittingOf(E, m, n, p, d) ->
+    isBaseAdapted(d) ->
+    p = peano.ONE ->
+    forall e: IndexEquiv; exists a2: Splitting;
+      isSplittingOf(E, m, n, peano.ONE, a2) and
+      isBaseAdapted(a2) and
+      (splitK(a2) = reindexColumns(splitK(d), e)) and
+      (splitI(a2) = splitI(d))
 
 intheory theExistsIsBaseAdaptedReindexFact
 
@@ -993,13 +1245,24 @@ qed
 // lemma exists_isBaseAdapted_stage [hD : IsBaseAdapted D] (e : n₁ ⊕ q ≃ p) : ∃ A₁ : V'.Splitting (hyperbolicSum q V) n₁, IsBaseAdapted A₁ ∧ (A₁.comp (removePlanes q V)).k = D.k.submatrix id e ∧ (A₁.comp (removePlanes q V)).i = D.i
 // opaque: isomorphisms, D.i, D.k.submatrix, V'.Splitting
 
-pred theExistsIsBaseAdaptedCompRemovePlanesFactHolds(
-  E: CMField,
-  m: Nat,
-  n: Nat,
-  n1: Nat,
-  q: Nat,
-  p: Nat)
+// not expressed: the index types m, n, n₁, q, p (carried by `isSplittingOf`); `e : n₁ ⊕ q ≃ p` is the opaque sort IndexEquiv; `V'.Splitting (hyperbolicSum q V) n₁` is `isSplittingOfSpaces` on the opaque `hyperbolicSum q V`
+
+pred isSplittingOfSpaces(d: Splitting, s: Space, s1: Space)
+
+oper hyperbolicSum(q: Nat, v: Space) => Space
+oper removePlanes(q: Nat, v: Space) => Splitting
+
+macro theExistsIsBaseAdaptedCompRemovePlanesFactHolds(E, m, n, n1, q, p) =
+  forall d: Splitting; forall v2: Space; forall v: Space;
+    isSplittingOf(E, m, n, p, d) ->
+    isSplittingOfSpaces(d, v2, v) ->
+    isBaseAdapted(d) ->
+    p = addNat(n1, q) ->
+    forall e: IndexEquiv; exists a1: Splitting;
+      isSplittingOfSpaces(a1, v2, hyperbolicSum(q, v)) and
+      isBaseAdapted(a1) and
+      (splitK(composeSplitting(a1, removePlanes(q, v))) = reindexColumns(splitK(d), e)) and
+      (splitI(composeSplitting(a1, removePlanes(q, v))) = splitI(d))
 
 intheory theExistsIsBaseAdaptedCompRemovePlanesFact
 
@@ -1049,11 +1312,21 @@ qed
 // lemma exists_isCompact_rat_mul_radicalElt_mem : ∃ K, IsCompact K ∧ ∀ c b, ∃ y z, D.radicalElt y z ∈ V'.Γ ∧ D.radicalElt y z * D.radicalElt c b ∈ K
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds(
-  E: CMField,
-  m: Nat,
-  n: Nat,
-  p: Nat)
+// not expressed: the index types m, n, p and the signs (carried by `isSplittingOf`); `V'.Γ` is the arithmetic group of the space V'; the set K is the opaque sort GroupSet
+
+sort GroupSet
+
+pred isCompactSet(k: GroupSet)
+pred inGroupSet(g: GroupElement, k: GroupSet)
+
+macro theRationalMultiplesOfTheRadicalElementsLieInACompactSetHolds(E, m, n, p) =
+  forall v2: Space; forall d: Splitting;
+    isSplittingOf(E, m, n, p, d) ->
+    exists k: GroupSet;
+      isCompactSet(k) and
+      (forall c: AdeleMatrix; forall b: AdeleMatrix; exists y: AdeleMatrix; exists z: AdeleMatrix;
+         inArithmeticGroup(v2, radicalElement(d, y, z)) and
+         inGroupSet(mulGroup(radicalElement(d, y, z), radicalElement(d, c, b)), k))
 
 intheory theRationalMultiplesOfTheRadicalElementsLieInACompactSet
 
@@ -1123,11 +1396,22 @@ qed
 // lemma centreCoeff_sub {D'} (h' : IsAutFunction W D') c Y : let F
 // opaque: IsAutFunction, H.centreCoeff, G E s, the translate D(· * Y)
 
-pred theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(
-  E: CMField,
-  n: Nat,
-  n0: Nat,
-  p: Nat)
+// not expressed: the index types n, n₀, p of the splittings (carried by `isSplittingOf`); the statement `let F := (D <| · * Y) - c • D'` is `subFunction(rightTranslate(d, y), scaleFunction(c, d2))`; the hypothesis `IsAutFunction W D` is the context's `hD`
+
+macro theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficientsHolds(E, n, n0, p) =
+  forall w: Space; forall d: GroupFunction; forall d2: GroupFunction;
+    isAutFunction(w, d) ->
+    isAutFunction(w, d2) ->
+    forall c: Complex; forall y: GroupElement;
+      (isAutFunction(w, subFunction(rightTranslate(d, y), scaleFunction(c, d2))) and
+       (forall h: Splitting;
+          isSplittingOf(E, n, n0, p, h) ->
+          forall t: FieldMatrix; forall g: GroupElement;
+            applyGroupFunction(
+              centreCoeffFunction(h, t, subFunction(rightTranslate(d, y), scaleFunction(c, d2))),
+              g) =
+              complex.sub(applyGroupFunction(centreCoeffFunction(h, t, d), mulGroup(g, y)),
+                complex.mul(c, applyGroupFunction(centreCoeffFunction(h, t, d2), g)))))
 
 intheory theCentreCoeffOfADifferenceOfTranslatedAutomorphicFunctionsIsTheDifferenceOfTheCoefficients
 
@@ -1211,11 +1495,39 @@ qed
 // lemma freitag {T U s₂ W₀} {W₂ : Space E n₂ s₂} (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p) [IsBaseAdapted A] [IsBaseAdapted B] (hD : D.kAdelic = A.iAdelic * B.kAdelic) (hT : T.det ≠ 0) (he : U.Nonempty) (hl : ∀ A : W.Splitting .., D.kAdelic = A.iAdelic * B.kAdelic → ∀ g, mat g * (1 - idemAdele S.conjClosure) • D.kAdelic = (1 - idemAdele S.conjClosure) • D.kAdelic → A.RadicalInvariant B T f (idemAdele U) g) (base : ∀ X γ, D.ActsOnFrame X (idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1) → IsPrimitiveMatrix (closureIntegers S) (siegelBracket T γ) → D.centreCoeff T f X = 0) (hU : idemAdele S.conjClosure * idemAdele U = 0) {g} (hg
 // opaque: Matrix, S.conjClosure, D.kAdelic, A.iAdelic, B.kAdelic, W.Splitting, instance [IsBaseAdapted A], instance [IsBaseAdapted B]
 
-pred aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds(
-  E: CMField,
-  n: Nat,
-  n2: Nat,
-  p: Nat)
+// not expressed: the index types n, n₂, p and the signs (carried by `isSplittingOf`); `supportedOn n S` is the opaque set `supportedOnSet`; the instances [IsBaseAdapted A], [IsBaseAdapted B] are hypotheses; `mat g * (1 - e) • D.kAdelic = (1 - e) • D.kAdelic` is the equation on `scaleMatrix`; `closureIntegers S`, `siegelBracket` are carried by `isPrimitiveBracket`
+
+pred inSupportedOn(g: GroupElement, n: Nat, s: PlaceSet)
+
+oper scaleMatrix(e: AdeleScalar, a: AdeleMatrix) => AdeleMatrix
+oper mulScalar(e: AdeleScalar, e2: AdeleScalar) => AdeleScalar
+oper groupMatrixOf(g: GroupElement) => AdeleMatrix
+
+const zeroScalar: AdeleScalar
+
+macro aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitagHolds(E, n, n2, p) =
+  forall w: Space; forall a: Splitting; forall b: Splitting; forall d: Splitting;
+  forall s: PlaceSet; forall u: PlaceSet; forall f: GroupFunction; forall t: FieldMatrix;
+    hasLevel(f, stdSupportedLevel(n, s)) ->
+    isAutFunction(w, f) ->
+    isBaseAdapted(a) ->
+    isBaseAdapted(b) ->
+    kAdelic(d) = mulAdeleMatrix(iAdelic(a), kAdelic(b)) ->
+    isNonzeroDeterminant(t) ->
+    isNonemptyPlaceSet(u) ->
+    (forall a2: Splitting;
+       kAdelic(d) = mulAdeleMatrix(iAdelic(a2), kAdelic(b)) ->
+       forall g: GroupElement;
+         mulAdeleMatrix(groupMatrixOf(g),
+           scaleMatrix(oneMinus(idemAdele(conjClosure(s))), kAdelic(d))) =
+           scaleMatrix(oneMinus(idemAdele(conjClosure(s))), kAdelic(d)) ->
+         isRadicalInvariant(a2, b, t, f, idemAdele(u), g)) ->
+    (forall x: GroupElement; forall gamma: AdeleMatrix;
+       actsOnFrame(d, x, blendMatrix(idemAdele(conjClosure(s)), gamma)) ->
+       isPrimitiveBracket(s, t, gamma) ->
+       centreCoeffAt(d, t, f, x) = complex.ZERO) ->
+    mulScalar(idemAdele(conjClosure(s)), idemAdele(u)) = zeroScalar ->
+    forall g: GroupElement; inSupportedOn(g, n, s) -> centreCoeffAt(d, t, f, g) = complex.ZERO
 
 intheory aSingularFormCoefficientVanishingAtTheUnimodularIndicesVanishesEverywhereAfterFreitag
 
@@ -1316,7 +1628,19 @@ qed
 // lemma centreCoeff_centreCoeff {R X} : let F := (A.comp B).centreCoeff R; F (D.centreCoeff R.toBlocks₂₂ f) X = F f X
 // opaque: Matrix.fromBlocks, A.comp B, D.centreCoeff, instance [IsAutFunction W f]
 
-pred theCentreCoeffCentreCoeffFactHolds(E: CMField, n: Nat, n2: Nat, p: Nat)
+// not expressed: the index types n, n₂, p (carried by `isSplittingOf`); `Matrix (Unit ⊕ p) (Unit ⊕ p) E` is the opaque sort FieldMatrix; `[IsAutFunction W f]` is the hypothesis `isAutFunction`; `A.comp B` is `composeSplitting`
+
+oper blockTwoTwo(r: FieldMatrix) => FieldMatrix
+
+macro theCentreCoeffCentreCoeffFactHolds(E, n, n2, p) =
+  forall w: Space; forall a: Splitting; forall b: Splitting; forall d: Splitting;
+  forall r: FieldMatrix; forall f: GroupFunction; forall x: GroupElement;
+    isAutFunction(w, f) ->
+    kAdelic(d) = mulAdeleMatrix(iAdelic(a), kAdelic(b)) ->
+    applyGroupFunction(
+      centreCoeffFunction(composeSplitting(a, b), r, centreCoeffFunction(d, blockTwoTwo(r), f)),
+      x) =
+      applyGroupFunction(centreCoeffFunction(composeSplitting(a, b), r, f), x)
 
 intheory theCentreCoeffCentreCoeffFact
 

@@ -2,6 +2,7 @@
 // the partition of the points of a cutoff into boxes, and the count of the terms in each box.
 
 theory setup <<< "setup.b4m"
+theory numerals <<< "../../numerals.b4m"
 theory near_terms <<< "near-terms.b4m"
 theory level_bridge <<< "level-bridge.b4m"
 theory frame_norm <<< "../realplace/frame-norm.b4m"
@@ -296,10 +297,52 @@ proof
       a-canonically-ordered-element-is-positive-exactly-when-it-is-nonzero]
 qed
 
-// `tsum_classCutoff_eq_one` (`new/filling/box-partition.b4m`): `lemma tsum_classCutoff_eq_one : ∑' u : S.classUnip c, S.classCutoff c (S.ratToInf u * y) = 1`
-// opaque: tsum, S.classCutoff, S.classUnip, S.ratToInf; instance [StablyUnram E] on the CM field of S
+sort Class = setup.Class
+sort Real = setup.Real
+sort Nat = setup.Nat
+sort RatUnitary = setup.RatUnitary
+sort InfUnitary = setup.InfUnitary
+sort InfinitePlace = setup.InfinitePlace
+sort InfFunction = setup.InfFunction
+sort CMElement = setup.CMElement
+sort FiniteMatrix = level_bridge.FiniteMatrix
+sort BesselIndex = setup.BesselIndex
+sort BesselVector = near_terms.BesselVector
 
-pred theTsumClassCutoffEqOneResultHolds(S: Filling)
+const ONE_REAL = setup.ONE_REAL
+const ZERO_ELEMENT = setup.ZERO_ELEMENT
+const TWO_NAT = setup.TWO_NAT
+
+pred isStablyUnramified = coprime_valuation.isStablyUnramified
+
+oper cmFieldOfFilling = setup.cmFieldOfFilling
+oper ratToInf = setup.ratToInf
+oper mulInf = level_bridge.mulInf
+oper mulRat = near_terms.mulRat
+oper levelProduct = setup.levelProduct
+
+pred inBoxedPoints = near_terms.inBoxedPoints
+
+// `S.classUnip c`, `∑' u : S.classUnip c, S.classCutoff c (S.ratToInf u * y)`, `InCut (y v) S.b`
+// lost: values in [0, ∞] are read in Real.
+
+pred inClassUnip(S: Filling, c: Class, g: RatUnitary)
+
+oper classCutoffTranslateSum(S: Filling, c: Class, y: InfUnitary) => Real
+
+pred inCut(S: Filling, v: InfinitePlace, y: InfUnitary)
+
+// `S.IsBoxPartition c ω` and `epsilon (S.IsBoxPartition c)`
+
+pred isBoxPartition(S: Filling, c: Class, w: InfFunction)
+
+oper epsilonBoxPartition(S: Filling, c: Class) => InfFunction
+
+// `tsum_classCutoff_eq_one` (`new/filling/box-partition.b4m`): `lemma tsum_classCutoff_eq_one : ∑' u : S.classUnip c, S.classCutoff c (S.ratToInf u * y) = 1`
+
+macro theTsumClassCutoffEqOneResultHolds(S) =
+  isStablyUnramified(cmFieldOfFilling(S)) ->
+  forall c: Class; forall y: InfUnitary; classCutoffTranslateSum(S, c, y) = ONE_REAL
 
 intheory theTsumClassCutoffEqOneResult
 
@@ -321,9 +364,10 @@ proof
 qed
 
 // `isBoxPartition_epsilon` (`new/filling/box-partition.b4m`): `lemma isBoxPartition_epsilon : S.IsBoxPartition c (epsilon (S.IsBoxPartition c))`
-// opaque: S.IsBoxPartition, epsilon; instance [StablyUnram E] on the CM field of S
 
-pred theIsBoxPartitionEpsilonResultHolds(S: Filling)
+macro theIsBoxPartitionEpsilonResultHolds(S) =
+  isStablyUnramified(cmFieldOfFilling(S)) ->
+  forall c: Class; isBoxPartition(S, c, epsilonBoxPartition(S, c))
 
 intheory theIsBoxPartitionEpsilonResult
 
@@ -593,9 +637,12 @@ proof
 qed
 
 // `exists_classUnip_mul_mem_boxedPoints` (`new/filling/box-partition.b4m`): `lemma exists_classUnip_mul_mem_boxedPoints {y} (h : ∀ v, InCut (y v) S.b) : ∃ u ∈ S.classUnip c, S.ratToInf u * y ∈ S.boxedPoints`
-// opaque: S.b, S.boxedPoints, S.classUnip, S.ratToInf, InCut; instance [StablyUnram E] on the CM field of S
 
-pred theExistsClassUnipMulMemBoxedPointsResultHolds(S: Filling)
+macro theExistsClassUnipMulMemBoxedPointsResultHolds(S) =
+  isStablyUnramified(cmFieldOfFilling(S)) ->
+  forall c: Class; forall y: InfUnitary;
+    (forall v: InfinitePlace; inCut(S, v, y)) ->
+    exists u: RatUnitary; (inClassUnip(S, c, u) and inBoxedPoints(S, mulInf(ratToInf(S, u), y)))
 
 intheory theExistsClassUnipMulMemBoxedPointsResult
 
@@ -754,10 +801,71 @@ proof
       the-rat-to-inf-mem-unitriangular-on-result the-varpi-ne-zero-result]
 qed
 
-// `tsum_classCutoff_box_le` (`new/filling/box-partition.b4m`): `lemma tsum_classCutoff_box_le {c s α y y' x} {k γ δ w : α → _} (hi : ∀ {p q}, k p = k q → δ p = δ q → p = q) (H : ∀ p ∈ w.support, γ p ∈ S.termsOver c s (k p) ∧ (δ p)⁻¹ * γ p ∈ S.classUnip (k p) ∧ (S.ratToInf (γ p))⁻¹ * y ∈ S.boxedPoints ∧ w p ≤ S.classCutoff (k p) ((S.ratToInf (δ p))⁻¹ * y') * x) {V : Submodule ℝ _} (hV : let F p v`
-// opaque: tsum, Submodule ℝ, finrank, S.ratToInf, S.boxedPoints, S.classCutoff, S.classUnip, S.termsOver; instance [StablyUnram E] on the CM field of S
+sort Residue = near_terms.Residue
 
-pred theTsumClassCutoffBoxLeResultHolds(S: Filling)
+const SIX_NAT = numerals.SIX_NAT
+
+oper powerNat = setup.powerNat
+oper inverseRat = near_terms.inverseRat
+
+pred isTermOver = near_terms.isTermOver
+
+oper levelB = near_terms.levelB
+
+// Vocabulary of `tsum_classCutoff_box_le`: a family `k γ δ w : α → _` of classes, terms, shifts and
+// weights over an index type α, a real subspace V, and `S.classCutoff c y`.
+// lost: the weights and the cutoff take values in [0, ∞] and are read in Real; `∑' p, w p` is tsumWeights.
+
+sort TermFamily
+sort RealSubspace
+
+oper classAt(f: TermFamily, p: PointIndex) => Class
+oper termAt(f: TermFamily, p: PointIndex) => RatUnitary
+oper shiftAt(f: TermFamily, p: PointIndex) => RatUnitary
+oper weightAt(f: TermFamily, p: PointIndex) => Real
+
+pred inSupport(f: TermFamily, p: PointIndex)
+
+oper tsumWeights(f: TermFamily) => Real
+oper inverseInf(x: InfUnitary) => InfUnitary
+oper classCutoffAt(S: Filling, c: Class, y: InfUnitary) => Real
+oper nOfFilling(S: Filling) => Nat
+oper finrankOf(v: RealSubspace) => Nat
+
+// `F p - F q ∈ V`, with `F p v := frameVector ((S.ratToInf (γ p) v)⁻¹ * y v)`
+
+pred frameVectorDifferenceIn(
+  S: Filling,
+  g: RatUnitary,
+  h: RatUnitary,
+  y: InfUnitary,
+  v: RealSubspace)
+
+// `tsum_classCutoff_box_le` (`new/filling/box-partition.b4m`): `lemma tsum_classCutoff_box_le {c s α y y' x} {k γ δ w : α → _} (hi : ∀ {p q}, k p = k q → δ p = δ q → p = q) (H : ∀ p ∈ w.support, γ p ∈ S.termsOver c s (k p) ∧ (δ p)⁻¹ * γ p ∈ S.classUnip (k p) ∧ (S.ratToInf (γ p))⁻¹ * y ∈ S.boxedPoints ∧ w p ≤ S.classCutoff (k p) ((S.ratToInf (δ p))⁻¹ * y') * x) {V : Submodule ℝ _} (hV : let F p v`
+
+macro theTsumClassCutoffBoxLeResultHolds(S) =
+  isStablyUnramified(cmFieldOfFilling(S)) ->
+  forall c: Class; forall r: Residue; forall f: TermFamily; forall y, y2: InfUnitary;
+  forall x: Real; forall v: RealSubspace;
+    (forall p, q: PointIndex;
+       classAt(f, p) = classAt(f, q) -> shiftAt(f, p) = shiftAt(f, q) -> p = q) ->
+    (forall p: PointIndex;
+       inSupport(f, p) ->
+       (isTermOver(S, c, r, classAt(f, p), termAt(f, p)) and
+        inClassUnip(S, classAt(f, p), mulRat(inverseRat(shiftAt(f, p)), termAt(f, p))) and
+        inBoxedPoints(S, mulInf(inverseInf(ratToInf(S, termAt(f, p))), y)) and
+        lessOrEqualReal(weightAt(f, p),
+          mulReal(
+            classCutoffAt(S, classAt(f, p), mulInf(inverseInf(ratToInf(S, shiftAt(f, p))), y2)),
+            x)))) ->
+    (forall p, q: PointIndex;
+       inSupport(f, p) ->
+       inSupport(f, q) ->
+       frameVectorDifferenceIn(S, termAt(f, p), termAt(f, q), y, v)) ->
+    lessOrEqualReal(tsumWeights(f),
+      mulReal(
+        powerReal(levelB(S),
+          mulNat(mulNat(SIX_NAT, powerNat(nOfFilling(S), TWO_NAT)), finrankOf(v))), x))
 
 intheory theTsumClassCutoffBoxLeResult
 
@@ -996,10 +1104,46 @@ proof
       the-varpi-ne-zero-result]
 qed
 
-// `exists_eichler_classUnip` (`new/filling/box-partition.b4m`): `lemma exists_eichler_classUnip c a {l} (h : ∀ j, ¬IsFreeEntry (a, j) → l j = 0) (k : algebraMap .. ∘ l ᵥ* (classBasis c).1 ∈ intVectors (Ô E) _) (s : skewAdjoint (𝓞 E)) : ∃ γ : S.classUnip c, ∀ b j, j ≠ eStar a ∨ l = 0 → γ.1.1 (.inl b) j = ite (.inl b = j) 1 0 + S.g * ite (b = a) (l j + ite (j = eStar a) s.1.val 0) 0`
-// opaque: S.classUnip, S.g, classBasis, intVectors, skewAdjoint (𝓞 E), IsFreeEntry; instance [StablyUnram E] on the CM field of S
+// Vocabulary of `exists_eichler_classUnip`: the vector l of `𝓞 E`-entries, the skew-adjoint integer s,
+// and the entries of the unitary matrix γ at the indices `.inl b` and j.
 
-pred theExistsEichlerClassUnipResultHolds(S: Filling)
+sort IntegerVector
+sort IntegerElement
+
+pred isFreeEntry(a: Nat, j: BesselIndex)
+pred isIntegralAfterClassBasis(S: Filling, c: Class, l: IntegerVector)
+pred isSkewAdjointInteger(s: IntegerElement)
+
+oper vectorEntry(l: IntegerVector, j: BesselIndex) => CMElement
+
+pred isZeroVector(l: IntegerVector)
+pred isEStarIndex(a: Nat, j: BesselIndex)
+
+oper unitaryEntry(g: RatUnitary, b: Nat, j: BesselIndex) => CMElement
+
+// `ite (.inl b = j) 1 0` and `ite (b = a) (l j + ite (j = eStar a) s.1.val 0) 0`
+
+oper kroneckerLeft(b: Nat, j: BesselIndex) => CMElement
+oper eichlerShift(a: Nat, b: Nat, j: BesselIndex, l: IntegerVector, s: IntegerElement) => CMElement
+oper addElement(x: CMElement, y: CMElement) => CMElement
+oper mulElement(x: CMElement, y: CMElement) => CMElement
+oper levelProductElement(S: Filling) => CMElement
+
+// `exists_eichler_classUnip` (`new/filling/box-partition.b4m`): `lemma exists_eichler_classUnip c a {l} (h : ∀ j, ¬IsFreeEntry (a, j) → l j = 0) (k : algebraMap .. ∘ l ᵥ* (classBasis c).1 ∈ intVectors (Ô E) _) (s : skewAdjoint (𝓞 E)) : ∃ γ : S.classUnip c, ∀ b j, j ≠ eStar a ∨ l = 0 → γ.1.1 (.inl b) j = ite (.inl b = j) 1 0 + S.g * ite (b = a) (l j + ite (j = eStar a) s.1.val 0) 0`
+
+macro theExistsEichlerClassUnipResultHolds(S) =
+  isStablyUnramified(cmFieldOfFilling(S)) ->
+  forall c: Class; forall a: Nat; forall l: IntegerVector; forall s: IntegerElement;
+    (forall j: BesselIndex; (not isFreeEntry(a, j)) -> vectorEntry(l, j) = ZERO_ELEMENT) ->
+    isIntegralAfterClassBasis(S, c, l) ->
+    isSkewAdjointInteger(s) ->
+    exists g: RatUnitary;
+      (inClassUnip(S, c, g) and
+       (forall b: Nat; forall j: BesselIndex;
+          ((not isEStarIndex(a, j)) or isZeroVector(l)) ->
+          unitaryEntry(g, b, j) =
+            addElement(kroneckerLeft(b, j),
+              mulElement(levelProductElement(S), eichlerShift(a, b, j, l, s)))))
 
 intheory theExistsEichlerClassUnipResult
 
@@ -1062,10 +1206,31 @@ proof
       the-mem-unitary-level-result]
 qed
 
-// `classCoord_eq_fromBlocks`: `lemma classCoord_eq_fromBlocks {S : Filling E 𝔰} c : S.classCoord c = fromBlocks 1 0 0 (((S.classCoordX₀ c).fromCols (fromRows 0 1)).fromBlocks 0 0 1)`
-// opaque: S.classCoord, S.classCoordX, fromBlocks, fromCols, fromRows
+// Vocabulary of the class coordinates: finite adelic matrices built from blocks.
 
-pred theClassCoordEqFromBlocksResultHolds(S: Filling)
+const ONE_MATRIX: FiniteMatrix
+const ZERO_MATRIX: FiniteMatrix
+
+oper blocks(a: FiniteMatrix, b: FiniteMatrix, c: FiniteMatrix, d: FiniteMatrix) => FiniteMatrix
+oper colsBeside(a: FiniteMatrix, b: FiniteMatrix) => FiniteMatrix
+oper rowsAbove(a: FiniteMatrix, b: FiniteMatrix) => FiniteMatrix
+oper classCoord(S: Filling, c: Class) => FiniteMatrix
+oper classCoordX0(S: Filling, c: Class) => FiniteMatrix
+
+// `(S.classCoordX₀ c)ᴴ`, `S.latMiddle (𝔸f E)`, and the product
+
+oper conjugateTranspose(m: FiniteMatrix) => FiniteMatrix
+oper latMiddleMatrix(S: Filling) => FiniteMatrix
+oper mulFiniteMatrix = level_bridge.mulFiniteMatrix
+
+// `classCoord_eq_fromBlocks`: `lemma classCoord_eq_fromBlocks {S : Filling E 𝔰} c : S.classCoord c = fromBlocks 1 0 0 (((S.classCoordX₀ c).fromCols (fromRows 0 1)).fromBlocks 0 0 1)`
+
+macro theClassCoordEqFromBlocksResultHolds(S) =
+  forall c: Class;
+    classCoord(S, c) =
+      blocks(ONE_MATRIX, ZERO_MATRIX, ZERO_MATRIX,
+        blocks(colsBeside(classCoordX0(S, c), rowsAbove(ZERO_MATRIX, ONE_MATRIX)), ZERO_MATRIX,
+          ZERO_MATRIX, ONE_MATRIX))
 
 intheory theClassCoordEqFromBlocksResult
 
@@ -1082,9 +1247,12 @@ proof
 qed
 
 // `gram_classCoordX₀`: `lemma gram_classCoordX₀ : (S.classCoordX₀ c)ᴴ * S.latMiddle (𝔸f E) * S.classCoordX₀ c = 1`
-// opaque: S.classCoordX, S.latMiddle, finite adeles 𝔸f E, conjugate transpose
 
-pred theGramClassCoordXResultHolds(S: Filling)
+macro theGramClassCoordXResultHolds(S) =
+  forall c: Class;
+    mulFiniteMatrix(mulFiniteMatrix(conjugateTranspose(classCoordX0(S, c)), latMiddleMatrix(S)),
+      classCoordX0(S, c)) =
+      ONE_MATRIX
 
 intheory theGramClassCoordXResult
 
@@ -1104,10 +1272,19 @@ proof
     [using specialize theGramClassCoordXResultInternals the-class-coord-conj-split-gram-result]
 qed
 
-// `HasLevel.paddedLeading_mul_inv`: `lemma HasLevel.paddedLeading_mul_inv (h : S₁.HasLevel j' γ₂) : paddedLeading j' (S₁.frameProducts γ₂) * (paddedLeading j' (S₁.frameProducts γ₂))⁻¹ = 1`
-// opaque: Filling.HasLevel, paddedLeading, S.frameProducts
+// `S₁.HasLevel j' γ₂`, `paddedLeading j' (S₁.frameProducts γ₂)`, its inverse, and `col m b`
 
-pred thePaddedLeadingMulInvResultHolds(S: Filling)
+pred hasLevel(S: Filling, j: Nat, g: RatUnitary)
+
+oper paddedLeading(S: Filling, j: Nat, g: RatUnitary) => FiniteMatrix
+oper inverseMatrix(m: FiniteMatrix) => FiniteMatrix
+
+// `HasLevel.paddedLeading_mul_inv`: `lemma HasLevel.paddedLeading_mul_inv (h : S₁.HasLevel j' γ₂) : paddedLeading j' (S₁.frameProducts γ₂) * (paddedLeading j' (S₁.frameProducts γ₂))⁻¹ = 1`
+
+macro thePaddedLeadingMulInvResultHolds(S) =
+  forall j: Nat; forall g: RatUnitary;
+    hasLevel(S, j, g) ->
+    mulFiniteMatrix(paddedLeading(S, j, g), inverseMatrix(paddedLeading(S, j, g))) = ONE_MATRIX
 
 intheory thePaddedLeadingMulInvResult
 
@@ -1122,10 +1299,26 @@ proof
     [by cite thePaddedLeadingMulInvResultInternals]
 qed
 
-// `HasLevel.exists_shared_frame_vector`: `lemma HasLevel.exists_shared_frame_vector (h : S₁.HasLevel j' γ₂) {b} (h₀ : ↑j' ≤ b.1) : ∃ w, frameImage 1 *ᵥ w = frameImage γ₂.1.1 *ᵥ col (paddedLeading j' (S₁.frameProducts γ₂))⁻¹ b`
-// opaque: Filling.HasLevel, paddedLeading, S.frameProducts, frameImage, col
+oper mulVector = near_terms.mulVector
+oper frameImageOne = near_terms.frameImageOne
+oper frameImageRat = near_terms.frameImageRat
 
-pred theExistsSharedFrameVectorResultHolds(S: Filling)
+pred lessOrEqualNat = setup.lessOrEqualNat
+
+// `col m b`: the column b of a matrix, as a vector
+
+oper columnOf(m: FiniteMatrix, b: Nat) => BesselVector
+
+// `HasLevel.exists_shared_frame_vector`: `lemma HasLevel.exists_shared_frame_vector (h : S₁.HasLevel j' γ₂) {b} (h₀ : ↑j' ≤ b.1) : ∃ w, frameImage 1 *ᵥ w = frameImage γ₂.1.1 *ᵥ col (paddedLeading j' (S₁.frameProducts γ₂))⁻¹ b`
+// lost: `b` ranges over the frame indices `Fin (ϱ+1)`; `↑j' ≤ b.1` is lessOrEqualNat(j, b).
+
+macro theExistsSharedFrameVectorResultHolds(S) =
+  forall j: Nat; forall g: RatUnitary; forall b: Nat;
+    hasLevel(S, j, g) ->
+    lessOrEqualNat(j, b) ->
+    exists w: BesselVector;
+      mulVector(frameImageOne(S), w) =
+        mulVector(frameImageRat(S, g), columnOf(inverseMatrix(paddedLeading(S, j, g)), b))
 
 intheory theExistsSharedFrameVectorResult
 
@@ -1161,10 +1354,57 @@ proof
       a-matrix-vector-product-is-the-sum-of-its-columns]
 qed
 
-// `encard_integral_le` (`New/Filling/BoxPartition`): Lean signature: lemma encard_integral_le [PlaceEmbedding E'] {r} (f : α → ι → E') (o : 0 ≤ r) (h : ∀ᵉ (a ∈ A) (i), IsIntegral ℤ (f a i) ∧ ∀ v, ‖Φ v (f a i)‖ ≤ r) (j : InjOn f A) : A.encard ≤ ENNReal.ofReal ((1 + 2 * r) ^ (card ι * numInfPlaces E' * 2))
-// opaque: Fintype, Set.encard, finite products over a Finset, IsIntegral ℤ, the embeddings Φ v, numInfPlaces E'; instance [PlaceEmbedding E'], instance [Fintype ι]
+pred lessOrEqualReal = near_terms.lessOrEqualReal
 
-pred leanEncardIntegralLeHolds(F: NumberField)
+oper addReal = setup.addReal
+oper mulReal = setup.mulReal
+oper powerReal = setup.powerReal
+oper mulNat = setup.mulNat
+
+const TWO_REAL = setup.TWO_REAL
+
+pred isIntegralOverInt = near_terms.isIntegralOverInt
+
+oper absEmbedAt = near_terms.absEmbedAt
+
+const ZERO_REAL = setup.ZERO_REAL
+
+// Vocabulary of `encard_integral_le`: a family `f : α → ι → E'` of tuples of elements of a number
+// field with a place embedding, a set A of indices, and the extended cardinality `A.encard`.
+// lost: `A.encard` takes values in [0, ∞] and is read in Real.
+
+sort PointIndex
+sort CoordIndex
+sort PointFamily
+sort PointSet
+
+pred isFamilyOver(f: PointFamily, e: NumberField)
+
+oper entryOf(f: PointFamily, a: PointIndex, i: CoordIndex) => CMElement
+
+pred inPointSet(a: PointIndex, s: PointSet)
+pred isInjectiveOn(f: PointFamily, s: PointSet)
+
+oper encardOf(s: PointSet) => Real
+oper cardOfCoordIndex(f: PointFamily) => Nat
+oper numInfPlacesOfField(e: NumberField) => Nat
+
+// `encard_integral_le` (`New/Filling/BoxPartition`): Lean signature: lemma encard_integral_le [PlaceEmbedding E'] {r} (f : α → ι → E') (o : 0 ≤ r) (h : ∀ᵉ (a ∈ A) (i), IsIntegral ℤ (f a i) ∧ ∀ v, ‖Φ v (f a i)‖ ≤ r) (j : InjOn f A) : A.encard ≤ ENNReal.ofReal ((1 + 2 * r) ^ (card ι * numInfPlaces E' * 2))
+
+macro leanEncardIntegralLeHolds(F) =
+  forall f: PointFamily; forall aa: PointSet; forall r: Real;
+    isFamilyOver(f, F) ->
+    lessOrEqualReal(ZERO_REAL, r) ->
+    (forall a: PointIndex;
+       inPointSet(a, aa) ->
+       forall i: CoordIndex;
+         (isIntegralOverInt(entryOf(f, a, i)) and
+          (forall v: InfinitePlace; lessOrEqualReal(absEmbedAt(v, entryOf(f, a, i)), r)))) ->
+    isInjectiveOn(f, aa) ->
+    lessOrEqualReal(encardOf(aa),
+      powerReal(addReal(ONE_REAL, mulReal(TWO_REAL, r)),
+        mulNat(mulNat(cardOfCoordIndex(f), numInfPlacesOfField(F)), TWO_NAT)))
+
 pred aProductNormIsBelowABoundExactlyWhenEachCoordinateIsHolds = mathlib_l1.aProductNormIsBelowABoundExactlyWhenEachCoordinateIsHolds
 
 // `encard_integral_le`.

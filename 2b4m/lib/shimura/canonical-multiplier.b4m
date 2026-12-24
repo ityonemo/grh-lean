@@ -6,10 +6,134 @@ theory mathlib_m4 <<< "../../mathlib-m4.b4m"
 pred theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiIHolds = mathlib_f3.theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiIHolds
 pred theExponentialOfAFiniteSumIsTheProductAndTheExponentialOfANegativeIsTheInverseHolds = mathlib_m4.theExponentialOfAFiniteSumIsTheProductAndTheExponentialOfANegativeIsTheInverseHolds
 
-// lemma ThetaTori.isAppellHumbert_canonicalMultiplier (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w)) (re_symm : ∀ u w : V, (B u w).re = (B w u).re) (h_int : ∀ l ∈ L, ∀ m ∈ L, ∃ n : ℤ, B.riemannForm (b l) m = n) : IsAppellHumbert B (canonicalMultiplier B b)
-// opaque: IsAppellHumbert, canonicalMultiplier, LatticeForm B, B.riemannForm
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
 
-pred anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds()
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Int = integer.Int
+
+oper subReal = real.sub
+oper reComplex = complex.re
+
+// Vocabulary of the quoted statements; the finite complex spaces V and V' are not tracked as type parameters.
+// to relocate to lib/shimura/lie-exponential.b4m
+// A point of a finite dimensional complex space `V`.
+
+sort SpacePoint
+
+// A function `V → ℂ`.
+
+sort ComplexFunction
+
+// A `LatticeForm L`: a lattice `L` in `V` with a real-complex form `B`.
+
+sort LatticeForm
+
+// A complex-linear endomorphism `b : V →L[ℂ] V`.
+
+sort ComplexEndomorphism
+
+// A multiplier `L → ℂ` of a lattice form.
+
+sort Multiplier
+
+// A family indexed by the finite type `ι` of real-complex forms `B i`.
+
+sort FormFamily
+
+// A family indexed by the finite type `ι` of linear maps `A i : V' →L[ℂ] V`.
+
+sort LinearMapFamily
+
+// A family indexed by the finite type `ι` of functions `f i : V → ℂ`.
+
+sort FunctionFamily
+
+// A real-complex form on a finite complex space.
+
+sort RealComplexForm
+
+// `B.riemannForm u w`.
+
+oper riemannForm(b: LatticeForm, u: SpacePoint, w: SpacePoint) => Real
+
+// `B u w`.
+
+oper formValue(b: LatticeForm, u: SpacePoint, w: SpacePoint) => Complex
+
+// `b u`.
+
+oper applyEndomorphism(b: ComplexEndomorphism, u: SpacePoint) => SpacePoint
+
+// `u ∈ L`.
+
+pred inLattice(b: LatticeForm, u: SpacePoint)
+
+// `((n : ℤ) : ℝ)`.
+
+oper intCastReal(n: Int) => Real
+
+// `canonicalMultiplier B b`.
+
+oper canonicalMultiplier(b: LatticeForm, e: ComplexEndomorphism) => Multiplier
+
+// `IsAppellHumbert B χ`.
+
+pred isAppellHumbert(b: LatticeForm, chi: Multiplier)
+
+// `normalizedShift B b x f`.
+
+oper normalizedShift(
+  b: LatticeForm,
+  e: ComplexEndomorphism,
+  x: SpacePoint,
+  f: ComplexFunction) => ComplexFunction
+
+// `f ∈ B.thetaSpace χ`.
+
+pred inThetaSpace(b: LatticeForm, chi: Multiplier, f: ComplexFunction)
+
+// `Differentiable ℂ f`.
+
+pred isDifferentiableFunction(f: ComplexFunction)
+
+// `thetaShift B u f` for a real-complex form.
+
+oper thetaShift(b: RealComplexForm, u: SpacePoint, f: ComplexFunction) => ComplexFunction
+
+// `∑ i, pullForm (A i) (B i)`.
+
+oper sumOfPulledBackForms(bs: FormFamily, as: LinearMapFamily) => RealComplexForm
+
+// `∏ i, f i ∘ A i`.
+
+oper productOfComposites(fs: FunctionFamily, as: LinearMapFamily) => ComplexFunction
+
+// `∏ i, thetaShift (B i) (A i u) (f i) ∘ A i`.
+
+oper productOfShiftedComposites(
+  bs: FormFamily,
+  as: LinearMapFamily,
+  fs: FunctionFamily,
+  u: SpacePoint) => ComplexFunction
+
+// lemma ThetaTori.isAppellHumbert_canonicalMultiplier (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w)) (re_symm : ∀ u w : V, (B u w).re = (B w u).re) (h_int : ∀ l ∈ L, ∀ m ∈ L, ∃ n : ℤ, B.riemannForm (b l) m = n) : IsAppellHumbert B (canonicalMultiplier B b)
+// lost: the finite complex space `V` and the lattice `L` (carried by `LatticeForm`) are not tracked as type parameters.
+
+macro anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplierHolds =
+  forall b: LatticeForm; forall e: ComplexEndomorphism;
+    (forall u: SpacePoint; forall w: SpacePoint;
+       riemannForm(b, applyEndomorphism(e, u), w) =
+         subReal(riemannForm(b, u, w), riemannForm(b, u, applyEndomorphism(e, w)))) ->
+    (forall u: SpacePoint; forall w: SpacePoint;
+       reComplex(formValue(b, u, w)) = reComplex(formValue(b, w, u))) ->
+    (forall l: SpacePoint; forall m: SpacePoint;
+       inLattice(b, l) ->
+       inLattice(b, m) ->
+       exists n: Int; riemannForm(b, applyEndomorphism(e, l), m) = intCastReal(n)) ->
+    isAppellHumbert(b, canonicalMultiplier(b, e))
 
 intheory anIntegralPairingWithAnAdjointEndomorphismGivesAppellHumbertDataForTheCanonicalMultiplier
 
@@ -32,9 +156,13 @@ proof
 qed
 
 // `thetaShift_prod`: [Lean: lemma thetaShift_prod [Fintype ι] {B : ι → _} {A : ι → V' →L[ℂ] V} {f : ι → _} u : thetaShift (∑ i, pullForm (A i) (B i)) u (∏ i, f i ∘ A i) = ∏ i, thetaShift (B i) (A i u) (f i) ∘ A i]
-// opaque: the twisted translation thetaShift, the pull-back of a form, finite sums of forms and products of functions; instance context: ι a finite index type, B : ι → RealComplexForm V, A : ι → V' →L[ℂ] V, f : ι → (V → ℂ), u : V'
+// lost: the finite index type `ι`, the finite complex spaces `V`, `V'`, and the finite sum and product are carried by the families and the operators `sumOfPulledBackForms`, `productOfComposites` and `productOfShiftedComposites`.
 
-pred leanThetaShiftProdHolds()
+macro leanThetaShiftProdHolds =
+  forall bs: FormFamily; forall as: LinearMapFamily; forall fs: FunctionFamily;
+  forall u: SpacePoint;
+    thetaShift(sumOfPulledBackForms(bs, as), u, productOfComposites(fs, as)) =
+      productOfShiftedComposites(bs, as, fs, u)
 
 intheory leanThetaShiftProd
 
@@ -56,9 +184,13 @@ proof
 qed
 
 // `mem_thetaSpace_iff_normalizedShift`: [Lean: lemma mem_thetaSpace_iff_normalizedShift : f ∈ B.thetaSpace (canonicalMultiplier B b) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, normalizedShift B b l f = f]
-// opaque: the theta space, the canonical multiplier, the normalised translation; instance context: B : LatticeForm L, b : V →L[ℂ] V, f
+// lost: the finite complex space `V` and the lattice `L` (carried by `LatticeForm`) are not tracked as type parameters.
 
-pred leanMemThetaSpaceIffNormalizedShiftHolds()
+macro leanMemThetaSpaceIffNormalizedShiftHolds =
+  forall b: LatticeForm; forall e: ComplexEndomorphism; forall f: ComplexFunction;
+    (inThetaSpace(b, canonicalMultiplier(b, e), f) iff
+     (isDifferentiableFunction(f) and
+      (forall l: SpacePoint; inLattice(b, l) -> normalizedShift(b, e, l, f) = f)))
 
 intheory leanMemThetaSpaceIffNormalizedShift
 

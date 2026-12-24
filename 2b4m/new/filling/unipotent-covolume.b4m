@@ -23,6 +23,10 @@ pred theClassLatticeOfAnInvertibleFiniteAdelicMatrixHasAFundamentalDomainOfKnown
 sort Filling = setup.Filling
 
 pred isAdmissibleFilling = setup.isAdmissibleFilling
+pred isStablyUnramified = box_partition.isStablyUnramified
+
+oper cmFieldOfFilling = box_partition.cmFieldOfFilling
+
 pred principalLevelIsTheUnitaryLevel = level_bridge.principalLevelIsTheUnitaryLevel
 pred termPositionIsTheConjugateByTheClassBases = level_bridge.termPositionIsTheConjugateByTheClassBases
 pred classCutoffsSumToOne = box_partition.classCutoffsSumToOne
@@ -100,10 +104,21 @@ proof
       haar-measure graded-box class-lattice cutoffs eichler level position positive]
 qed
 
-// `lintegral_classCutoff_eq_unipCovolume` (`new/filling/unipotent-covolume.b4m`): `lemma Filling.lintegral_classCutoff_eq_unipCovolume {E} [Field E] [CMType E] [StablyUnram E] {𝔰} (S : Filling E 𝔰) c [S.IsAdmissible] (y : _ → _) : ∫⁻ u, S.classCutoff c fun v ↦ u v * y v ∂(.pi fun _ ↦ 𝔰.besselHaar) = .ofReal S.unipCovolume`
-// opaque: the Bochner integral, the extended-norm integral ∫⁻, S.classCutoff, S.unipCovolume, 𝔰.besselHaar; instance [StablyUnram E] on the CM field of S
+sort Class = setup.Class
+sort InfUnitary = setup.InfUnitary
+sort Real = setup.Real
 
-pred theLintegralClassCutoffEqUnipCovolumeResultHolds(S: Filling)
+// `∫⁻ u, S.classCutoff c (fun v ↦ u v * y v) ∂(.pi fun _ ↦ 𝔰.besselHaar)`
+// lost: the value in [0, ∞] is read in Real; `.ofReal S.unipCovolume` is `S.unipCovolume`.
+
+oper lintegralClassCutoffTranslates(S: Filling, c: Class, y: InfUnitary) => Real
+
+// `lintegral_classCutoff_eq_unipCovolume` (`new/filling/unipotent-covolume.b4m`): `lemma Filling.lintegral_classCutoff_eq_unipCovolume {E} [Field E] [CMType E] [StablyUnram E] {𝔰} (S : Filling E 𝔰) c [S.IsAdmissible] (y : _ → _) : ∫⁻ u, S.classCutoff c fun v ↦ u v * y v ∂(.pi fun _ ↦ 𝔰.besselHaar) = .ofReal S.unipCovolume`
+
+macro theLintegralClassCutoffEqUnipCovolumeResultHolds(S) =
+  isStablyUnramified(cmFieldOfFilling(S)) ->
+  isAdmissibleFilling(S) ->
+  forall c: Class; forall y: InfUnitary; lintegralClassCutoffTranslates(S, c, y) = unipCovolume(S)
 
 intheory theLintegralClassCutoffEqUnipCovolumeResult
 

@@ -15,6 +15,52 @@ theory cusp_kernel <<< "../../lib/discrete-series/cusp-kernel.b4m"
 theory mathlib_g7 <<< "../../mathlib-g7.b4m"
 theory linear_algebra <<< "../../lib/general/linear-algebra.b4m"
 theory size <<< "size.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort GroupMeasure = bruhat.GroupMeasure
+sort UnitSequence = size.UnitSequence
+
+pred isSFinite = bruhat.isSFinite
+
+oper mconv = bruhat.mconv
+
+pred lessOrEqualNat = peano.lessOrEqual
+
+sort Form = size.Form
+
+oper ascConv = bruhat.ascConv
+oper heisenbergSequence = bruhat.heisenbergSequence
+oper mulG = size.mulG
+oper mulNat = size.mulNat
+
+sort Nat = size.Nat
+
+pred lessThanNat = size.lessThanNat
+
+oper powerNat = peano.power
+oper succ = numerals.succ
+
+const TEN_NAT = numerals.TEN_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+
+sort UnitaryElement = size.UnitaryElement
+sort ExtendedReal = bruhat.ExtendedReal
+sort GroupFunction = bruhat.GroupFunction
+
+pred lessEqualExtended = bruhat.lessEqualExtended
+
+oper mulExtended = bruhat.mulExtended
+oper powerExtended = bruhat.powerExtended
+oper lintegralG = bruhat.lintegralG
+oper applyFunction = bruhat.applyFunction
+
+pred isMeasurableFunction = bruhat.isMeasurableFunction
+
+oper weylElem = size.weylElem
+
+const SEVEN_NAT = numerals.SEVEN_NAT
+const ELEVEN_NAT = numerals.ELEVEN_NAT
 
 pred leanFloorWeightMulLeftHolds = flat_charts.leanFloorWeightMulLeftHolds
 pred leanLintegralHeisenbergMeasureLeHolds = flat_charts.leanLintegralHeisenbergMeasureLeHolds
@@ -25,7 +71,52 @@ pred leanUpperPairingEqIntegralSuccHolds = floor_kernels.leanUpperPairingEqInteg
 // M·vol(size 11)^|ι|
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aFibreBoundForAFloorBoundsTheMassOfTheFloorHolds()
+// a gauge `Γ : Gauge F` of a level `F : Level ι T m`, with its place `P`
+
+sort Gauge
+
+// `Γ.Λ`, `P.c` read as natural-number-valued bounds are not used; `Γ.Λ` is an extended real
+
+oper gaugeLambda(g: Gauge) => ExtendedReal
+
+// `card ι`
+
+oper indexCard(g: Gauge) => Nat
+
+// `x ∈ F.positions`
+
+pred isPosition(g: Gauge, x: UnitaryElement)
+
+// `F.FloorMassLe b K f`
+
+pred floorMassLe(g: Gauge, b: Nat, k: ExtendedReal, f: GroupFunction)
+
+// `Γ.HasFibreBound b q i M`, with the measure `q` a measure on vectors
+
+sort VectorMeasure
+
+pred hasFibreBound(g: Gauge, b: Nat, q: VectorMeasure, i: Nat, m: ExtendedReal)
+
+// `F.floorQuadric b`
+
+oper floorQuadric(g: Gauge, b: Nat) => VectorMeasure
+
+// `ℙ (Γ.ofSize 11)`: the measure of the vectors of size i
+
+oper probabilityOfSize(g: Gauge, i: Nat) => ExtendedReal
+
+// the constant function `1`
+
+const ONE_FUNCTION: GroupFunction
+
+// `b : Fin 𝔰.n`: b < n. Not expressed: the index data of the level `F` (ι, T, m) and of `Γ` (𝔰), carried by the sort Gauge.
+
+macro aFibreBoundForAFloorBoundsTheMassOfTheFloorHolds =
+  forall g: Gauge; forall b: Nat; forall m: ExtendedReal;
+    lessThanNat(b, gaugeShapeN(g)) ->
+    hasFibreBound(g, b, floorQuadric(g, b), SEVEN_NAT, m) ->
+    floorMassLe(g, b, mulExtended(m, powerExtended(probabilityOfSize(g, ELEVEN_NAT), indexCard(g))),
+      ONE_FUNCTION)
 
 intheory aFibreBoundForAFloorBoundsTheMassOfTheFloor
 
@@ -133,14 +224,68 @@ qed
 // `Gauge.floorMassLe_floorWeight_div` (`New/RealPlace/WeightPlancherel`): In a gauge of exponent s, for a position x, a < ϱ and any g, the θ_a-integral of vol(𝔤_{a+1}(σg, σgx))^{−s} over the σ with σg near at a+1 is at most Λ^{10⁴(ϱ+1)}.
 // opaque: Gauge.floorMassLe_floorWeight_div
 
-pred theInverseWeightRatioHasABoundedIntegralOverTheFloorMeasureHolds()
+// `fun g ↦ F.floorWeight a g x / F.floorWeight (a + 1) g x`
+
+oper floorWeightRatio(g: Gauge, a: Nat, x: UnitaryElement) => GroupFunction
+
+// `𝔰.n`
+
+oper gaugeShapeN(g: Gauge) => Nat
+
+// `a : Fin 𝔰.ϱ`: a < ϱ = n - 1. Λ ^ (10 ^ 4 * 𝔰.n) is an extended-real power at a natural exponent.
+
+macro theInverseWeightRatioHasABoundedIntegralOverTheFloorMeasureHolds =
+  forall g: Gauge; forall a: Nat; forall x: UnitaryElement;
+    lessThanNat(succ(a), gaugeShapeN(g)) ->
+    isPosition(g, x) ->
+    floorMassLe(g, a,
+      powerExtended(gaugeLambda(g), mulNat(powerNat(TEN_NAT, FOUR_NAT), gaugeShapeN(g))),
+      floorWeightRatio(g, a, x))
 
 intheory theInverseWeightRatioHasABoundedIntegralOverTheFloorMeasure
 
 // `floorMassLe_of_chart` (`New/RealPlace/WeightPlancherel`): Lean signature: lemma Gauge.floorMassLe_of_chart {f K} (hi : (unitriGroup (b + 1)).FixesLeft f) (h : ∀ g ∈ F.boxSet, ∃ Ψ, ∫⁻ v in Γ.vecsOfSize 7, Ψ v ∂F.floorQuadric b ≤ K ∧ Measurable Ψ ∧ ∀ σ ∈ GT b, f (σ * g) ≤ Ψ (orbitPoint b σ)) (hf : Measurable f
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFloorMassLeOfChartHolds()
+// a function on vectors `Ψ : Vec → ℝ≥0∞`
+
+sort VectorFunction
+
+pred isMeasurableVectorFunction(psi: VectorFunction)
+
+// `(unitriGroup (b + 1)).FixesLeft f`
+
+pred isFixedOnTheLeftByUnitri(b: Nat, f: GroupFunction)
+
+// `g ∈ F.boxSet`, `σ ∈ GT b`
+
+pred isInBoxSet(g: Gauge, x: UnitaryElement)
+pred isInGT(b: Nat, s: UnitaryElement)
+
+// `∫⁻ v in Γ.vecsOfSize 7, Ψ v ∂F.floorQuadric b`
+
+oper lintegralOverVectorsOfSize(g: Gauge, i: Nat, b: Nat, psi: VectorFunction) => ExtendedReal
+
+// `Ψ (orbitPoint b σ)`
+
+oper applyAtOrbitPoint(psi: VectorFunction, b: Nat, s: UnitaryElement) => ExtendedReal
+
+// Not expressed: the index data of the level F and gauge Γ, carried by the sort Gauge.
+
+macro leanFloorMassLeOfChartHolds =
+  forall g: Gauge; forall b: Nat; forall f: GroupFunction; forall k: ExtendedReal;
+    lessThanNat(b, gaugeShapeN(g)) ->
+    isFixedOnTheLeftByUnitri(succ(b), f) ->
+    (forall x: UnitaryElement;
+       isInBoxSet(g, x) ->
+       exists psi: VectorFunction;
+         (lessEqualExtended(lintegralOverVectorsOfSize(g, SEVEN_NAT, b, psi), k) and
+          isMeasurableVectorFunction(psi)) and
+         (forall s: UnitaryElement;
+            isInGT(b, s) ->
+            lessEqualExtended(applyFunction(f, mulG(s, x)), applyAtOrbitPoint(psi, b, s)))) ->
+    isMeasurableFunction(f) ->
+    floorMassLe(g, b, k, f)
 
 // `floorMassLe_of_chart`.
 hole aFloorMassIsBoundedByAnIntegralMajorantOnTheBoxSetInternals:
@@ -324,7 +469,32 @@ qed
 // opaque: finite products over a Finset, Gauge.floorConst, Gauge.lintegral_floorWeight_le, Gauge.positionsOfSize
 // opaque: Finset, finite products over a Finset, Gauge.floorConst, Gauge.lintegral_floorWeight_le, Gauge.positionsOfSize
 
-pred theIntegralOfTheFloorWeightOverTheHeisenbergMeasureIsBoundedByTheFloorConstantsHolds()
+// `Gauge` carries a form `T`
+
+oper gaugeForm(g: Gauge) => Form
+
+// `Γ.positionsOfSize.indicator (F.floorWeight j g) (g⁻¹ * (ν * y))` as a function of ν
+
+oper floorWeightIntegrand(g: Gauge, j: Nat, x: UnitaryElement, y: UnitaryElement) => GroupFunction
+
+// `F.IsNear j g`
+
+pred isNear(g: Gauge, j: Nat, x: UnitaryElement)
+
+// `∏ l ∈ .range j, Γ.floorConst l`, with `Γ.floorConst l = F.floorModulus l * P.c ^ card ι * Γ.Λ ^ (4600 * 𝔰.n)`
+
+oper floorConstProduct(g: Gauge, j: Nat) => ExtendedReal
+
+// `j : Fin (ϱ + 1)`: j <= ϱ, that is j < n. Not expressed: the index data of the level F.
+
+macro theIntegralOfTheFloorWeightOverTheHeisenbergMeasureIsBoundedByTheFloorConstantsHolds =
+  forall g: Gauge; forall j: Nat;
+    lessThanNat(j, gaugeShapeN(g)) ->
+    forall x, y: UnitaryElement;
+      isNear(g, j, x) ->
+      lessEqualExtended(
+        lintegralG(ascConv(heisenbergSequence(gaugeForm(g)), j), floorWeightIntegrand(g, j, x, y)),
+        floorConstProduct(g, j))
 
 intheory theIntegralOfTheFloorWeightOverTheHeisenbergMeasureIsBoundedByTheFloorConstants
 
@@ -1257,7 +1427,48 @@ qed
 // `lintegral_mul_invWeight_le` (`New/RealPlace/WeightPlancherel`): Lean signature: lemma Gauge.lintegral_mul_invWeight_le {b Φ ρ} [SFinite ρ] (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (o : x ∈ F.positions) (n : j ≤ b) (k : (unitriGroup b).FixesLeft Φ ∧ ∀ g, ¬F.IsNear b g → Φ g = 0) (l : Measurable Φ) : ∫⁻ g, Φ g * F.invWeight j x (weylElem j p * g) ∂ascConv heisenbergMeasure j ∗ₘ ρ ≤ (∏ a ∈ .range j, F.floorModulus a (p a)⁻¹) * Γ.globalConst * ∫⁻ g, Φ g ∂ρ
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanLintegralMulInvWeightLeHolds()
+// `Γ.IsHead j p`
+
+pred isHeadOf(g: Gauge, j: Nat, p: UnitSequence)
+
+// `¬F.IsNear b g → Φ g = 0`
+
+pred vanishesOffNear(g: Gauge, b: Nat, f: GroupFunction)
+
+// `fun g ↦ Φ g * F.invWeight j x (weylElem j p * g)`
+
+oper weightedIntegrand(
+  g: Gauge,
+  j: Nat,
+  x: UnitaryElement,
+  p: UnitSequence,
+  f: GroupFunction) => GroupFunction
+
+// `∏ a ∈ .range j, F.floorModulus a (p a)⁻¹`
+
+oper floorModulusProduct(g: Gauge, j: Nat, p: UnitSequence) => ExtendedReal
+
+// `Γ.globalConst = Γ.Λ ^ (10 ^ 6 * 𝔰.n ^ 3)`
+
+oper globalConst(g: Gauge) => ExtendedReal
+
+// `j : ℕ` with `j ≤ 𝔰.ϱ`, `b : Fin 𝔰.n`. Not expressed: the index data of the level F.
+
+macro leanLintegralMulInvWeightLeHolds =
+  forall g: Gauge; forall j, b: Nat; forall p: UnitSequence; forall x: UnitaryElement;
+  forall rho: GroupMeasure; forall f: GroupFunction;
+    lessThanNat(j, gaugeShapeN(g)) ->
+    isHeadOf(g, j, p) ->
+    isSFinite(rho) ->
+    isPosition(g, x) ->
+    lessOrEqualNat(j, b) ->
+    (isFixedOnTheLeftByUnitri(b, f) and vanishesOffNear(g, b, f)) ->
+    isMeasurableFunction(f) ->
+    lessEqualExtended(
+      lintegralG(mconv(ascConv(heisenbergSequence(gaugeForm(g)), j), rho),
+        weightedIntegrand(g, j, x, p, f)),
+      mulExtended(mulExtended(floorModulusProduct(g, j, p), globalConst(g)), lintegralG(rho, f)))
+
 pred leanLintegralCongrOfAeImpHolds = measure.leanLintegralCongrOfAeImpHolds
 pred leanUnitriGroupAntiHolds = mathlib_g7.leanUnitriGroupAntiHolds
 pred theAscConvHeisenbergMeasureInvariantResultHolds = bruhat.theAscConvHeisenbergMeasureInvariantResultHolds

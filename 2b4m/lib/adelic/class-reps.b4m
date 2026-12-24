@@ -6,11 +6,52 @@ theory landherr <<< "landherr.b4m"
 theory local_components <<< "local-components.b4m"
 theory mathlib_l1 <<< "../../mathlib-l1.b4m"
 theory unitary <<< "unitary.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
+
+sort CMField = mathlib_lib.CMField
+sort Nat = mathlib_lib.Nat
+
+pred isPrime = mathlib_lib.isPrime
+
+// `Gf E n`, the finite adelic unitary group of the standard space of dimension n over E, with its field,
+// dimension, product and inverse; `V.Γ` with its embedding `V.embFin` into `Gf E n`; and the set
+// `integralAbove n p` of elements integral above the prime p
+// lost: the groups and the rational points are one sort each for all fields and dimensions; the index
+// type n is the dimension; `V := stdSpace E n`
+
+sort FiniteUnitaryGroupElement
+
+oper groupElementField(g: FiniteUnitaryGroupElement) => CMField
+oper groupElementDimension(g: FiniteUnitaryGroupElement) => Nat
+oper mulGroupElement(
+  g: FiniteUnitaryGroupElement,
+  h: FiniteUnitaryGroupElement) => FiniteUnitaryGroupElement
+oper inverseGroupElement(g: FiniteUnitaryGroupElement) => FiniteUnitaryGroupElement
+
+sort RationalPoint
+
+oper rationalPointField(c: RationalPoint) => CMField
+oper rationalPointDimension(c: RationalPoint) => Nat
+oper embFin(c: RationalPoint) => FiniteUnitaryGroupElement
+
+pred isIntegralAbove(p: Nat, g: FiniteUnitaryGroupElement)
 
 // `exists_mul_mem_integralAbove` (`Lib/Adelic/CuspForms/ClassReps`): Lean signature: lemma exists_mul_mem_integralAbove (V
-// opaque: the vocabulary of the quoted Lean statement
+// Hypotheses of the Lean statement: [Fact p.Prime], g d : Gf E n, V := stdSpace E n.
 
-pred leanExistsMulMemIntegralAboveHolds()
+macro leanExistsMulMemIntegralAboveHolds =
+  forall p: Nat;
+    isPrime(p) ->
+    forall g: FiniteUnitaryGroupElement; forall d: FiniteUnitaryGroupElement;
+      groupElementField(d) = groupElementField(g) ->
+      groupElementDimension(d) = groupElementDimension(g) ->
+      exists c: RationalPoint;
+        ((rationalPointField(c) = groupElementField(g) and
+          rationalPointDimension(c) = groupElementDimension(g)) and
+         (isIntegralAbove(p, mulGroupElement(embFin(c), g)) and
+          isIntegralAbove(p,
+            mulGroupElement(mulGroupElement(d, mulGroupElement(embFin(c), g)),
+              inverseGroupElement(d)))))
 
 hole aWeakApproximationAbovePAdjustsAnAdelicElementIntoTheIntegralMatricesAtPInternals:
   landherr.theWeakApproximationResultHolds() ->

@@ -14,27 +14,321 @@ theory mathlib_k1 <<< "../../mathlib-k1.b4m"
 pred aPropertyOfAllElementsOfTheTargetOfASurjectionIsAPropertyOfAllElementsOfTheSourceHolds = mathlib_e2.aPropertyOfAllElementsOfTheTargetOfASurjectionIsAPropertyOfAllElementsOfTheSourceHolds
 pred theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds = linear_algebra.theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds
 
+// -- the vocabulary of the abstract Hecke operators of a pair (G, K) --------------------------------
+// `G` a group, `A` a commutative semiring, `W` an A-module, `π : G →* End W`: the carriers G, A, W are
+// not sorts of their own; each object below carries them, and `isHeckeContext` states that the objects of
+// one statement share them.
+// to relocate to lib/adelic/class-mean.b4m
+
+// `π : G →* (W →ₗ[A] W)`
+
+sort HeckeRepresentation
+
+// `K : Subgroup G`
+
+sort GroupSubgroup
+
+// `f : G → A`
+
+sort GroupFunction
+
+// `v : W`
+
+sort ModuleVector
+
+// `g : G`
+
+sort GroupElement
+
+// `x : A`
+
+sort RingElement
+
+// `a : G' →* G`
+
+sort GroupHom
+
+// `θ : G' → G`
+
+sort CosetMap
+
+// `s : Finset (G' ⧸ J)`
+
+sort CosetFinset
+
+// `q : G' ⧸ J`
+
+sort Coset
+
+// `r : ι → G`
+
+sort IndexMap
+
+// `s : Finset ι`
+
+sort IndexFinset
+
+// `i : ι`
+
+sort IndexPoint
+
+// `A`, the commutative semiring of the values of the functions on G
+
+sort ScalarRing
+
+// `π`, `K`, `f`, `v` live on the same group G, ring A and module W, and K ≤ G, f : G → A, v : W
+
+pred isHeckeContext(pi: HeckeRepresentation, k: GroupSubgroup, f: GroupFunction, v: ModuleVector)
+
+// `g : G` for the group G of the function f
+
+pred isInDomain(g: GroupElement, f: GroupFunction)
+
+// `g ∈ K`
+
+pred isInSubgroup(g: GroupElement, k: GroupSubgroup)
+
+// `g ∈ G` for the group G of the representation π
+
+pred isElementOfGroup(g: GroupElement, pi: HeckeRepresentation)
+
+// `x ∈ G'` for the domain G' of the homomorphism a
+
+pred isInSourceOfHom(g: GroupElement, a: GroupHom)
+
+// `x ∈ G'` for the domain G' of θ
+
+pred isInSourceOfMap(g: GroupElement, theta: CosetMap)
+
+// `g * h`
+
+oper mulElement(g: GroupElement, h: GroupElement) => GroupElement
+
+// `(g)⁻¹`
+
+oper inverseElement(g: GroupElement) => GroupElement
+
+// `f g`
+
+oper applyFunction(f: GroupFunction, g: GroupElement) => RingElement
+
+// `0 : A` in the ring of f
+
+oper zeroOf(f: GroupFunction) => RingElement
+
+// `a g`
+
+oper applyHom(a: GroupHom, g: GroupElement) => GroupElement
+
+// `θ g`
+
+oper applyMap(theta: CosetMap, g: GroupElement) => GroupElement
+
+// `π g v`
+
+oper actOn(pi: HeckeRepresentation, g: GroupElement, v: ModuleVector) => ModuleVector
+
+// `x • v`
+
+oper scalarAct(x: RingElement, v: ModuleVector) => ModuleVector
+
+// `heckeFun π K f v`
+
+oper heckeFun(
+  pi: HeckeRepresentation,
+  k: GroupSubgroup,
+  f: GroupFunction,
+  v: ModuleVector) => ModuleVector
+
+// `v ∈ levelSpace π K`
+
+pred isInLevelSpace(pi: HeckeRepresentation, k: GroupSubgroup, v: ModuleVector)
+
+// `HasFiniteCosets K f`
+
+pred hasFiniteCosets(k: GroupSubgroup, f: GroupFunction)
+
+// `hf : ∀ g (k : K), f (g * k) = f g`
+
+macro isRightInvariantUnder(k, f) =
+  forall g: GroupElement; forall kk: GroupElement;
+    isInDomain(g, f) ->
+    isInSubgroup(kk, k) ->
+    applyFunction(f, mulElement(g, kk)) = applyFunction(f, g)
+
+// `IsBiInvariant K f`
+
+pred isBiInvariant(k: GroupSubgroup, f: GroupFunction)
+
+// `(g : G ⧸ K) = (h : G ⧸ K)`, that is `g⁻¹ * h ∈ K`
+
+pred isSameCoset(k: GroupSubgroup, g: GroupElement, h: GroupElement)
+
+// `f <| x⁻¹ * ·`
+
+oper translateFunction(f: GroupFunction, x: GroupElement) => GroupFunction
+
+// `fun x ↦ ∑ q ∈ h'.toFinset, f' q.out * f (q.out⁻¹ * x)`
+
+oper convolution(k: GroupSubgroup, f1: GroupFunction, f: GroupFunction) => GroupFunction
+
+// `∑ q ∈ h.toFinset, f q.out • π q.out v`
+
+oper sumOverSupportCosets(
+  pi: HeckeRepresentation,
+  k: GroupSubgroup,
+  f: GroupFunction,
+  v: ModuleVector) => ModuleVector
+
+// `∑ i ∈ s, f (r i) • π (r i) v`
+
+oper sumOverIndices(
+  pi: HeckeRepresentation,
+  f: GroupFunction,
+  v: ModuleVector,
+  r: IndexMap,
+  s: IndexFinset) => ModuleVector
+
+// `∑ q ∈ s, f (θ q.out) • π (θ q.out) v`
+
+oper sumOverCosets(
+  pi: HeckeRepresentation,
+  f: GroupFunction,
+  v: ModuleVector,
+  theta: CosetMap,
+  s: CosetFinset) => ModuleVector
+
+// `r i`
+
+oper applyIndexMap(r: IndexMap, i: IndexPoint) => GroupElement
+
+// `i ∈ s`
+
+pred isInIndexFinset(i: IndexPoint, s: IndexFinset)
+
+// `Set.InjOn (fun i ↦ (r i : G ⧸ K)) s`
+
+pred isInjectiveOnCosets(k: GroupSubgroup, r: IndexMap, s: IndexFinset)
+
+// `q ∈ s`
+
+pred isInCosetFinset(q: Coset, s: CosetFinset)
+
+// `(q : G' ⧸ J).out`
+
+oper cosetOut(q: Coset) => GroupElement
+
+// the data of `θ : G' → G`, `J : Subgroup G'` compatible with π and K
+
+pred isPullbackData(theta: CosetMap, j: GroupSubgroup, pi: HeckeRepresentation, k: GroupSubgroup)
+
+// `a : G' →* G` and `ρ`, `J`, `F` over G' correspond to `π`, `K`, `f` over G
+
+pred isChangeOfGroup(
+  a: GroupHom,
+  rho: HeckeRepresentation,
+  j: GroupSubgroup,
+  ff: GroupFunction,
+  pi: HeckeRepresentation,
+  k: GroupSubgroup,
+  f: GroupFunction,
+  v: ModuleVector)
+
+// `Function.Surjective a`
+
+pred isSurjectiveHom(a: GroupHom)
+
+// `[TopologicalSpace G] [IsTopologicalGroup G]` for the group of K
+
+pred isTopologicalSubgroup(k: GroupSubgroup)
+
+// `IsOpen K`
+
+pred isOpenSubgroup(k: GroupSubgroup)
+
+// `CompactSpace K`
+
+pred isCompactSubgroup(k: GroupSubgroup)
+
+// `indicator (doubleCoset g K K) 1`
+
+oper doubleCosetIndicator(a: ScalarRing, k: GroupSubgroup, g: GroupElement) => GroupFunction
+
+// `A` is the ring of the function f
+
+pred isRingOf(a: ScalarRing, k: GroupSubgroup)
+
 // `heckeFun_comp`: (hF : HasFiniteCosets J F) (ha : Surjective a) (hK : ∀ g, a g ∈ K ↔ g ∈ J) {ρ} (hρ : ∀ g, ρ g v = π (a g) v) (e : ∀ g, F g = f (a g)) : heckeFun ρ J F v = heckeFun π K f v
 // Hypotheses of the Lean statement not quoted above: (hf : ∀ (g : G) (k : K), f (g * k) = f g).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aHeckeOperatorIsCompatibleWithASurjectiveChangeOfGroupHolds()
+// Not expressed: the carriers G, G', A, W, W', which the sorts of the objects carry.
+
+macro aHeckeOperatorIsCompatibleWithASurjectiveChangeOfGroupHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector; forall rho: HeckeRepresentation; forall j: GroupSubgroup;
+  forall ff: GroupFunction; forall a: GroupHom;
+    isHeckeContext(pi, k, f, v) ->
+    isChangeOfGroup(a, rho, j, ff, pi, k, f, v) ->
+    isRightInvariantUnder(k, f) ->
+    isInLevelSpace(pi, k, v) ->
+    hasFiniteCosets(j, ff) ->
+    isSurjectiveHom(a) ->
+    (forall g: GroupElement;
+       isInSourceOfHom(g, a) -> (isInSubgroup(applyHom(a, g), k) iff isInSubgroup(g, j))) ->
+    (forall g: GroupElement;
+       isInSourceOfHom(g, a) -> actOn(rho, g, v) = actOn(pi, applyHom(a, g), v)) ->
+    (forall g: GroupElement;
+       isInSourceOfHom(g, a) -> applyFunction(ff, g) = applyFunction(f, applyHom(a, g))) ->
+    heckeFun(rho, j, ff, v) = heckeFun(pi, k, f, v)
 
 intheory aHeckeOperatorIsCompatibleWithASurjectiveChangeOfGroup
 
 // lemma heckeFun_eq_sum_pullback s (θ : _ → G) (hθ : ∀ g, f g ≠ 0 → ∃ x, (θ x : G ⧸ K) = g) (H : ∀ a b, (θ a)⁻¹ * θ b ∈ K ↔ a⁻¹ * b ∈ J) (hs : ∀ q ∉ s, f (θ (q : _ ⧸ J).out) = 0) : HasFiniteCosets K f ∧ heckeFun π K f v = ∑ q ∈ s, f (θ q.out) • π (θ q.out) v
 // Hypotheses of the Lean statement not quoted above: (hf : ∀ (g : G) (k : K), f (g * k) = f g).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aHeckeOperatorIsAFiniteSumOverTheCosetsOfAnEnumerationOfTheDoubleCosetRepresentativesHolds()
+// Not expressed: the carriers G, G', A, W, which the sorts of the objects carry.
+
+macro aHeckeOperatorIsAFiniteSumOverTheCosetsOfAnEnumerationOfTheDoubleCosetRepresentativesHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector; forall s: CosetFinset; forall theta: CosetMap; forall j: GroupSubgroup;
+    isHeckeContext(pi, k, f, v) ->
+    isPullbackData(theta, j, pi, k) ->
+    isRightInvariantUnder(k, f) ->
+    isInLevelSpace(pi, k, v) ->
+    (forall g: GroupElement;
+       isInDomain(g, f) ->
+       (not (applyFunction(f, g) = zeroOf(f))) ->
+       exists x: GroupElement;
+         isInSourceOfMap(x, theta) and isSameCoset(k, applyMap(theta, x), g)) ->
+    (forall a: GroupElement; forall b: GroupElement;
+       isInSourceOfMap(a, theta) ->
+       isInSourceOfMap(b, theta) ->
+       (isInSubgroup(mulElement(inverseElement(applyMap(theta, a)), applyMap(theta, b)), k) iff
+        isInSubgroup(mulElement(inverseElement(a), b), j))) ->
+    (forall q: Coset;
+       (not isInCosetFinset(q, s)) -> applyFunction(f, applyMap(theta, cosetOut(q))) = zeroOf(f)) ->
+    (hasFiniteCosets(k, f) and heckeFun(pi, k, f, v) = sumOverCosets(pi, f, v, theta, s))
 
 intheory aHeckeOperatorIsAFiniteSumOverTheCosetsOfAnEnumerationOfTheDoubleCosetRepresentatives
 
 // lemma heckeFun_eq_sum : heckeFun π K f v is the sum over a finite set of coset representatives of f(g) • π(g) v
 // Hypotheses of the Lean statement not quoted above: (hf : ∀ (g : G) (k : K), f (g * k) = f g).
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aHeckeOperatorIsAFiniteSumOverARepresentativeSetOfCosetsHolds()
+// `heckeFun_eq_sum`, as stated in Lean: lemma heckeFun_eq_sum {ι s} {r : ι → G} (hr : InjOn (fun i ↦ (r i : G ⧸ K)) s) (hs : ∀ g, f g ≠ 0 → ∃ i ∈ s, (r i : G ⧸ K) = g) : HasFiniteCosets K f ∧ heckeFun π K f v = ∑ i ∈ s, f (r i) • π (r i) v
+// Not expressed: the index type ι, the carriers G, A, W.
+
+macro aHeckeOperatorIsAFiniteSumOverARepresentativeSetOfCosetsHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector; forall r: IndexMap; forall s: IndexFinset;
+    isHeckeContext(pi, k, f, v) ->
+    isRightInvariantUnder(k, f) ->
+    isInLevelSpace(pi, k, v) ->
+    isInjectiveOnCosets(k, r, s) ->
+    (forall g: GroupElement;
+       isInDomain(g, f) ->
+       (not (applyFunction(f, g) = zeroOf(f))) ->
+       exists i: IndexPoint; isInIndexFinset(i, s) and isSameCoset(k, applyIndexMap(r, i), g)) ->
+    (hasFiniteCosets(k, f) and heckeFun(pi, k, f, v) = sumOverIndices(pi, f, v, r, s))
 
 intheory aHeckeOperatorIsAFiniteSumOverARepresentativeSetOfCosets
 
@@ -128,9 +422,13 @@ proof
 qed
 
 // `heckeFun_sum`: lemma heckeFun_sum v : heckeFun π K f v = ∑ q ∈ h.toFinset, f q.out • π q.out v
-// opaque: heckeFun, h.toFinset, Quotient.out, instance [HasFiniteCosets K f]
 
-pred theHeckeFunSumFactHolds()
+macro theHeckeFunSumFactHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector;
+    isHeckeContext(pi, k, f, v) ->
+    hasFiniteCosets(k, f) ->
+    heckeFun(pi, k, f, v) = sumOverSupportCosets(pi, k, f, v)
 
 hole theHeckeFunSumFactInternals:
   mathlib_g4.aFiniteSumOverCosetsMayBeTakenOverARepresentativeSetContainingTheSupportHolds() ->
@@ -150,9 +448,16 @@ proof
 qed
 
 // `isBiInvariant_doubleCoset`: lemma isBiInvariant_doubleCoset [TopologicalSpace G] [IsTopologicalGroup G] (hK : IsOpen K) [CompactSpace K] g : IsBiInvariant K (indicator (doubleCoset g K K) 1)
-// opaque: IsBiInvariant, doubleCoset, Set.indicator, instance [TopologicalSpace G], instance [IsTopologicalGroup G], instance [CompactSpace K]
 
-pred theIsBiInvariantDoubleCosetFactHolds()
+// Not expressed: the carriers G and A, which `isRingOf` and the sorts carry.
+
+macro theIsBiInvariantDoubleCosetFactHolds =
+  forall k: GroupSubgroup; forall a: ScalarRing;
+    isRingOf(a, k) ->
+    isTopologicalSubgroup(k) ->
+    isOpenSubgroup(k) ->
+    isCompactSubgroup(k) ->
+    forall g: GroupElement; isBiInvariant(k, doubleCosetIndicator(a, k, g))
 
 hole theIsBiInvariantDoubleCosetFactInternals:
   theImageOfACompactSetInTheCosetsOfALevelIsFiniteHolds() ->
@@ -177,9 +482,18 @@ proof
 qed
 
 // `apply_heckeFun`: lemma apply_heckeFun x : HasFiniteCosets K (f <
-// opaque: x⁻¹ * ·) ∧ heckeFun π K (f <| x⁻¹ * ·) v = π x (heckeFun π K f v) | heckeFun, HasFiniteCosets, instance [IsBiInvariant K f], v ∈ levelSpace
 
-pred theApplyHeckeFunFactHolds()
+macro theApplyHeckeFunFactHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector;
+    isHeckeContext(pi, k, f, v) ->
+    hasFiniteCosets(k, f) ->
+    isRightInvariantUnder(k, f) ->
+    isInLevelSpace(pi, k, v) ->
+    forall x: GroupElement;
+      isElementOfGroup(x, pi) ->
+      (hasFiniteCosets(k, translateFunction(f, x)) and
+       heckeFun(pi, k, translateFunction(f, x), v) = actOn(pi, x, heckeFun(pi, k, f, v)))
 
 hole theApplyHeckeFunFactInternals:
   mathlib_g4.aFiniteSumOverCosetsMayBeTakenOverARepresentativeSetContainingTheSupportHolds() ->
@@ -199,9 +513,14 @@ proof
 qed
 
 // `heckeFun_mem`: lemma IsBiInvariant.heckeFun_mem (hb : IsBiInvariant K f) : heckeFun π K f v ∈ levelSpace π K
-// opaque: heckeFun, IsBiInvariant, levelSpace
 
-pred theHeckeFunMemFactHolds()
+macro theHeckeFunMemFactHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector;
+    isHeckeContext(pi, k, f, v) ->
+    isInLevelSpace(pi, k, v) ->
+    isBiInvariant(k, f) ->
+    isInLevelSpace(pi, k, heckeFun(pi, k, f, v))
 
 hole theHeckeFunMemFactInternals:
   mathlib_g4.aFiniteSumOverCosetsMayBeTakenOverARepresentativeSetContainingTheSupportHolds() ->
@@ -222,9 +541,17 @@ qed
 
 // `heckeFun_heckeFun`: lemma heckeFun_heckeFun {f'} (h' : HasFiniteCosets K f') : heckeFun π K f' (heckeFun π K f v) = heckeFun π K (fun x ↦ ∑ q ∈ h'.toFinset, f' q.out * f (q.out⁻¹ * x)) v
 // Hypotheses of the Lean statement not quoted above: (h : HasFiniteCosets K f) (hf : ∀ g (k : K), f (g * k) = f g) (h1 : v ∈ levelSpace π K).
-// opaque: heckeFun, HasFiniteCosets, levelSpace
 
-pred aHeckeOperatorOfAConvolutionIsTheCompositeOfTheHeckeOperatorsHolds()
+macro aHeckeOperatorOfAConvolutionIsTheCompositeOfTheHeckeOperatorsHolds =
+  forall pi: HeckeRepresentation; forall k: GroupSubgroup; forall f: GroupFunction;
+  forall v: ModuleVector; forall f1: GroupFunction;
+    isHeckeContext(pi, k, f, v) ->
+    isHeckeContext(pi, k, f1, v) ->
+    hasFiniteCosets(k, f) ->
+    isRightInvariantUnder(k, f) ->
+    isInLevelSpace(pi, k, v) ->
+    hasFiniteCosets(k, f1) ->
+    heckeFun(pi, k, f1, heckeFun(pi, k, f, v)) = heckeFun(pi, k, convolution(k, f1, f), v)
 
 hole aHeckeOperatorOfAConvolutionIsTheCompositeOfTheHeckeOperatorsInternals:
   mathlib_k1.aFinitelySupportedSumOverAFiniteSetCommutesWithAFiniteSumHolds() ->
@@ -263,10 +590,12 @@ proof
       the-hecke-fun-sum-fact the-apply-hecke-fun-fact]
 qed
 
-// `heckeFun_heckeFun`, `heckeFun_eq_sum_pullback`, `heckeFun_sum`: the Hecke operator of a convolution is the composite of the Hecke operators, a Hecke operator is a finite sum over a representative set of cosets, and a Hecke operator of a sum of kernels is the sum of the operators
-// opaque: heckeFun, HasFiniteCosets
+// `heckeFun_heckeFun`, `heckeFun_eq_sum_pullback`, `heckeFun_sum`: the Hecke operator of a convolution is the composite of the Hecke operators, a Hecke operator is a finite sum over the cosets of an enumeration of representatives, and a Hecke operator of a function with finite cosets is the sum over its support cosets. Not expressed: a Hecke operator of a sum of kernels.
 
-pred aHeckeOperatorComposesAndIsAFiniteSumOverCosetRepresentativesNeedHolds()
+macro aHeckeOperatorComposesAndIsAFiniteSumOverCosetRepresentativesNeedHolds =
+  aHeckeOperatorOfAConvolutionIsTheCompositeOfTheHeckeOperatorsHolds() and
+  aHeckeOperatorIsAFiniteSumOverTheCosetsOfAnEnumerationOfTheDoubleCosetRepresentativesHolds() and
+  theHeckeFunSumFactHolds()
 
 hole aHeckeOperatorComposesAndIsAFiniteSumOverCosetRepresentativesInternals:
   aHeckeOperatorOfAConvolutionIsTheCompositeOfTheHeckeOperatorsHolds() ->

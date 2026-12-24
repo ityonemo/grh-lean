@@ -28,6 +28,103 @@ oper fieldOfInteger = mathlib_dataexist.fieldOfInteger
 
 const ZERO_NAT = peano.ZERO
 
+theory integer <<< "std/integer.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+
+sort Int = integer.Int
+sort Complex = complex.Complex
+
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+
+oper subInt = integer.sub
+
+pred lessThanInt = integer.lessThan
+pred lessThanReal = real.lessThan
+
+// Vocabulary of holomorphic minors on `U(diag ε)` (`Lib/DiscreteSeries/Holomorphic/*`): `ε ε' : n → ℤˣ` sign vectors, `o : n → ℤ` an order, `w`, `u τ : n → ℤ` weights,
+// complex `n × n` matrices, `USign ε` the unitary group, `Φ → USign ε` its power, and functions on it. The index types `n` and `Φ` are carried by the sign vectors.
+// to relocate to lib/discrete-series/holomorphic-defs.b4m
+
+sort SignVector
+sort OrderVector
+sort WeightVector
+sort WeightFamily
+sort FamilyIndex
+sort ComplexMatrix
+sort UnitaryElement
+sort ProductElement
+sort HolFunction
+sort HCParameter
+sort MatrixSet
+sort MatrixFunction
+sort UnitaryPath
+sort MatrixMap
+sort DomainPoint
+sort ComplexMap
+
+const ALL_POSITIVE_SIGNS: SignVector
+const UNITARY_ONE: UnitaryElement
+const MATRIX_ONE: ComplexMatrix
+
+oper negOrder(o: OrderVector) => OrderVector
+oper mulMatrix(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper mulComplex = complex.mul
+oper determinantOf(a: ComplexMatrix) => Complex
+oper weightMinors(w: WeightVector, a: ComplexMatrix) => Complex
+oper diagChar(w: WeightVector, b: ComplexMatrix) => Complex
+oper circleDiagonal(s: Complex, o: OrderVector) => ComplexMatrix
+oper unitaryDeterminant(g: UnitaryElement) => Complex
+oper principalMinorPositive(eps: SignVector, g: UnitaryElement) => Complex
+oper powerIntComplex(z: Complex, k: Int) => Complex
+oper quotientComplex(z: Complex, w: Complex) => Complex
+oper holMinorsSplit(eps: SignVector, a: Int, b: Int, g: UnitaryElement) => Complex
+oper weightAt(u: WeightFamily, tau: FamilyIndex) => WeightVector
+oper shiftedMinorsProduct(a: ComplexMatrix, u: WeightFamily) => HolFunction
+oper kTypeNormSq(w: HCParameter) => Real
+oper pathAt(c: UnitaryPath, t: Real) => UnitaryElement
+oper matrixOfUnitary(g: UnitaryElement) => ComplexMatrix
+oper matrixAtPoint(f: MatrixMap, a: DomainPoint) => ComplexMatrix
+oper composeWeightMinors(w: WeightVector, f: MatrixMap) => ComplexMap
+oper valueAtComplex(A: MatrixFunction, s: Complex) => ComplexMatrix
+
+const COMPLEX_ZERO: Complex
+
+pred isKDominant(eps: SignVector, o: OrderVector, w: WeightVector)
+pred isBorelMatrix(o: OrderVector, b: ComplexMatrix)
+pred isInjectiveOrder(o: OrderVector)
+pred isNonzeroComplex(z: Complex)
+pred isInBlockDiagAlg(eps: SignVector, a: ComplexMatrix)
+pred isHolOfWeight(
+  eps: SignVector,
+  o: OrderVector,
+  u: WeightFamily,
+  F: HolFunction,
+  epsPrime: SignVector)
+pred isContinuousHolFunction(F: HolFunction)
+pred isOnCircle(s: Complex)
+pred isInClosedUnitDisc(s: Complex)
+pred isAnalyticPathAt(c: UnitaryPath, t: Real)
+pred isAnalyticMatrixFunction(A: MatrixFunction)
+pred isNeighbourhoodOfOne(U: MatrixSet)
+pred matrixInSet(x: ComplexMatrix, U: MatrixSet)
+pred isContinuousMatrixMap(f: MatrixMap)
+pred isContinuousComplexMap(g: ComplexMap)
+pred isInDomainOf(a: DomainPoint, f: MatrixMap)
+
+// Lean: `IsPosFirstOrder ε o`, `HasHolGap ε w γ`, `l := 2 * w + twoRho (-o) ⊤`, `l.HasLargeGap A`, `l.dsCoeff g`, `holMinors ε w g`, `500 * card n ^ 3 + A + card n + 1`.
+
+pred isPosFirstOrder(eps: SignVector, o: OrderVector)
+pred hasHolGap(eps: SignVector, w: WeightVector, gamma: Nat)
+pred hasLargeGap(eps: SignVector, l: WeightVector, A: Nat)
+pred lessThanNat = peano.lessThan
+
+oper holomorphicParameter(w: WeightVector, o: OrderVector) => WeightVector
+oper dsCoeff(l: WeightVector, g: UnitaryElement) => Complex
+oper holMinorsAt(eps: SignVector, w: WeightVector, g: UnitaryElement) => Complex
+oper gapBoundNat(eps: SignVector, A: Nat) => Nat
+
 // `apply_mul_diagTorus`: [Lean: lemma IsHolOfWeight.apply_mul_diagTorus (hF : IsHolOfWeight ε o u F) h t : F (h * fun _ ↦ diagTorus ε t) = (∏ τ, ∏ i, (t i).1 ^ u τ i) * F h]
 // opaque: the vocabulary of the quoted Lean statement
 
@@ -200,9 +297,15 @@ proof
 qed
 
 // `holMinors_ite_sign`: lemma holMinors_ite_sign {a b} (h : a â¤ b) (g : USign Îµ) : holMinors Îµ (if Îµ Â· = 1 then a else b) g = g.1.1.det ^ b / principalMinor g (Îµ Â· = 1) ^ (b - a)
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `[Fintype n]` and the index type `n` of `ε` are carried by `SignVector`; `a ≤ b` is `not lessThanInt(b, a)`; `holMinors ε (if ε · = 1 then a else b) g` is the oper
+// `holMinorsSplit`; `/` on `ℂ` is the total `quotientComplex`; `g.1.1.det` is `unitaryDeterminant(g)`; `principalMinor g (ε · = 1)` is `principalMinorPositive(ε, g)`; the powers are integer powers.
 
-pred theHolMinorsIteSignFactHolds(n: Nat)
+macro theHolMinorsIteSignFactHolds(n) =
+  forall eps: SignVector; forall a: Int; forall b: Int; forall g: UnitaryElement;
+    (not lessThanInt(b, a)) ->
+    holMinorsSplit(eps, a, b, g) =
+      quotientComplex(powerIntComplex(unitaryDeterminant(g), b),
+        powerIntComplex(principalMinorPositive(eps, g), subInt(b, a)))
 
 hole theHolMinorsIteSignFactInternals:
   mathlib_g3.theWeightMinorsOfAConstantOrTwoValuedWeightAreThePowerOfTheDeterminantAndPrincipalMinorsStatement() ->
@@ -330,9 +433,18 @@ proof
 qed
 
 // `dsCoeff_eq_holMinors`: Holomorphic discrete series: order o with signs +1 first, w K-dominant, w_i+γ ≤ w_j for ε_i = 1, ε_j = −1, γ > 500n³+A+n+1, λ_i = w_i + (n+1)/2 − i with i the rank in o. Then λ has gap 500n³+A and ψ_λ = `holMinors` ε w on U(diag ε). Known result: Holomorphic discrete series: highest coefficient and reproducing property. [Lean: lemma dsCoeff_eq_holMinors {n} [Fintype n] {ε o} (ho : @IsPosFirstOrder n ε o) [Nonempty n] A γ w (hu : IsKDominant ε o w) (hw : HasHolGap ε w γ) (h : 500 * card n ^ 3 + A + card n + 1 < γ) : let l : HCParam ε]
-// opaque: Fintype, instance [Fintype n], instance [Nonempty n]
+// Lost: `[Fintype n] [Nonempty n]` and the index type `n` are carried by the sorts; `ho : IsPosFirstOrder ε o` is `isPosFirstOrder(ε, o)`; `500 * card n ^ 3 + A + card n + 1 < γ` is `lessThanNat(gapBoundNat(ε, A), γ)`;
+// `let l : HCParam ε := 2 * w + twoRho (-o) ⊤` is the oper `holomorphicParameter(w, o)`; `holMinors ε w g` is `holMinorsAt(ε, w, g)`.
 
-pred theLemmaDsCoeffEqHolMinorsHolds(n: Nat, A: Nat, gamma: Nat)
+macro theLemmaDsCoeffEqHolMinorsHolds(n, A, gamma) =
+  forall eps: SignVector; forall o: OrderVector; forall A2: Nat; forall gamma2: Nat;
+  forall w: WeightVector;
+    isPosFirstOrder(eps, o) ->
+    isKDominant(eps, o, w) ->
+    hasHolGap(eps, w, gamma2) ->
+    lessThanNat(gapBoundNat(eps, A2), gamma2) ->
+    (hasLargeGap(eps, holomorphicParameter(w, o), A2) and
+     (forall g: UnitaryElement; dsCoeff(holomorphicParameter(w, o), g) = holMinorsAt(eps, w, g)))
 
 hole theLemmaDsCoeffEqHolMinorsInternals:
   cusp_kernel.leanIsKHighestDsGeneratorHolds() ->
@@ -456,9 +568,16 @@ proof
 qed
 
 // `isHolOfWeight_weightMinors`: [Lean: lemma isHolOfWeight_weightMinors a (hw : ∀ τ, IsKDominant ε' o (u τ)) (ha : a.det ≠ 0]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `[Fintype n] [Fintype Φ]` and the index types are carried by the sorts; `o.Injective` is `isInjectiveOrder(o)`; `a.det ≠ 0` is `isNonzeroComplex(determinantOf(a))`;
+// `fun g ↦ ∏ τ, weightMinors (u τ) (a * g τ)` is the oper `shiftedMinorsProduct(a, u)`; the hypothesis `∀ τ, IsKDominant ε' o (u τ)` ranges over `FamilyIndex`.
 
-pred theWeightMinorsAreHolomorphicOfTheirWeightHolds(n: Nat, Phi: Nat)
+macro theWeightMinorsAreHolomorphicOfTheirWeightHolds(n, Phi) =
+  forall eps: SignVector; forall epsPrime: SignVector; forall o: OrderVector;
+  forall u: WeightFamily; forall a: ComplexMatrix;
+    isInjectiveOrder(o) ->
+    (forall tau: FamilyIndex; isKDominant(epsPrime, o, weightAt(u, tau))) ->
+    isNonzeroComplex(determinantOf(a)) ->
+    isHolOfWeight(eps, o, u, shiftedMinorsProduct(a, u), epsPrime)
 
 hole theWeightMinorsAreHolomorphicOfTheirWeightInternals:
   (forall n: Nat; theMinorsOfAKDominantWeightAreEquivariantUnderTheBorelSubgroupHolds(n)) ->
@@ -484,9 +603,12 @@ proof
 qed
 
 // `IsHolOfWeight.continuous`: [Lean: lemma IsHolOfWeight.continuous : IsHolOfWeight ε o u F → Continuous F]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `[Fintype n] [Fintype Φ]` and the index types are carried by the sorts; `IsHolOfWeight ε o u F` is the predicate `isHolOfWeight` with `ε'` at its default `1`
+// (`ALL_POSITIVE_SIGNS`); `Continuous F` is `isContinuousHolFunction`.
 
-pred theLemmaIsHolOfWeightContinuousHolds(n: Nat, Phi: Nat)
+macro theLemmaIsHolOfWeightContinuousHolds(n, Phi) =
+  forall eps: SignVector; forall o: OrderVector; forall u: WeightFamily; forall F: HolFunction;
+    isHolOfWeight(eps, o, u, F, ALL_POSITIVE_SIGNS) -> isContinuousHolFunction(F)
 
 hole theLemmaIsHolOfWeightContinuousInternals:
   mathlib_g3.aFunctionComplexDifferentiableOnANeighbourhoodIsAnalyticAndAFunctionWithZeroDerivativeIsConstantAndTheMatrixExponentialIsStrictlyDifferentiableAtZeroStatement() ->
@@ -507,9 +629,20 @@ proof
 qed
 
 // `IsKDominant.weightMinors_mul_borel`: [Lean: lemma IsKDominant.weightMinors_mul_borel (h : IsBorelMatrix o b) : weightMinors w (x * b) = weightMinors w x * diagChar w b]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `[Fintype n]` and the index type `n` are carried by the sorts; `x.det ≠ 0` is `isNonzeroComplex(determinantOf(x))`; `b ∈ blockDiagAlg ε` is `isInBlockDiagAlg(ε, b)`;
+// `IsBorelMatrix (-o) b` is `isBorelMatrix(negOrder(o), b)`; the statement is the conjunction of `IsKDominant.weightMinors_mul_borel` and `IsKDominant.weightMinors_oppBorel_mul`.
 
-pred theMinorsOfAKDominantWeightAreEquivariantUnderTheBorelSubgroupHolds(n: Nat)
+macro theMinorsOfAKDominantWeightAreEquivariantUnderTheBorelSubgroupHolds(n) =
+  forall eps: SignVector; forall o: OrderVector; forall w: WeightVector; forall x: ComplexMatrix;
+  forall b: ComplexMatrix;
+    isInjectiveOrder(o) ->
+    isKDominant(eps, o, w) ->
+    isNonzeroComplex(determinantOf(x)) ->
+    isInBlockDiagAlg(eps, b) ->
+    ((isBorelMatrix(o, b) ->
+      weightMinors(w, mulMatrix(x, b)) = mulComplex(weightMinors(w, x), diagChar(w, b))) and
+     (isBorelMatrix(negOrder(o), b) ->
+      weightMinors(w, mulMatrix(b, x)) = mulComplex(diagChar(w, b), weightMinors(w, x))))
 
 hole theMinorsOfAKDominantWeightAreEquivariantUnderTheBorelSubgroupInternals:
   linear_algebra.theWeightMinorsOfADiagonalMatrixTimesAMatrixAreTheDiagonalPowersTimesTheWeightMinorsHolds() ->
@@ -576,9 +709,18 @@ proof
 qed
 
 // `exists_analytic_path`: [Lean: lemma exists_analytic_path (hε : ε' = 1 ∨ ε' = ε) g (hg : ↑g ∈ blockDiagAlg ε') : ∃ c : ℝ → USign ε, c 0 = 1 ∧ c 1 = g ∧ (∀ t, AnalyticAt ℝ (c · |>.1.1) t) ∧ ∀ t, ↑(c t) ∈ blockDiagAlg ε']
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `[Fintype n]` and the index type `n` are carried by the sorts; `ε' = 1 ∨ ε' = ε` is the disjunction on `SignVector`; `↑g ∈ blockDiagAlg ε'` is
+// `isInBlockDiagAlg(ε', matrixOfUnitary(g))`; `AnalyticAt ℝ (c · |>.1.1) t` is `isAnalyticPathAt(c, t)`; `c : ℝ → USign ε` is the sort `UnitaryPath`.
 
-pred theExistsAnalyticPathLemmaHolds(n: Nat)
+macro theExistsAnalyticPathLemmaHolds(n) =
+  forall eps: SignVector; forall epsPrime: SignVector; forall g: UnitaryElement;
+    (epsPrime = ALL_POSITIVE_SIGNS or epsPrime = eps) ->
+    isInBlockDiagAlg(epsPrime, matrixOfUnitary(g)) ->
+    (exists c: UnitaryPath;
+       pathAt(c, ZERO_REAL) = UNITARY_ONE and
+       pathAt(c, ONE_REAL) = g and
+       (forall t: Real; isAnalyticPathAt(c, t)) and
+       (forall t: Real; isInBlockDiagAlg(epsPrime, matrixOfUnitary(pathAt(c, t)))))
 
 hole theExistsAnalyticPathLemmaInternals:
   linear_algebra.everyElementOfTheUnitaryGroupOfASignatureIsAProductOfTwoExponentialsOfElementsOfTheUnitaryLieAlgebraHolds() ->
@@ -618,9 +760,31 @@ proof
 qed
 
 // `eventually_exists_torus_entire_factor`: [Lean: lemma eventually_exists_torus_entire_factor: near the identity a matrix factors as a diagonal torus element times a Borel matrix with entire dependence]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `[Fintype n]` and the index type `n` are carried by the sorts; `∀ᶠ x in 𝓝 1` is stated as the existence of a neighbourhood `U` of `1` (`isNeighbourhoodOfOne`)
+// on which the clause holds, and `P ∈ 𝓝 1` is `isNeighbourhoodOfOne(P)`; `A : ℂ → Matrix n n ℂ` is the sort `MatrixFunction` with `valueAtComplex`; `AnalyticAt ℂ A s` for every `s` is
+// `isAnalyticMatrixFunction`; `s ∈ closedBall 0 |1|` is `isInClosedUnitDisc(s)`; `s : Circle` is `isOnCircle(s)`; `∃ b ∈ blockDiagAlg ε` is `isInBlockDiagAlg`.
 
-pred theEventuallyExistsTorusEntireFactorLemmaHolds(n: Nat)
+macro theEventuallyExistsTorusEntireFactorLemmaHolds(n) =
+  forall eps: SignVector; forall o: OrderVector; forall w: WeightVector; forall P: MatrixSet;
+    isInjectiveOrder(o) ->
+    isKDominant(eps, o, w) ->
+    isNeighbourhoodOfOne(P) ->
+    (exists U: MatrixSet;
+       isNeighbourhoodOfOne(U) and
+       (forall x: ComplexMatrix;
+          matrixInSet(x, U) ->
+          isInBlockDiagAlg(eps, x) ->
+          (exists A: MatrixFunction; exists b: ComplexMatrix;
+             isInBlockDiagAlg(eps, b) and
+             isBorelMatrix(o, b) and
+             isAnalyticMatrixFunction(A) and
+             valueAtComplex(A, COMPLEX_ZERO) = MATRIX_ONE and
+             (forall s: Complex; isInClosedUnitDisc(s) -> matrixInSet(valueAtComplex(A, s), P)) and
+             weightMinors(w, x) = diagChar(w, b) and
+             (forall s: Complex;
+                isOnCircle(s) ->
+                mulMatrix(circleDiagonal(s, o), x) =
+                  mulMatrix(valueAtComplex(A, s), mulMatrix(circleDiagonal(s, o), b))))))
 
 hole theEventuallyExistsTorusEntireFactorLemmaInternals:
   (forall n: Nat; theExistsBorelChartLemmaHolds(n)) ->
@@ -755,9 +919,15 @@ proof
 qed
 
 // `continuous_weightMinors` (`Lib/DiscreteSeries/Holomorphic/HolomorphicExtension`): [Lean: @[fun_prop] lemma continuous_weightMinors {X w} [TopologicalSpace X] {f : X → Matrix n n ℂ} (hf : Continuous f) (h : ∀ a, (f a).det ≠ 0) : Continuous (weightMinors w <| f ·)]
-// opaque: weightMinors
+// Lost: `[Fintype n]` and the index type `n` are carried by the sorts; the topological space `X` is carried by the sort `MatrixMap` and its points by `DomainPoint`
+// (`isInDomainOf`); `Continuous f` and `Continuous (weightMinors w <| f ·)` are `isContinuousMatrixMap` and `isContinuousComplexMap`.
 
-pred theWeightMinorsOfAContinuousFamilyOfInvertibleMatricesAreContinuousHolds(n: Nat)
+macro theWeightMinorsOfAContinuousFamilyOfInvertibleMatricesAreContinuousHolds(n) =
+  forall w: WeightVector; forall f: MatrixMap;
+    isContinuousMatrixMap(f) ->
+    (forall a: DomainPoint;
+       isInDomainOf(a, f) -> isNonzeroComplex(determinantOf(matrixAtPoint(f, a)))) ->
+    isContinuousComplexMap(composeWeightMinors(w, f))
 
 hole theWeightMinorsOfAContinuousFamilyOfInvertibleMatricesAreContinuousInternals:
   linear_algebra.theWeightMinorsAreAnalyticAtAnInvertibleMatrixHolds() ->
@@ -783,9 +953,10 @@ proof
 qed
 
 // `kTypeNormSq_pos` (`Lib/DiscreteSeries/Holomorphic/HolomorphicExtension`): [Lean: @[simp] lemma kTypeNormSq_pos (w : HCParam ε) : 0 < w.kTypeNormSq]
-// opaque: HCParam, kTypeNormSq, haarK
+// Lost: `[Fintype n]` and the index type `n` of `ε` are not tracked.
 
-pred theLowestKTypeNormSquaredOfAParameterIsPositiveHolds(n: Nat)
+macro theLowestKTypeNormSquaredOfAParameterIsPositiveHolds(n) =
+  forall w: HCParameter; lessThanReal(ZERO_REAL, kTypeNormSq(w))
 
 hole theLowestKTypeNormSquaredOfAParameterIsPositiveInternals:
   (forall n: Nat; theWeightMinorsOfAContinuousFamilyOfInvertibleMatricesAreContinuousHolds(n)) ->
@@ -816,9 +987,10 @@ proof
 qed
 
 // `isBorelMatrix_diagonal` (`Lib/DiscreteSeries/Holomorphic/HolomorphicExtension`): [Lean: @[simp] lemma isBorelMatrix_diagonal (s : Circle) : IsBorelMatrix o (diagonal (s ^ o ·))]
-// opaque: IsBorelMatrix, Matrix.diagonal, Circle
+// Lost: `[Fintype n]` and the index type `n` are carried by the sorts; `s : Circle` is `isOnCircle(s)`; `diagonal (s ^ o ·)` is `circleDiagonal(s, o)`.
 
-pred theDiagonalMatrixOfPowersOfACircleElementIsABorelMatrixHolds(n: Nat)
+macro theDiagonalMatrixOfPowersOfACircleElementIsABorelMatrixHolds(n) =
+  forall o: OrderVector; forall s: Complex; isOnCircle(s) -> isBorelMatrix(o, circleDiagonal(s, o))
 
 hole theDiagonalMatrixOfPowersOfACircleElementIsABorelMatrixInternals:
   mathlib_f6.aFiniteProductIsZeroExactlyWhenSomeFactorIsZeroHolds() ->

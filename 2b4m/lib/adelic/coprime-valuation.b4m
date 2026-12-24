@@ -112,13 +112,52 @@ proof
       conjugation-fixes-natural-numbers]
 qed
 
-// for a ring map f whose induced map locMap f h of completions is defined and f surjective, v (locMap f h x) = v x for every x
-// opaque: the vocabulary of the quoted Lean statement, f : K →+* L, f surjective
+oper numberFieldOf = mathlib_lib.numberFieldOf
 
-pred theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(
-  K: NumberField,
-  L: NumberField,
-  w: FinitePlace)
+// a ring homomorphism `f : K →+* L` of number fields, its surjectivity and its value `f x`; the finite place
+// `w.comap f` of K below a place w of L; the elements of the completions `LocField u` with their place;
+// the valuation `v a` on a completion, with values in a totally ordered group; `locMap f h`
+// lost: the ring homomorphisms, the elements of the completions and the value groups are one sort each
+// for all fields and places; `homSource`, `homTarget` and `localPlace` record the fields and the place
+
+sort FieldElement
+
+oper elementField(x: FieldElement) => NumberField
+oper starElement(x: FieldElement) => FieldElement
+
+sort FieldHom
+
+oper homSource(f: FieldHom) => NumberField
+oper homTarget(f: FieldHom) => NumberField
+
+pred isSurjectiveHom(f: FieldHom)
+
+oper applyHom(f: FieldHom, x: FieldElement) => FieldElement
+oper comapPlace(f: FieldHom, w: FinitePlace) => FinitePlace
+
+sort ValueElement
+
+const ONE_VALUE: ValueElement
+
+pred valueLessOrEqual(a: ValueElement, b: ValueElement)
+
+sort LocalElement
+
+oper localPlace(a: LocalElement) => FinitePlace
+oper valuationOfLocal(a: LocalElement) => ValueElement
+oper locMap(f: FieldHom, w: FinitePlace, a: LocalElement) => LocalElement
+
+// for a ring map f whose induced map locMap f h of completions is defined and f surjective, v (locMap f h x) = v x for every x
+// Hypotheses of the Lean statement: (h : w.comap f = u), (s : (⇑f).Surjective), x in the completion at u.
+
+macro theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapHolds(K, L, w) =
+  forall f: FieldHom;
+    homSource(f) = K ->
+    homTarget(f) = L ->
+    fieldOfPlace(w) = L ->
+    isSurjectiveHom(f) ->
+    forall x: LocalElement;
+      localPlace(x) = comapPlace(f, w) -> valuationOfLocal(locMap(f, w, x)) = valuationOfLocal(x)
 
 // `v_locMap_eq_of_surjective`.
 hole theLocalNormIsPreservedByAMapOfCompletionsInducedByASurjectiveRingMapInternals:
@@ -159,12 +198,18 @@ proof
       an-integer-is-a-unit-exactly-when-it-is-one-or-minus-one]
 qed
 
-// for finite places u, w with ū = w, v (conjLoc h x) = v x for every x in the completion at u
-// opaque: the vocabulary of the quoted Lean statement
+// `conjLoc h`, the map of completions induced by complex conjugation
 
-pred theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(
-  u: FinitePlace,
-  w: FinitePlace)
+oper conjugateLocal(u: FinitePlace, w: FinitePlace, a: LocalElement) => LocalElement
+
+// for finite places u, w with ū = w, v (conjLoc h x) = v x for every x in the completion at u
+// Hypotheses of the Lean statement: [IsCMField E], (h : star u = w).
+
+macro theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesHolds(u, w) =
+  isCMField(fieldOfPlace(u)) ->
+  starPlace(u) = w ->
+  forall x: LocalElement;
+    localPlace(x) = u -> valuationOfLocal(conjugateLocal(u, w, x)) = valuationOfLocal(x)
 
 // `v_conjLoc`.
 hole theLocalNormIsPreservedByComplexConjugationBetweenConjugatePlacesInternals:
@@ -197,10 +242,24 @@ proof
       the-local-norm-is-preserved-by-a-map-of-completions-induced-by-a-surjective-ring-map]
 qed
 
-// x ∈ Ô E ↔ ∀ w, v (x w) ≤ 1
-// opaque: the vocabulary of the quoted Lean statement
+// `𝔸f E`, its field, its component `x w` in the completion at w, and `Ô E`
+// lost: the finite adeles are one sort for all fields; `finAdeleField` records the field
 
-pred theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E: NumberField)
+sort FiniteAdele
+
+oper finAdeleField(x: FiniteAdele) => NumberField
+oper adeleComponent(x: FiniteAdele, w: FinitePlace) => LocalElement
+
+pred isIntegralFiniteAdele(x: FiniteAdele)
+
+// x ∈ Ô E ↔ ∀ w, v (x w) ≤ 1
+
+macro theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceHolds(E) =
+  forall x: FiniteAdele;
+    finAdeleField(x) = E ->
+    (isIntegralFiniteAdele(x) iff
+     (forall w: FinitePlace;
+        fieldOfPlace(w) = E -> valueLessOrEqual(valuationOfLocal(adeleComponent(x, w)), ONE_VALUE)))
 
 // `mem_Ô`.
 hole theIntegralFiniteAdelesAreThoseWithLocalNormAtMostOneAtEveryFinitePlaceInternals:
@@ -224,10 +283,14 @@ proof
 qed
 
 // `mem_star_place`, `star_natCast`: x lies in star w exactly when star x lies in w, and the conjugate of a natural number is itself
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(
-  w: FinitePlace)
+macro theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbersHolds(w) =
+  isCMField(fieldOfPlace(w)) ->
+  ((forall y: RingInteger;
+      fieldOfInteger(y) = fieldOfPlace(w) ->
+      (placeContainsInteger(starPlace(w), y) iff placeContainsInteger(w, starInteger(y)))) and
+   (forall n: Nat;
+      starInteger(natCastInteger(fieldOfPlace(w), n)) = natCastInteger(fieldOfPlace(w), n)))
 
 intheory theStarOfAPlaceContainsTheConjugatesOfThePlaceAndConjugationFixesNaturalNumbers
 
@@ -342,13 +405,17 @@ proof
       the-absolute-norm-of-an-ideal-is-greater-than-one]
 qed
 
-// `FinPlace.notMem_of_isCoprime_of_mem`: a finite place containing n does not contain a natural number coprime to n
-// opaque: FinPlace.notMem_of_isCoprime_of_mem, n and m coprime
+// `Nat.Coprime n m` and the membership of the natural number `n` in a finite place
 
-pred aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(
-  w: FinitePlace,
-  n: Nat,
-  m: Nat)
+pred isCoprimeNat(n: Nat, m: Nat)
+
+// `FinPlace.notMem_of_isCoprime_of_mem`: a finite place containing n does not contain a natural number coprime to n
+// lost: `n ∈ w.1` is `placeContainsInteger(w, natCastInteger(field of w, n))`
+
+macro aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds(w, n, m) =
+  isCoprimeNat(n, m) ->
+  placeContainsInteger(w, natCastInteger(fieldOfPlace(w), n)) ->
+  (not placeContainsInteger(w, natCastInteger(fieldOfPlace(w), m)))
 
 intheory aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevel
 
@@ -374,9 +441,13 @@ proof
 qed
 
 // `mem_Ô`: membership in the integral adeles is valuation at most one at every place
-// opaque: the vocabulary of the quoted Lean statement
 
-pred anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E: NumberField)
+macro anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlaceHolds(E) =
+  forall x: FiniteAdele;
+    finAdeleField(x) = E ->
+    (isIntegralFiniteAdele(x) iff
+     (forall w: FinitePlace;
+        fieldOfPlace(w) = E -> valueLessOrEqual(valuationOfLocal(adeleComponent(x, w)), ONE_VALUE)))
 
 intheory anElementOfTheIntegralAdelesHasValuationAtMostOneAtEveryPlace
 
@@ -398,11 +469,17 @@ proof
       an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each]
 qed
 
-// `v_algebraMap_eq_valuation`: v (algebraMap K (LocField w') x) = w'.valuation K x
-// opaque: w'.valuation
+// the image `algebraMap K (LocField w) x` of a field element in the completion and its valuation `w.valuation K x`
 
-pred theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(
-  w: FinitePlace)
+oper localImageOfElement(w: FinitePlace, x: FieldElement) => LocalElement
+oper placeValuationOfElement(w: FinitePlace, x: FieldElement) => ValueElement
+
+// `v_algebraMap_eq_valuation`: v (algebraMap K (LocField w') x) = w'.valuation K x
+
+macro theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlaceHolds(w) =
+  forall x: FieldElement;
+    elementField(x) = fieldOfPlace(w) ->
+    valuationOfLocal(localImageOfElement(w, x)) = placeValuationOfElement(w, x)
 
 intheory theValuationOfTheImageOfAFieldElementInTheCompletionIsItsValuationAtThePlace
 
@@ -427,10 +504,20 @@ proof
       a-valuation-of-afield-element-is-the-valuation-of-its-image-in-the-completion]
 qed
 
-// `finite_natCast_mem`: n [NeZero n] : {v : FinPlace K ∣ Nat.cast n ∈ v.1}.Finite
-// opaque: Nat, Nat.cast, instance [NeZero n]
+// sets of finite places, finiteness of such a set, and the set `{v | Nat.cast n ∈ v.1}`
+// lost: the sets of places are one sort for all fields
 
-pred onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K: NumberField, n: Nat)
+sort PlaceSet
+
+pred isFinitePlaceSet(S: PlaceSet)
+
+oper placesContainingNatural(K: NumberField, n: Nat) => PlaceSet
+
+// `finite_natCast_mem`: n [NeZero n] : {v : FinPlace K ∣ Nat.cast n ∈ v.1}.Finite
+// Hypotheses of the Lean statement: [NeZero n].
+
+macro onlyFinitelyManyPlacesContainANonzeroNaturalNumberHolds(K, n) =
+  n != ZERO_NAT -> isFinitePlaceSet(placesContainingNatural(K, n))
 
 intheory onlyFinitelyManyPlacesContainANonzeroNaturalNumber
 
@@ -460,24 +547,35 @@ proof
       an-ideal-divides-the-span-of-an-element-exactly-when-the-element-lies-in-the-ideal]
 qed
 
-// @[simp] lemma adeleMap_algebraMap : adeleMap f x = f x
-// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
+// the image `(x : 𝔸f K)` of a field element, and `adeleMap f : 𝔸f K →+* 𝔸f L`
 
-pred theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds(
-  K: NumberField,
-  L: NumberField,
-  w: FinitePlace)
+oper finAdeleOfElement(x: FieldElement) => FiniteAdele
+oper adeleMapOf(f: FieldHom, x: FiniteAdele) => FiniteAdele
+
+// @[simp] lemma adeleMap_algebraMap : adeleMap f x = f x
+
+macro theAdeleMapOfAFieldElementIsItsImageUnderTheMapHolds(K, L, w) =
+  forall f: FieldHom;
+    homSource(f) = K ->
+    homTarget(f) = L ->
+    forall x: FieldElement;
+      elementField(x) = K -> adeleMapOf(f, finAdeleOfElement(x)) = finAdeleOfElement(applyHom(f, x))
 
 intheory theAdeleMapOfAFieldElementIsItsImageUnderTheMap
 
 // lemma locMap_algebraMap : locMap f (algebraMap K _ x) = f x
-// Hypotheses of the Lean statement not quoted above: (hw : w.comap f = u).
-// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
+// Hypotheses of the Lean statement: (hw : w.comap f = u).
+// Hypotheses of the Lean statement: (hw : w.comap f = u); the completion at u is that of K, at w that of L.
 
-pred theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(
-  K: NumberField,
-  L: NumberField,
-  w: FinitePlace)
+macro theLocalMapOfAFieldElementIsItsImageInTheCompletionHolds(K, L, w) =
+  forall f: FieldHom;
+    homSource(f) = K ->
+    homTarget(f) = L ->
+    fieldOfPlace(w) = L ->
+    forall x: FieldElement;
+      elementField(x) = K ->
+      locMap(f, w, localImageOfElement(comapPlace(f, w), x)) =
+        localImageOfElement(w, applyHom(f, x))
 
 intheory theLocalMapOfAFieldElementIsItsImageInTheCompletion
 
@@ -525,11 +623,22 @@ proof
       the-local-map-of-afield-element-is-its-image-in-the-completion]
 qed
 
-// lemma StablyUnram.exists_isUnit_sub_star [StablyUnram E] : ∃ y : 𝓞 E, IsUnit (y - star y)
-// opaque: the vocabulary of the quoted Lean statement
+// `[StablyUnram E]` on a number field E, the difference `y - star y` of integers, and `IsUnit` in `𝓞 E`
+// to relocate to lib/adelic/coprime-valuation.b4m: `isStablyUnramified` is declared for the sort CMField below
 
-pred aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(
-  E: NumberField)
+pred hasStablyUnramifiedStructure(E: NumberField)
+
+oper subInteger(y: RingInteger, z: RingInteger) => RingInteger
+
+pred isUnitInteger(y: RingInteger)
+
+// lemma StablyUnram.exists_isUnit_sub_star [StablyUnram E] : ∃ y : 𝓞 E, IsUnit (y - star y)
+// Hypotheses of the Lean statement: [IsCMField E] [StablyUnram E].
+
+macro aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnitHolds(E) =
+  isCMField(E) ->
+  hasStablyUnramifiedStructure(E) ->
+  exists y: RingInteger; (fieldOfInteger(y) = E and isUnitInteger(subInteger(y, starInteger(y))))
 
 intheory aStablyUnramifiedFieldHasAnIntegralElementWhoseDifferenceWithItsStarIsAUnit
 
@@ -609,9 +718,13 @@ proof
 qed
 
 // `mem_Ô`: lemma mem_Ô {x} : x ∈ Ô E ↔ ∀ w, v (x w) ≤ 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theMemFactHolds(E: NumberField)
+macro theMemFactHolds(E) =
+  forall x: FiniteAdele;
+    finAdeleField(x) = E ->
+    (isIntegralFiniteAdele(x) iff
+     (forall w: FinitePlace;
+        fieldOfPlace(w) = E -> valueLessOrEqual(valuationOfLocal(adeleComponent(x, w)), ONE_VALUE)))
 
 hole theMemFactInternals: forall E: NumberField; theMemFactHolds(E)
 
@@ -625,9 +738,16 @@ proof
 qed
 
 // `map_star_CM` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma map_star_CM [IsCMField K] [IsCMField L] x : f (star x) = star (f x)
-// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
+// Hypotheses of the Lean statement: [IsCMField K] [IsCMField L], f : K →+* L.
 
-pred leanMapStarCMHolds(K: NumberField, L: NumberField)
+macro leanMapStarCMHolds(K, L) =
+  isCMField(K) ->
+  isCMField(L) ->
+  forall f: FieldHom;
+    homSource(f) = K ->
+    homTarget(f) = L ->
+    forall x: FieldElement;
+      elementField(x) = K -> applyHom(f, starElement(x)) = starElement(applyHom(f, x))
 
 hole leanMapStarCMInternals:
   forall K: NumberField; forall L: NumberField;
@@ -645,10 +765,15 @@ proof
     [by cite leanMapStarCMInternals]
 qed
 
-// `coe_star_ringOfIntegers` (`lib/adelic/coprime-valuation.b4m`): `@[simp, norm_cast] lemma coe_star_ringOfIntegers (x : 𝓞 E) : star x = star x.val`
-// opaque: x.val
+// the underlying field element `x.val` of an integer
 
-pred theCoeStarRingOfIntegersResultHolds(x: RingInteger)
+oper fieldElementOfInteger(x: RingInteger) => FieldElement
+
+// `coe_star_ringOfIntegers` (`lib/adelic/coprime-valuation.b4m`): `@[simp, norm_cast] lemma coe_star_ringOfIntegers (x : 𝓞 E) : star x = star x.val`
+
+macro theCoeStarRingOfIntegersResultHolds(x) =
+  isCMField(fieldOfInteger(x)) ->
+  fieldElementOfInteger(starInteger(x)) = starElement(fieldElementOfInteger(x))
 
 hole theCoeStarRingOfIntegersResultInternals:
   forall x: RingInteger; isCMField(fieldOfInteger(x)) -> theCoeStarRingOfIntegersResultHolds(x)
@@ -663,10 +788,26 @@ proof
     [by cite theCoeStarRingOfIntegersResultInternals]
 qed
 
-// `exists_i_c₀` (`lib/adelic/coprime-valuation.b4m`): `lemma StablyUnram.exists_i_c₀ [h : StablyUnram E] : ∃ i ω : 𝓞 E, i * i = -1 ∧ star i = -i ∧ ω + star ω = 1 ∧ ω * star ω = 2`
-// opaque: StablyUnram.exists_i_c
+// the ring operations and constants of `𝓞 E`
 
-pred theExistsICResultHolds(E: CMField)
+oper addInteger(y: RingInteger, z: RingInteger) => RingInteger
+oper mulInteger(y: RingInteger, z: RingInteger) => RingInteger
+oper negInteger(y: RingInteger) => RingInteger
+oper oneInteger(E: NumberField) => RingInteger
+oper twoInteger(E: NumberField) => RingInteger
+
+// `exists_i_c₀` (`lib/adelic/coprime-valuation.b4m`): `lemma StablyUnram.exists_i_c₀ [h : StablyUnram E] : ∃ i ω : 𝓞 E, i * i = -1 ∧ star i = -i ∧ ω + star ω = 1 ∧ ω * star ω = 2`
+// Hypotheses of the Lean statement: [StablyUnram E].
+
+macro theExistsICResultHolds(E) =
+  isStablyUnramified(E) ->
+  exists i: RingInteger; exists omega: RingInteger;
+    (fieldOfInteger(i) = numberFieldOf(E) and
+     fieldOfInteger(omega) = numberFieldOf(E) and
+     (mulInteger(i, i) = negInteger(oneInteger(numberFieldOf(E))) and
+      (starInteger(i) = negInteger(i) and
+       (addInteger(omega, starInteger(omega)) = oneInteger(numberFieldOf(E)) and
+        mulInteger(omega, starInteger(omega)) = twoInteger(numberFieldOf(E))))))
 
 hole theExistsICResultInternals:
   mathlib_g4.aGeometricSumOfARootOfUnityIsZeroAndTheComplexConjugateOfACMUnitIsATorsionRatioHolds() ->
@@ -685,10 +826,14 @@ proof
       a-geometric-sum-of-a-root-of-unity-is-zero-and-the-complex-conjugate-of-acm-unit-is-a-torsion-ratio]
 qed
 
-// `evalAt_apply`: Lean signature: @[simp] lemma evalAt_apply x : evalAt w x = x w
-// opaque: the vocabulary of the quoted Lean statement
+// `evalAt w : 𝔸f E →+* LocField w`
 
-pred leanEvalAtApplyHolds(w: FinitePlace)
+oper evalAt(w: FinitePlace, x: FiniteAdele) => LocalElement
+
+// `evalAt_apply`: Lean signature: @[simp] lemma evalAt_apply x : evalAt w x = x w
+
+macro leanEvalAtApplyHolds(w) =
+  forall x: FiniteAdele; finAdeleField(x) = fieldOfPlace(w) -> evalAt(w, x) = adeleComponent(x, w)
 
 hole leanEvalAtApplyInternals: forall w: FinitePlace; leanEvalAtApplyHolds(w)
 
@@ -701,10 +846,15 @@ proof
     [by cite leanEvalAtApplyInternals]
 qed
 
-// `v_algebraMap_eq_intValuation` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x
-// opaque: Valuation, w.intValuation
+// `w.intValuation x` for an integer x
 
-pred leanVAlgebraMapEqIntValuationHolds(w: FinitePlace, x: RingInteger)
+oper integerValuationAtPlace(w: FinitePlace, x: RingInteger) => ValueElement
+
+// `v_algebraMap_eq_intValuation` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x
+
+macro leanVAlgebraMapEqIntValuationHolds(w, x) =
+  fieldOfInteger(x) = fieldOfPlace(w) ->
+  valuationOfLocal(localImageOfElement(w, fieldElementOfInteger(x))) = integerValuationAtPlace(w, x)
 
 hole leanVAlgebraMapEqIntValuationInternals:
   forall w: FinitePlace; forall x: RingInteger;
@@ -723,10 +873,17 @@ proof
 qed
 
 // `adeleMap_apply` (`Lib.Adelic.Adeles.CoprimeValuation`): lemma adeleMap_apply x : adeleMap f x w = locMap f h (x u)
-// Hypotheses of the Lean statement not quoted above: (hw : w.comap f = u).
-// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
+// Hypotheses of the Lean statement: (hw : w.comap f = u).
+// Hypotheses of the Lean statement: (hw : w.comap f = u), x : 𝔸f K.
 
-pred leanAdeleMapApplyHolds(K: NumberField, L: NumberField, w: FinitePlace)
+macro leanAdeleMapApplyHolds(K, L, w) =
+  forall f: FieldHom;
+    homSource(f) = K ->
+    homTarget(f) = L ->
+    fieldOfPlace(w) = L ->
+    forall x: FiniteAdele;
+      finAdeleField(x) = K ->
+      adeleComponent(adeleMapOf(f, x), w) = locMap(f, w, adeleComponent(x, comapPlace(f, w)))
 
 hole leanAdeleMapApplyInternals:
   forall K: NumberField; forall L: NumberField; forall w: FinitePlace;
@@ -744,10 +901,18 @@ proof
     [by cite leanAdeleMapApplyInternals]
 qed
 
-// `continuous_v` (`Lib.Adelic.Adeles.CoprimeValuation`): @[local fun_prop] lemma continuous_v : Continuous (v : LocField w → _)
-// opaque: the vocabulary of the quoted Lean statement
+// `v : LocField w → Γ₀` as a map between topological spaces, and `Continuous`
+// lost: the topological maps are one sort `TopologicalMap`
 
-pred leanContinuousVHolds(w: FinitePlace)
+sort TopologicalMap
+
+oper localValuationMap(w: FinitePlace) => TopologicalMap
+
+pred isContinuousMap(f: TopologicalMap)
+
+// `continuous_v` (`Lib.Adelic.Adeles.CoprimeValuation`): @[local fun_prop] lemma continuous_v : Continuous (v : LocField w → _)
+
+macro leanContinuousVHolds(w) = isContinuousMap(localValuationMap(w))
 
 hole leanContinuousVInternals:
   mathlib_g4.aValuationOfAValuedFieldIsContinuousWhenItsValuationRingMapIsSurjectiveHolds() ->
@@ -766,10 +931,15 @@ proof
       a-valuation-of-a-valued-field-is-continuous-when-its-valuation-ring-map-is-surjective]
 qed
 
-// `mem_LocInt` (`Lib.Adelic.Adeles.CoprimeValuation`): lemma mem_LocInt {x} : x ∈ LocInt w' ↔ v x ≤ 1
-// opaque: the vocabulary of the quoted Lean statement
+// membership in the integers `LocInt w` of the completion
 
-pred leanMemLocIntHolds(w: FinitePlace)
+pred isInLocalIntegers(a: LocalElement)
+
+// `mem_LocInt` (`Lib.Adelic.Adeles.CoprimeValuation`): lemma mem_LocInt {x} : x ∈ LocInt w' ↔ v x ≤ 1
+
+macro leanMemLocIntHolds(w) =
+  forall a: LocalElement;
+    localPlace(a) = w -> (isInLocalIntegers(a) iff valueLessOrEqual(valuationOfLocal(a), ONE_VALUE))
 
 hole leanMemLocIntInternals: forall w: FinitePlace; leanMemLocIntHolds(w)
 
@@ -782,10 +952,18 @@ proof
     [by cite leanMemLocIntInternals]
 qed
 
-// `tendsto_place_comap_cofinite`: [Lean: lemma tendsto_place_comap_cofinite : Tendsto (FinPlace.comap f) cofinite cofinite]
-// opaque: the vocabulary of the quoted Lean statement, f : K →+* L
+// the preimage `FinPlace.comap f ⁻¹' S` of a set of finite places of K, a set of places of L
 
-pred theLemmaTendstoPlaceComapCofiniteHolds(K: NumberField, L: NumberField)
+oper comapPreimage(f: FieldHom, S: PlaceSet) => PlaceSet
+
+// `tendsto_place_comap_cofinite`: [Lean: lemma tendsto_place_comap_cofinite : Tendsto (FinPlace.comap f) cofinite cofinite]
+// lost: `Tendsto (FinPlace.comap f) cofinite cofinite` is stated as: the preimage of every finite set is finite
+
+macro theLemmaTendstoPlaceComapCofiniteHolds(K, L) =
+  forall f: FieldHom;
+    homSource(f) = K ->
+    homTarget(f) = L ->
+    forall S: PlaceSet; isFinitePlaceSet(S) -> isFinitePlaceSet(comapPreimage(f, S))
 
 hole aMapOfFinitePlacesInducedByAFieldExtensionTendsToCofiniteAlongCofiniteInternals:
   mathlib_k1.aMapWithFinitelyManyPreimagesOfEachPointTendsToCofiniteAlongCofiniteHolds() ->
@@ -816,9 +994,11 @@ proof
 qed
 
 // `v_algebraMap_eq_one` (`Lib/Adelic/Adeles/CoprimeValuation`): Lean signature: lemma v_algebraMap_eq_one {x} (h : x ∉ w.1) : v (algebraMap K (LocField w) x) = 1
-// opaque: the vocabulary of the quoted Lean statement, x ∉ w
 
-pred leanVAlgebraMapEqOneHolds(w: FinitePlace, x: RingInteger)
+macro leanVAlgebraMapEqOneHolds(w, x) =
+  fieldOfInteger(x) = fieldOfPlace(w) ->
+  (not placeContainsInteger(w, x)) ->
+  valuationOfLocal(localImageOfElement(w, fieldElementOfInteger(x))) = ONE_VALUE
 
 hole theImageOfAnIntegerOutsideAPlaceInTheCompletionHasValuationOneInternals:
   (forall w: FinitePlace;

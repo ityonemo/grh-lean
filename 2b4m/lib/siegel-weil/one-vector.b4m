@@ -89,7 +89,54 @@ pred aFundamentalDomainOfAProductFormExistsForAnAdditiveMapOfANumberField = anal
 // ∏_v π^n α_v^{n−1}/(n−1)!·∫∫Φ₀(x)ψ_f(z(x*x−α)/2) dx dz
 // opaque: Finset, finite products over a Finset, finite sums over a Finset, the Bochner integral
 
-pred siegelsFormulaHolds(E: CMField)
+// not expressed: the index type κ of the vectors (n = |κ|); the instances [CMType E], [WeilData E], [Fintype κ]; `Φ₀ : LocallyConstant _ ℝ≥0` with compact support is the opaque sort FiniteSchwartzFunction (`hasCompactSupport`, `isLevelInvariant`); the sum σ h, the K-class sums, the product over the infinite places and the double integral `∫ z, ∫ x, ψf (2⁻¹ * (z * (x*x - α))) ∂(Φ₀ dx)` over the self-adjoint finite adeles are the opaque operators `classSumOfNormSum`, `classSumOfOne`, `infinitePlaceProduct`, `siegelIntegral` (with the measures `volÔ`, `volume_codifferent`); `√√|discr E|` is the opaque `fourthRootOfAbsDiscriminant`; `α` is totally positive: `∀ v, 0 < (Φ v α).re`
+
+sort LevelSubgroup
+sort FiniteSchwartzFunction
+sort FieldElement
+sort GroupFinite
+
+// `[IsLevel K]`
+
+pred isLevelSubgroup(k: LevelSubgroup)
+pred hasCompactSupport(phi: FiniteSchwartzFunction)
+pred isLevelInvariant(k: LevelSubgroup, phi: FiniteSchwartzFunction)
+pred isSelfConjugate(e: CMField, a: FieldElement)
+pred isTotallyPositive(e: CMField, a: FieldElement)
+pred isSummableNormSum(
+  e: CMField,
+  n: Nat,
+  phi: FiniteSchwartzFunction,
+  a: FieldElement,
+  h: GroupFinite)
+
+oper classSumOfNormSum(
+  e: CMField,
+  n: Nat,
+  k: LevelSubgroup,
+  phi: FiniteSchwartzFunction,
+  a: FieldElement) => Real
+oper classSumOfOne(e: CMField, n: Nat, k: LevelSubgroup) => Real
+oper fourthRootOfAbsDiscriminant(e: CMField) => Real
+oper infinitePlaceProduct(e: CMField, n: Nat, a: FieldElement) => Real
+oper siegelIntegral(e: CMField, n: Nat, phi: FiniteSchwartzFunction, a: FieldElement) => Complex
+oper mulReal(x: Real, y: Real) => Real
+
+macro siegelsFormulaHolds(E) =
+  forall n: Nat; forall k: LevelSubgroup; forall phi: FiniteSchwartzFunction;
+  forall a: FieldElement;
+    peano.lessThan(peano.succ(peano.succ(peano.ZERO)), n) ->
+    isLevelSubgroup(k) ->
+    isLevelInvariant(k, phi) ->
+    hasCompactSupport(phi) ->
+    isSelfConjugate(E, a) ->
+    isTotallyPositive(E, a) ->
+    ((forall h: GroupFinite; isSummableNormSum(E, n, phi, a, h)) and
+     (complex.fromReal(classSumOfNormSum(E, n, k, phi, a)) =
+        complex.mul(
+          complex.fromReal(
+            mulReal(mulReal(classSumOfOne(E, n, k), fourthRootOfAbsDiscriminant(E)),
+              infinitePlaceProduct(E, n, a))), siegelIntegral(E, n, phi, a))))
 
 // What this file proves:
 

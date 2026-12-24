@@ -286,10 +286,37 @@ proof
       the-preimage-of-an-open-set-under-a-continuous-map-is-open]
 qed
 
-// `star x ∈ Ô E` for x in Ô E: the integral adeles of a CM field are stable under conjugation
-// opaque: the vocabulary of the quoted Lean statement
+oper numberFieldOf = mathlib_lib.numberFieldOf
 
-pred theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E: CMField)
+// `𝔸f E`, its field, product and star; `Ô E`; the places `FinPlace E`; the component `x w` and its
+// valuation `v (x w)`
+// lost: the finite adeles and the value groups are one sort each for all fields and places;
+// `finAdeleField` records the field; `v` takes values in a totally ordered group, one sort `ValueElement`
+
+sort FiniteAdele
+
+oper finAdeleField(x: FiniteAdele) => NumberField
+oper mulFinAdele(a: FiniteAdele, b: FiniteAdele) => FiniteAdele
+oper starFinAdele(x: FiniteAdele) => FiniteAdele
+
+pred isIntegralFiniteAdele(x: FiniteAdele)
+
+sort ValueElement
+
+const ONE_VALUE: ValueElement
+
+pred valueLessOrEqual(a: ValueElement, b: ValueElement)
+pred valueLess(a: ValueElement, b: ValueElement)
+
+oper valuationOfComponent(x: FiniteAdele, w: FinitePlace) => ValueElement
+
+// `star x ∈ Ô E` for x in Ô E: the integral adeles of a CM field are stable under conjugation
+
+macro theConjugateOfAnIntegralFiniteAdeleIsIntegralHolds(E) =
+  forall x: FiniteAdele;
+    finAdeleField(x) = numberFieldOf(E) ->
+    isIntegralFiniteAdele(x) ->
+    isIntegralFiniteAdele(starFinAdele(x))
 
 // `star_mem_Ô`.
 hole theConjugateOfAnIntegralFiniteAdeleIsIntegralInternals:
@@ -447,10 +474,31 @@ proof
       an-element-of-the-integral-adeles-has-valuation-at-most-one-at-every-place]
 qed
 
-// for elements a, b of the valuation subring of a valuation v on a field, residue a = residue b ↔ v (a - b) < 1
-// opaque: the vocabulary of the quoted Lean statement
+// an element `a` of a field with a valuation v, its membership in the valuation subring, its residue,
+// the difference `a - b` and the valuation `v a`
+// lost: the fields with a valuation are one sort `ValuedField`, their elements one sort `ValuedElement`
 
-pred twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds()
+sort ValuedField
+sort ValuedElement
+sort ResidueClass
+
+oper valuedFieldOf(a: ValuedElement) => ValuedField
+
+pred isInValuationSubring(a: ValuedElement)
+
+oper residueOfValuationRingElement(a: ValuedElement) => ResidueClass
+oper subValuedElement(a: ValuedElement, b: ValuedElement) => ValuedElement
+oper valuationOfElement(a: ValuedElement) => ValueElement
+
+// for elements a, b of the valuation subring of a valuation v on a field, residue a = residue b ↔ v (a - b) < 1
+
+macro twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds =
+  forall a: ValuedElement; forall b: ValuedElement;
+    valuedFieldOf(a) = valuedFieldOf(b) ->
+    isInValuationSubring(a) ->
+    isInValuationSubring(b) ->
+    (residueOfValuationRingElement(a) = residueOfValuationRingElement(b) iff
+     valueLess(valuationOfElement(subValuedElement(a, b)), ONE_VALUE))
 
 // `residue_eq_iff_valuation_sub_lt_one`.
 hole twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneInternals:
@@ -515,12 +563,33 @@ proof
       an-element-of-the-valuation-ring-lies-in-the-maximal-ideal-exactly-when-its-valuation-is-below-one]
 qed
 
-// `star_toAdele` (`Lib/Adelic/Adeles/AdeleTopology`): toAdele (star x) = star (toAdele x), and
-// toAdele is injective.
-// Hypotheses of the Lean statement not quoted above: [PlaceEmbedding E].
-// opaque: the vocabulary of the quoted Lean statement, instance [PlaceEmbedding E]
+// `x : E`, its star, the image `toAdele x` in the adeles `𝔸 E`, and the star of an adele
+// lost: the adeles and the field elements are one sort each for all fields; `adeleField` and
+// `elementField` record the field
 
-pred theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStarHolds(E: NumberField)
+sort FieldElement
+
+oper elementField(x: FieldElement) => NumberField
+oper starElement(x: FieldElement) => FieldElement
+
+sort Adele
+
+oper adeleOfElement(x: FieldElement) => Adele
+oper starAdele(x: Adele) => Adele
+
+// `[PlaceEmbedding E]`
+
+pred hasPlaceEmbedding(E: NumberField)
+
+// `star_toAdele` (`Lib/Adelic/Adeles/AdeleTopology`): lemma star_toAdele [PlaceEmbedding E] : star (toAdele x) = star x, i.e. toAdele (star x) = star (toAdele x)
+// Hypotheses of the Lean statement: [PlaceEmbedding E].
+// Hypotheses of the Lean statement: [IsCMField E] [PlaceEmbedding E]
+
+macro theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStarHolds(E) =
+  isCMField(E) ->
+  hasPlaceEmbedding(E) ->
+  forall x: FieldElement;
+    elementField(x) = E -> adeleOfElement(starElement(x)) = starAdele(adeleOfElement(x))
 
 intheory theStarOfTheAdelicImageOfAFieldElementIsTheAdelicImageOfItsStar
 
@@ -547,10 +616,14 @@ qed
 
 // `mem_Ô` (`Lib/Adelic/Adeles/AdeleTopology`): a finite adele lies in Ô K exactly when its
 // component at every finite place has norm at most one.
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `‖x w‖ ≤ 1` is read as the valuation `v (x w) ≤ 1`
 
-pred aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds(
-  E: NumberField)
+macro aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlaceHolds(E) =
+  forall x: FiniteAdele;
+    finAdeleField(x) = E ->
+    (isIntegralFiniteAdele(x) iff
+     (forall w: FinitePlace;
+        fieldOfPlace(w) = E -> valueLessOrEqual(valuationOfComponent(x, w), ONE_VALUE)))
 
 intheory aFiniteAdeleLiesInTheFiniteIntegralAdelesExactlyWhenItIsIntegralAtEveryPlace
 
@@ -575,10 +648,17 @@ proof
       an-element-lies-in-an-intersection-of-subrings-exactly-when-it-lies-in-each]
 qed
 
-// `star_algebraMap_finAdele`: star (x : 𝔸f E) = star x
-// opaque: adeles, finite adeles 𝔸f E
+// the image `(x : 𝔸f E)` of a field element in the finite adeles
 
-pred theStarOfAFieldElementInTheFiniteAdelesIsTheFiniteAdelicImageOfItsStarHolds(E: NumberField)
+oper finAdeleOfElement(x: FieldElement) => FiniteAdele
+
+// `star_algebraMap_finAdele`: star (x : 𝔸f E) = star x
+// Hypotheses of the Lean statement: [IsCMField E].
+
+macro theStarOfAFieldElementInTheFiniteAdelesIsTheFiniteAdelicImageOfItsStarHolds(E) =
+  isCMField(E) ->
+  forall x: FieldElement;
+    elementField(x) = E -> starFinAdele(finAdeleOfElement(x)) = finAdeleOfElement(starElement(x))
 
 intheory theStarOfAFieldElementInTheFiniteAdelesIsTheFiniteAdelicImageOfItsStar
 
@@ -605,12 +685,22 @@ proof
       the-adele-map-of-afield-element-is-its-image-under-the-map]
 qed
 
-// `algebraMap_ResField_eq_zero`: {w x} : algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.1
-// opaque: the vocabulary of the quoted Lean statement
+// the residue ring `ResField w`, the image of `x : 𝓞 E` in it, and `x ∈ w.1`
+// lost: the residue rings are one sort `ResidueElement` for all places
 
-pred anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds(
-  w: FinitePlace,
-  x: RingInteger)
+sort ResidueElement
+
+const ZERO_RESIDUE: ResidueElement
+
+oper residueOfInteger(w: FinitePlace, x: RingInteger) => ResidueElement
+
+pred isIntegerInPlace(w: FinitePlace, x: RingInteger)
+
+// `algebraMap_ResField_eq_zero`: {w x} : algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.1
+
+macro anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlaceHolds(w, x) =
+  fieldOfInteger(x) = fieldOfPlace(w) ->
+  (residueOfInteger(w, x) = ZERO_RESIDUE iff isIntegerInPlace(w, x))
 
 intheory anIntegerMapsToZeroInTheResidueFieldExactlyWhenItLiesInThePlace
 
@@ -748,10 +838,17 @@ proof
       the-lemma-eq-zero-of-forall-std-add-char-eq-one the-lemma-is-dual-family-eq-zero-of-coeff]
 qed
 
-// `isOpen_Ô`: lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E))
-// opaque: topology, adeles, finite adeles 𝔸f E
+// `Ô E` as a subset of `𝔸f E`, and `IsOpen` of a subset of the finite adeles
 
-pred theIsOpenFactHolds(E: NumberField)
+sort FiniteAdeleSet
+
+oper integralFiniteAdeles(E: NumberField) => FiniteAdeleSet
+
+pred isOpenFiniteAdeleSet(S: FiniteAdeleSet)
+
+// `isOpen_Ô`: lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E))
+
+macro theIsOpenFactHolds(E) = isOpenFiniteAdeleSet(integralFiniteAdeles(E))
 
 hole theIsOpenFactInternals:
   (forall E: NumberField;
@@ -777,10 +874,30 @@ proof
       the-integral-subring-of-a-valued-field-is-open-and-a-continuous-map-is-determined-on-a-dense-range]
 qed
 
-// `dense_Ô`: lemma dense_Ô : DenseRange (algebraMap (𝓞 E) (Ô E))
-// opaque: the vocabulary of the quoted Lean statement
+// `Ô E` as a topological ring, its elements, its open subsets, and the image of `x : 𝓞 E` in `Ô E`
+// lost: `DenseRange` is stated as: every nonempty open subset of `Ô E` contains the image of an integer
 
-pred theDenseOFactHolds(E: NumberField)
+sort IntegralFiniteAdele
+
+oper integralAdeleField(a: IntegralFiniteAdele) => NumberField
+oper integralAdeleOfInteger(x: RingInteger) => IntegralFiniteAdele
+
+sort IntegralAdeleSet
+
+oper integralAdeleSetField(U: IntegralAdeleSet) => NumberField
+
+pred isOpenIntegralAdeleSet(U: IntegralAdeleSet)
+pred isInIntegralAdeleSet(a: IntegralFiniteAdele, U: IntegralAdeleSet)
+
+// `dense_Ô`: lemma dense_Ô : DenseRange (algebraMap (𝓞 E) (Ô E))
+
+macro theDenseOFactHolds(E) =
+  forall U: IntegralAdeleSet;
+    integralAdeleSetField(U) = E ->
+    isOpenIntegralAdeleSet(U) ->
+    (exists a: IntegralFiniteAdele; (integralAdeleField(a) = E and isInIntegralAdeleSet(a, U))) ->
+    exists x: RingInteger;
+      (fieldOfInteger(x) = E and isInIntegralAdeleSet(integralAdeleOfInteger(x), U))
 
 hole theDenseOFactInternals:
   (forall w: FinitePlace; leanContinuousVHolds(w)) ->
@@ -840,11 +957,15 @@ proof
     [by cite theFinitePlaceNormDefFactInternals]
 qed
 
-// `algebraMap_mem_Ô`: @[simp] lemma algebraMap_mem_Ã {x : E} : âx â Ã E â IsIntegral â¤ x
-// Hypotheses of the Lean statement not quoted above: (hπ : IsSplitSquarefree P N π).
-// opaque: the vocabulary of the quoted Lean statement
+// `IsIntegral ℤ x` for `x : E`
 
-pred theAlgebraMapMemOhatFactHolds(E: NumberField)
+pred isIntegralElement(x: FieldElement)
+
+// `algebraMap_mem_Ô`: @[simp] lemma algebraMap_mem_Ã {x : E} : âx â Ã E â IsIntegral â¤ x
+
+macro theAlgebraMapMemOhatFactHolds(E) =
+  forall x: FieldElement;
+    elementField(x) = E -> (isIntegralFiniteAdele(finAdeleOfElement(x)) iff isIntegralElement(x))
 
 hole theAlgebraMapMemOhatFactInternals:
   (forall E: NumberField;
@@ -871,9 +992,12 @@ proof
 qed
 
 // `star_mem_Ô`: lemma star_mem_Ã {x} (h : x â Ã E) : star x â Ã E
-// opaque: the vocabulary of the quoted Lean statement
+// Hypotheses of the Lean statement: [IsCMField E].
 
-pred theStarMemOhatFactHolds(E: NumberField)
+macro theStarMemOhatFactHolds(E) =
+  isCMField(E) ->
+  forall x: FiniteAdele;
+    finAdeleField(x) = E -> isIntegralFiniteAdele(x) -> isIntegralFiniteAdele(starFinAdele(x))
 
 hole theStarMemOhatFactInternals:
   (forall E: NumberField;
@@ -894,10 +1018,47 @@ proof
       the-integral-finite-adeles-are-those-with-local-norm-at-most-one-at-every-finite-place]
 qed
 
-// `exists_natCast_smul_mem_of_isCompact`: lemma exists_natCast_smul_mem_of_isCompact E [Field E] [NumberField E] {M} [AddCommMonoid M] [Module (𝔸f E) M] [TopologicalSpace M] [ContinuousSMul (𝔸f E) M] {K U} (hK : @IsCompact M _ K) (hU : U ∈ nhds 0) : ∃ N ≠ 0, ∀ x ∈ K, (N.cast : 𝔸f E) • x ∈ U
-// opaque: continuity, Module, adeles, finite adeles 𝔸f E, N.cast, instance [Field E], instance [NumberField E], instance [AddCommMonoid M], instance [Module (𝔸f E) M], instance …
+// a module `M` over `𝔸f E` with a topology and continuous scalar multiplication, its elements and
+// subsets, compactness, neighbourhoods of 0, and the scalar multiple `(N.cast : 𝔸f E) • x`
+// lost: the instances [AddCommMonoid M] [Module (𝔸f E) M] [TopologicalSpace M] are the sort
+// `FiniteAdeleModule`; its elements and subsets are one sort each for all modules
 
-pred theExistsNatCastSmulMemOfIsCompactFactHolds(E: NumberField)
+sort FiniteAdeleModule
+
+oper moduleBaseField(M: FiniteAdeleModule) => NumberField
+
+pred hasContinuousScalarMultiplication(M: FiniteAdeleModule)
+
+sort ModuleElement
+
+oper moduleOfElement(x: ModuleElement) => FiniteAdeleModule
+oper naturalMultiple(N: Nat, x: ModuleElement) => ModuleElement
+
+sort ModuleSubset
+
+oper moduleOfSubset(K: ModuleSubset) => FiniteAdeleModule
+
+pred isInModuleSubset(x: ModuleElement, K: ModuleSubset)
+pred isCompactModuleSubset(K: ModuleSubset)
+pred isNeighbourhoodOfZero(U: ModuleSubset)
+
+// `exists_natCast_smul_mem_of_isCompact`: lemma exists_natCast_smul_mem_of_isCompact E [Field E] [NumberField E] {M} [AddCommMonoid M] [Module (𝔸f E) M] [TopologicalSpace M] [ContinuousSMul (𝔸f E) M] {K U} (hK : @IsCompact M _ K) (hU : U ∈ nhds 0) : ∃ N ≠ 0, ∀ x ∈ K, (N.cast : 𝔸f E) • x ∈ U
+
+macro theExistsNatCastSmulMemOfIsCompactFactHolds(E) =
+  forall M: FiniteAdeleModule;
+    moduleBaseField(M) = E ->
+    hasContinuousScalarMultiplication(M) ->
+    forall K: ModuleSubset; forall U: ModuleSubset;
+      moduleOfSubset(K) = M ->
+      moduleOfSubset(U) = M ->
+      isCompactModuleSubset(K) ->
+      isNeighbourhoodOfZero(U) ->
+      exists N: Nat;
+        (N != ZERO_NAT and
+         (forall x: ModuleElement;
+            moduleOfElement(x) = M ->
+            isInModuleSubset(x, K) ->
+            isInModuleSubset(naturalMultiple(N, x), U)))
 
 hole theExistsNatCastSmulMemOfIsCompactFactInternals:
   mathlib_g4.inACompactAdditiveGroupSomeMultipleOfAnElementIsArbitrarilyNearZeroHolds() ->
@@ -917,10 +1078,16 @@ proof
       in-a-compact-additive-group-some-multiple-of-an-element-is-arbitrarily-near-zero]
 qed
 
-// `isUnit_natCast_finAdele`: lemma isUnit_natCast_finAdele {d : ℕ} (hd : d ≠ 0) : IsUnit (d : 𝔸f E)
-// opaque: adeles, finite adeles 𝔸f E
+// the image `(d : 𝔸f E)` of a natural number, and `IsUnit` in the finite adeles
 
-pred theIsUnitNatCastFinAdeleFactHolds(E: NumberField, d: Nat)
+oper finAdeleOfNatural(E: NumberField, d: Nat) => FiniteAdele
+
+pred isUnitFinAdele(x: FiniteAdele)
+
+// `isUnit_natCast_finAdele`: lemma isUnit_natCast_finAdele {d : ℕ} (hd : d ≠ 0) : IsUnit (d : 𝔸f E)
+
+macro theIsUnitNatCastFinAdeleFactHolds(E, d) =
+  d != ZERO_NAT -> isUnitFinAdele(finAdeleOfNatural(E, d))
 
 hole theIsUnitNatCastFinAdeleFactInternals:
   mathlib_g4.aNonzeroNaturalNumberIsAUnitInAFieldAlgebraAndAUnitFactorsOfAUnitProductAreUnitsHolds() ->
@@ -940,10 +1107,19 @@ proof
       a-nonzero-natural-number-is-a-unit-in-a-field-algebra-and-a-unit-factors-of-a-unit-product-are-units]
 qed
 
-// `continuous_evalAt` (`Lib.Adelic.Adeles.AdeleTopology`): @[fun_prop] lemma continuous_evalAt : Continuous (evalAt w)
-// opaque: the vocabulary of the quoted Lean statement
+// the maps `evalAt w : 𝔸f E → LocField w` and `singleAdele w : LocField w → 𝔸f E`, and `Continuous`
+// lost: the topological maps are one sort `TopologicalMap`
 
-pred leanContinuousEvalAtHolds(w: FinitePlace)
+sort TopologicalMap
+
+oper evalAtMap(w: FinitePlace) => TopologicalMap
+oper singleAdeleMap(w: FinitePlace) => TopologicalMap
+
+pred isContinuousMap(f: TopologicalMap)
+
+// `continuous_evalAt` (`Lib.Adelic.Adeles.AdeleTopology`): @[fun_prop] lemma continuous_evalAt : Continuous (evalAt w)
+
+macro leanContinuousEvalAtHolds(w) = isContinuousMap(evalAtMap(w))
 
 hole leanContinuousEvalAtInternals:
   mathlib_g4.theEvaluationAndInclusionOfAComponentOfARestrictedProductAreContinuousHolds() ->
@@ -963,9 +1139,8 @@ proof
 qed
 
 // `continuous_singleAdele` (`Lib.Adelic.Adeles.AdeleTopology`): @[fun_prop] lemma continuous_singleAdele : Continuous (singleAdele w)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanContinuousSingleAdeleHolds(w: FinitePlace)
+macro leanContinuousSingleAdeleHolds(w) = isContinuousMap(singleAdeleMap(w))
 
 hole leanContinuousSingleAdeleInternals:
   mathlib_g4.theEvaluationAndInclusionOfAComponentOfARestrictedProductAreContinuousHolds() ->
@@ -984,10 +1159,30 @@ proof
       the-evaluation-and-inclusion-of-a-component-of-a-restricted-product-are-continuous]
 qed
 
-// `exists_forall_mul_mem_Ô`: [Lean: lemma exists_forall_mul_mem_Ô {ι} [Finite ι] (x : ι → _) : ∃ N ≠ 0, ∀ i, N.cast * x i ∈ Ô E]
-// opaque: the vocabulary of the quoted Lean statement
+// a finite family `x : ι → 𝔸f E`, its index type and its member `x i`, and the multiple `N.cast * x i`
+// lost: the finite index type ι is the sort `FamilyIndex` with `isIndexOfFamily`
 
-pred leanExistsForallMulMemHolds(E: NumberField)
+sort FiniteAdeleFamily
+
+oper familyField(x: FiniteAdeleFamily) => NumberField
+
+sort FamilyIndex
+
+pred isIndexOfFamily(i: FamilyIndex, x: FiniteAdeleFamily)
+
+oper familyMember(x: FiniteAdeleFamily, i: FamilyIndex) => FiniteAdele
+oper naturalMultipleFinAdele(N: Nat, a: FiniteAdele) => FiniteAdele
+
+// `exists_forall_mul_mem_Ô`: [Lean: lemma exists_forall_mul_mem_Ô {ι} [Finite ι] (x : ι → _) : ∃ N ≠ 0, ∀ i, N.cast * x i ∈ Ô E]
+
+macro leanExistsForallMulMemHolds(E) =
+  forall x: FiniteAdeleFamily;
+    familyField(x) = E ->
+    exists N: Nat;
+      (N != ZERO_NAT and
+       (forall i: FamilyIndex;
+          isIndexOfFamily(i, x) ->
+          isIntegralFiniteAdele(naturalMultipleFinAdele(N, familyMember(x, i)))))
 
 hole anyFiniteFamilyOfFiniteAdelesIsScaledIntoTheIntegralAdelesByANonzeroNaturalNumberInternals:
   aFiniteFamilyOfElementsHasACompactRangeHolds() ->
@@ -1022,10 +1217,16 @@ proof
 qed
 
 // `exists_eq_mul_iff_v_le`: (∃ y ∈ Ô E, x = c * y) ↔ ∀ w, v (x w) ≤ v (c w)
-// opaque: Ô E, v
 
-pred anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds(
-  E: NumberField)
+macro anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherNeedHolds(E) =
+  forall x: FiniteAdele; forall c: FiniteAdele;
+    finAdeleField(x) = E ->
+    finAdeleField(c) = E ->
+    ((exists y: FiniteAdele;
+        (finAdeleField(y) = E and (isIntegralFiniteAdele(y) and x = mulFinAdele(c, y)))) iff
+     (forall w: FinitePlace;
+        fieldOfPlace(w) = E ->
+        valueLessOrEqual(valuationOfComponent(x, w), valuationOfComponent(c, w))))
 
 hole anAdeleIsAnIntegralMultipleOfAnotherExactlyWhenItsLocalValuationsAreAtMostThoseOfTheOtherResultInternals:
   (forall F: NumberField;
@@ -1054,10 +1255,19 @@ proof
       an-adele-is-a-multiple-of-another-by-an-integral-adele-exactly-when-its-local-valuations-are-at-most-those-of-the-other]
 qed
 
-// `isOpen_v_lt` (`Lib/Adelic/Adeles/AdeleTopology`): [Lean: lemma isOpen_v_lt γ : IsOpen {x : LocField w | v x < γ}]
-// opaque: LocField, Valued.v
+// the local field `LocField w`, its subset `{x | v x < γ}` for a value γ, and `IsOpen` of such a subset
+// lost: the subsets of the local fields are one sort `LocalFieldSet`
 
-pred theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenHolds(w: FinitePlace)
+sort LocalFieldSet
+
+oper valuationBelowSet(w: FinitePlace, gamma: ValueElement) => LocalFieldSet
+
+pred isOpenLocalFieldSet(S: LocalFieldSet)
+
+// `isOpen_v_lt` (`Lib/Adelic/Adeles/AdeleTopology`): [Lean: lemma isOpen_v_lt γ : IsOpen {x : LocField w | v x < γ}]
+
+macro theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenHolds(w) =
+  forall gamma: ValueElement; isOpenLocalFieldSet(valuationBelowSet(w, gamma))
 
 hole theSetOfElementsOfALocalFieldWithValuationBelowAThresholdIsOpenInternals:
   mathlib_j1.theSetOfElementsOfAValuedFieldWithValuationBelowAThresholdIsOpenStatement() ->

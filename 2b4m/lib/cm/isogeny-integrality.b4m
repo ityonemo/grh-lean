@@ -6,6 +6,88 @@ theory local_height <<< "local-height.b4m"
 theory sigma_curve <<< "sigma-curve.b4m"
 theory sigma <<< "sigma.b4m"
 theory mathlib_p3 <<< "../../mathlib-p3.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Complex = complex.Complex
+sort Nat = peano.Nat
+
+// `CMLattice d`; lost: the index d.
+
+sort CMLattice
+
+// `ℂ ≃+* ℂ`.
+
+sort ComplexAutomorphism
+
+// `ℂ → ℂ`.
+
+sort ComplexFunction
+
+// `PowerSeries ℂ`.
+
+sort PowerSeries
+
+// `ℕ × ℕ × ℕ`, the index of a monomial section.
+
+sort MonomialIndex
+
+// `C.a₁`; to relocate to lib/cm/sigma.b4m
+
+oper coefficientA1(c: CMLattice) => Complex
+
+// `C.t`; to relocate to lib/cm/sigma.b4m
+
+oper latticeShift(c: CMLattice) => Complex
+
+// `C.θ`; to relocate to lib/cm/sigma.b4m
+
+oper thetaFunction(c: CMLattice) => ComplexFunction
+
+// `C.monomialSection x`; to relocate to lib/cm/sigma.b4m
+
+oper monomialSection(c: CMLattice, x: MonomialIndex) => ComplexFunction
+
+// `monomialDeg x`; to relocate to lib/cm/sigma.b4m
+
+oper monomialDeg(x: MonomialIndex) => Nat
+
+// `f ∈ C.sections m`; to relocate to lib/cm/sigma.b4m
+
+pred isSectionOfDegree(c: CMLattice, m: Nat, f: ComplexFunction)
+
+// `taylorAtZero f`; to relocate to lib/cm/integral-parameter.b4m
+
+oper taylorAtZero(c: CMLattice, f: ComplexFunction) => PowerSeries
+
+// `taylorVia σ f`; to relocate to lib/cm/integral-parameter.b4m
+
+oper taylorVia(sigma: ComplexAutomorphism, f: ComplexFunction) => PowerSeries
+
+// `σ x`
+
+oper applyAutomorphism(sigma: ComplexAutomorphism, z: Complex) => Complex
+
+// `f z`
+
+oper applyFunction(f: ComplexFunction, z: Complex) => Complex
+
+// the product of power series
+
+oper mulSeries(a: PowerSeries, b: PowerSeries) => PowerSeries
+
+// `a ^ n` in `PowerSeries ℂ`
+
+oper powerSeriesAtNatural(a: PowerSeries, n: Nat) => PowerSeries
+
+// the inverse `a⁻¹` of a power series
+
+oper inverseSeries(a: PowerSeries) => PowerSeries
+
+// `thetaQuotient C σ C' = taylorAtZero C'.θ * (taylorVia σ C.θ)⁻¹`
+
+macro thetaQuotient(c, sigma, c2) =
+  mulSeries(taylorAtZero(c2, thetaFunction(c2)), inverseSeries(taylorVia(sigma, thetaFunction(c))))
 
 pred aComplexMultiplierMappingOneCMLatticeIntoAnotherRescalesTheTranslatedWpDerivativeIntoThePhiSeriesRingStatement = integral_parameter.aComplexMultiplierMappingOneCMLatticeIntoAnotherRescalesTheTranslatedWpDerivativeIntoThePhiSeriesRingStatement
 pred aComplexMultiplierMappingOneLatticeIntoAnotherIsAnIsogenyStatement = sigma.aComplexMultiplierMappingOneLatticeIntoAnotherIsAnIsogenyStatement
@@ -36,9 +118,14 @@ pred mSpanAndClosureInductionHolds = mathlib_p3.mSpanAndClosureInductionHolds
 pred theTaylorSeriesOfTheDerivativeOfTheTranslatedWpIsAGeneratorOfThePhiSeriesRingStatement = local_height.theTaylorSeriesOfTheDerivativeOfTheTranslatedWpIsAGeneratorOfThePhiSeriesRingStatement
 
 // `taylorAtZero_monomialSection` (`Lib/CM/LocalHeight/IsogenyIntegrality`): [Lean: lemma taylorAtZero_monomialSection {d d'} {C : CMLattice d} {C' : CMLattice d'} (σ : ℂ ≃+* ℂ) (h : C'.a₁ = σ C.a₁) x : taylorAtZero (C'.monomialSection x) = thetaQuotient C σ C' ^ monomialDeg x * taylorVia σ (C.monomialSection x)]
-// opaque: thetaQuotient C σ C' = taylorAtZero C'.θ * (taylorVia σ C.θ)⁻¹, taylorAtZero, taylorVia, monomialSection, monomialDeg
 
-pred leanTaylorAtZeroMonomialSectionHolds()
+macro leanTaylorAtZeroMonomialSectionHolds =
+  forall c: CMLattice; forall c2: CMLattice; forall sigma: ComplexAutomorphism;
+    coefficientA1(c2) = applyAutomorphism(sigma, coefficientA1(c)) ->
+    forall x: MonomialIndex;
+      taylorAtZero(c2, monomialSection(c2, x)) =
+        mulSeries(powerSeriesAtNatural(thetaQuotient(c, sigma, c2), monomialDeg(x)),
+          taylorVia(sigma, monomialSection(c, x)))
 
 intheory leanTaylorAtZeroMonomialSection
 
@@ -91,9 +178,23 @@ proof
 qed
 
 // `exists_conjugate_section` (`Lib/CM/LocalHeight/IsogenyIntegrality`): [Lean: lemma exists_conjugate_section {d d'} {C : CMLattice d} (σ : ℂ ≃+* ℂ) {C' : CMLattice d'} (h : C'.a₁ = σ C.a₁) z : ∃ y, ∃ μ ≠ 0, (C'.θ z = 0 → y = C.t) ∧ ∀ {m f}, f ∈ C.sections m → ∃ g ∈ C'.sections m, taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f y)]
-// opaque: thetaQuotient, taylorAtZero, taylorVia, CMLattice.sections
 
-pred leanExistsConjugateSectionHolds()
+macro leanExistsConjugateSectionHolds =
+  forall c: CMLattice; forall c2: CMLattice; forall sigma: ComplexAutomorphism;
+    coefficientA1(c2) = applyAutomorphism(sigma, coefficientA1(c)) ->
+    forall z: Complex; exists y: Complex; exists mu: Complex;
+      (not (mu = complex.ZERO)) and
+      (applyFunction(thetaFunction(c2), z) = complex.ZERO -> y = latticeShift(c)) and
+      (forall m: Nat; forall f: ComplexFunction;
+         isSectionOfDegree(c, m, f) ->
+         exists g: ComplexFunction;
+           isSectionOfDegree(c2, m, g) and
+           taylorAtZero(c2, g) =
+             mulSeries(powerSeriesAtNatural(thetaQuotient(c, sigma, c2), m),
+               taylorVia(sigma, f)) and
+           applyFunction(g, z) =
+             complex.mul(complex.powerAtNatural(mu, m),
+               applyAutomorphism(sigma, applyFunction(f, y))))
 
 intheory leanExistsConjugateSection
 

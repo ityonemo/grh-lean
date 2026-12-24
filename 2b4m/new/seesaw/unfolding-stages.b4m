@@ -29,6 +29,15 @@ theory chosen_place_levels <<< "../data/chosen-place-levels.b4m"
 theory chain_valuation <<< "../columns/chain-valuation.b4m"
 theory integral_vacuum <<< "../curve/integral-vacuum.b4m"
 
+sort Grading = standard_lattice_level.Grading
+sort IdeleDatum = standard_lattice_level.IdeleDatum
+sort PlaceFinset = standard_lattice_level.PlaceFinset
+sort FiniteGroupElement = standard_lattice_level.FiniteGroupElement
+
+pred hasNearLines = standard_lattice_level.hasNearLines
+
+const ZERO_COMPLEX = complex.ZERO
+
 pred leanChainEquivariantHolds = names_at_split_level.leanChainEquivariantHolds
 pred leanRangeChosenHolds = chosen_place_levels.leanRangeChosenHolds
 pred leanPairWeilFiniteScalarFinHolds = names_at_split_level.leanPairWeilFiniteScalarFinHolds
@@ -244,7 +253,46 @@ qed
 // `hasNearLines_of_unfoldStage_ne_zero`: Lean signature: lemma hasNearLines_of_unfoldStage_ne_zero (φ : D.ramifiedColumns) (y₀ : y 0 ∈ chosenLevel) k hk g (e : unfoldStage ϑ φ ξ y k hk.step (gradingY k hk) g ≠ 0) : (D.gradingY k).HasNearLines D.ideleA ϑ.Q ((D.m - k + 1) / 2) k g.2
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanHasNearLinesOfUnfoldStageNeZeroHolds(D: Data, theta: DataTwist, k: Nat)
+// `D.ramifiedColumns`, the tuples `ξ : ∀ k, GInf D.E (D.signsY k)` and `y : ∀ k, Gf D.E ..`, and the points `g` of `U(Y_k)` paired with a finite point `g.2`
+
+sort RamifiedColumn
+sort StageRealFamily
+sort StageFiniteFamily
+sort StagePoint
+
+// `y 0 ∈ chosenLevel`
+
+pred hasInitialPointInChosenLevel(d: Data, y: StageFiniteFamily)
+
+// `unfoldStage ϑ φ ξ y k hk.step (gradingY k hk) g`
+
+oper unfoldStageValue(
+  d: Data,
+  theta: DataTwist,
+  phi: RamifiedColumn,
+  xi: StageRealFamily,
+  y: StageFiniteFamily,
+  k: Nat,
+  g: StagePoint) => Complex
+
+// `D.gradingY k`, `D.ideleA`, `ϑ.Q`, `(D.m - k + 1) / 2`, `g.2`
+
+oper gradingOfY(d: Data, k: Nat) => Grading
+oper ideleOfData(d: Data) => IdeleDatum
+oper twistPlaces(theta: DataTwist) => PlaceFinset
+oper nearLinesBound(d: Data, k: Nat) => Nat
+oper finitePointOf(g: StagePoint) => FiniteGroupElement
+
+// Lean: `lemma hasNearLines_of_unfoldStage_ne_zero (φ : D.ramifiedColumns) (y₀ : y 0 ∈ chosenLevel) k hk g (e : unfoldStage ϑ φ ξ y k hk.step (gradingY k hk) g ≠ 0) : (D.gradingY k).HasNearLines D.ideleA ϑ.Q ((D.m - k + 1) / 2) k g.2`, for k in the range of the stages (hk), `hk : k ≤ 2 * D.ϱ + 1` being `isGradingIndex`.
+
+macro leanHasNearLinesOfUnfoldStageNeZeroHolds(D, theta, k) =
+  pair_tensor_data.isGradingIndex(D, k) ->
+  forall phi: RamifiedColumn; forall xi: StageRealFamily; forall y: StageFiniteFamily;
+    hasInitialPointInChosenLevel(D, y) ->
+    forall g: StagePoint;
+      unfoldStageValue(D, theta, phi, xi, y, k, g) != ZERO_COMPLEX ->
+      hasNearLines(gradingOfY(D, k), ideleOfData(D), twistPlaces(theta), nearLinesBound(D, k), k,
+        finitePointOf(g))
 
 // `exists_eq_sub_centralGen`: Lean signature: lemma exists_eq_sub_centralGen {φ} : φ ∈ D.ramifiedColumns → ∃ ψ : D.Column, φ.1 = ψ.1 - algFormRep _ _ (scalarFin _ (D.centralGen w)) ψ
 // opaque: the vocabulary of the quoted Lean statement

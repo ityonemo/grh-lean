@@ -22,6 +22,9 @@ theory mathlib_f5 <<< "../../mathlib-f5.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
+oper primeAt = admissible_data.primeAt
+oper gcd = peano.gcd
+
 sort Nat = different.Nat
 sort Real = real.Real
 sort Parameters = different.Parameters
@@ -538,7 +541,64 @@ qed
 // `Data.piGBar_ne_zero` (`New/Seesaw/IndexTypes`): Lean signature: lemma piGBar_ne_zero : D.piGBar ≠ 0
 // opaque: D.piGBar, Data.piGBar_ne_zero
 
-pred thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D: Data)
+// the base field `D.E` of the data: its elements, with the star involution, and the data `D.piGBar`, `D.gProd`, `D.π`, `D.N`
+
+sort BaseFieldElement
+
+const ZERO_BASE_FIELD: BaseFieldElement
+
+oper mulBaseField(a: BaseFieldElement, b: BaseFieldElement) => BaseFieldElement
+oper starBaseField(a: BaseFieldElement) => BaseFieldElement
+oper naturalInBaseField(n: Nat) => BaseFieldElement
+oper piGBarOf(d: Data) => BaseFieldElement
+oper gProdOf(d: Data) => BaseFieldElement
+oper piOf(d: Data) => BaseFieldElement
+oper levelOf(d: Data) => BaseFieldElement
+
+// `↑(D.g i) ∈ w.1`, `w.q`, `D.IsChosen w`, `{w | D.IsChosen w}`
+
+pred primeLiesInFinitePlace(p: Nat, w: FinitePlace)
+
+oper normOfFinitePlace(w: FinitePlace) => Nat
+
+pred isChosenPlace(d: Data, w: FinitePlace)
+
+sort FinitePlaceSet
+
+oper chosenPlaces(d: Data) => FinitePlaceSet
+
+pred isFinitePlaceSet(s: FinitePlaceSet)
+
+// the characters `D.χ`, `D.ω`, `D.muFlat` and the residue character `D.ω w`
+
+sort AdelicCharacter
+sort ResidueCharacter
+sort CharacterWeight
+sort TamePart
+
+oper chiOf(d: Data) => AdelicCharacter
+oper omegaTameOf(d: Data) => TamePart
+oper muFlatOf(d: Data) => AdelicCharacter
+oper omegaAtPlace(d: Data, w: FinitePlace) => ResidueCharacter
+
+const ONE_RESIDUE_CHARACTER: ResidueCharacter
+const ZERO_CHARACTER_WEIGHT: CharacterWeight
+const TRIVIAL_TAME_PART: TamePart
+
+oper negatedFirstWeight(d: Data) => CharacterWeight
+
+pred hasCharacterWeight(chi: AdelicCharacter, e: CharacterWeight, psi: TamePart)
+
+oper orderOfResidueCharacter(chi: ResidueCharacter) => Nat
+oper omegaOrder(d: Data) => Nat
+
+// `Fintype.card D.RowIndex`
+
+oper cardRowIndex(d: Data) => Nat
+
+// Lean: `lemma piGBar_ne_zero : D.piGBar ≠ 0`.
+
+macro thePiGeneratorOfTheChosenPlacesIsNonzeroHolds(D) = piGBarOf(D) != ZERO_BASE_FIELD
 
 intheory thePiGeneratorOfTheChosenPlacesIsNonzero
 
@@ -570,7 +630,13 @@ qed
 // `q_eq_g`: If a finite place w of E lies above the prime g_i of the data, then its absolute norm equals g_i; that is, w has residue degree one. [Lean: lemma q_eq_g {i} {w : FinPlace D.E} : ↑(D.g i) ∈ w.1 → w.q = D.g i]
 // opaque: D.g, D.E, w.q
 
-pred aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D: Data, i: Nat, w: FinitePlace)
+// Lean: `lemma q_eq_g {i} {w : FinPlace D.E} : ↑(D.g i) ∈ w.1 → w.q = D.g i`.
+// The index `i : Fin 2` of `D.g` is `i < 2`.
+
+macro aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNormHolds(D, i, w) =
+  lessThanNat(i, TWO_NAT) ->
+  primeLiesInFinitePlace(primeAt(D, i), w) ->
+  normOfFinitePlace(w) = primeAt(D, i)
 
 intheory aFinitePlaceAboveALevelPrimeHasThatPrimeAsItsNorm
 
@@ -614,7 +680,10 @@ qed
 // `omega_eq_one_of_not_isChosen`: [Lean: @[simp] lemma omega_eq_one_of_not_isChosen : ¬D.IsChosen w → D.ω w = 1]
 // opaque: D.IsChosen
 
-pred theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds(D: Data, w: FinitePlace)
+// Lean: `@[simp] lemma omega_eq_one_of_not_isChosen : ¬D.IsChosen w → D.ω w = 1`.
+
+macro theResidueCharacterIsTrivialAtAPlaceThatIsNotChosenHolds(D, w) =
+  (not isChosenPlace(D, w)) -> omegaAtPlace(D, w) = ONE_RESIDUE_CHARACTER
 
 intheory theResidueCharacterIsTrivialAtAPlaceThatIsNotChosen
 
@@ -637,7 +706,10 @@ qed
 // `piGBar_mul_star`: [Lean: lemma piGBar_mul_star : D.piGBar * star D.piGBar = D.gProd]
 // opaque: D.piGBar, D.gProd
 
-pred thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D: Data)
+// Lean: `lemma piGBar_mul_star : D.piGBar * star D.piGBar = D.gProd`.
+
+macro thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimesHolds(D) =
+  mulBaseField(piGBarOf(D), starBaseField(piGBarOf(D))) = gProdOf(D)
 
 intheory thePiGeneratorTimesItsConjugateIsTheProductOfTheLevelPrimes
 
@@ -685,7 +757,10 @@ qed
 // `chi_hasWeight`: The character χ = `Data.χ` of U(1)(𝔸) has weight 0 and tame part ω = `Data.ω`. [Lean: lemma chi_hasWeight : D.χ.HasWeight 0 D.ω]
 // opaque: adeles
 
-pred theCharacterChiHasWeightZeroAndTameResidueCharacterHolds(D: Data)
+// Lean: `lemma chi_hasWeight : D.χ.HasWeight 0 D.ω`.
+
+macro theCharacterChiHasWeightZeroAndTameResidueCharacterHolds(D) =
+  hasCharacterWeight(chiOf(D), ZERO_CHARACTER_WEIGHT, omegaTameOf(D))
 
 intheory theCharacterChiHasWeightZeroAndTameResidueCharacter
 
@@ -705,7 +780,10 @@ qed
 // `muFlat_hasWeight`: The character μ♭ = `Data.muFlat` of U(1)(𝔸) has weight σ ↦ −w₀(σ) and trivial tame part. [Lean: lemma muFlat_hasWeight : D.muFlat.HasWeight (-D.w 0 ·) 1]
 // opaque: adeles, D.muFlat.HasWeight, D.w, Data.muFlat
 
-pred theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds(D: Data)
+// Lean: `lemma muFlat_hasWeight : D.muFlat.HasWeight (-D.w 0 ·) 1`.
+
+macro theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePartHolds(D) =
+  hasCharacterWeight(muFlatOf(D), negatedFirstWeight(D), TRIVIAL_TAME_PART)
 
 intheory theCharacterMuFlatHasTheNegatedFirstWeightAndTrivialTamePart
 
@@ -725,7 +803,16 @@ qed
 // `exists_cofactor`: Lean signature: lemma exists_cofactor {i} : ∃ c : ℕ, D.piGBar * star D.piGBar = D.g i * c ∧ (D.g i).Coprime c
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsCofactorHolds(D: Data, i: Nat)
+// Lean: `lemma exists_cofactor {i} : ∃ c : ℕ, D.piGBar * star D.piGBar = D.g i * c ∧ (D.g i).Coprime c`.
+// The index `i : Fin 2` of `D.g` is `i < 2`.
+
+macro leanExistsCofactorHolds(D, i) =
+  lessThanNat(i, TWO_NAT) ->
+  exists c: Nat;
+    mulBaseField(piGBarOf(D), starBaseField(piGBarOf(D))) =
+      naturalInBaseField(mulNat(primeAt(D, i), c)) and
+    gcd(primeAt(D, i), c) = ONE_NAT
+
 pred theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime = good_idempotent.theLevelNormOfAPlaceOfTheTwistSetLiesInTheChosenModulusAwayFromThePiAndTheLevelPrime
 pred distinctPrimesAreCoprimeHolds = mathlib_l5.distinctPrimesAreCoprimeHolds
 
@@ -761,7 +848,11 @@ intheory theProductOfThePiGeneratorAndItsConjugateIsTheLevelPrimeTimesACoprimeCo
 // `orderOf_ω`: Lean signature: /-- At a chosen place w of E, the residue character ω_w has order exactly M_ω = (N₀d)^{s+6}. -/ lemma orderOf_ω (h : D.IsChosen w) : orderOf (D.ω w) = P.Mω D.s
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanOrderOfOmegaHolds(D: Data, w: FinitePlace)
+// Lean: `lemma orderOf_ω (h : D.IsChosen w) : orderOf (D.ω w) = P.Mω D.s`: at a chosen place the residue character `ω_w` has order exactly `M_ω = (N₀ d)^{s+6}`, written as `omegaOrder`.
+
+macro leanOrderOfOmegaHolds(D, w) =
+  isChosenPlace(D, w) -> orderOfResidueCharacter(omegaAtPlace(D, w)) = omegaOrder(D)
+
 pred aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds = mathlib_f5.aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds
 pred anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds = mathlib_f5.anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds
 pred theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds = mathlib_f5.theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds
@@ -799,7 +890,10 @@ intheory theResidueCharacterAtAChosenPlaceHasOrderTheOmegaLevel
 // `finite_isChosen`: Lean signature: lemma finite_isChosen : {w | D.IsChosen w}.Finite
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanFiniteIsChosenHolds(D: Data)
+// Lean: `lemma finite_isChosen : {w | D.IsChosen w}.Finite`.
+
+macro leanFiniteIsChosenHolds(D) = isFinitePlaceSet(chosenPlaces(D))
+
 pred aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds = mathlib_f5.aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds
 
 // `finite_isChosen`.
@@ -824,7 +918,14 @@ intheory theChosenPlacesOfTheDataAreFinite
 // `isChosen_iff`: Lean signature: lemma isChosen_iff : D.IsChosen w ↔ ∃ i, D.IsChosen w ∧ ↑(D.g i) ∈ w.1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsChosenIffHolds(D: Data, w: FinitePlace)
+// Lean: `lemma isChosen_iff : D.IsChosen w ↔ ∃ i, D.IsChosen w ∧ ↑(D.g i) ∈ w.1`.
+// The index `i : Fin 2` of `D.g` is `i < 2`.
+
+macro leanIsChosenIffHolds(D, w) =
+  isChosenPlace(D, w) iff
+  (exists i: Nat;
+     lessThanNat(i, TWO_NAT) and isChosenPlace(D, w) and primeLiesInFinitePlace(primeAt(D, i), w))
+
 pred anIdealIsClosedUnderMultiplicationByAnyElementHolds = mathlib_f5.anIdealIsClosedUnderMultiplicationByAnyElementHolds
 
 // `isChosen_iff`.
@@ -855,7 +956,9 @@ intheory aChosenPlaceContainsOneOfTheLevelPrimes
 // `card_rowIndex` (`new/seesaw/index-types.b4m`): `lemma card_rowIndex : Fintype.card D.RowIndex = D.r`
 // opaque: Fintype, D.RowIndex, D.r, Fintype.card
 
-pred theCardRowIndexResultHolds(D: Data)
+// Lean: `lemma card_rowIndex : Fintype.card D.RowIndex = D.r`.
+
+macro theCardRowIndexResultHolds(D) = cardRowIndex(D) = rankOf(D)
 
 hole theCardRowIndexResultInternals: forall D: Data; theCardRowIndexResultHolds(D)
 
@@ -871,7 +974,9 @@ qed
 // `π_mul_star` (`New/Seesaw/IndexTypes`): Lean signature: lemma π_mul_star : D.π * star D.π = D.N
 // opaque: the vocabulary of the quoted Lean statement
 
-pred leanMulStarHolds(D: Data)
+// Lean: `lemma π_mul_star : D.π * star D.π = D.N`.
+
+macro leanMulStarHolds(D) = mulBaseField(piOf(D), starBaseField(piOf(D))) = levelOf(D)
 
 // `π_mul_star`.
 hole leanMulStarInternals: forall D: Data; leanMulStarHolds(D)

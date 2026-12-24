@@ -40,6 +40,7 @@ theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
 
 pred aMatrixWithinOneOfTheIdentityInNormHasPositiveDefiniteHermitianPartHolds = mathlib_j5.aMatrixWithinOneOfTheIdentityInNormHasPositiveDefiniteHermitianPartHolds
 pred aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNormHolds = mathlib_j5.aStarProjectionTimesAMatrixOfBoundedNormHasBoundedNormHolds
@@ -81,6 +82,273 @@ oper twoPowerSizeTimesDeterminantNorm = mathlib_lib.twoPowerSizeTimesDeterminant
 oper composeHomomorphisms = mathlib_lib.composeHomomorphisms
 oper sourceOfHomomorphism = mathlib_lib.sourceOfHomomorphism
 oper targetOfHomomorphism = mathlib_lib.targetOfHomomorphism
+
+const ONE_REAL = real.ONE
+const ONE = complex.ONE
+
+oper mulReal = real.mul
+oper re = complex.re
+oper conj = complex.conj
+oper mul = complex.mul
+
+// Lean `Matrix n n ℂ` and `n → ℂ` for a finite index type n: one sort of matrices, one of vectors, one of
+// index selectors `p : n → Prop` and one of indices, the index type itself is not tracked.
+// to relocate to lib/general/linear-algebra/base.b4m
+
+sort ComplexVector
+sort ComplexSubspace
+sort IndexSelector
+sort MatrixIndex
+sort SignFamily
+
+const ONE_MATRIX: ComplexMatrix
+
+oper transposeMatrix(x: ComplexMatrix) => ComplexMatrix
+oper conjugateTranspose(x: ComplexMatrix) => ComplexMatrix
+oper matrixMul(x: ComplexMatrix, y: ComplexMatrix) => ComplexMatrix
+oper matrixSub(x: ComplexMatrix, y: ComplexMatrix) => ComplexMatrix
+oper determinant(x: ComplexMatrix) => Complex
+oper entryOf(x: ComplexMatrix, i: MatrixIndex, j: MatrixIndex) => Complex
+oper operatorNorm(x: ComplexMatrix) => Real
+oper supNorm(v: ComplexVector) => Real
+oper starDot(v: ComplexVector, w: ComplexVector) => Complex
+oper mulVecComplex(x: ComplexMatrix, v: ComplexVector) => ComplexVector
+
+// `principalMinor x p`: the determinant of the submatrix of x on the indices satisfying p
+
+oper principalMinor(x: ComplexMatrix, p: IndexSelector) => Complex
+
+// `diagonal (if p · then 1 else 0)`
+
+oper diagonalIndicator(p: IndexSelector) => ComplexMatrix
+
+// `signMatrix ε`
+
+oper signMatrix(eps: SignFamily) => ComplexMatrix
+
+// `p i`
+
+pred isSelected(p: IndexSelector, i: MatrixIndex)
+
+// p is a selector on the index type of x
+
+pred isSelectorFor(p: IndexSelector, x: ComplexMatrix)
+
+// `Matrix.IsAccretive`: `(A + Aᴴ).PosDef`
+
+pred isAccretive(a: ComplexMatrix)
+
+// `Matrix.IsHermitian`
+
+pred isHermitian(a: ComplexMatrix)
+
+// `v ∈ S` for a complex subspace S of `m → ℂ`
+
+pred isInSubspace(v: ComplexVector, s: ComplexSubspace)
+
+// `x ∈ blockDiagAlg ε`
+
+pred isInBlockDiagAlg(eps: SignFamily, x: ComplexMatrix)
+
+// `z ≤ w` on ℂ is the partial order `re z ≤ re w ∧ im z = im w`
+
+macro lessOrEqualComplex(z, w) = lessOrEqualReal(re(z), re(w)) and im(z) = im(w)
+
+// Matrices, vectors and polynomials over a commutative ring A, a subring R of A and a ring homomorphism: one
+// sort each, the index types of Lean's `Matrix m n A` are not tracked.
+// to relocate to lib/general/linear-algebra/adelic-ring-defs.b4m
+
+sort RingElement
+sort Subring
+sort RingMatrix
+sort RingVector
+sort RingPolynomial
+
+pred isInSubring(a: RingElement, r: Subring)
+
+// two matrices have the same index types
+
+pred haveSameShape(m: RingMatrix, n: RingMatrix)
+
+// the column index type of m is the index type of v
+
+pred canMultiply(m: RingMatrix, v: RingVector)
+
+// `IsIntMatrix R M`: every entry of M lies in R
+
+pred isIntMatrix(r: Subring, m: RingMatrix)
+
+// `v ∈ intVectors R n`
+
+pred isIntVector(r: Subring, v: RingVector)
+
+// `k ∈ intGL n R`
+
+pred isInIntGL(r: Subring, k: RingMatrix)
+
+oper addRingMatrix(m: RingMatrix, n: RingMatrix) => RingMatrix
+oper subRingMatrix(m: RingMatrix, n: RingMatrix) => RingMatrix
+oper scaleRingMatrix(a: RingElement, m: RingMatrix) => RingMatrix
+oper transposeRingMatrix(m: RingMatrix) => RingMatrix
+oper inverseRingMatrix(k: RingMatrix) => RingMatrix
+oper mulRingMatrix(m: RingMatrix, n: RingMatrix) => RingMatrix
+oper mulVec(m: RingMatrix, v: RingVector) => RingVector
+
+// `Polynomial.aeval x q`, `Matrix.charpoly`, `Matrix.map`, `Polynomial.map`
+
+oper aevalMatrix(x: RingMatrix, q: RingPolynomial) => RingMatrix
+oper charpoly(m: RingMatrix) => RingPolynomial
+oper mapMatrix(psi: RingHomomorphism, m: RingMatrix) => RingMatrix
+oper mapPolynomial(psi: RingHomomorphism, q: RingPolynomial) => RingPolynomial
+
+// `IsUnit M` for a square matrix, `IsCoprime p q`
+
+pred isUnitMatrix(m: RingMatrix)
+pred isCoprime(p: RingPolynomial, q: RingPolynomial)
+
+// a group, its subgroups and the subgroup `classAut H K g`
+// to relocate to lib/general/groups.b4m
+
+sort GroupElement
+sort Subgroup
+
+pred isInSubgroup(a: GroupElement, h: Subgroup)
+
+oper mulGroup(a: GroupElement, b: GroupElement) => GroupElement
+oper inverseGroup(a: GroupElement) => GroupElement
+oper classAut(h: Subgroup, k: Subgroup, g: GroupElement) => Subgroup
+
+sort Int = integer.Int
+
+const ZERO_INT = integer.ZERO
+const TWO_REAL = real.TWO
+
+pred lessThanInt = integer.lessThan
+pred nonzeroReal = real.nonzero
+
+oper recipReal = real.recip
+oper absComplex = complex.abs
+oper expComplex = complex.exp
+oper fromReal = complex.fromReal
+oper add = complex.add
+
+macro lessOrEqualInt(a, b) = lessThanInt(a, b) or a = b
+
+// Lean `Matrix n n ℂ` operations used by the exponential-surjectivity and framed-coefficient lemmas: the index
+// type is not tracked.
+// to relocate to lib/general/linear-algebra/base.b4m
+
+sort Weight
+sort IndexRelation
+sort UnitSign
+sort MatrixPath
+sort ComplexPath
+
+oper addMatrix(x: ComplexMatrix, y: ComplexMatrix) => ComplexMatrix
+oper inverseMatrix(x: ComplexMatrix) => ComplexMatrix
+oper scaleComplexMatrix(c: Complex, x: ComplexMatrix) => ComplexMatrix
+oper trace(x: ComplexMatrix) => Complex
+oper frobeniusNorm(x: ComplexMatrix) => Real
+oper l2Norm(v: ComplexVector) => Real
+
+// `logOneAdd X`: the integral `∫ s in 0..1, (1 + s • X)⁻¹ * X`
+
+oper logOneAdd(x: ComplexMatrix) => ComplexMatrix
+
+// `entryMask r X`: the matrix X with the entries (i, j) not satisfying r zeroed
+
+oper entryMask(r: IndexRelation, x: ComplexMatrix) => ComplexMatrix
+
+// `IsStarProjection P`
+
+pred isStarProjection(p: ComplexMatrix)
+
+// `blockDiagPart ε x`, `ε i`
+
+oper blockDiagPart(eps: SignFamily, x: ComplexMatrix) => ComplexMatrix
+oper signAt(eps: SignFamily, i: MatrixIndex) => UnitSign
+
+// `weightMinors w x`, the weights `w : n → ℤ`: `fun _ ↦ c`, `fun i ↦ if p i then c else 0`, `-w`,
+// `fun i ↦ w i + if p i then c else 0`, and `w i`
+
+oper weightMinors(w: Weight, x: ComplexMatrix) => Complex
+oper constWeight(c: Int) => Weight
+oper indicatorWeight(p: IndexSelector, c: Int) => Weight
+oper negWeight(w: Weight) => Weight
+oper shiftWeight(w: Weight, p: IndexSelector, c: Int) => Weight
+oper weightAt(w: Weight, i: MatrixIndex) => Int
+
+// the weight is indexed by the index type of x
+
+pred isWeightFor(w: Weight, x: ComplexMatrix)
+
+// `z ^ k` for k : ℤ
+
+oper zpowComplex(z: Complex, k: Int) => Complex
+
+// a path `γ : ℝ → Matrix n n ℂ`, `γ s`, `fun t ↦ (γ t).det`, `HasDerivAt γ Y s`, and `HasDerivAt f d s` for `f : ℝ → ℂ`
+
+oper atPath(gamma: MatrixPath, s: Real) => ComplexMatrix
+oper detPath(gamma: MatrixPath) => ComplexPath
+
+pred hasDerivAtMatrixPath(gamma: MatrixPath, y: ComplexMatrix, s: Real)
+pred hasDerivAtComplexPath(f: ComplexPath, d: Complex, s: Real)
+
+const ZERO_NAT = peano.ZERO
+
+// Compact and open subgroups of a topological group and `Subgroup.relIndex`
+// to relocate to lib/general/groups.b4m
+
+pred isCompactSubgroup(k: Subgroup)
+pred isOpenSubgroup(h: Subgroup)
+
+oper relIndex(h: Subgroup, k: Subgroup) => Nat
+
+// The unitary group `U J` and `USign ε`, an element g and its matrix `g.1.1`; `maxCompactU ε`
+// to relocate to lib/general/linear-algebra/exp-surjective.b4m
+
+sort UElement
+sort IndexPermutation
+
+oper matrixOfU(g: UElement) => ComplexMatrix
+oper permuteIndex(tau: IndexPermutation, j: MatrixIndex) => MatrixIndex
+
+pred isInUSign(eps: SignFamily, g: UElement)
+pred isInMaxCompactU(eps: SignFamily, g: UElement)
+
+// Further matrix operations over a commutative ring: the Kronecker product, the determinant, products and powers
+// of ring elements, block matrices, columns and ranges of matrices over a field, star-stable subrings
+// to relocate to lib/general/linear-algebra/base.b4m
+
+sort RingIndex
+
+const ZERO_RING_MATRIX: RingMatrix
+const ONE_RING_MATRIX: RingMatrix
+
+oper kroneckerRingMatrix(a: RingMatrix, d: RingMatrix) => RingMatrix
+oper detRing(m: RingMatrix) => RingElement
+oper mulRing(a: RingElement, b: RingElement) => RingElement
+oper powRing(a: RingElement, k: Nat) => RingElement
+oper fromBlocks(a: RingMatrix, b: RingMatrix, c: RingMatrix, d: RingMatrix) => RingMatrix
+oper negRingMatrix(m: RingMatrix) => RingMatrix
+oper conjTransposeRingMatrix(m: RingMatrix) => RingMatrix
+oper columnOf(m: RingMatrix, b: RingIndex) => RingVector
+
+// the square matrix m is indexed by a type of cardinality n
+
+pred hasSize(m: RingMatrix, n: Nat)
+
+// `v ∈ x.mulVecLin.range`
+
+pred isInRange(v: RingVector, x: RingMatrix)
+
+// `x.mulVecLin.ker ≤ y.mulVecLin.range`
+
+pred isKernelInRange(x: RingMatrix, y: RingMatrix)
+
+// `IsStarStable R`
+
+pred isStarStable(r: Subring)
 
 // What this file proves:
 
@@ -354,9 +622,11 @@ qed
 pred aCompactSubgroupHasMeasureEqualToTheIndexTimesTheMeasureOfTheIntersectionStatement()
 
 // `relIndex_ne_zero`: [Lean: lemma IsCompact.relIndex_ne_zero : H.relIndex K ≠ 0]
-// opaque: Subgroup.relIndex, IsCompact, instance [IsOpen H]
+// Lost: the ambient topological group G.
 
-pred aCompactSubgroupHasNonzeroRelativeIndexInAnOpenSubgroupHolds()
+macro aCompactSubgroupHasNonzeroRelativeIndexInAnOpenSubgroupHolds =
+  forall h: Subgroup; forall k: Subgroup;
+    isOpenSubgroup(h) -> isCompactSubgroup(k) -> relIndex(h, k) != ZERO_NAT
 
 hole aCompactSubgroupHasNonzeroRelativeIndexInAnOpenSubgroupInternals:
   mathlib_g1.anOpenSubgroupOfACompactGroupHasFiniteIndexHolds() ->
@@ -1178,9 +1448,10 @@ proof
 qed
 
 // `Membership.mem.isIntMatrix_inv`: lemma Membership.mem.isIntMatrix_inv : k ∈ intGL n R → IsIntMatrix R k⁻¹.1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient ring A and the index type n; `k` is the matrix `k.1` of the unit.
 
-pred theIsIntMatrixInvFactHolds()
+macro theIsIntMatrixInvFactHolds =
+  forall r: Subring; forall k: RingMatrix; isInIntGL(r, k) -> isIntMatrix(r, inverseRingMatrix(k))
 
 hole theIsIntMatrixInvFactInternals:
   mathlib_l1.aSubgroupIsClosedUnderInversesHolds() ->
@@ -1222,9 +1493,13 @@ proof
 qed
 
 // `det_kronecker'`: lemma det_kronecker' : (A ⊗ₖ D).det = A.det ^ Fintype.card n * D.det ^ Fintype.card m
-// opaque: Fintype, Fintype.card, A.det, D.det
+// Lost: the commutative ring R and the index types; the index type of A has cardinality m and that of D has cardinality n.
 
-pred theDetKroneckerFactHolds(m: Nat, n: Nat)
+macro theDetKroneckerFactHolds(m, n) =
+  forall a: RingMatrix; forall d: RingMatrix;
+    hasSize(a, m) ->
+    hasSize(d, n) ->
+    detRing(kroneckerRingMatrix(a, d)) = mulRing(powRing(detRing(a), n), powRing(detRing(d), m))
 
 hole theDetKroneckerFactInternals:
   mathlib_g1.theDeterminantOfAKroneckerProductIsAProductOfPowersOfTheDeterminantsHolds() ->
@@ -1244,9 +1519,12 @@ proof
 qed
 
 // `exists_mul_eq_of_col_mem_range`: lemma Filling.exists_mul_eq_of_col_mem_range {y} (h : ∀ b, y.col b ∈ x.mulVecLin.range) : ∃ s : Matrix n l k, x * s = y
-// opaque: Matrix, Filling.exists_mul_eq_of_col_mem_range, x.mulVecLin.range, y.col
+// Lost: the field k and the index types l, m, n.
 
-pred theExistsMulEqOfColMemRangeFactHolds()
+macro theExistsMulEqOfColMemRangeFactHolds =
+  forall x: RingMatrix; forall y: RingMatrix;
+    (forall b: RingIndex; isInRange(columnOf(y, b), x)) ->
+    exists s: RingMatrix; mulRingMatrix(x, s) = y
 
 hole theExistsMulEqOfColMemRangeFactInternals:
   mathlib_g1.aMatrixIsDeterminedByItsColumnsHolds() -> theExistsMulEqOfColMemRangeFactHolds()
@@ -1319,9 +1597,15 @@ proof
 qed
 
 // `inv_fromBlocks_zero₂₁_of_isUnit_iff'`: lemma inv_fromBlocks_zero₂₁_of_isUnit_iff' B (h : IsUnit A ↔ IsUnit D) : (fromBlocks A B 0 D)⁻¹ = fromBlocks A⁻¹ (-(A⁻¹ * B * D⁻¹)) 0 D⁻¹
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the commutative ring and the index types; the blocks A and D are square.
 
-pred theInvFromBlocksZeroOfIsUnitIffFactHolds()
+macro theInvFromBlocksZeroOfIsUnitIffFactHolds =
+  forall a: RingMatrix; forall b: RingMatrix; forall d: RingMatrix;
+    (isUnitMatrix(a) iff isUnitMatrix(d)) ->
+    inverseRingMatrix(fromBlocks(a, b, ZERO_RING_MATRIX, d)) =
+      fromBlocks(inverseRingMatrix(a),
+        negRingMatrix(mulRingMatrix(mulRingMatrix(inverseRingMatrix(a), b), inverseRingMatrix(d))),
+        ZERO_RING_MATRIX, inverseRingMatrix(d))
 
 hole theInvFromBlocksZeroOfIsUnitIffFactInternals:
   mathlib_g1.theInverseOfABlockUpperTriangularMatrixIsGivenByTheInversesOfTheDiagonalBlocksHolds() ->
@@ -1341,9 +1625,12 @@ proof
 qed
 
 // `det_fromBlocks_zero₂₁'` (`lib/general/linear-algebra.b4m`): (statement as in the Lean declaration)
-// opaque: the vocabulary of the quoted Lean statement
+// Lean: lemma det_fromBlocks_zero₂₁' B : (fromBlocks A B 0 D).det = A.det * D.det
+// Lost: the commutative ring and the index types; the blocks A and D are square.
 
-pred theDetFromBlocksZeroResultHolds()
+macro theDetFromBlocksZeroResultHolds =
+  forall a: RingMatrix; forall b: RingMatrix; forall d: RingMatrix;
+    detRing(fromBlocks(a, b, ZERO_RING_MATRIX, d)) = mulRing(detRing(a), detRing(d))
 
 hole theDetFromBlocksZeroResultInternals:
   mathlib_g1.theDeterminantOfABlockUpperTriangularMatrixIsTheProductOfTheDiagonalDeterminantsHolds() ->
@@ -1456,9 +1743,11 @@ proof
 qed
 
 // `IsIntMatrix.mulVec`: [Lean: lemma IsIntMatrix.mulVec [Fintype n] {v} : IsIntMatrix R M → v ∈ intVectors R n → M *ᵥ v ∈ intVectors R m]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient ring A and the index types m, n; the shape is `canMultiply(M, v)`.
 
-pred theLemmaIsIntMatrixMulVecHolds()
+macro theLemmaIsIntMatrixMulVecHolds =
+  forall r: Subring; forall m: RingMatrix; forall v: RingVector;
+    canMultiply(m, v) -> isIntMatrix(r, m) -> isIntVector(r, v) -> isIntVector(r, mulVec(m, v))
 
 hole theLemmaIsIntMatrixMulVecInternals: theLemmaIsIntMatrixMulVecHolds()
 
@@ -1472,9 +1761,10 @@ proof
 qed
 
 // `isIntMatrix_inv` (`lib/general/linear-algebra.b4m`): `lemma Membership.mem.isIntMatrix_inv : k ∈ intGL n R → IsIntMatrix R k⁻¹.1`
-// opaque: Matrix, Membership.mem.isIntMatrix_inv
+// Lost: the ambient ring A and the index type n; `k` is the matrix `k.1` of the unit.
 
-pred theIsIntMatrixInvResultHolds()
+macro theIsIntMatrixInvResultHolds =
+  forall r: Subring; forall k: RingMatrix; isInIntGL(r, k) -> isIntMatrix(r, inverseRingMatrix(k))
 
 hole theIsIntMatrixInvResultInternals:
   mathlib_l1.aSubgroupIsClosedUnderInversesHolds() ->
@@ -1498,9 +1788,11 @@ proof
 qed
 
 // `mulVec_mem_intVectors_iff`: lemma mulVec_mem_intVectors_iff (h : k ∈ intGL n R) {w} : k *ᵥ w ∈ intVectors R n ↔ w ∈ intVectors R n
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient ring A and the index type n; the shape is `canMultiply(k, w)`.
 
-pred theMulVecMemIntVectorsIffFactHolds()
+macro theMulVecMemIntVectorsIffFactHolds =
+  forall r: Subring; forall k: RingMatrix; forall w: RingVector;
+    isInIntGL(r, k) -> canMultiply(k, w) -> (isIntVector(r, mulVec(k, w)) iff isIntVector(r, w))
 
 hole theMulVecMemIntVectorsIffFactInternals:
   theIsIntMatrixInvResultHolds() ->
@@ -1524,9 +1816,11 @@ proof
 qed
 
 // `principalMinor_transpose`: @[simp] lemma principalMinor_transpose : principalMinor xᵀ p = principalMinor x p
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type of x, recorded by `isSelectorFor(p, x)`.
 
-pred thePrincipalMinorTransposeFactHolds()
+macro thePrincipalMinorTransposeFactHolds =
+  forall x: ComplexMatrix; forall p: IndexSelector;
+    isSelectorFor(p, x) -> principalMinor(transposeMatrix(x), p) = principalMinor(x, p)
 
 hole thePrincipalMinorTransposeFactInternals:
   mathlib_d1.theDeterminantOfATransposeIsTheDeterminantAndOfAConjugateByAMatrixWithATwoSidedInverseIsTheDeterminantHolds() ->
@@ -1606,9 +1900,17 @@ proof
 qed
 
 // `principalMinor_mul`: [Lean: lemma principalMinor_mul (h : ∀ i j k, p i → ¬p j → p k → x i j = 0 ∨ b j k = 0) : principalMinor (x * b) p = principalMinor x p * principalMinor b p]
-// opaque: principalMinor
+// Lost: the index type n, recorded by `isSelectorFor(p, x)`.
 
-pred thePrincipalMinorOfAProductIsTheProductOfThePrincipalMinorsUnderAVanishingConditionHolds()
+macro thePrincipalMinorOfAProductIsTheProductOfThePrincipalMinorsUnderAVanishingConditionHolds =
+  forall x: ComplexMatrix; forall b: ComplexMatrix; forall p: IndexSelector;
+    isSelectorFor(p, x) ->
+    (forall i: MatrixIndex; forall j: MatrixIndex; forall k: MatrixIndex;
+       isSelected(p, i) ->
+       (not isSelected(p, j)) ->
+       isSelected(p, k) ->
+       (entryOf(x, i, j) = ZERO or entryOf(b, j, k) = ZERO)) ->
+    principalMinor(matrixMul(x, b), p) = mul(principalMinor(x, p), principalMinor(b, p))
 
 hole thePrincipalMinorOfAProductIsTheProductOfThePrincipalMinorsUnderAVanishingConditionInternals:
   mathlib_e6.theBlocksOfAProductAreTheSumOfTheBlockProductsHolds() ->
@@ -1737,9 +2039,10 @@ proof
 qed
 
 // `norm_sq_le_re_star_dot`: lemma norm_sq_le_re_star_dot : ‖x‖ ^ 2 ≤ (star x ⬝ᵥ x).re
-// opaque: sup norm on ι → ℂ, star x ⬝ᵥ x
+// Lost: the index type of the vector x.
 
-pred theNormSqLeReStarDotFactHolds()
+macro theNormSqLeReStarDotFactHolds =
+  forall x: ComplexVector; lessOrEqualReal(mulReal(supNorm(x), supNorm(x)), re(starDot(x, x)))
 
 hole theNormSqLeReStarDotFactInternals:
   mathlib_g1.theConjugateDotProductOfAMatrixVectorProductIsComputedByTheConjugateTransposeAndComparedWithTheNormHolds() ->
@@ -1759,9 +2062,13 @@ proof
 qed
 
 // `principalMinor_eq_det`: lemma principalMinor_eq_det : principalMinor x p = (1 - diagonal (if p · then 1 else 0) * (1 - x)).det
-// opaque: principalMinor, Matrix.diagonal, Matrix.det
+// Lost: the index type of x, recorded by `isSelectorFor(p, x)`; the identity matrix `1` is one constant for all sizes.
 
-pred thePrincipalMinorEqDetFactHolds()
+macro thePrincipalMinorEqDetFactHolds =
+  forall x: ComplexMatrix; forall p: IndexSelector;
+    isSelectorFor(p, x) ->
+    principalMinor(x, p) =
+      determinant(matrixSub(ONE_MATRIX, matrixMul(diagonalIndicator(p), matrixSub(ONE_MATRIX, x))))
 
 hole thePrincipalMinorEqDetFactInternals:
   theTwoBlockTriangularDetFactHolds() -> thePrincipalMinorEqDetFactHolds()
@@ -1779,9 +2086,13 @@ proof
 qed
 
 // `hasDerivAt_det`: lemma hasDerivAt_det {γ : ℝ → Matrix n n ℂ} {Y s} (e : γ s = 1) (h : HasDerivAt γ Y s) : HasDerivAt (γ · |>.det) Y.trace s
-// opaque: Matrix, Y.trace
+// Lost: the index type n.
 
-pred theHasDerivAtDetFactHolds(s: Real)
+macro theHasDerivAtDetFactHolds(s) =
+  forall gamma: MatrixPath; forall y: ComplexMatrix;
+    atPath(gamma, s) = ONE_MATRIX ->
+    hasDerivAtMatrixPath(gamma, y, s) ->
+    hasDerivAtComplexPath(detPath(gamma), trace(y), s)
 
 hole theHasDerivAtDetFactInternals:
   mathlib_g1.theDeterminantIsDifferentiableAlongACurveWithDerivativeGivenByTheCramerFormulaHolds() ->
@@ -1871,9 +2182,13 @@ proof
 qed
 
 // `sylvester_law_of_inertia`: lemma sylvester_law_of_inertia {s t} (e : hᴴ * signMatrix s * h = signMatrix t) : ∃ τ : Perm n, ∀ j, s (τ j) = t j
-// opaque: Matrix
+// Lost: the index type n.
 
-pred theSylvesterLawOfInertiaFactHolds()
+macro theSylvesterLawOfInertiaFactHolds =
+  forall s: SignFamily; forall t: SignFamily; forall h: ComplexMatrix;
+    matrixMul(matrixMul(conjugateTranspose(h), signMatrix(s)), h) = signMatrix(t) ->
+    exists tau: IndexPermutation; forall j: MatrixIndex;
+      signAt(s, permuteIndex(tau, j)) = signAt(t, j)
 
 hole theSylvesterLawOfInertiaFactInternals:
   mathlib_g1.theDeterminantIsTheSignedSumOverPermutationsAndAPositiveDefiniteMatrixHasPositiveDeterminantHolds() ->
@@ -1903,9 +2218,11 @@ proof
 qed
 
 // `principalMinor_conjTranspose`: @[simp] lemma principalMinor_conjTranspose : principalMinor xá´´ p = conj (principalMinor x p)
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type of x, recorded by `isSelectorFor(p, x)`.
 
-pred thePrincipalMinorConjTransposeFactHolds()
+macro thePrincipalMinorConjTransposeFactHolds =
+  forall x: ComplexMatrix; forall p: IndexSelector;
+    isSelectorFor(p, x) -> principalMinor(conjugateTranspose(x), p) = conj(principalMinor(x, p))
 
 hole thePrincipalMinorConjTransposeFactInternals:
   mathlib_g1.theDeterminantOfTheConjugateTransposeIsTheConjugateOfTheDeterminantHolds() ->
@@ -1925,9 +2242,11 @@ proof
 qed
 
 // `isInt_conjTranspose`: lemma IsIntMatrix.isInt_conjTranspose [i : IsStarStable R] : IsIntMatrix R M → IsIntMatrix R Mᴴ
-// opaque: Matrix, IsIntMatrix.isInt_conjTranspose
+// Lost: the ambient ring A and the index types of M.
 
-pred theIsIntConjTransposeFactHolds()
+macro theIsIntConjTransposeFactHolds =
+  forall r: Subring; forall m: RingMatrix;
+    isStarStable(r) -> isIntMatrix(r, m) -> isIntMatrix(r, conjTransposeRingMatrix(m))
 
 hole theIsIntConjTransposeFactInternals: theIsIntConjTransposeFactHolds()
 
@@ -2091,9 +2410,11 @@ proof
 qed
 
 // `mem_blockDiagAlg_iff_commute`: [Lean: lemma mem_blockDiagAlg_iff_commute : x ∈ blockDiagAlg ε ↔ Commute (signMatrix ε) x]
-// opaque: blockDiagAlg, signMatrix, Commute
+// Lost: the index type n.
 
-pred aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItCommutesWithTheSignMatrixHolds()
+macro aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItCommutesWithTheSignMatrixHolds =
+  forall eps: SignFamily; forall x: ComplexMatrix;
+    isInBlockDiagAlg(eps, x) iff matrixMul(signMatrix(eps), x) = matrixMul(x, signMatrix(eps))
 
 hole aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItCommutesWithTheSignMatrixInternals:
   aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItCommutesWithTheSignMatrixHolds()
@@ -2109,9 +2430,11 @@ proof
 qed
 
 // `mem_maxCompactU`: [Lean: lemma mem_maxCompactU {g} : g ∈ maxCompactU ε ↔ ↑g ∈ blockDiagAlg ε]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type n.
 
-pred theLemmaMemMaxCompactUHolds()
+macro theLemmaMemMaxCompactUHolds =
+  forall eps: SignFamily; forall g: UElement;
+    isInUSign(eps, g) -> (isInMaxCompactU(eps, g) iff isInBlockDiagAlg(eps, matrixOfU(g)))
 
 hole theLemmaMemMaxCompactUInternals:
   mathlib_g1.aMatrixLiesInTheUnitaryGroupExactlyWhenItPreservesTheFormNeedHolds() ->
@@ -2141,9 +2464,11 @@ proof
 qed
 
 // `coe_inv` (`lib/general/linear-algebra.b4m`): `lemma maxCompactU.coe_inv (k : maxCompactU ε) : k.1.1.1⁻¹ = kᴴ`
-// opaque: maxCompactU.coe_inv
+// Lost: the index type n.
 
-pred theCoeInvResultHolds()
+macro theCoeInvResultHolds =
+  forall eps: SignFamily; forall k: UElement;
+    isInMaxCompactU(eps, k) -> inverseMatrix(matrixOfU(k)) = conjugateTranspose(matrixOfU(k))
 
 hole theCoeInvResultInternals:
   mathlib_d1.aSquareMatrixHasALeftInverseExactlyWhenItHasARightInverseHolds() ->
@@ -2203,9 +2528,12 @@ proof
 qed
 
 // `aeval_semiconj`: [Lean: lemma aeval_semiconj {y : Matrix m m R} (h : c * x = y * c) (q : R[X]) : c * aeval x q = aeval y q * c]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the base ring R and the index types of x, y, c; products are `mulRingMatrix`.
 
-pred theLemmaAevalSemiconjHolds()
+macro theLemmaAevalSemiconjHolds =
+  forall x: RingMatrix; forall y: RingMatrix; forall c: RingMatrix; forall q: RingPolynomial;
+    mulRingMatrix(c, x) = mulRingMatrix(y, c) ->
+    mulRingMatrix(c, aevalMatrix(x, q)) = mulRingMatrix(aevalMatrix(y, q), c)
 
 hole theLemmaAevalSemiconjInternals:
   mathlib_g1.aPolynomialOfAMatrixIsBuiltByHornerInductionAndMapsOfItAreComputedTermwiseHolds() ->
@@ -2230,9 +2558,12 @@ proof
 qed
 
 // `mem_classAut`: [Lean: lemma mem_classAut {g γ} : γ ∈ classAut H K g ↔ γ ∈ H ∧ g⁻¹ * γ * g ∈ K]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient group G.
 
-pred theLemmaMemClassAutHolds()
+macro theLemmaMemClassAutHolds =
+  forall h: Subgroup; forall k: Subgroup; forall g: GroupElement; forall gamma: GroupElement;
+    isInSubgroup(gamma, classAut(h, k, g)) iff
+    (isInSubgroup(gamma, h) and isInSubgroup(mulGroup(mulGroup(inverseGroup(g), gamma), g), k))
 
 hole theLemmaMemClassAutInternals: theLemmaMemClassAutHolds()
 
@@ -2246,9 +2577,14 @@ proof
 qed
 
 // `IsIntMatrix.add`: [Lean: lemma IsIntMatrix.add : IsIntMatrix R M → IsIntMatrix R N → IsIntMatrix R (M + N)]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient ring A and the index types of M and N; the shape is `haveSameShape(M, N)`.
 
-pred theLemmaIsIntMatrixAddHolds()
+macro theLemmaIsIntMatrixAddHolds =
+  forall r: Subring; forall m: RingMatrix; forall n: RingMatrix;
+    haveSameShape(m, n) ->
+    isIntMatrix(r, m) ->
+    isIntMatrix(r, n) ->
+    isIntMatrix(r, addRingMatrix(m, n))
 
 hole theLemmaIsIntMatrixAddInternals: theLemmaIsIntMatrixAddHolds()
 
@@ -2262,9 +2598,11 @@ proof
 qed
 
 // `IsIntMatrix.smul`: [Lean: lemma IsIntMatrix.smul {a} : a ∈ R → IsIntMatrix R M → IsIntMatrix R (a • M)]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient ring A and the index types of M.
 
-pred theLemmaIsIntMatrixSmulHolds()
+macro theLemmaIsIntMatrixSmulHolds =
+  forall r: Subring; forall a: RingElement; forall m: RingMatrix;
+    isInSubring(a, r) -> isIntMatrix(r, m) -> isIntMatrix(r, scaleRingMatrix(a, m))
 
 hole theLemmaIsIntMatrixSmulInternals: theLemmaIsIntMatrixSmulHolds()
 
@@ -2300,9 +2638,11 @@ proof
 qed
 
 // `map_aeval_matrix`: [Lean: lemma map_aeval_matrix (Y : Matrix n n R) z : (aeval Y z).map ψ = aeval (Y.map ψ) (z.map ψ)]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the rings R and S and the index type n; `Y.map ψ` is `mapMatrix(psi, Y)` and `z.map ψ` is `mapPolynomial(psi, z)`.
 
-pred theLemmaMapAevalMatrixHolds()
+macro theLemmaMapAevalMatrixHolds =
+  forall psi: RingHomomorphism; forall y: RingMatrix; forall z: RingPolynomial;
+    mapMatrix(psi, aevalMatrix(y, z)) = aevalMatrix(mapMatrix(psi, y), mapPolynomial(psi, z))
 
 hole theLemmaMapAevalMatrixInternals:
   mathlib_g1.aPolynomialOfAMatrixIsBuiltByHornerInductionAndMapsOfItAreComputedTermwiseHolds() ->
@@ -2322,9 +2662,13 @@ proof
 qed
 
 // `exists_mul_add_mul_eq`: [Lean: lemma exists_mul_add_mul_eq {y : Matrix n l k} (h : x.mulVecLin.ker ≤ y.mulVecLin.range) : ∃ (e : Matrix l n k) (b : Matrix n m k), y * e + b * x = 1]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the field k and the index types l, m, n; `1` is the identity matrix of the size forced by the products.
 
-pred theLemmaExistsMulAddMulEqHolds()
+macro theLemmaExistsMulAddMulEqHolds =
+  forall x: RingMatrix; forall y: RingMatrix;
+    isKernelInRange(x, y) ->
+    exists e: RingMatrix; exists b: RingMatrix;
+      addRingMatrix(mulRingMatrix(y, e), mulRingMatrix(b, x)) = ONE_RING_MATRIX
 
 hole theLemmaExistsMulAddMulEqInternals:
   mathlib_g1.aLinearMapOfFiniteDimensionalSpacesHasAGeneralisedInverseHolds() ->
@@ -2354,9 +2698,14 @@ proof
 qed
 
 // `IsIntMatrix.sub`: [Lean: lemma IsIntMatrix.sub : IsIntMatrix R M → IsIntMatrix R N → IsIntMatrix R (M - N)]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient ring A and the index types of M and N; the shape is `haveSameShape(M, N)`.
 
-pred theLemmaIsIntMatrixSubHolds()
+macro theLemmaIsIntMatrixSubHolds =
+  forall r: Subring; forall m: RingMatrix; forall n: RingMatrix;
+    haveSameShape(m, n) ->
+    isIntMatrix(r, m) ->
+    isIntMatrix(r, n) ->
+    isIntMatrix(r, subRingMatrix(m, n))
 
 hole theLemmaIsIntMatrixSubInternals: theLemmaIsIntMatrixSubHolds()
 
@@ -2370,9 +2719,11 @@ proof
 qed
 
 // `isUnit_aeval_iff_isCoprime`: [Lean: lemma isUnit_aeval_iff_isCoprime {z} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the base ring and the index type n.
 
-pred theLemmaIsUnitAevalIffIsCoprimeHolds()
+macro theLemmaIsUnitAevalIffIsCoprimeHolds =
+  forall y: RingMatrix; forall z: RingPolynomial;
+    isUnitMatrix(aevalMatrix(y, z)) iff isCoprime(charpoly(y), z)
 
 hole theLemmaIsUnitAevalIffIsCoprimeInternals:
   mathlib_g1.aPolynomialOfAMatrixIsAUnitExactlyWhenItIsCoprimeToTheCharacteristicPolynomialHolds() ->
@@ -2697,9 +3048,14 @@ proof
 qed
 
 // `herm_represents_one` (`lib/general/linear-algebra.b4m`): `lemma herm_represents_one {m} [Fintype m] {β : Matrix m m ℂ} (h : β.IsHermitian) (S : Submodule ℂ _) (n : ¬∀ v ∈ S, star v ⬝ᵥ β *ᵥ v ≤ 0) : ∃ v ∈ S, star v ⬝ᵥ β *ᵥ v = 1`
-// opaque: Fintype, Matrix, instance [Fintype m]
+// Lost: the index type m.
 
-pred theHermRepresentsOneResultHolds()
+macro theHermRepresentsOneResultHolds =
+  forall beta: ComplexMatrix; forall s: ComplexSubspace;
+    isHermitian(beta) ->
+    (not (forall v: ComplexVector;
+        isInSubspace(v, s) -> lessOrEqualComplex(starDot(v, mulVecComplex(beta, v)), ZERO))) ->
+    exists v: ComplexVector; isInSubspace(v, s) and starDot(v, mulVecComplex(beta, v)) = ONE
 
 hole theHermRepresentsOneResultInternals: theHermRepresentsOneResultHolds()
 
@@ -2966,9 +3322,11 @@ proof
 qed
 
 // `isInt_transpose` (`Lib/General/LinearAlgebra/AdelicRingDefs`): Lean signature: lemma IsIntMatrix.isInt_transpose : IsIntMatrix R M → IsIntMatrix R Mᵀ
-// opaque: Matrix, IsIntMatrix.isInt_transpose
+// Lost: the ambient ring A and the index types of M.
 
-pred leanIsIntTransposeHolds()
+macro leanIsIntTransposeHolds =
+  forall r: Subring; forall m: RingMatrix;
+    isIntMatrix(r, m) -> isIntMatrix(r, transposeRingMatrix(m))
 
 hole leanIsIntTransposeInternals: leanIsIntTransposeHolds()
 
@@ -3118,9 +3476,14 @@ proof
 qed
 
 // `posSemidef_bessel` (`Lib/General/LinearAlgebra/HaarUnique`): Bessel's inequality for complex matrices: if E has operator norm at most 1, then X(1 − EEᴴ)Xᴴ is positive semidefinite for every X.
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index types of E and X.
 
-pred leanPosSemidefBesselHolds()
+macro leanPosSemidefBesselHolds =
+  forall e: ComplexMatrix; forall x: ComplexMatrix;
+    lessOrEqualReal(operatorNorm(e), ONE_REAL) ->
+    isPositiveSemidefinite(
+      matrixMul(matrixMul(x, matrixSub(ONE_MATRIX, matrixMul(e, conjugateTranspose(e)))),
+        conjugateTranspose(x)))
 
 hole leanPosSemidefBesselInternals:
   mathlib_g1.aMatrixOfOperatorNormAtMostOneGivesAPositiveSemidefiniteBesselMatrixHolds() ->
@@ -3172,9 +3535,23 @@ proof
 qed
 
 // `exists_ringEquiv_extend`: [Lean: lemma exists_ringEquiv_extend {L K} [Field L] [IsAlgClosed L] [CommRing K] [Countable K] (e : #ℂ = #L) (f : K →+* ℂ) (g : K →+* L) (hf : (⇑f).Injective) (hg : (⇑g).Injective) : ∃ σ : ℂ ≃+* L, ∀ a, σ (f a) = g a]
-// opaque: Cardinal, RingHom, instance [Field L], instance [IsAlgClosed L], instance [CommRing K], instance [Countable K]
 
-pred anEmbeddingOfACountableRingIntoTheComplexNumbersExtendsToAnIsomorphismWithAnyAlgebraicallyClosedFieldOfTheSameCardinalityHolds()
+macro anEmbeddingOfACountableRingIntoTheComplexNumbersExtendsToAnIsomorphismWithAnyAlgebraicallyClosedFieldOfTheSameCardinalityHolds =
+  forall K, L: RingStructure; forall f, g: RingHomomorphism;
+    isCountableRing(K) ->
+    isAlgebraicallyClosedField(L) ->
+    hasTheCardinalityOfTheComplexNumbers(L) ->
+    sourceOfHomomorphism(f) = K ->
+    targetOfHomomorphism(f) = COMPLEX_RING ->
+    sourceOfHomomorphism(g) = K ->
+    targetOfHomomorphism(g) = L ->
+    isInjectiveHomomorphism(f) ->
+    isInjectiveHomomorphism(g) ->
+    (exists sigma: RingHomomorphism;
+       isIsomorphism(sigma) and
+       sourceOfHomomorphism(sigma) = COMPLEX_RING and
+       targetOfHomomorphism(sigma) = L and
+       composeHomomorphisms(sigma, f) = g)
 
 hole anEmbeddingOfACountableRingIntoTheComplexNumbersExtendsToAnIsomorphismWithAnyAlgebraicallyClosedFieldOfTheSameCardinalityInternals:
   mathlib_g1.aTranscendenceBasisGivesAnIsomorphismOfAlgebraicallyClosedFieldsOfTheSameCardinalityExtendingAGivenEmbeddingHolds() ->
@@ -3241,9 +3618,9 @@ proof
 qed
 
 // `IsAccretive.det_ne_zero`: [Lean: lemma Matrix.IsAccretive.det_ne_zero (h : A.IsAccretive) : A.det ≠ 0]
-// opaque: Matrix.IsAccretive, Matrix.det
 
-pred theDeterminantOfAnAccretiveMatrixIsNonzeroHolds()
+macro theDeterminantOfAnAccretiveMatrixIsNonzeroHolds =
+  forall a: ComplexMatrix; isAccretive(a) -> determinant(a) != ZERO
 
 hole theDeterminantOfAnAccretiveMatrixIsNonzeroInternals:
   (forall theta, h: analysis.ComplexMatrix;
@@ -3300,9 +3677,21 @@ proof
 qed
 
 // `weightMinors_add_ite`: [Lean: lemma weightMinors_add_ite (hc : 0 ≤ c) (h : ∀ i j, p i → ¬p j → w j ≤ w i) : weightMinors (fun i ↦ w i + ite (p i) c 0) x = weightMinors w x * principalMinor x p ^ c]
-// opaque: weightMinors, principalMinor
+// The Lean lemma carries the section hypothesis `hx : x.det ≠ 0`.
+// Lost: the index type n, recorded by `isSelectorFor(p, x)` and `isWeightFor(w, x)`. The type of c is ℤ, as the exponent of `principalMinor x p ^ c`.
 
-pred addingAConstantToTheWeightsOnASetMultipliesTheWeightMinorsByAPowerOfThePrincipalMinorHolds()
+macro addingAConstantToTheWeightsOnASetMultipliesTheWeightMinorsByAPowerOfThePrincipalMinorHolds =
+  forall c: Int; forall w: Weight; forall p: IndexSelector; forall x: ComplexMatrix;
+    isSelectorFor(p, x) ->
+    isWeightFor(w, x) ->
+    determinant(x) != ZERO ->
+    lessOrEqualInt(ZERO_INT, c) ->
+    (forall i: MatrixIndex; forall j: MatrixIndex;
+       isSelected(p, i) ->
+       (not isSelected(p, j)) ->
+       lessOrEqualInt(weightAt(w, j), weightAt(w, i))) ->
+    weightMinors(shiftWeight(w, p, c), x) =
+      mul(weightMinors(w, x), zpowComplex(principalMinor(x, p), c))
 
 hole addingAConstantToTheWeightsOnASetMultipliesTheWeightMinorsByAPowerOfThePrincipalMinorInternals:
   theWeightMinorsOfAMatrixWithBoundedWeightsAreADeterminantPowerTimesAProductOfPrincipalMinorsHolds() ->
@@ -3398,12 +3787,14 @@ proof
       an-element-is-in-the-image-of-a-set-under-an-equivalence-exactly-when-its-preimage-is-in-the-set]
 qed
 
-// `star_dot_self_eq_norm_sq` (`Lib/General/LinearAlgebra/HaarUnique`): Lean signature: lemma star_dot_self_eq_norm_sq : star x ⬝ᵥ x = ‖WithLp.toLp 2 x‖ ^ 2
-// opaque: the vocabulary of the quoted Lean statement
-
 pred theConjugateDotProductOfAVectorWithItselfIsTheSumOfTheSquaredModuliHolds = mathlib_h4.theConjugateDotProductOfAVectorWithItselfIsTheSumOfTheSquaredModuliHolds
 pred theNormOfAnEuclideanVectorIsTheSquareRootOfTheSumOfTheSquaresOfTheCoordinatesStatement = mathlib_l4.theNormOfAnEuclideanVectorIsTheSquareRootOfTheSumOfTheSquaresOfTheCoordinatesStatement
-pred leanStarDotSelfEqNormSqHolds()
+
+// `star_dot_self_eq_norm_sq` (`Lib/General/LinearAlgebra/HaarUnique`): Lean signature: lemma star_dot_self_eq_norm_sq : star x ⬝ᵥ x = ‖WithLp.toLp 2 x‖ ^ 2
+// Lost: the index type of x.
+
+macro leanStarDotSelfEqNormSqHolds =
+  forall x: ComplexVector; starDot(x, x) = fromReal(mulReal(l2Norm(x), l2Norm(x)))
 
 hole leanStarDotSelfEqNormSqInternals:
   theConjugateDotProductOfAVectorWithItselfIsTheSumOfTheSquaredModuliHolds() ->
@@ -3535,9 +3926,19 @@ proof
 qed
 
 // `fischer_inequality: lemma fischer_inequality {n} [Fintype n] {z : Matrix n n ℂ} (hz : z.PosSemidef) p q {r} [DecidablePred p] [DecidablePred q] [DecidablePred r] (h : ∀ i, p i → ¬q i) (e : ∀ i, r i ↔ p i ∨ q i) : ‖principalMinor z r‖ ≤ ‖principalMinor z p‖ * ‖principalMinor z q‖` (`Lib/General/LinearAlgebra/ExpSurjective`)
-// opaque: principalMinor, Matrix.PosSemidef, Matrix.submatrix
+// Lost: the index type n, recorded by `isSelectorFor`. The norm is the absolute value on ℂ.
 
-pred thePrincipalMinorOfAPositiveSemidefiniteMatrixOnAUnionOfIndexSetsIsBoundedByTheProductOnThePartsHolds()
+macro thePrincipalMinorOfAPositiveSemidefiniteMatrixOnAUnionOfIndexSetsIsBoundedByTheProductOnThePartsHolds =
+  forall z: ComplexMatrix; forall p: IndexSelector; forall q: IndexSelector;
+  forall r: IndexSelector;
+    isPositiveSemidefinite(z) ->
+    isSelectorFor(p, z) ->
+    isSelectorFor(q, z) ->
+    isSelectorFor(r, z) ->
+    (forall i: MatrixIndex; isSelected(p, i) -> (not isSelected(q, i))) ->
+    (forall i: MatrixIndex; isSelected(r, i) iff (isSelected(p, i) or isSelected(q, i))) ->
+    lessOrEqualReal(absComplex(principalMinor(z, r)),
+      mulReal(absComplex(principalMinor(z, p)), absComplex(principalMinor(z, q))))
 
 hole thePrincipalMinorOfAPositiveSemidefiniteMatrixOnAUnionOfIndexSetsIsBoundedByTheProductOnThePartsInternals:
   (forall z: ComplexMatrix;
@@ -3567,9 +3968,12 @@ proof
 qed
 
 // `weightMinors_const: @[simp] lemma weightMinors_const c : weightMinors (fun _ ↦ c) x = x.det ^ c` (`Lib/General/LinearAlgebra/ExpSurjective`)
-// opaque: weightMinors, Matrix.det, integer powers
+// The Lean lemma carries the section hypothesis `hx : x.det ≠ 0`.
+// Lost: the index type n.
 
-pred theWeightMinorsOfAConstantWeightArePowersOfTheDeterminantHolds()
+macro theWeightMinorsOfAConstantWeightArePowersOfTheDeterminantHolds =
+  forall c: Int; forall x: ComplexMatrix;
+    determinant(x) != ZERO -> weightMinors(constWeight(c), x) = zpowComplex(determinant(x), c)
 
 hole theWeightMinorsOfAConstantWeightArePowersOfTheDeterminantInternals:
   theWeightMinorsOfAMatrixWithBoundedWeightsAreADeterminantPowerTimesAProductOfPrincipalMinorsHolds() ->
@@ -3595,9 +3999,15 @@ proof
 qed
 
 // `weightMinors_ite_eq_zpow: lemma weightMinors_ite_eq_zpow (hc : 0 ≤ c) : weightMinors (if p · then c else 0) x = principalMinor x p ^ c` (`Lib/General/LinearAlgebra/ExpSurjective`)
-// opaque: weightMinors, principalMinor, integer powers
+// The Lean lemma carries the section hypothesis `hx : x.det ≠ 0`.
+// Lost: the index type n, recorded by `isSelectorFor(p, x)`.
 
-pred theWeightMinorsOfATwoValuedWeightArePowersOfThePrincipalMinorHolds()
+macro theWeightMinorsOfATwoValuedWeightArePowersOfThePrincipalMinorHolds =
+  forall c: Int; forall p: IndexSelector; forall x: ComplexMatrix;
+    isSelectorFor(p, x) ->
+    determinant(x) != ZERO ->
+    lessOrEqualInt(ZERO_INT, c) ->
+    weightMinors(indicatorWeight(p, c), x) = zpowComplex(principalMinor(x, p), c)
 
 hole theWeightMinorsOfATwoValuedWeightArePowersOfThePrincipalMinorInternals:
   addingAConstantToTheWeightsOnASetMultipliesTheWeightMinorsByAPowerOfThePrincipalMinorHolds() ->
@@ -3765,9 +4175,18 @@ proof
 qed
 
 // `inv_one_add_bounds: lemma inv_one_add_bounds (h : ‖X‖ ≤ σ) (hσ : σ ≤ 2⁻¹ := by nlinarith) : ((1 + X).det ≠ 0 ∧ (1 + X) * (1 + X)⁻¹ = 1 ∧ (1 + X)⁻¹ * (1 + X) = 1) ∧ ‖(1 + X)⁻¹ - 1‖ ≤ 2 * σ` (`Lib/General/LinearAlgebra/FramedCoefficient`)
-// opaque: the operator norm on complex matrices, Matrix.det, Matrix.inv
+// Lost: the index type n. The norm is the Frobenius norm. The guard of `2⁻¹` is the antecedent `nonzero(2)`; the default argument `hσ : σ ≤ 2⁻¹` is a hypothesis.
 
-pred theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma: Real)
+macro theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormHolds(sigma) =
+  forall x: ComplexMatrix;
+    nonzeroReal(TWO_REAL) ->
+    lessOrEqualReal(frobeniusNorm(x), sigma) ->
+    lessOrEqualReal(sigma, recipReal(TWO_REAL)) ->
+    ((determinant(addMatrix(ONE_MATRIX, x)) != ZERO and
+      matrixMul(addMatrix(ONE_MATRIX, x), inverseMatrix(addMatrix(ONE_MATRIX, x))) = ONE_MATRIX and
+      matrixMul(inverseMatrix(addMatrix(ONE_MATRIX, x)), addMatrix(ONE_MATRIX, x)) = ONE_MATRIX) and
+     lessOrEqualReal(frobeniusNorm(matrixSub(inverseMatrix(addMatrix(ONE_MATRIX, x)), ONE_MATRIX)),
+       mulReal(TWO_REAL, sigma)))
 
 hole theInverseOfOnePlusASmallMatrixExistsAndDiffersFromOneByAtMostTwiceTheNormInternals:
   mathlib_k4.aMatrixCloseToZeroInNormGivesAUnitOneMinusItAndTheInverseOfOnePlusItIsOneMinusAnotherSmallMatrixHolds() ->
@@ -3791,9 +4210,13 @@ proof
 qed
 
 // `norm_logOneAdd_le: lemma norm_logOneAdd_le (h : ‖X‖ ≤ 2⁻¹) : ‖logOneAdd X‖ ≤ 2 * ‖X‖` (`Lib/General/LinearAlgebra/FramedCoefficient`)
-// opaque: logOneAdd (the integral ∫ s in 0..1, (1 + s • X)⁻¹ * X), the operator norm on complex matrices
+// Lost: the index type n. The norm is the Frobenius norm. The guard of `2⁻¹` is the antecedent `nonzero(2)`.
 
-pred theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormHolds()
+macro theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormHolds =
+  forall x: ComplexMatrix;
+    nonzeroReal(TWO_REAL) ->
+    lessOrEqualReal(frobeniusNorm(x), recipReal(TWO_REAL)) ->
+    lessOrEqualReal(frobeniusNorm(logOneAdd(x)), mulReal(TWO_REAL, frobeniusNorm(x)))
 
 hole theNormOfTheLogarithmOfOnePlusASmallMatrixIsAtMostTwiceItsNormInternals:
   (forall sigma: Real;
@@ -3879,9 +4302,10 @@ proof
 qed
 
 // `isStarProjection_coordProj: lemma isStarProjection_coordProj : IsStarProjection (coordProj p)` (`Lib/General/LinearAlgebra/FramedCoefficient`)
-// opaque: coordProj p (the diagonal matrix with entry 1 where p holds and 0 elsewhere), IsStarProjection
+// Lost: the index type n.
 
-pred theDiagonalZeroOneMatrixOfAPredicateIsAStarProjectionHolds()
+macro theDiagonalZeroOneMatrixOfAPredicateIsAStarProjectionHolds =
+  forall p: IndexSelector; isStarProjection(diagonalIndicator(p))
 
 hole theDiagonalZeroOneMatrixOfAPredicateIsAStarProjectionInternals:
   mathlib_k4.aDiagonalZeroOneMatrixOfAPredicateIsASelfAdjointIdempotentHolds() ->
@@ -3902,9 +4326,11 @@ proof
 qed
 
 // `weightMinors_transpose` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma weightMinors_transpose : weightMinors w xᵀ = weightMinors w x]
-// opaque: weightMinors, Matrix.transpose
+// Lost: the index type n, recorded by `isWeightFor(w, x)`.
 
-pred theWeightMinorsOfATransposeAreTheWeightMinorsHolds()
+macro theWeightMinorsOfATransposeAreTheWeightMinorsHolds =
+  forall w: Weight; forall x: ComplexMatrix;
+    isWeightFor(w, x) -> weightMinors(w, transposeMatrix(x)) = weightMinors(w, x)
 
 hole theWeightMinorsOfATransposeAreTheWeightMinorsInternals:
   thePrincipalMinorTransposeFactHolds() ->
@@ -3930,9 +4356,11 @@ proof
 qed
 
 // `conj_weightMinors` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma conj_weightMinors : conj (weightMinors w x) = weightMinors w xᴴ]
-// opaque: weightMinors, Matrix.conjTranspose
+// Lost: the index type n, recorded by `isWeightFor(w, x)`.
 
-pred theConjugateOfTheWeightMinorsIsTheWeightMinorsOfTheConjugateTransposeHolds()
+macro theConjugateOfTheWeightMinorsIsTheWeightMinorsOfTheConjugateTransposeHolds =
+  forall w: Weight; forall x: ComplexMatrix;
+    isWeightFor(w, x) -> conj(weightMinors(w, x)) = weightMinors(w, conjugateTranspose(x))
 
 hole theConjugateOfTheWeightMinorsIsTheWeightMinorsOfTheConjugateTransposeInternals:
   thePrincipalMinorConjTransposeFactHolds() ->
@@ -3958,9 +4386,13 @@ proof
 qed
 
 // `weightMinors_neg` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma weightMinors_neg (hx : x.det ≠ 0) w : weightMinors (-w) x = weightMinors w x⁻¹]
-// opaque: weightMinors, Matrix.inv
+// Lost: the index type n, recorded by `isWeightFor(w, x)`.
 
-pred theWeightMinorsOfANegatedWeightAreTheWeightMinorsOfTheInverseHolds()
+macro theWeightMinorsOfANegatedWeightAreTheWeightMinorsOfTheInverseHolds =
+  forall w: Weight; forall x: ComplexMatrix;
+    isWeightFor(w, x) ->
+    determinant(x) != ZERO ->
+    weightMinors(negWeight(w), x) = weightMinors(w, inverseMatrix(x))
 
 hole theWeightMinorsOfANegatedWeightAreTheWeightMinorsOfTheInverseInternals:
   theJacobiComplementaryMinorFactHolds() ->
@@ -4087,9 +4519,13 @@ proof
 qed
 
 // `mem_blockDiagAlg` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: @[local simp] lemma mem_blockDiagAlg : x ∈ blockDiagAlg ε ↔ ∀ i j, ε i ≠ ε j → x i j = 0]
-// opaque: blockDiagAlg
+// Lost: the index type n.
 
-pred aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItsEntriesBetweenDistinctBlocksVanishHolds()
+macro aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItsEntriesBetweenDistinctBlocksVanishHolds =
+  forall eps: SignFamily; forall x: ComplexMatrix;
+    isInBlockDiagAlg(eps, x) iff
+    (forall i: MatrixIndex; forall j: MatrixIndex;
+       signAt(eps, i) != signAt(eps, j) -> entryOf(x, i, j) = ZERO)
 
 hole aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItsEntriesBetweenDistinctBlocksVanishInternals:
   aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItsEntriesBetweenDistinctBlocksVanishHolds()
@@ -4169,9 +4605,13 @@ proof
 qed
 
 // `Lib/General/LinearAlgebra/FramedCoefficient`: Lean signature: lemma norm_proj_mul_le (h : IsStarProjection P) (a : ‖X‖ ≤ ρ) : ‖P * X‖ ≤ ρ
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type n. The norm is the Frobenius norm.
 
-pred leanNormProjMulLeHolds(rho: Real)
+macro leanNormProjMulLeHolds(rho) =
+  forall p: ComplexMatrix; forall x: ComplexMatrix;
+    isStarProjection(p) ->
+    lessOrEqualReal(frobeniusNorm(x), rho) ->
+    lessOrEqualReal(frobeniusNorm(matrixMul(p, x)), rho)
 
 hole leanNormProjMulLeInternals:
   theFrobeniusNormOfAMatrixIsItsEntrywiseL2NormAndIsUnitarilyInvariantHolds() ->
@@ -4196,9 +4636,13 @@ proof
 qed
 
 // `Lib/General/LinearAlgebra/FramedCoefficient`: Lean signature: lemma det_one_add_eq_exp_trace_logOneAdd (h : ‖X‖ ≤ 2⁻¹) : (1 + X).det = cexp (logOneAdd X).trace
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type n. The norm is the Frobenius norm. The guard of `2⁻¹` is the antecedent `nonzero(2)`.
 
-pred leanDetOneAddEqExpTraceLogOneAddHolds()
+macro leanDetOneAddEqExpTraceLogOneAddHolds =
+  forall x: ComplexMatrix;
+    nonzeroReal(TWO_REAL) ->
+    lessOrEqualReal(frobeniusNorm(x), recipReal(TWO_REAL)) ->
+    determinant(addMatrix(ONE_MATRIX, x)) = expComplex(trace(logOneAdd(x)))
 
 hole leanDetOneAddEqExpTraceLogOneAddInternals:
   theTraceOfAMatrixTimesTheLogarithmOfOnePlusASmallMatrixIsTheIntegralOfTheTraceOfTheIntegrandHolds() ->
@@ -4235,9 +4679,11 @@ proof
 qed
 
 // `Lib/General/LinearAlgebra/FramedCoefficient`: Lean signature: lemma norm_entryMask_le {r} [DecidableRel r] : ‖entryMask r X‖ ≤ ‖X‖
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type n. The norm is the Frobenius norm.
 
-pred leanNormEntryMaskLeHolds()
+macro leanNormEntryMaskLeHolds =
+  forall r: IndexRelation; forall x: ComplexMatrix;
+    lessOrEqualReal(frobeniusNorm(entryMask(r, x)), frobeniusNorm(x))
 
 hole leanNormEntryMaskLeInternals:
   theFrobeniusNormOfAnEntryMaskIsAtMostTheFrobeniusNormOfTheMatrixHolds() ->
@@ -4257,9 +4703,11 @@ proof
 qed
 
 // `Lib/General/LinearAlgebra/FramedCoefficient`: Lean signature: lemma isAccretive_of_norm_sub_one_lt (h : ‖X - 1‖ < 1) : X.IsAccretive
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the index type n. The norm is the Frobenius norm.
 
-pred leanIsAccretiveOfNormSubOneLtHolds()
+macro leanIsAccretiveOfNormSubOneLtHolds =
+  forall x: ComplexMatrix;
+    lessThanReal(frobeniusNorm(matrixSub(x, ONE_MATRIX)), ONE_REAL) -> isAccretive(x)
 
 hole leanIsAccretiveOfNormSubOneLtInternals:
   aMatrixWithinOneOfTheIdentityInNormHasPositiveDefiniteHermitianPartHolds() ->
@@ -4279,9 +4727,13 @@ proof
 qed
 
 // `principalMinor_of_forall` (`Lib/General/LinearAlgebra/HuaIntegral`): [Lean: lemma principalMinor_of_forall (h : ∀ i, p i) : principalMinor x p = x.det]
-// opaque: principalMinor
+// Lost: the index type n, recorded by `isSelectorFor(p, x)`.
 
-pred thePrincipalMinorOfAPredicateHoldingEverywhereIsTheDeterminantHolds()
+macro thePrincipalMinorOfAPredicateHoldingEverywhereIsTheDeterminantHolds =
+  forall x: ComplexMatrix; forall p: IndexSelector;
+    isSelectorFor(p, x) ->
+    (forall i: MatrixIndex; isSelected(p, i)) ->
+    principalMinor(x, p) = determinant(x)
 
 hole thePrincipalMinorOfAPredicateHoldingEverywhereIsTheDeterminantInternals:
   thePrincipalMinorOfAPredicateHoldingEverywhereIsTheDeterminantHolds()
@@ -4297,9 +4749,14 @@ proof
 qed
 
 // `blockDiagPart_eq` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma blockDiagPart_eq x : blockDiagPart ε x = (2⁻¹ : ℂ) • (x + signMatrix ε * x * signMatrix ε)]
-// opaque: blockDiagPart, signMatrix
+// Lost: the index type n. The guard of `2⁻¹ : ℂ` is the antecedent `nonzero(2)`.
 
-pred theBlockDiagonalPartOfAMatrixIsHalfTheSumOfItAndItsConjugateByTheSignMatrixHolds()
+macro theBlockDiagonalPartOfAMatrixIsHalfTheSumOfItAndItsConjugateByTheSignMatrixHolds =
+  forall eps: SignFamily; forall x: ComplexMatrix;
+    complex.nonzero(add(ONE, ONE)) ->
+    blockDiagPart(eps, x) =
+      scaleComplexMatrix(complex.recip(add(ONE, ONE)),
+        addMatrix(x, matrixMul(matrixMul(signMatrix(eps), x), signMatrix(eps))))
 
 hole theBlockDiagonalPartOfAMatrixIsHalfTheSumOfItAndItsConjugateByTheSignMatrixInternals:
   theBlockDiagonalPartOfAMatrixIsHalfTheSumOfItAndItsConjugateByTheSignMatrixHolds()
@@ -4315,9 +4772,10 @@ proof
 qed
 
 // `blockDiagPart_mem` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma blockDiagPart_mem x : blockDiagPart ε x ∈ blockDiagAlg ε]
-// opaque: blockDiagPart, blockDiagAlg
+// Lost: the index type n.
 
-pred theBlockDiagonalPartOfAMatrixLiesInTheBlockDiagonalAlgebraHolds()
+macro theBlockDiagonalPartOfAMatrixLiesInTheBlockDiagonalAlgebraHolds =
+  forall eps: SignFamily; forall x: ComplexMatrix; isInBlockDiagAlg(eps, blockDiagPart(eps, x))
 
 hole theBlockDiagonalPartOfAMatrixLiesInTheBlockDiagonalAlgebraInternals:
   aMatrixLiesInTheBlockDiagonalAlgebraExactlyWhenItsEntriesBetweenDistinctBlocksVanishHolds() ->
@@ -4338,9 +4796,13 @@ proof
 qed
 
 // `U.inv_mat` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma U.inv_mat : g.1.1⁻¹ = signMatrix ε * gᴴ * signMatrix ε]
-// opaque: U, signMatrix
+// Lost: the index type n.
 
-pred theInverseOfAnElementOfTheUnitaryGroupOfASignatureIsTheSignConjugateOfItsConjugateTransposeHolds()
+macro theInverseOfAnElementOfTheUnitaryGroupOfASignatureIsTheSignConjugateOfItsConjugateTransposeHolds =
+  forall eps: SignFamily; forall g: UElement;
+    isInUSign(eps, g) ->
+    inverseMatrix(matrixOfU(g)) =
+      matrixMul(matrixMul(signMatrix(eps), conjugateTranspose(matrixOfU(g))), signMatrix(eps))
 
 hole theInverseOfAnElementOfTheUnitaryGroupOfASignatureIsTheSignConjugateOfItsConjugateTransposeInternals:
   valuation_pair.leanUCoeInvHolds() ->
@@ -4365,9 +4827,12 @@ proof
 qed
 
 // `IsAccretive.conjTranspose_mul_mul` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: @[simp] lemma Matrix.IsAccretive.conjTranspose_mul_mul (h : z.IsAccretive) (e : k.det ≠ 0) : (kᴴ * z * k).IsAccretive]
-// opaque: Matrix.IsAccretive
 
-pred theConjugateTransposeCongruenceOfAnAccretiveMatrixByAnInvertibleMatrixIsAccretiveHolds()
+macro theConjugateTransposeCongruenceOfAnAccretiveMatrixByAnInvertibleMatrixIsAccretiveHolds =
+  forall z: ComplexMatrix; forall k: ComplexMatrix;
+    isAccretive(z) ->
+    determinant(k) != ZERO ->
+    isAccretive(matrixMul(matrixMul(conjugateTranspose(k), z), k))
 
 hole theConjugateTransposeCongruenceOfAnAccretiveMatrixByAnInvertibleMatrixIsAccretiveInternals:
   mathlib_j1.aPositiveDefiniteMatrixIsAccretiveAndAccretiveMatricesAreStableUnderCongruenceByInjectiveMapsAndAPositiveDefinitePlusSemidefiniteMatrixIsPositiveDefiniteStatement() ->
@@ -4388,9 +4853,11 @@ proof
 qed
 
 // `IsAccretive.det_ne_zero_and_inv_mul` (`Lib/General/LinearAlgebra/ExpSurjective`): [Lean: lemma Matrix.IsAccretive.det_ne_zero_and_inv_mul (h : (k⁻¹ * z).IsAccretive) : z.det ≠ 0 ∧ (z⁻¹ * k).IsAccretive]
-// opaque: Matrix.IsAccretive
 
-pred anAccretiveMatrixTimesAnInverseHasNonzeroDeterminantAndItsInverseTimesTheFactorIsAccretiveHolds()
+macro anAccretiveMatrixTimesAnInverseHasNonzeroDeterminantAndItsInverseTimesTheFactorIsAccretiveHolds =
+  forall z: ComplexMatrix; forall k: ComplexMatrix;
+    isAccretive(matrixMul(inverseMatrix(k), z)) ->
+    (determinant(z) != ZERO and isAccretive(matrixMul(inverseMatrix(z), k)))
 
 hole anAccretiveMatrixTimesAnInverseHasNonzeroDeterminantAndItsInverseTimesTheFactorIsAccretiveInternals:
   theConjugateTransposeCongruenceOfAnAccretiveMatrixByAnInvertibleMatrixIsAccretiveHolds() ->

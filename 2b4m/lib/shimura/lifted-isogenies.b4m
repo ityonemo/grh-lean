@@ -8,10 +8,84 @@ pred theLevelPointsCompToFamilyFactHolds = theta_family.theLevelPointsCompToFami
 pred theObjIsThetaStructureFactHolds = theta_coords.theObjIsThetaStructureFactHolds
 pred thePullEqOfPicClassEqFactHolds = theta_structure.thePullEqOfPicClassEqFactHolds
 
-// lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)} {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)} (hb : x₁.IsPullbackAlong b x) (h_baseHom : x₁.baseHom = x₂.baseHom) (j : x₁.groupScheme ⟶ x₂.groupScheme) [h_linear_j : IsLinear j] (h_pairing : ∀ ⦃T : Over (Spec (CommRingCat.of B))⦄ (y z : T ⟶ x₁.groupScheme), x₁.lineBundle.picClass.pairing y z = x₂.lineBundle.picClass.pairing (y ≫ j) (z ≫ j)) (h_levelPoints : ∀ l : ↥D.levelTorsion, x₁.levelPoints l ≫ j = x₂.levelPoints l) : x₁ = x₂ ∧ j.left ≫ x₂.toFamily.left = x₁.toFamily.left
-// opaque: CommRingCat.of, lineBundle.picClass.pairing, toFamily.left, D.levelTorsion, j.left
+// Vocabulary of the quoted statement; the PEL datum `D`, the base ring `B` and the residue field `k` are not tracked as type parameters.
+// to relocate to lib/shimura/theta-family.b4m
+// A theta object `x : ThetaObject X (Spec ⟨B⟩)`.
 
-pred theEqOfHomFactHolds()
+sort ThetaObject
+
+// A morphism `b : Spec B ⟶ Spec k`.
+
+sort BaseMorphism
+
+// A morphism `j : x₁.groupScheme ⟶ x₂.groupScheme` of group schemes over `Spec B`.
+
+sort GroupSchemeMorphism
+
+// A level point `l : D.levelTorsion` of the level torsion group.
+
+sort LevelTorsionElement
+
+// A section `y : T ⟶ x.groupScheme` of the group scheme over a `Spec B`-scheme `T`.
+
+sort GroupSchemeSection
+
+// A morphism into the group scheme, `y ≫ j`, `x.levelPoints l` or `x.levelPoints l ≫ j`.
+
+oper composeSection(y: GroupSchemeSection, j: GroupSchemeMorphism) => GroupSchemeSection
+oper levelPoint(x: ThetaObject, l: LevelTorsionElement) => GroupSchemeSection
+
+// `x.HasSpanningCoords`.
+
+pred hasSpanningCoords(x: ThetaObject)
+
+// `x₁.IsPullbackAlong b x`.
+
+pred isPullbackAlong(x1: ThetaObject, b: BaseMorphism, x: ThetaObject)
+
+// A ring homomorphism `𝓞 E →+* R`.
+
+sort BaseHomomorphism
+
+// `x.baseHom`.
+
+oper baseHomOf(x: ThetaObject) => BaseHomomorphism
+
+// `IsLinear j`.
+
+pred isLinearMorphism(j: GroupSchemeMorphism)
+
+// `j` has source `x₁.groupScheme` and target `x₂.groupScheme`.
+
+pred isMorphismBetween(j: GroupSchemeMorphism, x1: ThetaObject, x2: ThetaObject)
+
+// `x.lineBundle.picClass.pairing y z`.
+
+oper picClassPairing(x: ThetaObject, y: GroupSchemeSection, z: GroupSchemeSection) => PairingValue
+
+sort PairingValue
+
+// `j.left ≫ x₂.toFamily.left = x₁.toFamily.left`.
+
+pred compatibleWithToFamily(j: GroupSchemeMorphism, x1: ThetaObject, x2: ThetaObject)
+
+// lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)} {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)} (hb : x₁.IsPullbackAlong b x) (h_baseHom : x₁.baseHom = x₂.baseHom) (j : x₁.groupScheme ⟶ x₂.groupScheme) [h_linear_j : IsLinear j] (h_pairing : ∀ ⦃T : Over (Spec (CommRingCat.of B))⦄ (y z : T ⟶ x₁.groupScheme), x₁.lineBundle.picClass.pairing y z = x₂.lineBundle.picClass.pairing (y ≫ j) (z ≫ j)) (h_levelPoints : ∀ l : ↥D.levelTorsion, x₁.levelPoints l ≫ j = x₂.levelPoints l) : x₁ = x₂ ∧ j.left ≫ x₂.toFamily.left = x₁.toFamily.left
+// lost: the PEL datum `D`, the theta family `X`, the rings `k`, `B` and the typing of sections over `Spec B`-schemes `T` are not tracked;
+// the instance `[h_linear_j : IsLinear j]` is the hypothesis `isLinearMorphism(j)`.
+
+macro theEqOfHomFactHolds =
+  forall x: ThetaObject; forall x1: ThetaObject; forall x2: ThetaObject; forall b: BaseMorphism;
+  forall j: GroupSchemeMorphism;
+    hasSpanningCoords(x) ->
+    isPullbackAlong(x1, b, x) ->
+    baseHomOf(x1) = baseHomOf(x2) ->
+    isMorphismBetween(j, x1, x2) ->
+    isLinearMorphism(j) ->
+    (forall y: GroupSchemeSection; forall z: GroupSchemeSection;
+       picClassPairing(x1, y, z) =
+         picClassPairing(x2, composeSection(y, j), composeSection(z, j))) ->
+    (forall l: LevelTorsionElement; composeSection(levelPoint(x1, l), j) = levelPoint(x2, l)) ->
+    (x1 = x2 and compatibleWithToFamily(j, x1, x2))
 
 intheory theEqOfHomFact
 

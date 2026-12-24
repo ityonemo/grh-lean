@@ -1052,9 +1052,38 @@ proof
 qed
 
 // lemma fockMatrixCoeff_raiseOp_lowerOp j : fockMatrixCoeff u Q (raiseOp ε j P) = ∑ i, u.1 i j * ε i * fockMatrixCoeff u (lowerOp ε i Q) P ∧ ε j * fockMatrixCoeff u Q (lowerOp ε j P) = ∑ i, conj (u.1 i j) * fockMatrixCoeff u (raiseOp ε i Q) P
-// opaque: Finset, Matrix, finite sums over a Finset
+// `fockMatrixCoeff u Q P` is `realInner P (realWeil u Q)` on the vectors of the polynomials; the sums over i range over the index type of ε and are the opers below. Not expressed: the index type ι.
 
-pred theFockMatrixCoeffRaiseOpLowerOpFactHolds()
+macro fockMatrixCoeff(eps, u, q, p) = realInner(polyVector(eps, p), realWeil(u, polyVector(eps, q)))
+
+// `raiseOp ε j P`, `lowerOp ε j P`, and `ε j` as a complex number
+
+oper raiseOp(eps: SignFamily, j: IndexPoint, p: MvPoly) => MvPoly
+oper lowerOp(eps: SignFamily, j: IndexPoint, p: MvPoly) => MvPoly
+oper signValue(eps: SignFamily, j: IndexPoint) => Complex
+
+// `∑ i, u.1 i j * ε i * fockMatrixCoeff u (lowerOp ε i Q) P` and `∑ i, conj (u.1 i j) * fockMatrixCoeff u (raiseOp ε i Q) P`
+
+oper sumLowerOverIndex(
+  eps: SignFamily,
+  u: UnitaryElement,
+  j: IndexPoint,
+  q: MvPoly,
+  p: MvPoly) => Complex
+oper sumRaiseOverIndex(
+  eps: SignFamily,
+  u: UnitaryElement,
+  j: IndexPoint,
+  q: MvPoly,
+  p: MvPoly) => Complex
+
+macro theFockMatrixCoeffRaiseOpLowerOpFactHolds =
+  forall eps: SignFamily; forall u: UnitaryElement;
+    isUnitaryOver(u, eps) ->
+    forall j: IndexPoint; forall q: MvPoly; forall p: MvPoly;
+      (fockMatrixCoeff(eps, u, q, raiseOp(eps, j, p)) = sumLowerOverIndex(eps, u, j, q, p) and
+       mul(signValue(eps, j), fockMatrixCoeff(eps, u, q, lowerOp(eps, j, p))) =
+         sumRaiseOverIndex(eps, u, j, q, p))
 
 intheory theFockMatrixCoeffRaiseOpLowerOpFact
 
@@ -1446,9 +1475,26 @@ macro theFockMatrixCoeffEqRealInnerFactHolds =
 intheory theFockMatrixCoeffEqRealInnerFact
 
 // lemma fockMatrixCoeff_X_mul {d : ι → κ} (hd : ∀ i j, d i ≠ d j → u.1 i j = 0) P {Q j} (h : ∀ i, d i = d j ∧ ε i ≠ ε j → pderiv i Q = 0) : fockMatrixCoeff u (X j * Q) P = ∑ i, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P)
-// opaque: Finset, Matrix, finite sums over a Finset
+// Not expressed: the index type ι and the label codomain κ; the sum over i ranges over the index type of ε and is the oper `sumXMulOverIndex`.
 
-pred theFockMatrixCoeffXMulFactHolds()
+// `∑ i, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P)`
+
+oper sumXMulOverIndex(
+  eps: SignFamily,
+  u: UnitaryElement,
+  j: IndexPoint,
+  q: MvPoly,
+  p: MvPoly) => Complex
+
+macro theFockMatrixCoeffXMulFactHolds =
+  forall eps: SignFamily; forall d: LabelFamily; forall u: UnitaryElement;
+    isUnitaryOver(u, eps) ->
+    (forall i, j: IndexPoint;
+       (not sameLabel(d, i, j)) -> matrixEntry(matrixOfUnitary(u), i, j) = complex.ZERO) ->
+    forall p: MvPoly; forall q: MvPoly; forall j: IndexPoint;
+      (forall i: IndexPoint;
+         (sameLabel(d, i, j) and signsDiffer(eps, i, j)) -> pderiv(i, q) = ZERO_POLY) ->
+      fockMatrixCoeff(eps, u, mulPoly(variablePoly(j), q), p) = sumXMulOverIndex(eps, u, j, q, p)
 
 intheory theFockMatrixCoeffXMulFact
 

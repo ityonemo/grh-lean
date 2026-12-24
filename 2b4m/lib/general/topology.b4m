@@ -7,10 +7,73 @@ theory mathlib_e1 <<< "../../mathlib-e1.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 
-// `isIntegralUnit_iff_isUnit` (`lib/general/topology.b4m`): `lemma isIntegralUnit_iff_isUnit {u : V.O} : IsIntegralUnit u.1 ↔ IsUnit u`
-// opaque: V.O
+// Vocabulary of the topology statements. A type `X` with its topology is a TopSpace, an element of it a Point, a set a PointSet,
+// a function `X → ℂ` a ComplexFunction; the type of an object is read off by the owner operations.
 
-pred theIsIntegralUnitIffIsUnitResultHolds()
+sort TopSpace
+sort Point
+sort PointSet
+sort ComplexFunction
+sort SpaceMap
+sort FamilyFunction
+sort PointFamily
+sort FunctionSubmodule
+sort SemilocalField
+sort IntegerElement
+sort FieldMeasure
+
+oper pointSpace(x: Point) => TopSpace
+oper setSpace(s: PointSet) => TopSpace
+oper functionSpace(f: ComplexFunction) => TopSpace
+oper mapSource(f: SpaceMap) => TopSpace
+oper mapTarget(f: SpaceMap) => TopSpace
+oper familySource(f: FamilyFunction) => TopSpace
+oper familyTarget(f: FamilyFunction) => TopSpace
+oper pfSource(f: PointFamily) => TopSpace
+oper pfDomain(f: PointFamily) => TopSpace
+oper pfTarget(f: PointFamily) => TopSpace
+oper submoduleSpace(P: FunctionSubmodule) => TopSpace
+oper measureSpace(mu: FieldMeasure) => TopSpace
+oper integerOwner(u: IntegerElement) => SemilocalField
+
+// `x ∈ s`, `f x`, `φ ∘ f`, `φ x`, `(f γ) ∈ P`, `fun g ↦ ∫ g, f g · ∂μ`
+
+pred inPointSet(x: Point, s: PointSet)
+
+oper applyMap(f: SpaceMap, x: Point) => Point
+oper composeFunction(phi: ComplexFunction, f: SpaceMap) => ComplexFunction
+oper familyAt(f: FamilyFunction, g: Point) => ComplexFunction
+oper pfAt(f: PointFamily, gamma: Point, y: Point) => Point
+oper composeFamily(phi: ComplexFunction, f: PointFamily) => FamilyFunction
+oper integrateFamily(mu: FieldMeasure, f: FamilyFunction) => ComplexFunction
+
+pred inSubmodule(h: ComplexFunction, P: FunctionSubmodule)
+
+// `Continuous f`, `T2Space X`, `[MeasurableSpace Y] [BorelSpace Y] [CompactSpace Y]`, `IsFiniteMeasure μ`, `IsLocallyConstant f`
+
+pred isContinuousMap(f: SpaceMap)
+pred isContinuousPointFamily(f: PointFamily)
+pred isT2Space(X: TopSpace)
+pred isCompactBorelSpace(Y: TopSpace)
+pred isFiniteMeasure(mu: FieldMeasure)
+pred isLocallyConstantFamily(f: FamilyFunction)
+
+// `φ ∈ schwartzBruhat s`: locally constant, compactly supported complex functions on X with support in s
+
+pred isSchwartzBruhatFunction(phi: ComplexFunction, s: PointSet)
+
+// `IsIntegralUnit u.1` and `IsUnit u` for `u : V.O`, with `V : SemilocalField F`
+
+pred isIntegralUnitOfIntegerElement(u: IntegerElement)
+pred isUnitOfIntegerSubring(u: IntegerElement)
+
+// `isIntegralUnit_iff_isUnit` (`lib/general/topology.b4m`): `lemma isIntegralUnit_iff_isUnit {u : V.O} : IsIntegralUnit u.1 ↔ IsUnit u`
+
+// lost: the semilocal field `V` is read off by `integerOwner`.
+
+macro theIsIntegralUnitIffIsUnitResultHolds =
+  forall u: IntegerElement; isIntegralUnitOfIntegerElement(u) iff isUnitOfIntegerSubring(u)
+
 pred anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverseHolds = mathlib_g7.anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverseHolds
 
 hole theIsIntegralUnitIffIsUnitResultInternals:
@@ -31,9 +94,23 @@ proof
 qed
 
 // `integral_mem_of_isLocallyConstant` (`lib/general/topology.b4m`): `lemma integral_mem_of_isLocallyConstant [MeasurableSpace Y] [BorelSpace Y] [CompactSpace Y] (μ : Measure Y) [IsFiniteMeasure μ] {f : Y → Z → ℂ} (l : IsLocallyConstant f) {P : Submodule ℂ _} (h : ∀ g, f g ∈ P) : (∫ g, f g · ∂μ) ∈ P`
-// opaque: Measure, the Bochner integral, instance [MeasurableSpace Y], instance [BorelSpace Y], instance [CompactSpace Y], instance [IsFiniteMeasure μ]
 
-pred theIntegralMemOfIsLocallyConstantResultHolds()
+// lost: the codomain type `Z` is read off by `familyTarget`; the Bochner integral is the operator `integrateFamily`.
+
+macro theIntegralMemOfIsLocallyConstantResultHolds =
+  forall Y: TopSpace;
+    isCompactBorelSpace(Y) ->
+    forall mu: FieldMeasure;
+      measureSpace(mu) = Y ->
+      isFiniteMeasure(mu) ->
+      forall f: FamilyFunction;
+        familySource(f) = Y ->
+        isLocallyConstantFamily(f) ->
+        forall P: FunctionSubmodule;
+          submoduleSpace(P) = familyTarget(f) ->
+          (forall g: Point; pointSpace(g) = Y -> inSubmodule(familyAt(f, g), P)) ->
+          inSubmodule(integrateFamily(mu, f), P)
+
 pred theSubmoduleSumSmulMemMathlibFactHolds = mathlib_e1.theSubmoduleSumSmulMemMathlibFactHolds
 pred theIntegralOfAnIndicatorOfAMeasurableSetIsTheMeasureOfTheSetTimesTheConstantHolds = mathlib_d2.theIntegralOfAnIndicatorOfAMeasurableSetIsTheMeasureOfTheSetTimesTheConstantHolds
 pred theIntegralOfAFiniteSumIsTheSumOfTheIntegralsStatement = mathlib_l4.theIntegralOfAFiniteSumIsTheSumOfTheIntegralsStatement
@@ -65,10 +142,31 @@ proof
       the-integral-of-finite-sum-is-the-sum-of-the-integrals]
 qed
 
-// `isLocallyConstant_curry` (`lib/general/topology.b4m`): `lemma schwartzBruhat.isLocallyConstant_curry (h : φ ∈ schwartzBruhat s) (f : Γ → Y → X) (g : Γ → X → Y) (hi : ∀ γ y, g γ (f γ y) = y`
-// opaque: schwartzBruhat.isLocallyConstant_curry
+// `schwartzBruhat.isLocallyConstant_curry`: `lemma schwartzBruhat.isLocallyConstant_curry (h : φ ∈ schwartzBruhat s) (f : Γ → Y → X) (g : Γ → X → Y) (hi : ∀ γ y, g γ (f γ y) = y := by simp) (hf : Continuous ↿f := by fun_prop) (hg : Continuous ↿g := by fun_prop) : IsLocallyConstant fun γ y ↦ φ (f γ y)`
 
-pred theIsLocallyConstantCurryResultHolds()
+// lost: `Continuous ↿f` and `Continuous ↿g` are the predicate `isContinuousPointFamily` on the family as a whole.
+
+macro theIsLocallyConstantCurryResultHolds =
+  forall X: TopSpace; forall Gamma: TopSpace; forall Y: TopSpace; forall s: PointSet;
+    setSpace(s) = X ->
+    forall phi: ComplexFunction;
+      functionSpace(phi) = X ->
+      isSchwartzBruhatFunction(phi, s) ->
+      forall f: PointFamily;
+        pfSource(f) = Gamma ->
+        pfDomain(f) = Y ->
+        pfTarget(f) = X ->
+        forall g: PointFamily;
+          pfSource(g) = Gamma ->
+          pfDomain(g) = X ->
+          pfTarget(g) = Y ->
+          (forall gamma: Point;
+             pointSpace(gamma) = Gamma ->
+             forall y: Point; pointSpace(y) = Y -> pfAt(g, gamma, pfAt(f, gamma, y)) = y) ->
+          isContinuousPointFamily(f) ->
+          isContinuousPointFamily(g) ->
+          isLocallyConstantFamily(composeFamily(phi, f))
+
 pred aLocallyConstantFunctionIsConstantOnANeighbourhoodOfEachPointAndPointsHaveSquareNeighbourhoodsHolds = mathlib_g7.aLocallyConstantFunctionIsConstantOnANeighbourhoodOfEachPointAndPointsHaveSquareNeighbourhoodsHolds
 
 hole theIsLocallyConstantCurryResultInternals:
@@ -89,9 +187,31 @@ proof
 qed
 
 // `schwartzBruhat.comp: lemma schwartzBruhat.comp [T2Space X] {t : Set Y} (h : φ ∈ schwartzBruhat s) {f} g (hs : s.MapsTo g t) (hf : Continuous f := by fun_prop) (hg : Continuous g := by fun_prop) (hi : g.LeftInverse f := by intro; aesop) : φ ∘ f ∈ schwartzBruhat t` (`Lib/General/Topology/LocalDefs`)
-// opaque: schwartzBruhat (set of locally constant compactly supported functions with support in s), Set.MapsTo, Function.LeftInverse, T2Space X
 
-pred aSchwartzBruhatFunctionComposedWithAContinuousMapWithAContinuousLeftInverseIsSchwartzBruhatHolds()
+// lost: the arguments `hf`, `hg` default to `by fun_prop` and `hi` to `by intro; aesop`; each is a hypothesis here.
+
+macro aSchwartzBruhatFunctionComposedWithAContinuousMapWithAContinuousLeftInverseIsSchwartzBruhatHolds =
+  forall X: TopSpace;
+    isT2Space(X) ->
+    forall Y: TopSpace; forall s: PointSet;
+      setSpace(s) = X ->
+      forall t: PointSet;
+        setSpace(t) = Y ->
+        forall phi: ComplexFunction;
+          functionSpace(phi) = X ->
+          isSchwartzBruhatFunction(phi, s) ->
+          forall f: SpaceMap;
+            mapSource(f) = Y ->
+            mapTarget(f) = X ->
+            forall g: SpaceMap;
+              mapSource(g) = X ->
+              mapTarget(g) = Y ->
+              (forall x: Point;
+                 pointSpace(x) = X -> inPointSet(x, s) -> inPointSet(applyMap(g, x), t)) ->
+              isContinuousMap(f) ->
+              isContinuousMap(g) ->
+              (forall y: Point; pointSpace(y) = Y -> applyMap(g, applyMap(f, y)) = y) ->
+              isSchwartzBruhatFunction(composeFunction(phi, f), t)
 
 hole aSchwartzBruhatFunctionComposedWithAContinuousMapWithAContinuousLeftInverseIsSchwartzBruhatInternals:
   mathlib_k4.aLocallyConstantFunctionComposedWithAContinuousMapIsLocallyConstantHolds() ->

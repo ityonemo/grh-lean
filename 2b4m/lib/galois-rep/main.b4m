@@ -58,10 +58,47 @@ pred lessThanNat = peano.lessThan
 
 oper numberFieldOf = mathlib_lib.numberFieldOf
 
-// eventually_notMem_star_notMem (Lib/GaloisRep/Main/SplitPlaceCount): for ℓ ≠ 0 and a finite set S of finite places, cofinitely many places w satisfy w ∉ S, star w ∉ S and ℓ ∉ w
-// opaque: finite sets of finite places S, star on FinPlace, cofinite filters, the prime-below condition ℓ ∉ w
+// Lean: `Finset (FinPlace E)`, membership in it, `star : FinPlace E → FinPlace E` and `ℓ ∈ w.1` (w lies over ℓ).
+// to relocate to lib/galois-rep/split-place-count.b4m
 
-pred eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E: NumberField, l: Nat)
+sort FinitePlaceFinset
+
+pred memFinitePlaceFinset(w: FinitePlace, S: FinitePlaceFinset)
+
+oper starPlace(w: FinitePlace) => FinitePlace
+
+pred natCastMemPlace(l: Nat, w: FinitePlace)
+
+// Lean: `SphericalCompat E n (card n) w` (`Lib/GaloisRep/Main/AttachedDefs`): every eigenform on the standard space has an attached representation,
+// and every attached representation is unramified or crystalline at w with the jumps of the weight and killed by the Hecke polynomials.
+// to relocate to lib/galois-rep/spherical-all-ranks.b4m
+
+pred sphericalCompat(iota: PadicEmbedding, W: WeilData, n: Nat, w: FinitePlace)
+
+// Lean: `θ : AlgHeckeChar E n` and `AvatarCompatAt w θ` (`Lib/GaloisRep/Main/AvatarCompatibility`).
+// to relocate to lib/galois-rep/avatar-compatibility.b4m
+
+sort AlgebraicHeckeCharacter
+
+pred avatarCompatAt(
+  iota: PadicEmbedding,
+  E: CMField,
+  w: FinitePlace,
+  theta: AlgebraicHeckeCharacter)
+
+// eventually_notMem_star_notMem (Lib/GaloisRep/Main/SplitPlaceCount): for ℓ ≠ 0 and a finite set S of finite places, cofinitely many places w satisfy w ∉ S, star w ∉ S and ℓ ∉ w
+// Lost: `∀ᶠ w in cofinite` is stated as the existence of a finite exceptional set `T` outside which the clause holds;
+// the CM structure `[IsCMField E]` is `isCMField(E)`, and the places and sets are indexed by `E` through `fieldOfPlace`.
+
+macro eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSetHolds(E, l) =
+  isCMField(E) ->
+  l != ZERO_NAT ->
+  forall S: FinitePlaceFinset; exists T: FinitePlaceFinset; forall w: FinitePlace;
+    fieldOfPlace(w) = E ->
+    (not memFinitePlaceFinset(w, T)) ->
+    ((not memFinitePlaceFinset(w, S)) and
+     (not memFinitePlaceFinset(starPlace(w), S)) and
+     (not natCastMemPlace(l, w)))
 
 intheory eventuallyAFinitePlaceAndItsConjugateAvoidAFiniteSet
 
@@ -161,9 +198,11 @@ proof
 qed
 
 // `sphericalCompat_std`: For E with Weil data, every eigenform f on the definite U(n) has an attached ℓ-adic representation. If K_w fixes f, each attached one is unramified or crystalline at w, with the jumps of f's weight, and any Hecke polynomial there kills geometric Frobenius. Known result: Galois representations attached to forms on definite unitary groups. [Lean: lemma sphericalCompat_std {ℓ E n} [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [CMType E] [Fintype n] [Nonempty n] [WeilData E] w : SphericalCompat E n (card n) w]
-// opaque: SphericalCompat E n (card n) w, eigenforms on the definite unitary group, attached ℓ-adic representations, crystalline representations, Hecke polynomials; instances [Field E], [EmbeddedNumberField E], [ThePrime ℓ], [Fintype n]
+// Lost: the instances `[ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [CMType E] [Fintype n] [Nonempty n] [WeilData E]` are the arguments
+// `iota`, `W` and `n != ZERO`; the content of `SphericalCompat` is the predicate `sphericalCompat`.
 
-pred theLemmaSphericalCompatStdHolds(iota: PadicEmbedding, W: WeilData, n: Nat, w: FinitePlace)
+macro theLemmaSphericalCompatStdHolds(iota, W, n, w) =
+  n != ZERO_NAT -> sphericalCompat(iota, W, n, w)
 
 hole theLemmaSphericalCompatStdInternals:
   (forall E: hecke_character.CMField; mathlib_g5.leanExistsHasWeightOfProdEqOneHolds(E)) ->
@@ -363,9 +402,13 @@ proof
 qed
 
 // `avatarCompatAt_of_stablyUnram`: For a stably unramified CM field E, the ℓ-adic avatar μ of an algebraic character θ of type n satisfies the local clauses `AvatarCompatAt` (finite type, jumps, killing polynomials in degrees 0 and 1) at every place A above every finite place w. Known result: ℓ-adic avatar of an algebraic Hecke character and its local behaviour. [Lean: lemma avatarCompatAt_of_stablyUnram {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E} [Field E] [EmbeddedNumberField E] {w : FinPlace E} [NumberField.IsCMField E] [StablyUnram E] θ : AvatarCompatAt w θ]
-// opaque: AvatarCompatAt, the ℓ-adic avatar of an algebraic Hecke character θ, finite type, jumps, killing polynomials, places A above w; instances [Field E], [EmbeddedNumberField E], [ThePrime ℓ]
+// Lost: the instances `[ThePrime ℓ] [PadicIso ℓ] [EmbeddedNumberField E]` are the argument `iota`; the type `n` of θ is not tracked;
+// `AvatarCompatAt` is the predicate `avatarCompatAt`.
 
-pred theLemmaAvatarCompatAtOfStablyUnramHolds(iota: PadicEmbedding, E: CMField, w: FinitePlace)
+macro theLemmaAvatarCompatAtOfStablyUnramHolds(iota, E, w) =
+  isStablyUnramified(E) ->
+  fieldOfPlace(w) = numberFieldOf(E) ->
+  forall theta: AlgebraicHeckeCharacter; avatarCompatAt(iota, E, w, theta)
 
 hole theLemmaAvatarCompatAtOfStablyUnramInternals:
   (forall E: attached_determinant.CMField; forall n: attached_determinant.Nat;

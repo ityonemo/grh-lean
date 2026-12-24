@@ -18,6 +18,459 @@ theory mathlib_j1 <<< "../../mathlib-j1.b4m"
 
 pred theInverseOfAnElementOfAUnitaryGroupIsDeterminedByTheFormStatement = groups.theInverseOfAnElementOfAUnitaryGroupIsDeterminedByTheFormStatement
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+
+// Vocabulary of `Lib/DiscreteSeries/Bruhat`. Lean indexes every object by a ring `A` with a trace-one element and a place
+// structure, a shape `𝔰` and a form `T : 𝔰.Form A`. These are carried by the single sort `Form`, and an element, index, subgroup
+// or measure is tied to its form by `isElementOf`, `isIndexOf`, `isMeasureOn`, `isFunctionOn`; a membership `isIn(g, s)` ties `g`
+// to the group of `s`. The index types of matrices and vectors (`Fin j`, `Fintype ι`, `n`, `k`) are not carried.
+
+sort Nat = peano.Nat
+sort Complex = complex.Complex
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = peano.ONE
+const ONE_REAL = real.ONE
+
+oper succ = peano.succ
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper maxNat = peano.max
+
+pred lessThanNat = peano.lessThan
+pred lessThanReal = real.lessThan
+
+oper normComplex = complex.abs
+
+const TWO_NAT: Nat = succ(ONE_NAT)
+
+macro lessEqualNat(a, b) = lessThanNat(a, b) or a = b
+
+// `T : 𝔰.Form A` for a commutative ring `A` with involution (to relocate to lib/general/linear-algebra.b4m)
+
+sort Form
+
+// `T.G`, the unitary group of the form `T`
+
+sort UnitaryElement
+
+// `𝔰.BesselIndex`, the basis indices of a shape
+
+sort BesselIndex
+
+// an element of `A`, and of `Aˣ`
+
+sort RingElement
+sort RingUnit
+
+// `𝔰.BesselIndex → A`
+
+sort Vector
+
+// `{i : 𝔰.BesselIndex // l ≤ floorOf i} → A`
+
+sort FloorVector
+
+// `Subgroup T.G` or `Set T.G`
+
+sort GroupSubset
+
+// `ℕ → Aˣ`, `ℕ → A`, `ℕ → Prop`, `ℕ → T.G → Prop`
+
+sort UnitSequence
+sort ScalarSequence
+sort NatPredicate
+sort LevelPredicate
+
+// `(({i // a + 1 ≤ floorOf i} → A) × skewAdjoint A)`, the parameters of a Heisenberg element
+
+sort HeisenbergParameter
+
+// matrices over `A` of any index types
+
+sort Matrix
+
+const ringZero: RingElement
+const ringOne: RingElement
+
+pred isElementOf(g: UnitaryElement, t: Form)
+pred isIndexOf(i: BesselIndex, t: Form)
+pred isVectorOf(v: Vector, t: Form)
+pred isIn(g: UnitaryElement, s: GroupSubset)
+pred isSubsetOf(s: GroupSubset, r: GroupSubset)
+pred isSubgroupOf(s: GroupSubset, t: Form)
+
+// `[IsHermUnit T.splitGram]`, `[TraceOne A]`, `[Field A]`, `[Place A]`, and `A = ℂ` with `T` the form of `𝔰.G₁`
+
+pred isHermUnitForm(t: Form)
+pred hasTraceOne(t: Form)
+pred hasFieldScalars(t: Form)
+pred hasPlace(t: Form)
+pred isComplexForm(t: Form)
+
+// `𝔰.ϱ`, `𝔰.n`, `𝔰.top`
+
+oper shapeRho(t: Form) => Nat
+oper shapeN(t: Form) => Nat
+oper shapeTop(t: Form) => Nat
+
+// `floorOf`, `level`, `oppositeIndex`, `eStar`, `.inl`, `𝔰.besselFrame` (`Lib/DiscreteSeries/Bruhat/FloorGroups`)
+
+oper floorOf(i: BesselIndex) => Nat
+oper level(i: BesselIndex) => Nat
+oper oppositeIndex(i: BesselIndex) => BesselIndex
+oper eStar(t: Form, a: Nat) => BesselIndex
+oper inlIndex(t: Form, a: Nat) => BesselIndex
+oper besselFrame(t: Form, b: Nat) => BesselIndex
+
+// `star`, `Ring.inverse`, `-`, `+`, `-`, `*` of `A`, the coercion `Aˣ → A`, the inverse of a unit, `τ` of `TraceOne A`
+
+oper starOf(x: RingElement) => RingElement
+oper ringInverse(x: RingElement) => RingElement
+oper negRing(x: RingElement) => RingElement
+oper addRing(x: RingElement, y: RingElement) => RingElement
+oper subRing(x: RingElement, y: RingElement) => RingElement
+oper mulRing(x: RingElement, y: RingElement) => RingElement
+oper unitValue(u: RingUnit) => RingElement
+oper unitInverse(u: RingUnit) => RingUnit
+oper traceOneElement(t: Form) => RingElement
+
+// `g.1 i j`, `(1 : Matrix ..) i j`, `T.splitGram i j`
+
+oper entry(g: UnitaryElement, i: BesselIndex, j: BesselIndex) => RingElement
+oper identityEntry(i: BesselIndex, j: BesselIndex) => RingElement
+oper splitGram(t: Form, i: BesselIndex, j: BesselIndex) => RingElement
+
+// the group law of `T.G`
+
+oper mulG(g: UnitaryElement, h: UnitaryElement) => UnitaryElement
+oper invG(g: UnitaryElement) => UnitaryElement
+oper oneG(t: Form) => UnitaryElement
+
+// `T.GT l`, `T.unipotentBelow l`, `T.unitriGroup l`, `floorUnipotent l`, `T.besselU`, `T.besselS`, `T.besselH`, `T.besselU0`, `⊓`, `⊤`, `⊥`, `Subgroup.normalizer`
+
+oper floorGroup(t: Form, l: Nat) => GroupSubset
+oper unipotentBelow(t: Form, l: Nat) => GroupSubset
+oper unitriGroup(t: Form, l: Nat) => GroupSubset
+oper floorUnipotent(t: Form, l: Nat) => GroupSubset
+oper besselU(t: Form) => GroupSubset
+oper besselS(t: Form) => GroupSubset
+oper besselH(t: Form) => GroupSubset
+oper besselU0(t: Form) => GroupSubset
+oper meetSubset(s: GroupSubset, r: GroupSubset) => GroupSubset
+oper topSubset(t: Form) => GroupSubset
+oper bottomSubset(t: Form) => GroupSubset
+oper normalizerSubset(s: GroupSubset) => GroupSubset
+
+// `fun i ↦ ite (floorOf i < l) (level i) 𝔰.ϱ`, the level function of `unipotentBelow l`
+
+oper levelBelow(t: Form, l: Nat, i: BesselIndex) => Nat
+
+// `weylElem l p`, `weylOn P p`, `floorWeyl l c`, `(p l)`, `star p`, `P a`
+
+oper weylElem(t: Form, l: Nat, p: UnitSequence) => UnitaryElement
+oper weylOn(t: Form, pp: NatPredicate, p: ScalarSequence) => UnitaryElement
+oper floorWeyl(t: Form, l: Nat, c: RingElement) => UnitaryElement
+oper applyUnitSequence(p: UnitSequence, a: Nat) => RingUnit
+oper starSequence(p: UnitSequence) => UnitSequence
+
+pred holdsNat(pp: NatPredicate, a: Nat)
+pred holdsAtLevel(c: LevelPredicate, j: Nat, g: UnitaryElement)
+
+// `orbitPoint b g`, `Pi.single i 1`, `v i`, `g.1.1 *ᵥ v`, `v + w`, `c • v`, `star v ⬝ᵥ T.splitGram *ᵥ w`
+
+oper orbitPoint(t: Form, b: Nat, g: UnitaryElement) => Vector
+oper singleOne(i: BesselIndex) => Vector
+oper vectorAt(v: Vector, i: BesselIndex) => RingElement
+oper mulVecG(g: UnitaryElement, v: Vector) => Vector
+oper addVector(v: Vector, w: Vector) => Vector
+oper scaleVector(c: RingElement, v: Vector) => Vector
+oper splitGramPairing(t: Form, v: Vector, w: Vector) => RingElement
+
+// `inclMatrix A (↑) *ᵥ u`, `u ⟨i, h⟩`, `s.1.1.toSquareBlockProp (l ≤ floorOf ·) *ᵥ u`
+
+oper includeFloorVector(t: Form, l: Nat, u: FloorVector) => Vector
+oper floorVectorAt(u: FloorVector, i: BesselIndex) => RingElement
+oper floorBlockApply(t: Form, s: UnitaryElement, l: Nat, u: FloorVector) => FloorVector
+
+pred isFloorVectorFor(u: FloorVector, t: Form, l: Nat)
+
+// `heisenbergElem a p` (`TraceOne.heisenbergElem`) and the parameters named in `heisenbergElem_inv`, `heisenbergElem_mul`, `mul_heisenbergElem`
+
+oper heisenbergElem(t: Form, a: Nat, p: HeisenbergParameter) => UnitaryElement
+
+pred isParameterAt(p: HeisenbergParameter, t: Form, a: Nat)
+
+oper parameterVector(p: HeisenbergParameter) => FloorVector
+oper parameterSkew(p: HeisenbergParameter) => RingElement
+
+// `(-p.1, skewPart (τ * star (inclMatrix A (↑) *ᵥ p.1) ⬝ᵥ T.splitGram *ᵥ inclMatrix A (↑) *ᵥ p.1) - p.2)`
+
+oper inverseParameter(t: Form, a: Nat, p: HeisenbergParameter) => HeisenbergParameter
+
+// `(p.1 + q.1, p.2 + q.2 + skewPart (τ * star (inclMatrix A (↑) *ᵥ q.1) ⬝ᵥ T.splitGram *ᵥ inclMatrix A (↑) *ᵥ p.1))`
+
+oper productParameter(
+  t: Form,
+  a: Nat,
+  p: HeisenbergParameter,
+  q: HeisenbergParameter) => HeisenbergParameter
+
+// `(s.1.1.toSquareBlockProp _ *ᵥ p.1, p.2)`
+
+oper conjugateParameter(
+  t: Form,
+  a: Nat,
+  s: UnitaryElement,
+  p: HeisenbergParameter) => HeisenbergParameter
+
+// `T.frameGram`, `frameImage`, `(@frameImage A 𝔰 1)`, `T.splitGram` as a matrix, `frameMatrix`, `realFrameGram`, `ᴴ`, `*` of matrices
+// (to relocate to lib/general/linear-algebra.b4m)
+
+oper frameGram(t: Form, g: UnitaryElement) => Matrix
+oper frameImage(t: Form, g: UnitaryElement) => Matrix
+oper frameImageOfOne(t: Form) => Matrix
+
+// `T.frameGram γ` and `frameImage γ` for an arbitrary `γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A` (to relocate to lib/general/linear-algebra.b4m)
+
+oper frameGramOfMatrix(t: Form, m: Matrix) => Matrix
+oper frameImageOfMatrix(t: Form, m: Matrix) => Matrix
+
+pred isBesselMatrixOf(m: Matrix, t: Form)
+
+oper splitGramMatrix(t: Form) => Matrix
+oper frameMatrix(t: Form, g: UnitaryElement) => Matrix
+oper frameGramEntry(t: Form, g: UnitaryElement, i: Nat, j: Nat) => RingElement
+oper realFrameGram(t: Form, g: UnitaryElement, i: Nat, j: Nat) => Complex
+oper matMul(a: Matrix, b: Matrix) => Matrix
+oper conjTransposeMat(a: Matrix) => Matrix
+oper matrixTrace(a: Matrix) => RingElement
+oper unitaryMatrix(g: UnitaryElement) => Matrix
+oper besselCharMatrix(t: Form) => Matrix
+oper simpleRootSum(g: UnitaryElement) => RingElement
+
+// `diagonal (snoc (fun a ↦ (p a).1) c)` on `Fin (ϱ + 1)`
+
+oper diagonalSnoc(t: Form, p: UnitSequence, c: RingElement) => Matrix
+
+// `cellChart 𝔰 l c`, `embedH k`, the unitary group `U(X₀)` of the middle block (`Lib/DiscreteSeries/Bruhat/ComplexPlace`)
+
+sort MiddleUnitary
+
+oper cellChart(t: Form, l: Nat, c: Complex) => UnitaryElement
+oper embedH(t: Form, k: MiddleUnitary) => UnitaryElement
+
+// Measures on `T.G` (to relocate to lib/general/measure.b4m): `Measure T.G`, `T.G → ℝ≥0∞`, `ℕ → Measure T.G`, `T.G → Prop`, `ℝ≥0∞`
+
+sort GroupMeasure
+sort GroupFunction
+sort MeasureSequence
+sort GroupPredicate
+sort ExtendedReal
+
+const ZERO_EXTENDED: ExtendedReal
+
+pred isMeasureOn(m: GroupMeasure, t: Form)
+pred isFunctionOn(f: GroupFunction, t: Form)
+pred isMeasurableFunction(f: GroupFunction)
+pred isSFinite(m: GroupMeasure)
+pred isMeasurableSubset(s: GroupSubset)
+pred isMeasureSequenceOf(sg: MeasureSequence, t: Form)
+pred isSFiniteSequence(sg: MeasureSequence)
+
+// `μ ∗ₘ ν`, `Measure.dirac g`, `lintegral μ f`, `f g`
+
+oper mconv(m: GroupMeasure, n: GroupMeasure) => GroupMeasure
+oper dirac(g: UnitaryElement) => GroupMeasure
+oper lintegralG(m: GroupMeasure, f: GroupFunction) => ExtendedReal
+oper applyFunction(f: GroupFunction, g: UnitaryElement) => ExtendedReal
+oper measureOfSet(m: GroupMeasure, s: GroupSubset) => ExtendedReal
+
+// `fun x ↦ f (x * s)`, `fun x ↦ f (s * x)`, `fun x ↦ f (s⁻¹ * x * r)`
+
+oper translateRight(f: GroupFunction, s: UnitaryElement) => GroupFunction
+oper translateLeft(f: GroupFunction, s: UnitaryElement) => GroupFunction
+oper translateBoth(f: GroupFunction, s: UnitaryElement, r: UnitaryElement) => GroupFunction
+
+// `fun y ↦ ∫⁻ x, f (x * y) ∂μ`
+
+oper iteratedRightTranslate(m: GroupMeasure, f: GroupFunction) => GroupFunction
+
+// `fun y ↦ μ {x | x * y ∈ S}`
+
+oper preimageMeasureFunction(m: GroupMeasure, s: GroupSubset) => GroupFunction
+
+// `descConv σ a i`, `ascConv σ j`, `σ l`
+
+oper descConv(sg: MeasureSequence, a: Nat, i: Nat) => GroupMeasure
+oper ascConv(sg: MeasureSequence, j: Nat) => GroupMeasure
+oper applyMeasureSequence(sg: MeasureSequence, l: Nat) => GroupMeasure
+
+// `Place.heisenbergMeasure l` as a sequence in `l`, `cellLaw l` as a sequence in `l`, `𝔰.besselHaar.map .val`
+
+oper heisenbergSequence(t: Form) => MeasureSequence
+oper cellLawSequence(t: Form) => MeasureSequence
+oper besselHaarImage(t: Form) => GroupMeasure
+
+// `∀ᵐ x ∂μ, p x`, `fun x ↦ x ∈ S`, `fun s ↦ dirac s ∗ₘ ν = ν ∗ₘ dirac s`
+
+pred holdsAlmostEverywhere(m: GroupMeasure, p: GroupPredicate)
+pred satisfies(g: UnitaryElement, p: GroupPredicate)
+
+oper memberPredicate(s: GroupSubset) => GroupPredicate
+oper diracCommutesPredicate(n: GroupMeasure) => GroupPredicate
+
+// `HyperbolicBasis ι T m` (to relocate to lib/general/measure.b4m), its form `T`, `F.floorBasis b`,
+// `planeSumGram (hyperbolicGram _ 1)`, `F.floorQuadric b ·`, `floorVolume l`, the volume of `V_b` pushed by `F.floorBasis b`
+
+sort HyperbolicBasis
+sort VectorMeasure
+sort MeasureObj
+sort MapObj
+sort IndexMap
+sort MeasureFamily
+
+oper basisForm(f: HyperbolicBasis) => Form
+oper floorBasis(f: HyperbolicBasis, b: Nat) => Matrix
+oper planeSumHyperbolicGram(f: HyperbolicBasis, b: Nat) => Matrix
+oper floorVolume(t: Form, l: Nat) => VectorMeasure
+oper floorBasisVolume(f: HyperbolicBasis, b: Nat) => VectorMeasure
+oper floorQuadricFamily(f: HyperbolicBasis, b: Nat) => MeasureFamily
+
+pred isDisintegration(m: VectorMeasure, gram: Matrix, family: MeasureFamily)
+
+// `inclMatrix A g`, `J.submatrix g g`, `volume.map (inclMatrix A f *ᵥ ·)`, `Injective f`, `i ∈ Set.range f`
+
+oper inclusionMatrix(g: IndexMap) => Matrix
+oper submatrix(j: Matrix, g: IndexMap) => Matrix
+oper inclusionVolume(f: IndexMap) => VectorMeasure
+
+pred isSquareOverCodomain(j: Matrix, g: IndexMap)
+pred isIndexMapInto(f: IndexMap, t: Form)
+pred isInjectiveMap(f: IndexMap)
+pred isInRange(i: BesselIndex, f: IndexMap)
+
+// `f : Z → T.G`, `fun z ↦ (f z).1.1`, `Measurable`
+
+sort MapToGroup
+sort MatrixMap
+
+oper coeMatrixMap(f: MapToGroup) => MatrixMap
+
+pred isMapToGroupOf(f: MapToGroup, t: Form)
+pred isMeasurableMatrixMap(m: MatrixMap)
+pred isMeasurableMapToGroup(f: MapToGroup)
+
+// `MeasurePreserving`, the shuffle `fun (((t, x), w), y, z) ↦ (((t, x ⊕ᵥ (w ⊕ᵥ y)) : A × (n ⊕ ι ⊕ n → A)), z)`,
+// `(volume.prod volume).prod (volume.prod ζ)`, `volume.prod ζ`, `s.1.1.toSquareBlockProp (l ≤ floorOf ·) *ᵥ ·`, its volume
+
+pred isMeasurePreserving(m: MapObj, source: MeasureObj, target: MeasureObj)
+pred isSFiniteObj(m: MeasureObj)
+
+const shuffleCoordsMap: MapObj
+
+oper productVolumeWith(zeta: MeasureObj) => MeasureObj
+oper volumeProductWith(zeta: MeasureObj) => MeasureObj
+oper floorBlockMap(t: Form, s: UnitaryElement, l: Nat) => MapObj
+oper floorBlockVolume(t: Form, l: Nat) => MeasureObj
+
+// `floorWeyl l : A → T.G` and its measurability
+
+sort RingMap
+
+oper floorWeylMap(t: Form, l: Nat) => RingMap
+
+pred isMeasurableRingMap(m: RingMap)
+
+// `T.splitGram.col i`
+
+oper splitGramColumn(t: Form, i: BesselIndex) => Vector
+
+// `Φ : T.G → Z` with `Z` standard Borel and nonempty, `A : (𝔰.BesselIndex → A) → Z`, `Subgroup.FixesLeft`
+
+sort MapFromGroup
+sort MapFromVector
+sort TargetPoint
+
+oper applyGroupMap(phi: MapFromGroup, g: UnitaryElement) => TargetPoint
+oper applyVectorMap(m: MapFromVector, v: Vector) => TargetPoint
+
+pred hasStandardBorelTarget(phi: MapFromGroup)
+pred isMapFromGroupOf(phi: MapFromGroup, t: Form)
+pred isMeasurableMapFromGroup(phi: MapFromGroup)
+pred isMeasurableMapFromVector(m: MapFromVector)
+pred fixesLeft(s: GroupSubset, phi: MapFromGroup)
+
+// the place `P : Place A` (`Lib/General/Measure/Place`) with `P.c`, `P.md η`, and the quantities of `Place.plancherel_inequality`
+
+sort PlaceStructure
+sort ComplexVectorFunction
+
+oper placeConstant(pl: PlaceStructure) => ExtendedReal
+oper placeModulus(pl: PlaceStructure, eta: RingUnit) => ExtendedReal
+oper indexCardinality(f: ComplexVectorFunction) => Nat
+
+// `∫⁻ v, ‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2`
+
+oper plancherelLeft(pl: PlaceStructure, eta: RingUnit, f: ComplexVectorFunction) => ExtendedReal
+
+// `∫⁻ w, ‖f w‖ₑ ^ 2`
+
+oper squaredNormIntegral(pl: PlaceStructure, f: ComplexVectorFunction) => ExtendedReal
+
+pred lessEqualExtended(x: ExtendedReal, y: ExtendedReal)
+
+oper mulExtended(x: ExtendedReal, y: ExtendedReal) => ExtendedReal
+oper divExtended(x: ExtendedReal, y: ExtendedReal) => ExtendedReal
+oper powerExtended(x: ExtendedReal, n: Nat) => ExtendedReal
+
+pred isIntegrableComplexFunction(pl: PlaceStructure, f: ComplexVectorFunction)
+pred isMeasurableComplexFunction(pl: PlaceStructure, f: ComplexVectorFunction)
+
+// `eichlerMap J x u ς`, `star u ⬝ᵥ J *ᵥ x`, `Jᴴ = J`, `U J`, vectors `n → A` (`Lib/DiscreteSeries/Bruhat/EichlerMaps`)
+
+sort GeneralVector
+
+oper eichlerMap(j: Matrix, x: GeneralVector, u: GeneralVector, c: RingElement) => Matrix
+oper starDotMulVec(u: GeneralVector, j: Matrix, x: GeneralVector) => RingElement
+
+pred isHermitianMatrix(j: Matrix)
+pred isInUnitaryGroup(j: Matrix, m: Matrix)
+pred isOverSameIndex(j: Matrix, x: GeneralVector, u: GeneralVector)
+
+// the chart of `exists_chart_ascConv_cellLaw`: `g : (Fin j → ℂ) → 𝔰.G₁`, `(p ·)`, `∫⁻ z, (∏ a : Fin j, cellDensity 𝔰 a (z a)) * X (g z)⁻¹`
+
+sort TupleChart
+sort ComplexTuple
+sort TupleFunction
+
+oper applyChart(g: TupleChart, z: ComplexTuple) => UnitaryElement
+oper truncateSequence(p: UnitSequence, j: Nat) => ComplexTuple
+oper complexOfUnit(u: RingUnit) => Complex
+
+pred isMeasurableChart(g: TupleChart)
+
+// `fun z ↦ (∏ a : Fin j, cellDensity 𝔰 a (z a)) * X (g z)⁻¹`
+
+oper chartIntegrand(t: Form, j: Nat, g: TupleChart, x: GroupFunction) => TupleFunction
+
+// `∫⁻ z, h z` against the volume on `Fin j → ℂ`
+
+oper lintegralTuple(j: Nat, h: TupleFunction) => ExtendedReal
+
+// `star ω ⬝ᵥ ω`, `U 1` and its action on `κ → ℂ`
+
+sort ComplexVector
+sort IdentityUnitary
+
+oper starDotSelf(w: ComplexVector) => Complex
+oper applyIdentityUnitary(u: IdentityUnitary, w: ComplexVector) => ComplexVector
+
+pred isOverSameIndexVectors(w: ComplexVector, v: ComplexVector)
+pred isOverSameIndexUnitary(u: IdentityUnitary, w: ComplexVector)
+
 // What this file proves:
 
 intheory everyFloorGroupElementIsUnitriangularAtTheSameLevel
@@ -256,9 +709,10 @@ proof
 qed
 
 // `floorGroup_anti`: [Lean: lemma floorGroup_anti : Antitone T.GT]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaFloorGroupAntiHolds()
+macro theLemmaFloorGroupAntiHolds =
+  forall t: Form; forall l: Nat; forall m: Nat;
+    lessEqualNat(l, m) -> isSubsetOf(floorGroup(t, m), floorGroup(t, l))
 
 hole theLemmaFloorGroupAntiInternals: theLemmaFloorGroupAntiHolds()
 
@@ -295,9 +749,10 @@ proof
 qed
 
 // `mem_unitriGroup_of_mem_besselU` (`lib/discrete-series/bruhat.b4m`): `@[simp] lemma mem_unitriGroup_of_mem_besselU : g ∈ besselU → g ∈ unitriGroup l`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theMemUnitriGroupOfMemBesselUResultHolds()
+macro theMemUnitriGroupOfMemBesselUResultHolds =
+  forall t: Form; forall l: Nat; forall g: UnitaryElement;
+    isElementOf(g, t) -> isIn(g, besselU(t)) -> isIn(g, unitriGroup(t, l))
 
 hole theMemUnitriGroupOfMemBesselUResultInternals: theMemUnitriGroupOfMemBesselUResultHolds()
 
@@ -311,9 +766,25 @@ proof
 qed
 
 // `big_cell_unique` (`lib/discrete-series/bruhat.b4m`): `lemma big_cell_unique {v w : besselU × besselU} (e : v.1.1 * (weylElem 𝔰.ϱ p * σ) * v.2.1⁻¹ = w.1.1 * (weylElem 𝔰.ϱ q * σ) * w.2.1⁻¹) : (∀ a : Fin 𝔰.ϱ, p a = q a) ∧ v = w`
-// opaque: Fin n
+// lost: the index type `Fin 𝔰.ϱ` of the tuples is a bound `a < 𝔰.ϱ` on a natural number.
 
-pred theBigCellUniqueResultHolds()
+macro theBigCellUniqueResultHolds =
+  forall t: Form; forall sigma: UnitaryElement; forall p: UnitSequence; forall q: UnitSequence;
+  forall v1: UnitaryElement; forall v2: UnitaryElement; forall w1: UnitaryElement;
+  forall w2: UnitaryElement;
+    hasFieldScalars(t) ->
+    isElementOf(sigma, t) ->
+    isIn(sigma, floorGroup(t, shapeRho(t))) ->
+    isIn(v1, besselU(t)) ->
+    isIn(v2, besselU(t)) ->
+    isIn(w1, besselU(t)) ->
+    isIn(w2, besselU(t)) ->
+    (mulG(mulG(v1, mulG(weylElem(t, shapeRho(t), p), sigma)), invG(v2)) =
+       mulG(mulG(w1, mulG(weylElem(t, shapeRho(t), q), sigma)), invG(w2))) ->
+    ((forall a: Nat;
+        lessThanNat(a, shapeRho(t)) -> applyUnitSequence(p, a) = applyUnitSequence(q, a)) and
+     v1 = w1 and
+     v2 = w2)
 
 hole theBigCellUniqueResultInternals:
   mathlib_g3.anEquationOfProductsInAGroupCanBeCancelledAndAGroupElementIsInASubgroupWhenItsProductWithAnElementOfTheSubgroupIsStatement() ->
@@ -338,9 +809,16 @@ proof
 qed
 
 // `mem_floorGroup` (`lib/discrete-series/bruhat.b4m`): `lemma mem_floorGroup : g ∈ GT l ↔ ∀ i j, floorOf j < l → g.1 i j = (1 : Matrix ..) i j`
-// opaque: Matrix
 
-pred theMemFloorGroupResultHolds()
+macro theMemFloorGroupResultHolds =
+  forall t: Form; forall l: Nat; forall g: UnitaryElement;
+    isElementOf(g, t) ->
+    (isIn(g, floorGroup(t, l)) iff
+     (forall i: BesselIndex; forall j: BesselIndex;
+        isIndexOf(i, t) ->
+        isIndexOf(j, t) ->
+        lessThanNat(floorOf(j), l) ->
+        entry(g, i, j) = identityEntry(i, j)))
 
 hole theMemFloorGroupResultInternals: theMemFloorGroupResultHolds()
 
@@ -353,10 +831,16 @@ proof
     [by cite theMemFloorGroupResultInternals]
 qed
 
-// `ascConv_heisenbergMeasure_invariant` (`lib/discrete-series/bruhat.b4m`): `lemma ascConv_heisenbergMeasure_invariant : s ∈ unipotentBelow j → let α`
-// opaque: Measure
+// `ascConv_heisenbergMeasure_invariant` (`lib/discrete-series/bruhat.b4m`): `lemma ascConv_heisenbergMeasure_invariant : s ∈ unipotentBelow j → let α := ascConv heisenbergMeasure j; α ∗ₘ dirac s = α ∧ dirac s ∗ₘ α = α`
 
-pred theAscConvHeisenbergMeasureInvariantResultHolds()
+macro theAscConvHeisenbergMeasureInvariantResultHolds =
+  forall t: Form; forall j: Nat; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    isElementOf(s, t) ->
+    isIn(s, unipotentBelow(t, j)) ->
+    (mconv(ascConv(heisenbergSequence(t), j), dirac(s)) = ascConv(heisenbergSequence(t), j) and
+     mconv(dirac(s), ascConv(heisenbergSequence(t), j)) = ascConv(heisenbergSequence(t), j))
 
 hole theAscConvHeisenbergMeasureInvariantResultInternals:
   theUnipotentBelowInductionResultHolds() ->
@@ -391,9 +875,16 @@ proof
 qed
 
 // `exists_eq_heisenbergElem_of_mem` (`lib/discrete-series/bruhat.b4m`): `lemma exists_eq_heisenbergElem_of_mem (h : g ∈ floorUnipotent a) : ∃ p, g = heisenbergElem a p`
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`; the parameter type depends on `a` and is recorded by `isParameterAt`.
 
-pred theExistsEqHeisenbergElemOfMemResultHolds()
+macro theExistsEqHeisenbergElemOfMemResultHolds =
+  forall t: Form; forall a: Nat; forall g: UnitaryElement;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isElementOf(g, t) ->
+    isIn(g, floorUnipotent(t, a)) ->
+    exists p: HeisenbergParameter; isParameterAt(p, t, a) and g = heisenbergElem(t, a, p)
 
 hole theExistsEqHeisenbergElemOfMemResultInternals:
   leanUnipotentBelowLeUnitriGroupHolds() ->
@@ -421,10 +912,16 @@ proof
       an-equation-of-products-in-a-group-can-be-cancelled-and-a-group-element-is-in-a-subgroup-when-its-product-with-an-element-of-the-subgroup-is]
 qed
 
-// `heisenbergElem_mem_floorUnipotent` (`lib/discrete-series/bruhat.b4m`): `lemma heisenbergElem_mem_floorUnipotent : heisenbergElem (T`
-// opaque: the vocabulary of the quoted Lean statement
+// `heisenbergElem_mem_floorUnipotent` (`lib/discrete-series/bruhat.b4m`): `lemma heisenbergElem_mem_floorUnipotent : heisenbergElem (T := T) a p ∈ floorUnipotent a`
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`; the parameter type depends on `a` and is recorded by `isParameterAt`.
 
-pred theHeisenbergElemMemFloorUnipotentResultHolds()
+macro theHeisenbergElemMemFloorUnipotentResultHolds =
+  forall t: Form; forall a: Nat; forall p: HeisenbergParameter;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isParameterAt(p, t, a) ->
+    isIn(heisenbergElem(t, a, p), floorUnipotent(t, a))
 
 hole theHeisenbergElemMemFloorUnipotentResultInternals:
   theMemFloorGroupResultHolds() ->
@@ -448,9 +945,14 @@ proof
 qed
 
 // `splitGram_eq_ite_oppositeIndex` (`lib/discrete-series/bruhat.b4m`): `@[simp] lemma splitGram_eq_ite_oppositeIndex : ∀ i j, floorOf i < 𝔰.ϱ ∨ floorOf j < 𝔰.ϱ → T.splitGram i j = ite (oppositeIndex i = j) 1 0`
-// opaque: T.splitGram
 
-pred theSplitGramEqIteOppositeIndexResultHolds()
+macro theSplitGramEqIteOppositeIndexResultHolds =
+  forall t: Form; forall i: BesselIndex; forall j: BesselIndex;
+    isIndexOf(i, t) ->
+    isIndexOf(j, t) ->
+    (lessThanNat(floorOf(i), shapeRho(t)) or lessThanNat(floorOf(j), shapeRho(t))) ->
+    ((oppositeIndex(i) = j -> splitGram(t, i, j) = ringOne) and
+     (oppositeIndex(i) != j -> splitGram(t, i, j) = ringZero))
 
 hole theSplitGramEqIteOppositeIndexResultInternals: theSplitGramEqIteOppositeIndexResultHolds()
 
@@ -464,9 +966,21 @@ proof
 qed
 
 // `unipotentBelow_induction` (`lib/discrete-series/bruhat.b4m`): `lemma unipotentBelow_induction {C : ℕ → T.G → Prop} (o : C 0 1) (h : ∀ j, ∀ γ ∈ floorUnipotent j, ∀ ν, C j ν → C (j + 1) (γ * ν)) j : ∀ s ∈ unipotentBelow j, C j s`
-// opaque: T.G
 
-pred theUnipotentBelowInductionResultHolds()
+macro theUnipotentBelowInductionResultHolds =
+  forall t: Form; forall c: LevelPredicate;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    holdsAtLevel(c, ZERO_NAT, oneG(t)) ->
+    (forall j: Nat; forall gamma: UnitaryElement;
+       isElementOf(gamma, t) ->
+       isIn(gamma, floorUnipotent(t, j)) ->
+       forall nu: UnitaryElement;
+         isElementOf(nu, t) ->
+         holdsAtLevel(c, j, nu) ->
+         holdsAtLevel(c, succ(j), mulG(gamma, nu))) ->
+    forall j: Nat; forall s: UnitaryElement;
+      isElementOf(s, t) -> isIn(s, unipotentBelow(t, j)) -> holdsAtLevel(c, j, s)
 
 hole theUnipotentBelowInductionResultInternals:
   leanExistsFloorGroupMulUnipotentBelowHolds() ->
@@ -495,9 +1009,9 @@ proof
 qed
 
 // `unipotentBelow_le_besselU` (`lib/discrete-series/bruhat.b4m`): `lemma unipotentBelow_le_besselU : unipotentBelow l ≤ T.besselU`
-// opaque: T.besselU
 
-pred theUnipotentBelowLeBesselUResultHolds()
+macro theUnipotentBelowLeBesselUResultHolds =
+  forall t: Form; forall l: Nat; isSubsetOf(unipotentBelow(t, l), besselU(t))
 
 hole theUnipotentBelowLeBesselUResultInternals: theUnipotentBelowLeBesselUResultHolds()
 
@@ -511,9 +1025,17 @@ proof
 qed
 
 // `mem_unitriGroup` (`lib/discrete-series/bruhat.b4m`): `lemma mem_unitriGroup : g ∈ unitriGroup l ↔ ∀ i j, level j ≤ level i → floorOf j ⊔ level j < l ∨ 𝔰.n < l → g.1 i j = (1 : Matrix ..) i j`
-// opaque: Matrix
 
-pred theMemUnitriGroupResultHolds()
+macro theMemUnitriGroupResultHolds =
+  forall t: Form; forall l: Nat; forall g: UnitaryElement;
+    isElementOf(g, t) ->
+    (isIn(g, unitriGroup(t, l)) iff
+     (forall i: BesselIndex; forall j: BesselIndex;
+        isIndexOf(i, t) ->
+        isIndexOf(j, t) ->
+        lessEqualNat(level(j), level(i)) ->
+        (lessThanNat(maxNat(floorOf(j), level(j)), l) or lessThanNat(shapeN(t), l)) ->
+        entry(g, i, j) = identityEntry(i, j)))
 
 hole theMemUnitriGroupResultInternals: theMemUnitriGroupResultHolds()
 
@@ -527,9 +1049,14 @@ proof
 qed
 
 // `frameGram_eq_frameImage` (`lib/discrete-series/bruhat.b4m`): `lemma Filling.frameGram_eq_frameImage γ : T.frameGram γ = (@frameImage A 𝔰 1)ᴴ * (T.splitGram * frameImage γ)`
-// opaque: Filling.frameGram_eq_frameImage, T.frameGram, T.splitGram
+// lost: `γ` is a matrix over the basis indices of the form, carried by `Matrix` and tied to its form by `isBesselMatrixOf`.
 
-pred theFrameGramEqFrameImageResultHolds()
+macro theFrameGramEqFrameImageResultHolds =
+  forall t: Form; forall m: Matrix;
+    isBesselMatrixOf(m, t) ->
+    frameGramOfMatrix(t, m) =
+      matMul(conjTransposeMat(frameImageOfOne(t)),
+        matMul(splitGramMatrix(t), frameImageOfMatrix(t, m)))
 
 hole theFrameGramEqFrameImageResultInternals: theFrameGramEqFrameImageResultHolds()
 
@@ -543,9 +1070,15 @@ proof
 qed
 
 // `inclMatrix_val_mulVec` (`lib/discrete-series/bruhat.b4m`): `lemma inclMatrix_val_mulVec u (i : 𝔰.BesselIndex) : (inclMatrix A Subtype.val *ᵥ u) i = if h : l ≤ floorOf i then u ⟨i, h⟩ else 0`
-// opaque: Matrix, Subtype.val
+// lost: the index type `{i // l ≤ floorOf i}` of `u` is recorded by `isFloorVectorFor`.
 
-pred theInclMatrixValMulVecResultHolds()
+macro theInclMatrixValMulVecResultHolds =
+  forall t: Form; forall l: Nat; forall u: FloorVector; forall i: BesselIndex;
+    isFloorVectorFor(u, t, l) ->
+    isIndexOf(i, t) ->
+    ((lessEqualNat(l, floorOf(i)) ->
+      vectorAt(includeFloorVector(t, l, u), i) = floorVectorAt(u, i)) and
+     ((not lessEqualNat(l, floorOf(i))) -> vectorAt(includeFloorVector(t, l, u), i) = ringZero))
 
 hole theInclMatrixValMulVecResultInternals: theInclMatrixValMulVecResultHolds()
 
@@ -559,9 +1092,9 @@ proof
 qed
 
 // `inverse_star_unit` (`lib/discrete-series/bruhat.b4m`): `@[simp ↓] lemma inverse_star_unit (u : Aˣ) : (star ↑u)⁻¹ʳ = star u⁻¹.1`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theInverseStarUnitResultHolds()
+macro theInverseStarUnitResultHolds =
+  forall u: RingUnit; ringInverse(starOf(unitValue(u))) = starOf(unitValue(unitInverse(u)))
 
 hole theInverseStarUnitResultInternals: theInverseStarUnitResultHolds()
 
@@ -575,9 +1108,15 @@ proof
 qed
 
 // `gram_floorBasis` (`lib/discrete-series/bruhat.b4m`): `lemma HyperbolicBasis.gram_floorBasis : (F.floorBasis b)ᴴ * T.splitGram * F.floorBasis b = planeSumGram (hyperbolicGram _ 1)`
-// opaque: F.floorBasis, HyperbolicBasis.gram_floorBasis, T.splitGram
+// lost: the index types `ι`, `m` of the hyperbolic basis; `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred theGramFloorBasisResultHolds()
+macro theGramFloorBasisResultHolds =
+  forall f: HyperbolicBasis; forall b: Nat;
+    hasPlace(basisForm(f)) ->
+    lessThanNat(b, shapeN(basisForm(f))) ->
+    matMul(matMul(conjTransposeMat(floorBasis(f, b)), splitGramMatrix(basisForm(f))),
+      floorBasis(f, b)) =
+      planeSumHyperbolicGram(f, b)
 
 hole theGramFloorBasisResultInternals:
   theGramInclMatrixResultHolds() -> theGramFloorBasisResultHolds()
@@ -595,9 +1134,12 @@ proof
 qed
 
 // `gram_inclMatrix` (`lib/discrete-series/bruhat.b4m`): `lemma gram_inclMatrix {n} (g : n → k) (J : Matrix k k A) : (inclMatrix A g)ᴴ * J * inclMatrix A g = J.submatrix g g`
-// opaque: Matrix, J.submatrix
+// lost: the index types `n`, `k` of the matrices; `isSquareOverCodomain` records that `J` is indexed by the codomain of `g`.
 
-pred theGramInclMatrixResultHolds()
+macro theGramInclMatrixResultHolds =
+  forall g: IndexMap; forall j: Matrix;
+    isSquareOverCodomain(j, g) ->
+    matMul(matMul(conjTransposeMat(inclusionMatrix(g)), j), inclusionMatrix(g)) = submatrix(j, g)
 
 hole theGramInclMatrixResultInternals: theGramInclMatrixResultHolds()
 
@@ -611,9 +1153,15 @@ proof
 qed
 
 // `isDisintegration_floorVolume` (`lib/discrete-series/bruhat.b4m`): `lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermUnit T.splitGram] {μ} (v : μ = floorVolume b) : IsDisintegration μ T.splitGram (F.floorQuadric b ·)`
-// opaque: T.splitGram, F.floorQuadric, instance [H : IsHermUnit T.splitGram]
+// lost: the index types `ι`, `m` of the hyperbolic basis; `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred theIsDisintegrationFloorVolumeResultHolds()
+macro theIsDisintegrationFloorVolumeResultHolds =
+  forall f: HyperbolicBasis; forall b: Nat; forall mu: VectorMeasure;
+    hasPlace(basisForm(f)) ->
+    isHermUnitForm(basisForm(f)) ->
+    lessThanNat(b, shapeN(basisForm(f))) ->
+    (mu = floorVolume(basisForm(f), b)) ->
+    isDisintegration(mu, splitGramMatrix(basisForm(f)), floorQuadricFamily(f, b))
 
 hole theIsDisintegrationFloorVolumeResultInternals:
   leanMapFloorBasisVolumeHolds() ->
@@ -640,10 +1188,16 @@ proof
       the-gram-floor-basis-result lean-is-disintegration-quadric-measure]
 qed
 
-// `map_inclMatrix_eq_floorVolume` (`lib/discrete-series/bruhat.b4m`): `lemma map_inclMatrix_eq_floorVolume (f : n → 𝔰.BesselIndex) (hf : Injective f`
-// opaque: Matrix
+// `map_inclMatrix_eq_floorVolume` (`lib/discrete-series/bruhat.b4m`): `lemma map_inclMatrix_eq_floorVolume (f : n → 𝔰.BesselIndex) (hf : Injective f := by intro; simp) (h : ∀ i, i ∈ Set.range f ↔ l ≤ floorOf i := by simp) : volume.map (inclMatrix A f *ᵥ ·) = floorVolume l`
+// lost: the index type `n` of `f`; `isIndexMapInto` records that `f` maps into the indices of `t`.
 
-pred theMapInclMatrixEqFloorVolumeResultHolds()
+macro theMapInclMatrixEqFloorVolumeResultHolds =
+  forall t: Form; forall l: Nat; forall f: IndexMap;
+    hasPlace(t) ->
+    isIndexMapInto(f, t) ->
+    isInjectiveMap(f) ->
+    (forall i: BesselIndex; isIndexOf(i, t) -> (isInRange(i, f) iff lessEqualNat(l, floorOf(i)))) ->
+    inclusionVolume(f) = floorVolume(t, l)
 
 hole theMapInclMatrixEqFloorVolumeResultInternals:
   mathlib_g3.theSumElimEquivalenceAndTheShuffleOfProductCoordinatesArePreservingForProductMeasuresStatement() ->
@@ -668,9 +1222,9 @@ proof
 qed
 
 // `measurableSet_floorGroup` (`lib/discrete-series/bruhat.b4m`): `lemma measurableSet_floorGroup : MeasurableSet (T.GT l : Set T.G)`
-// opaque: T.G, T.GT
 
-pred theMeasurableSetFloorGroupResultHolds()
+macro theMeasurableSetFloorGroupResultHolds =
+  forall t: Form; forall l: Nat; hasPlace(t) -> isMeasurableSubset(floorGroup(t, l))
 
 hole theMeasurableSetFloorGroupResultInternals:
   theMemFloorGroupResultHolds() ->
@@ -694,10 +1248,15 @@ proof
 qed
 
 // `measurable_unitary_of_coe` (`lib/discrete-series/bruhat.b4m`): `lemma measurable_unitary_of_coe [H : IsHermUnit T.splitGram] {f : Z → T.G} : Measurable (f · |>.1.1) → Measurable f`
-// opaque: T.G, T.splitGram, instance [H : IsHermUnit T.splitGram]
-// opaque: T.splitGram, T.G, instance [H : IsHermUnit T.splitGram]
+// lost: the measurable space `Z`, the domain of `f`.
 
-pred theMeasurableUnitaryOfCoeResultHolds()
+macro theMeasurableUnitaryOfCoeResultHolds =
+  forall t: Form; forall f: MapToGroup;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    isMapToGroupOf(f, t) ->
+    isMeasurableMatrixMap(coeMatrixMap(f)) ->
+    isMeasurableMapToGroup(f)
 
 hole theMeasurableUnitaryOfCoeResultInternals:
   mathlib_g3.aMeasurableEmbeddingReflectsMeasurabilityOfCompositesAndASetDefinedByClosedConditionsOnEntriesIsMeasurableStatement() ->
@@ -717,9 +1276,18 @@ proof
 qed
 
 // `floorGroup_apply_besselFrame` (`lib/discrete-series/bruhat.b4m`): `lemma floorGroup_apply_besselFrame (h : σ ∈ GT b) (k : s ∈ unitriGroup (b + 1)) i : σ.1 i (𝔰.besselFrame b) = ite (floorOf i < b) 0 ((σ * s).1 i (𝔰.besselFrame b))`
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred theFloorGroupApplyBesselFrameResultHolds()
+macro theFloorGroupApplyBesselFrameResultHolds =
+  forall t: Form; forall b: Nat; forall sigma: UnitaryElement; forall s: UnitaryElement;
+  forall i: BesselIndex;
+    lessThanNat(b, shapeN(t)) ->
+    isIn(sigma, floorGroup(t, b)) ->
+    isIn(s, unitriGroup(t, succ(b))) ->
+    isIndexOf(i, t) ->
+    ((lessThanNat(floorOf(i), b) -> entry(sigma, i, besselFrame(t, b)) = ringZero) and
+     ((not lessThanNat(floorOf(i), b)) ->
+      entry(sigma, i, besselFrame(t, b)) = entry(mulG(sigma, s), i, besselFrame(t, b))))
 
 hole theFloorGroupApplyBesselFrameResultInternals:
   theMemFloorGroupResultHolds() -> theFloorGroupApplyBesselFrameResultHolds()
@@ -737,9 +1305,15 @@ proof
 qed
 
 // `lintegral_mconv_dirac` (`lib/discrete-series/bruhat.b4m`): `lemma lintegral_mconv_dirac f : lintegral (μ ∗ₘ dirac s) f = ∫⁻ x, f (x * s) ∂μ`
-// opaque: the Bochner integral
 
-pred theLintegralMconvDiracResultHolds()
+macro theLintegralMconvDiracResultHolds =
+  forall t: Form; forall mu: GroupMeasure; forall f: GroupFunction; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isSFinite(mu) ->
+    isFunctionOn(f, t) ->
+    isElementOf(s, t) ->
+    lintegralG(mconv(mu, dirac(s)), f) = lintegralG(mu, translateRight(f, s))
 
 hole theLintegralMconvDiracResultInternals:
   mathlib_g3.theMultiplicativeConvolutionOfMeasuresIsAssociativeAndConvolvesDiracMeasuresAsTheProductOfTheirPointsStatement() ->
@@ -759,9 +1333,14 @@ proof
 qed
 
 // `weylElem_mul_left_comm` (`lib/discrete-series/bruhat.b4m`): `lemma weylElem_mul_left_comm (h : s ∈ GT l) : weylElem l p * (s * g) = s * (weylElem l p * g) ∧ (weylElem l p)⁻¹ * (s * g) = s * ((weylElem l p)⁻¹ * g)`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theWeylElemMulLeftCommResultHolds()
+macro theWeylElemMulLeftCommResultHolds =
+  forall t: Form; forall l: Nat; forall p: UnitSequence; forall s: UnitaryElement;
+  forall g: UnitaryElement;
+    isElementOf(g, t) ->
+    isIn(s, floorGroup(t, l)) ->
+    (mulG(weylElem(t, l, p), mulG(s, g)) = mulG(s, mulG(weylElem(t, l, p), g)) and
+     mulG(invG(weylElem(t, l, p)), mulG(s, g)) = mulG(s, mulG(invG(weylElem(t, l, p)), g)))
 
 hole theWeylElemMulLeftCommResultInternals:
   leanCommuteWeylOnHolds() -> theWeylElemMulLeftCommResultHolds()
@@ -779,9 +1358,17 @@ proof
 qed
 
 // `cartan_decomposition`: Lean signature: lemma cartan_decomposition {σ} (h : σ ∈ GT 𝔰.ϱ) (e : realFrameGram σ 𝔰.top 𝔰.top = c) (hc : 1 < ‖c‖) : ∃ k k', σ = embedH k * cellChart 𝔰 𝔰.ϱ c * embedH k'
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `c : ℂ` and the realFrameGram indices `𝔰.top` are natural numbers; `U(X₀)` is the sort `MiddleUnitary`.
 
-pred leanCartanDecompositionHolds()
+macro leanCartanDecompositionHolds =
+  forall t: Form; forall sigma: UnitaryElement; forall c: Complex;
+    isComplexForm(t) ->
+    isElementOf(sigma, t) ->
+    isIn(sigma, floorGroup(t, shapeRho(t))) ->
+    (realFrameGram(t, sigma, shapeTop(t), shapeTop(t)) = c) ->
+    lessThanReal(ONE_REAL, normComplex(c)) ->
+    exists k: MiddleUnitary; exists k2: MiddleUnitary;
+      sigma = mulG(mulG(embedH(t, k), cellChart(t, shapeRho(t), c)), embedH(t, k2))
 
 hole leanCartanDecompositionInternals:
   leanRealFrameGramCellChartHolds() ->
@@ -810,9 +1397,13 @@ proof
 qed
 
 // `descConv_add`: Lean signature: lemma descConv_add i j a : descConv σ a (i + j) = descConv σ (a + i) j ∗ₘ descConv σ a i
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanDescConvAddHolds()
+macro leanDescConvAddHolds =
+  forall t: Form; forall sg: MeasureSequence; forall i: Nat; forall j: Nat; forall a: Nat;
+    hasPlace(t) ->
+    isMeasureSequenceOf(sg, t) ->
+    isSFiniteSequence(sg) ->
+    descConv(sg, a, addNat(i, j)) = mconv(descConv(sg, addNat(a, i), j), descConv(sg, a, i))
 
 hole leanDescConvAddInternals:
   mathlib_g3.theMultiplicativeConvolutionOfMeasuresIsAssociativeAndConvolvesDiracMeasuresAsTheProductOfTheirPointsStatement() ->
@@ -832,9 +1423,12 @@ proof
 qed
 
 // `realFrameGram_cellChart`: Lean signature: lemma realFrameGram_cellChart (h : 1 < ‖c‖) : realFrameGram (cellChart 𝔰 𝔰.ϱ c) 𝔰.top 𝔰.top = c
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanRealFrameGramCellChartHolds()
+macro leanRealFrameGramCellChartHolds =
+  forall t: Form; forall c: Complex;
+    isComplexForm(t) ->
+    lessThanReal(ONE_REAL, normComplex(c)) ->
+    realFrameGram(t, cellChart(t, shapeRho(t), c), shapeTop(t), shapeTop(t)) = c
 
 hole leanRealFrameGramCellChartInternals: leanRealFrameGramCellChartHolds()
 
@@ -848,9 +1442,16 @@ proof
 qed
 
 // `unitriGroup_mulVec_dual` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma unitriGroup_mulVec_dual (hs : s ∈ unitriGroup j) (ha : a < j) (h : ∀ b < a, v (eStar b) = 0) : (s.1.1 *ᵥ v) (eStar a) = v (eStar a)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`.
 
-pred aUnitriangularElementActsOnADualVectorWithTheEarlierCoordinatesVanishingAsTheIdentityWouldHolds()
+macro aUnitriangularElementActsOnADualVectorWithTheEarlierCoordinatesVanishingAsTheIdentityWouldHolds =
+  forall t: Form; forall j: Nat; forall a: Nat; forall s: UnitaryElement; forall v: Vector;
+    isVectorOf(v, t) ->
+    isIn(s, unitriGroup(t, j)) ->
+    lessThanNat(a, shapeRho(t)) ->
+    lessThanNat(a, j) ->
+    (forall b: Nat; lessThanNat(b, a) -> vectorAt(v, eStar(t, b)) = ringZero) ->
+    vectorAt(mulVecG(s, v), eStar(t, a)) = vectorAt(v, eStar(t, a))
 
 hole aUnitriangularElementActsOnADualVectorWithTheEarlierCoordinatesVanishingAsTheIdentityWouldInternals:
   aUnitriangularElementHasTheDualRowOfTheIdentityAwayFromTheEarlierDualColumns() ->
@@ -871,9 +1472,15 @@ proof
 qed
 
 // `ae_descConv_mem` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ae_descConv_mem (h : ∀ {l}, ∀ᵐ x ∂σ l, x ∈ GT l) : ∀ᵐ x ∂descConv σ l i, x ∈ GT l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAeDescConvMemHolds()
+macro leanAeDescConvMemHolds =
+  forall t: Form; forall sg: MeasureSequence; forall l: Nat; forall i: Nat;
+    hasPlace(t) ->
+    isMeasureSequenceOf(sg, t) ->
+    isSFiniteSequence(sg) ->
+    (forall m: Nat;
+       holdsAlmostEverywhere(applyMeasureSequence(sg, m), memberPredicate(floorGroup(t, m)))) ->
+    holdsAlmostEverywhere(descConv(sg, l, i), memberPredicate(floorGroup(t, l)))
 
 hole leanAeDescConvMemInternals: leanAeMemMconvHolds() -> leanAeDescConvMemHolds()
 
@@ -890,9 +1497,12 @@ proof
 qed
 
 // `measurePreserving_shuffle_coords` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma measurePreserving_shuffle_coords [SFinite ζ] : MeasurePreserving (fun (((t, x), w), y, z) ↦ (((t, x ⊕ᵥ (w ⊕ᵥ y)) : A × (n ⊕ ι ⊕ n → A)), z)) ((volume.prod volume).prod (volume.prod ζ)) (volume.prod ζ)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types `n`, `ι` and the type `Z` of `ζ`; `A` is the place of the statement, carried by `MeasureObj`.
 
-pred leanMeasurePreservingShuffleCoordsHolds()
+macro leanMeasurePreservingShuffleCoordsHolds =
+  forall zeta: MeasureObj;
+    isSFiniteObj(zeta) ->
+    isMeasurePreserving(shuffleCoordsMap, productVolumeWith(zeta), volumeProductWith(zeta))
 
 hole leanMeasurePreservingShuffleCoordsInternals:
   mathlib_g3.theSumElimEquivalenceAndTheShuffleOfProductCoordinatesArePreservingForProductMeasuresStatement() ->
@@ -916,10 +1526,16 @@ proof
       a-measure-is-determined-by-the-lower-integrals-of-measurable-functions-and-the-lower-integral-against-a-pushforward-is-the-lower-integral-of-the-composite]
 qed
 
-// `heisenbergElem_inv`: Lean signature: lemma heisenbergElem_inv : (heisenbergElem (T
-// opaque: the vocabulary of the quoted Lean statement
+// `heisenbergElem_inv`: Lean signature: lemma heisenbergElem_inv : (heisenbergElem (T := T) a p)⁻¹ = heisenbergElem a (-p.1, skewPart (τ * star (inclMatrix A (↑) *ᵥ p.1) ⬝ᵥ T.splitGram *ᵥ inclMatrix A (↑) *ᵥ p.1) - p.2)
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`; the pair on the right is the parameter `inverseParameter`.
 
-pred leanHeisenbergElemInvHolds()
+macro leanHeisenbergElemInvHolds =
+  forall t: Form; forall a: Nat; forall p: HeisenbergParameter;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isParameterAt(p, t, a) ->
+    invG(heisenbergElem(t, a, p)) = heisenbergElem(t, a, inverseParameter(t, a, p))
 
 hole leanHeisenbergElemInvInternals:
   leanHeisenbergElemMulHolds() ->
@@ -943,9 +1559,13 @@ proof
 qed
 
 // `map_floorBasis_volume`: Lean signature: lemma HyperbolicBasis.map_floorBasis_volume : volume.map (F.floorBasis b *ᵥ ·) = floorVolume b
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index types `ι`, `m` of the hyperbolic basis; `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred leanMapFloorBasisVolumeHolds()
+macro leanMapFloorBasisVolumeHolds =
+  forall f: HyperbolicBasis; forall b: Nat;
+    hasPlace(basisForm(f)) ->
+    lessThanNat(b, shapeN(basisForm(f))) ->
+    floorBasisVolume(f, b) = floorVolume(basisForm(f), b)
 
 hole leanMapFloorBasisVolumeInternals:
   theMapInclMatrixEqFloorVolumeResultHolds() ->
@@ -969,9 +1589,17 @@ proof
 qed
 
 // `unipotentBelow_mulVec_apply`: Lean signature: lemma unipotentBelow_mulVec_apply (hν : g ∈ unipotentBelow j) (hv : ∀ b : Fin _, b < j → v (eStar b) = 0) i (hi : j ≤ floorOf i ∨ 𝔰.ϱ < level i) : (g *ᵥ v) i = v i
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `b : Fin 𝔰.ϱ` is a natural number with `b < 𝔰.ϱ`.
 
-pred leanUnipotentBelowMulVecApplyHolds()
+macro leanUnipotentBelowMulVecApplyHolds =
+  forall t: Form; forall j: Nat; forall g: UnitaryElement; forall v: Vector; forall i: BesselIndex;
+    isVectorOf(v, t) ->
+    isIndexOf(i, t) ->
+    isIn(g, unipotentBelow(t, j)) ->
+    (forall b: Nat;
+       lessThanNat(b, shapeRho(t)) -> lessThanNat(b, j) -> vectorAt(v, eStar(t, b)) = ringZero) ->
+    (lessEqualNat(j, floorOf(i)) or lessThanNat(shapeRho(t), level(i))) ->
+    vectorAt(mulVecG(g, v), i) = vectorAt(v, i)
 
 hole leanUnipotentBelowMulVecApplyInternals:
   leanLevelLeOrExistsDualHolds() -> leanUnipotentBelowMulVecApplyHolds()
@@ -989,9 +1617,15 @@ proof
 qed
 
 // `exists_ne_zero_of_ae` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma exists_ne_zero_of_ae {p : _ → _} (h : ∀ᵐ x ∂μ, p x) (k : lintegral μ f ≠ 0) : ∃ x, p x ∧ f x ≠ 0
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsNeZeroOfAeHolds()
+macro leanExistsNeZeroOfAeHolds =
+  forall t: Form; forall mu: GroupMeasure; forall p: GroupPredicate; forall f: GroupFunction;
+    isMeasureOn(mu, t) ->
+    isFunctionOn(f, t) ->
+    holdsAlmostEverywhere(mu, p) ->
+    lintegralG(mu, f) != ZERO_EXTENDED ->
+    exists x: UnitaryElement;
+      isElementOf(x, t) and satisfies(x, p) and applyFunction(f, x) != ZERO_EXTENDED
 
 hole leanExistsNeZeroOfAeInternals:
   mathlib_g3.anAlmostEverywhereStatementForAPushforwardMeasureFollowsFromTheStatementForTheProductMeasureAndTheComplementOfASetOfFullMeasureHasMeasureZeroStatement() ->
@@ -1011,9 +1645,13 @@ proof
 qed
 
 // `descConv_succ` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma descConv_succ i : descConv σ 0 (i + 1) = σ i ∗ₘ descConv σ 0 i
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanDescConvSuccHolds()
+macro leanDescConvSuccHolds =
+  forall t: Form; forall sg: MeasureSequence; forall i: Nat;
+    hasPlace(t) ->
+    isMeasureSequenceOf(sg, t) ->
+    isSFiniteSequence(sg) ->
+    descConv(sg, ZERO_NAT, succ(i)) = mconv(applyMeasureSequence(sg, i), descConv(sg, ZERO_NAT, i))
 
 hole leanDescConvSuccInternals: leanDescConvAddHolds() -> leanDescConvSuccHolds()
 
@@ -1030,9 +1668,17 @@ proof
 qed
 
 // `lintegral_mconv_symm` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma lintegral_mconv_symm (hf : Measurable f) : lintegral (μ ∗ₘ ν) f = ∫⁻ y, ∫⁻ x, f (x * y) ∂μ ∂ν
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanLintegralMconvSymmHolds()
+macro leanLintegralMconvSymmHolds =
+  forall t: Form; forall mu: GroupMeasure; forall nu: GroupMeasure; forall f: GroupFunction;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isMeasureOn(nu, t) ->
+    isSFinite(mu) ->
+    isSFinite(nu) ->
+    isFunctionOn(f, t) ->
+    isMeasurableFunction(f) ->
+    lintegralG(mconv(mu, nu), f) = lintegralG(nu, iteratedRightTranslate(mu, f))
 
 hole leanLintegralMconvSymmInternals:
   mathlib_g3.theMultiplicativeConvolutionOfMeasuresIsAssociativeAndConvolvesDiracMeasuresAsTheProductOfTheirPointsStatement() ->
@@ -1057,9 +1703,18 @@ proof
 qed
 
 // `ae_mem_mconv` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ae_mem_mconv (h : ∀ᵐ x ∂μ, x ∈ S) (k : ∀ᵐ x ∂ν, x ∈ S) (m : MeasurableSet S.carrier := by exact measurableSet_floorGroup) : ∀ᵐ x ∂μ ∗ₘ ν, x ∈ S
-// opaque: S.carrier
 
-pred leanAeMemMconvHolds()
+macro leanAeMemMconvHolds =
+  forall t: Form; forall mu: GroupMeasure; forall nu: GroupMeasure; forall s: GroupSubset;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isMeasureOn(nu, t) ->
+    isSFinite(nu) ->
+    isSubgroupOf(s, t) ->
+    holdsAlmostEverywhere(mu, memberPredicate(s)) ->
+    holdsAlmostEverywhere(nu, memberPredicate(s)) ->
+    isMeasurableSubset(s) ->
+    holdsAlmostEverywhere(mconv(mu, nu), memberPredicate(s))
 
 hole leanAeMemMconvInternals:
   theMeasurableSetFloorGroupResultHolds() ->
@@ -1083,10 +1738,13 @@ proof
 qed
 
 // `ae_mem_floorUnipotent` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ae_mem_floorUnipotent [H : IsHermUnit T.splitGram] : ∀ᵐ x : T.G ∂heisenbergMeasure l, x ∈ floorUnipotent l
-// opaque: Measure, T.G, T.splitGram, instance [H : IsHermUnit T.splitGram]
-// opaque: Measure, T.splitGram, T.G, instance [H : IsHermUnit T.splitGram]
 
-pred leanAeMemFloorUnipotentHolds()
+macro leanAeMemFloorUnipotentHolds =
+  forall t: Form; forall l: Nat;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    holdsAlmostEverywhere(applyMeasureSequence(heisenbergSequence(t), l),
+      memberPredicate(floorUnipotent(t, l)))
 
 hole leanAeMemFloorUnipotentInternals:
   theHeisenbergElemMemFloorUnipotentResultHolds() ->
@@ -1119,10 +1777,11 @@ proof
       a-measurable-embedding-reflects-measurability-of-composites-and-a-set-defined-by-closed-conditions-on-entries-is-measurable]
 qed
 
-// `measurable_floorWeyl` (`Lib/DiscreteSeries/Bruhat/BigCell`): For a place A and any l, the map from A to the unitary group sending c to the Weyl element w_l(c) (`floorWeyl`) is measurable.
-// opaque: the vocabulary of the quoted Lean statement
+// `measurable_floorWeyl` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma measurable_floorWeyl [H : IsHermUnit T.splitGram] : Measurable (floorWeyl l : A → T.G)
 
-pred leanMeasurableFloorWeylHolds()
+macro leanMeasurableFloorWeylHolds =
+  forall t: Form; forall l: Nat;
+    hasPlace(t) -> isHermUnitForm(t) -> isMeasurableRingMap(floorWeylMap(t, l))
 
 hole leanMeasurableFloorWeylInternals:
   theMeasurableUnitaryOfCoeResultHolds() ->
@@ -1146,9 +1805,15 @@ proof
 qed
 
 // `HyperbolicBasis.isDisintegration_floorVolume` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermUnit T.splitGram] {μ} (v : μ = floorVolume b) : IsDisintegration μ T.splitGram (F.floorQuadric b ·)
-// opaque: T.splitGram, F.floorQuadric, instance [H : IsHermUnit T.splitGram]
+// lost: the index types `ι`, `m` of the hyperbolic basis; `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred leanHyperbolicBasisIsDisintegrationFloorVolumeHolds()
+macro leanHyperbolicBasisIsDisintegrationFloorVolumeHolds =
+  forall f: HyperbolicBasis; forall b: Nat; forall mu: VectorMeasure;
+    hasPlace(basisForm(f)) ->
+    isHermUnitForm(basisForm(f)) ->
+    lessThanNat(b, shapeN(basisForm(f))) ->
+    (mu = floorVolume(basisForm(f), b)) ->
+    isDisintegration(mu, splitGramMatrix(basisForm(f)), floorQuadricFamily(f, b))
 
 hole leanHyperbolicBasisIsDisintegrationFloorVolumeInternals:
   leanMapFloorBasisVolumeHolds() ->
@@ -1177,10 +1842,31 @@ proof
       lean-is-disintegration-quadric-measure]
 qed
 
-// `heisenbergElem_mulVec` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma heisenbergElem_mulVec w : let v
-// opaque: the vocabulary of the quoted Lean statement
+// `heisenbergElem_mulVec` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma heisenbergElem_mulVec w : let v := inclMatrix A (↑) *ᵥ p.1; heisenbergElem (T := T) a p *ᵥ w = w + w (eStar a) • v + ((p.2 - τ * star v ⬝ᵥ T.splitGram *ᵥ v) * w (eStar a) - star v ⬝ᵥ T.splitGram *ᵥ w) • Pi.single (inl a) 1
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`; `p.2` is the ring element `parameterSkew(p)`.
 
-pred leanHeisenbergElemMulVecHolds()
+macro leanHeisenbergElemMulVecHolds =
+  forall t: Form; forall a: Nat; forall p: HeisenbergParameter; forall w: Vector;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isParameterAt(p, t, a) ->
+    isVectorOf(w, t) ->
+    mulVecG(heisenbergElem(t, a, p), w) =
+      addVector(
+        addVector(w,
+          scaleVector(vectorAt(w, eStar(t, a)),
+            includeFloorVector(t, succ(a), parameterVector(p)))),
+        scaleVector(
+          subRing(
+            mulRing(
+              subRing(parameterSkew(p),
+                mulRing(traceOneElement(t),
+                  splitGramPairing(t, includeFloorVector(t, succ(a), parameterVector(p)),
+                    includeFloorVector(t, succ(a), parameterVector(p))))),
+              vectorAt(w, eStar(t, a))),
+            splitGramPairing(t, includeFloorVector(t, succ(a), parameterVector(p)), w)),
+          singleOne(inlIndex(t, a))))
 
 hole leanHeisenbergElemMulVecInternals: leanHeisenbergElemMulVecHolds()
 
@@ -1194,9 +1880,12 @@ proof
 qed
 
 // `splitGram_col` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma splitGram_col : ∀ i, floorOf i < 𝔰.ϱ → T.splitGram.col i = Pi.single (oppositeIndex i) 1
-// opaque: Pi.single, T.splitGram.col
 
-pred leanSplitGramColHolds()
+macro leanSplitGramColHolds =
+  forall t: Form; forall i: BesselIndex;
+    isIndexOf(i, t) ->
+    lessThanNat(floorOf(i), shapeRho(t)) ->
+    splitGramColumn(t, i) = singleOne(oppositeIndex(i))
 
 hole leanSplitGramColInternals:
   theSplitGramEqIteOppositeIndexResultHolds() -> leanSplitGramColHolds()
@@ -1214,9 +1903,15 @@ proof
 qed
 
 // `exists_floorGroup_mul_unipotentBelow` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma exists_floorGroup_mul_unipotentBelow {j} : s ∈ unitriGroup j → ∃ γ ∈ GT j, ∃ ν ∈ unipotentBelow j, s = γ * ν
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsFloorGroupMulUnipotentBelowHolds()
+macro leanExistsFloorGroupMulUnipotentBelowHolds =
+  forall t: Form; forall j: Nat; forall s: UnitaryElement;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    isElementOf(s, t) ->
+    isIn(s, unitriGroup(t, j)) ->
+    exists gamma: UnitaryElement; exists nu: UnitaryElement;
+      isIn(gamma, floorGroup(t, j)) and isIn(nu, unipotentBelow(t, j)) and s = mulG(gamma, nu)
 
 hole leanExistsFloorGroupMulUnipotentBelowInternals:
   leanExistsFloorGroupMulFloorUnipotentHolds() ->
@@ -1245,9 +1940,9 @@ proof
 qed
 
 // `unipotentBelow_le_unitriGroup` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma unipotentBelow_le_unitriGroup : T.unipotentBelow j ≤ unitriGroup l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUnipotentBelowLeUnitriGroupHolds()
+macro leanUnipotentBelowLeUnitriGroupHolds =
+  forall t: Form; forall j: Nat; forall l: Nat; isSubsetOf(unipotentBelow(t, j), unitriGroup(t, l))
 
 hole leanUnipotentBelowLeUnitriGroupInternals: leanUnipotentBelowLeUnitriGroupHolds()
 
@@ -1261,9 +1956,13 @@ proof
 qed
 
 // `conj_mem_unipotentBelow` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma conj_mem_unipotentBelow (h : σ ∈ GT l) : g ∈ unipotentBelow l → σ * g * σ⁻¹ ∈ unipotentBelow l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanConjMemUnipotentBelowHolds()
+macro leanConjMemUnipotentBelowHolds =
+  forall t: Form; forall l: Nat; forall sigma: UnitaryElement; forall g: UnitaryElement;
+    isIn(sigma, floorGroup(t, l)) ->
+    isElementOf(g, t) ->
+    isIn(g, unipotentBelow(t, l)) ->
+    isIn(mulG(mulG(sigma, g), invG(sigma)), unipotentBelow(t, l))
 
 hole leanConjMemUnipotentBelowInternals:
   poincare.theBesselSubgroupLiesInTheNormalizerOfTheUnipotentGroup() ->
@@ -1288,9 +1987,22 @@ proof
 qed
 
 // `exists_factor_orbitPoint` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma exists_factor_orbitPoint [StandardBorelSpace Z] [Nonempty Z] {Φ : T.G → Z} (hF : Measurable Φ) (hi : (unitriGroup (b + 1) ⊓ GT b).FixesLeft Φ) : ∃ A, Measurable A ∧ ∀ σ ∈ GT b, Φ σ = A (orbitPoint b σ)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the target space `Z` of `Φ` (standard Borel and nonempty) is recorded by `hasStandardBorelTarget`; `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred leanExistsFactorOrbitPointHolds()
+macro leanExistsFactorOrbitPointHolds =
+  forall t: Form; forall b: Nat; forall phi: MapFromGroup;
+    hasPlace(t) ->
+    lessThanNat(b, shapeN(t)) ->
+    hasStandardBorelTarget(phi) ->
+    isMapFromGroupOf(phi, t) ->
+    isMeasurableMapFromGroup(phi) ->
+    fixesLeft(meetSubset(unitriGroup(t, succ(b)), floorGroup(t, b)), phi) ->
+    exists factor: MapFromVector;
+      isMeasurableMapFromVector(factor) and
+      (forall sigma: UnitaryElement;
+         isElementOf(sigma, t) ->
+         isIn(sigma, floorGroup(t, b)) ->
+         applyGroupMap(phi, sigma) = applyVectorMap(factor, orbitPoint(t, b, sigma)))
 
 hole leanExistsFactorOrbitPointInternals:
   theMeasurableSetFloorGroupResultHolds() ->
@@ -1319,9 +2031,10 @@ proof
 qed
 
 // `floorGroup_eq_bot` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma floorGroup_eq_bot (h : 𝔰.ϱ + 2 ≤ l) : T.GT l = ⊥
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanFloorGroupEqBotHolds()
+macro leanFloorGroupEqBotHolds =
+  forall t: Form; forall l: Nat;
+    lessEqualNat(addNat(shapeRho(t), TWO_NAT), l) -> floorGroup(t, l) = bottomSubset(t)
 
 hole leanFloorGroupEqBotInternals:
   mathlib_g3.anEquationOfProductsInAGroupCanBeCancelledAndAGroupElementIsInASubgroupWhenItsProductWithAnElementOfTheSubgroupIsStatement() ->
@@ -1341,9 +2054,14 @@ proof
 qed
 
 // `measurePreserving_floor_block_mulVec` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma measurePreserving_floor_block_mulVec [H : IsHermUnit T.splitGram] (h : s ∈ GT l) : MeasurePreserving (s.1.1.toSquareBlockProp (l ≤ floorOf ·) *ᵥ ·)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the vector spaces `{i // l ≤ floorOf i} → A` on which the map acts are carried by `MeasureObj`.
 
-pred leanMeasurePreservingFloorBlockMulVecHolds()
+macro leanMeasurePreservingFloorBlockMulVecHolds =
+  forall t: Form; forall l: Nat; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    isIn(s, floorGroup(t, l)) ->
+    isMeasurePreserving(floorBlockMap(t, s, l), floorBlockVolume(t, l), floorBlockVolume(t, l))
 
 hole leanMeasurePreservingFloorBlockMulVecInternals:
   mathlib_g3.aMatrixOfAbsoluteDeterminantOneActsMeasurePreservinglyAndBlockTriangularDeterminantsMultiplyAndTheBesselSubgroupFixesAFrameWhenItFixesEachColumnAndTheMiddleGroupEmbedsStatement() ->
@@ -1363,9 +2081,13 @@ proof
 qed
 
 // `inclMatrix_mulVec_floor_block` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma inclMatrix_mulVec_floor_block (hl : l ≤ 𝔰.ϱ) (h : s ∈ GT l) u : inclMatrix A (↑) *ᵥ s.1.1.toSquareBlockProp (l ≤ floorOf ·) *ᵥ u = s.1.1 *ᵥ inclMatrix A (↑) *ᵥ u
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanInclMatrixMulVecFloorBlockHolds()
+macro leanInclMatrixMulVecFloorBlockHolds =
+  forall t: Form; forall l: Nat; forall s: UnitaryElement; forall u: FloorVector;
+    lessEqualNat(l, shapeRho(t)) ->
+    isIn(s, floorGroup(t, l)) ->
+    isFloorVectorFor(u, t, l) ->
+    includeFloorVector(t, l, floorBlockApply(t, s, l, u)) = mulVecG(s, includeFloorVector(t, l, u))
 
 hole leanInclMatrixMulVecFloorBlockInternals:
   theInclMatrixValMulVecResultHolds() -> leanInclMatrixMulVecFloorBlockHolds()
@@ -1383,9 +2105,16 @@ proof
 qed
 
 // `mconv_comm_of_ae` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma mconv_comm_of_ae (h : ∀ᵐ s ∂μ, dirac s ∗ₘ ν = ν ∗ₘ dirac s) : μ ∗ₘ ν = ν ∗ₘ μ
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMconvCommOfAeHolds()
+macro leanMconvCommOfAeHolds =
+  forall t: Form; forall mu: GroupMeasure; forall nu: GroupMeasure;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isMeasureOn(nu, t) ->
+    isSFinite(mu) ->
+    isSFinite(nu) ->
+    holdsAlmostEverywhere(mu, diracCommutesPredicate(nu)) ->
+    mconv(mu, nu) = mconv(nu, mu)
 
 hole leanMconvCommOfAeInternals:
   leanLintegralMconvSymmHolds() ->
@@ -1418,9 +2147,13 @@ proof
 qed
 
 // `commute_weylOn` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma commute_weylOn {p} (h : ∀ a, P a → a < l) (hs : s ∈ GT l) : Commute (weylOn P p) s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanCommuteWeylOnHolds()
+macro leanCommuteWeylOnHolds =
+  forall t: Form; forall l: Nat; forall pp: NatPredicate; forall p: ScalarSequence;
+  forall s: UnitaryElement;
+    (forall a: Nat; holdsNat(pp, a) -> lessThanNat(a, l)) ->
+    isIn(s, floorGroup(t, l)) ->
+    mulG(weylOn(t, pp, p), s) = mulG(s, weylOn(t, pp, p))
 
 hole leanCommuteWeylOnInternals: leanOppositeIndexSpecHolds() -> leanCommuteWeylOnHolds()
 
@@ -1437,9 +2170,13 @@ proof
 qed
 
 // `oppositeIndex_spec` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma oppositeIndex_spec : ∀ i : 𝔰.BesselIndex, oppositeIndex (oppositeIndex i) = i ∧ floorOf (oppositeIndex i) = floorOf i ∧ level (oppositeIndex i) + level i = 2 * 𝔰.ϱ
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanOppositeIndexSpecHolds()
+macro leanOppositeIndexSpecHolds =
+  forall t: Form; forall i: BesselIndex;
+    isIndexOf(i, t) ->
+    (oppositeIndex(oppositeIndex(i)) = i and
+     floorOf(oppositeIndex(i)) = floorOf(i) and
+     addNat(level(oppositeIndex(i)), level(i)) = mulNat(TWO_NAT, shapeRho(t)))
 
 hole leanOppositeIndexSpecInternals: leanOppositeIndexSpecHolds()
 
@@ -1453,9 +2190,15 @@ proof
 qed
 
 // `lintegral_dirac_mconv` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma lintegral_dirac_mconv f s : lintegral (dirac s ∗ₘ μ) f = ∫⁻ x, f (s * x) ∂μ
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanLintegralDiracMconvHolds()
+macro leanLintegralDiracMconvHolds =
+  forall t: Form; forall mu: GroupMeasure; forall f: GroupFunction; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isSFinite(mu) ->
+    isFunctionOn(f, t) ->
+    isElementOf(s, t) ->
+    lintegralG(mconv(dirac(s), mu), f) = lintegralG(mu, translateLeft(f, s))
 
 hole leanLintegralDiracMconvInternals:
   mathlib_g3.theMultiplicativeConvolutionOfMeasuresIsAssociativeAndConvolvesDiracMeasuresAsTheProductOfTheirPointsStatement() ->
@@ -1475,9 +2218,13 @@ proof
 qed
 
 // `ascConv_heisenbergMeasure_succ` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ascConv_heisenbergMeasure_succ : (ascConv heisenbergMeasure (j + 1) : Measure T.G) = heisenbergMeasure j ∗ₘ ascConv heisenbergMeasure j
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAscConvHeisenbergMeasureSuccHolds()
+macro leanAscConvHeisenbergMeasureSuccHolds =
+  forall t: Form; forall j: Nat;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    ascConv(heisenbergSequence(t), succ(j)) =
+      mconv(applyMeasureSequence(heisenbergSequence(t), j), ascConv(heisenbergSequence(t), j))
 
 hole leanAscConvHeisenbergMeasureSuccInternals:
   leanMconvCommOfAeHolds() ->
@@ -1505,9 +2252,14 @@ proof
 qed
 
 // `ascConv_heisenbergMeasure_dirac_comm` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ascConv_heisenbergMeasure_dirac_comm : ∀ s ∈ T.GT j, dirac s ∗ₘ ascConv heisenbergMeasure j = ascConv heisenbergMeasure j ∗ₘ dirac s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAscConvHeisenbergMeasureDiracCommHolds()
+macro leanAscConvHeisenbergMeasureDiracCommHolds =
+  forall t: Form; forall j: Nat; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    isIn(s, floorGroup(t, j)) ->
+    mconv(dirac(s), ascConv(heisenbergSequence(t), j)) =
+      mconv(ascConv(heisenbergSequence(t), j), dirac(s))
 
 hole leanAscConvHeisenbergMeasureDiracCommInternals:
   leanDiracMconvHeisenbergMeasureCommHolds() ->
@@ -1532,9 +2284,15 @@ proof
 qed
 
 // `superdiag_conj_eq` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma superdiag_conj_eq (hn : g ∈ unipotentBelow l) (hs : s ∈ GT (l + 1)) : (s * g * s⁻¹).1 (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) = g.1 (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ)
-// opaque: a.castSucc, a.succ
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`.
 
-pred leanSuperdiagConjEqHolds()
+macro leanSuperdiagConjEqHolds =
+  forall t: Form; forall l: Nat; forall a: Nat; forall g: UnitaryElement; forall s: UnitaryElement;
+    lessThanNat(a, shapeRho(t)) ->
+    isIn(g, unipotentBelow(t, l)) ->
+    isIn(s, floorGroup(t, succ(l))) ->
+    entry(mulG(mulG(s, g), invG(s)), besselFrame(t, a), besselFrame(t, succ(a))) =
+      entry(g, besselFrame(t, a), besselFrame(t, succ(a)))
 
 hole leanSuperdiagConjEqInternals:
   leanConjMemUnipotentBelowHolds() -> theLemmaFloorGroupAntiHolds() -> leanSuperdiagConjEqHolds()
@@ -1556,9 +2314,12 @@ proof
 qed
 
 // `ae_ascConv_mem_unipotentBelow` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma ae_ascConv_mem_unipotentBelow : ∀ᵐ x ∂ascConv heisenbergMeasure j, x ∈ T.unipotentBelow j
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAeAscConvMemUnipotentBelowHolds()
+macro leanAeAscConvMemUnipotentBelowHolds =
+  forall t: Form; forall j: Nat;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    holdsAlmostEverywhere(ascConv(heisenbergSequence(t), j), memberPredicate(unipotentBelow(t, j)))
 
 hole leanAeAscConvMemUnipotentBelowInternals:
   leanAeMemMconvHolds() -> leanAeMemFloorUnipotentHolds() -> leanAeAscConvMemUnipotentBelowHolds()
@@ -1580,9 +2341,18 @@ proof
 qed
 
 // `lintegral_eq_of_dirac_mconv_eq` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma lintegral_eq_of_dirac_mconv_eq {t} (h : dirac s ∗ₘ μ = μ ∗ₘ dirac t) : lintegral μ f = ∫⁻ x, f (s⁻¹ * x * t) ∂μ
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanLintegralEqOfDiracMconvEqHolds()
+macro leanLintegralEqOfDiracMconvEqHolds =
+  forall t: Form; forall mu: GroupMeasure; forall f: GroupFunction; forall s: UnitaryElement;
+  forall r: UnitaryElement;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isSFinite(mu) ->
+    isFunctionOn(f, t) ->
+    isElementOf(s, t) ->
+    isElementOf(r, t) ->
+    (mconv(dirac(s), mu) = mconv(mu, dirac(r))) ->
+    lintegralG(mu, f) = lintegralG(mu, translateBoth(f, s, r))
 
 hole leanLintegralEqOfDiracMconvEqInternals:
   leanLintegralDiracMconvHolds() ->
@@ -1606,9 +2376,13 @@ proof
 qed
 
 // `level_le_or_exists_dual` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma level_le_or_exists_dual (k : 𝔰.BesselIndex) : level k ≤ 𝔰.ϱ ∨ ∃ b, k = eStar b ∧ floorOf k = b
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `b : Fin 𝔰.ϱ` is a natural number with `b < 𝔰.ϱ`.
 
-pred leanLevelLeOrExistsDualHolds()
+macro leanLevelLeOrExistsDualHolds =
+  forall t: Form; forall k: BesselIndex;
+    isIndexOf(k, t) ->
+    (lessEqualNat(level(k), shapeRho(t)) or
+     (exists b: Nat; lessThanNat(b, shapeRho(t)) and k = eStar(t, b) and floorOf(k) = b))
 
 hole leanLevelLeOrExistsDualInternals: leanLevelLeOrExistsDualHolds()
 
@@ -1622,9 +2396,16 @@ proof
 qed
 
 // `mem_unipotentBelow` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma mem_unipotentBelow : g ∈ unipotentBelow l ↔ ∀ i j, ite (floorOf j < l) (level j) 𝔰.ϱ ≤ ite (floorOf i < l) (level i) 𝔰.ϱ → g.1 i j = (1 : Matrix ..) i j
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMemUnipotentBelowHolds()
+macro leanMemUnipotentBelowHolds =
+  forall t: Form; forall l: Nat; forall g: UnitaryElement;
+    isElementOf(g, t) ->
+    (isIn(g, unipotentBelow(t, l)) iff
+     (forall i: BesselIndex; forall j: BesselIndex;
+        isIndexOf(i, t) ->
+        isIndexOf(j, t) ->
+        lessEqualNat(levelBelow(t, l, j), levelBelow(t, l, i)) ->
+        entry(g, i, j) = identityEntry(i, j)))
 
 hole leanMemUnipotentBelowInternals: leanMemUnipotentBelowHolds()
 
@@ -1638,9 +2419,16 @@ proof
 qed
 
 // `plancherel_inequality`: Lean signature: lemma Place.plancherel_inequality (η : Aˣ) {f : (ι → A) → ℂ} (hf : Integrable f) (k : Measurable f) : ∫⁻ v, ‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2 ≤ (P.c / P.md η) ^ card ι * ∫⁻ w, ‖f w‖ₑ ^ 2
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the finite index type `ι`; `P.ψ`, `P.c`, `P.md` are carried by the sort `PlaceStructure`.
 
-pred leanPlancherelInequalityHolds()
+macro leanPlancherelInequalityHolds =
+  forall pl: PlaceStructure; forall eta: RingUnit; forall f: ComplexVectorFunction;
+    isIntegrableComplexFunction(pl, f) ->
+    isMeasurableComplexFunction(pl, f) ->
+    lessEqualExtended(plancherelLeft(pl, eta, f),
+      mulExtended(
+        powerExtended(divExtended(placeConstant(pl), placeModulus(pl, eta)), indexCardinality(f)),
+        squaredNormIntegral(pl, f)))
 
 hole leanPlancherelInequalityInternals:
   mathlib_g3.theLowerIntegralOfALiminfIsAtMostTheLiminfOfTheLowerIntegralsAndAContinuousFunctionTendsToItsValueAlongAFilterStatement() ->
@@ -1670,9 +2458,14 @@ proof
 qed
 
 // `exists_floorGroup_mul_floorUnipotent` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma exists_floorGroup_mul_floorUnipotent (h : s ∈ unitriGroup (l + 1) ⊓ GT l) : ∃ g ∈ GT (l + 1), ∃ ν ∈ floorUnipotent l, s = g * ν
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsFloorGroupMulFloorUnipotentHolds()
+macro leanExistsFloorGroupMulFloorUnipotentHolds =
+  forall t: Form; forall l: Nat; forall s: UnitaryElement;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    isIn(s, meetSubset(unitriGroup(t, succ(l)), floorGroup(t, l))) ->
+    exists g: UnitaryElement; exists nu: UnitaryElement;
+      isIn(g, floorGroup(t, succ(l))) and isIn(nu, floorUnipotent(t, l)) and s = mulG(g, nu)
 
 hole leanExistsFloorGroupMulFloorUnipotentInternals:
   theHeisenbergElemMemFloorUnipotentResultHolds() ->
@@ -1697,9 +2490,16 @@ proof
 qed
 
 // `heisenbergMeasure_mconv_dirac` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma heisenbergMeasure_mconv_dirac [H : IsHermUnit T.splitGram] (h : s ∈ floorUnipotent l) : heisenbergMeasure l ∗ₘ dirac s = heisenbergMeasure l ∧ dirac s ∗ₘ heisenbergMeasure l = heisenbergMeasure l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanHeisenbergMeasureMconvDiracHolds()
+macro leanHeisenbergMeasureMconvDiracHolds =
+  forall t: Form; forall l: Nat; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    isIn(s, floorUnipotent(t, l)) ->
+    (mconv(applyMeasureSequence(heisenbergSequence(t), l), dirac(s)) =
+       applyMeasureSequence(heisenbergSequence(t), l) and
+     mconv(dirac(s), applyMeasureSequence(heisenbergSequence(t), l)) =
+       applyMeasureSequence(heisenbergSequence(t), l))
 
 hole leanHeisenbergMeasureMconvDiracInternals:
   theExistsEqHeisenbergElemOfMemResultHolds() ->
@@ -1733,9 +2533,14 @@ proof
 qed
 
 // `dirac_mconv_heisenbergMeasure_comm` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma dirac_mconv_heisenbergMeasure_comm [H : IsHermUnit T.splitGram] (h : s ∈ GT (l + 1)) : dirac s ∗ₘ heisenbergMeasure l = heisenbergMeasure l ∗ₘ dirac s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanDiracMconvHeisenbergMeasureCommHolds()
+macro leanDiracMconvHeisenbergMeasureCommHolds =
+  forall t: Form; forall l: Nat; forall s: UnitaryElement;
+    hasPlace(t) ->
+    isHermUnitForm(t) ->
+    isIn(s, floorGroup(t, succ(l))) ->
+    mconv(dirac(s), applyMeasureSequence(heisenbergSequence(t), l)) =
+      mconv(applyMeasureSequence(heisenbergSequence(t), l), dirac(s))
 
 hole leanDiracMconvHeisenbergMeasureCommInternals:
   leanMeasurePreservingFloorBlockMulVecHolds() ->
@@ -1764,9 +2569,19 @@ proof
 qed
 
 // `simpleRootSum_conj_heisenbergElem` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma simpleRootSum_conj_heisenbergElem (k : s ∈ GT (a + 1)) : simpleRootSum (s * heisenbergElem a p * s⁻¹) = -(star (inclMatrix A (↑) *ᵥ p.1) ⬝ᵥ T.splitGram *ᵥ orbitPoint a.succ s)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`.
 
-pred leanSimpleRootSumConjHeisenbergElemHolds()
+macro leanSimpleRootSumConjHeisenbergElemHolds =
+  forall t: Form; forall a: Nat; forall p: HeisenbergParameter; forall s: UnitaryElement;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isParameterAt(p, t, a) ->
+    isIn(s, floorGroup(t, succ(a))) ->
+    simpleRootSum(mulG(mulG(s, heisenbergElem(t, a, p)), invG(s))) =
+      negRing(
+        splitGramPairing(t, includeFloorVector(t, succ(a), parameterVector(p)),
+          orbitPoint(t, succ(a), s)))
 
 hole leanSimpleRootSumConjHeisenbergElemInternals:
   leanMulHeisenbergElemHolds() ->
@@ -1800,9 +2615,16 @@ proof
 qed
 
 // `mul_heisenbergElem` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma mul_heisenbergElem (h : s ∈ GT (a + 1)) : s * heisenbergElem a p = heisenbergElem a (s.1.1.toSquareBlockProp _ *ᵥ p.1, p.2) * s
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`; the pair on the right is the parameter `conjugateParameter`.
 
-pred leanMulHeisenbergElemHolds()
+macro leanMulHeisenbergElemHolds =
+  forall t: Form; forall a: Nat; forall p: HeisenbergParameter; forall s: UnitaryElement;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isParameterAt(p, t, a) ->
+    isIn(s, floorGroup(t, succ(a))) ->
+    mulG(s, heisenbergElem(t, a, p)) = mulG(heisenbergElem(t, a, conjugateParameter(t, a, s, p)), s)
 
 hole leanMulHeisenbergElemInternals:
   leanInclMatrixMulVecFloorBlockHolds() ->
@@ -1826,9 +2648,17 @@ proof
 qed
 
 // `heisenbergElem_mul` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma heisenbergElem_mul : (heisenbergElem a p * heisenbergElem a q : T.G) = heisenbergElem a (p.1 + q.1, p.2 + q.2 + skewPart (τ * star (inclMatrix A (↑) *ᵥ q.1) ⬝ᵥ T.splitGram *ᵥ inclMatrix A (↑) *ᵥ p.1))
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`; the pair on the right is the parameter `productParameter`.
 
-pred leanHeisenbergElemMulHolds()
+macro leanHeisenbergElemMulHolds =
+  forall t: Form; forall a: Nat; forall p: HeisenbergParameter; forall q: HeisenbergParameter;
+    hasTraceOne(t) ->
+    isHermUnitForm(t) ->
+    lessThanNat(a, shapeRho(t)) ->
+    isParameterAt(p, t, a) ->
+    isParameterAt(q, t, a) ->
+    mulG(heisenbergElem(t, a, p), heisenbergElem(t, a, q)) =
+      heisenbergElem(t, a, productParameter(t, a, p, q))
 
 hole leanHeisenbergElemMulInternals: leanHeisenbergElemMulHolds()
 
@@ -1842,9 +2672,12 @@ proof
 qed
 
 // `conj_mem_floorUnipotent` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma conj_mem_floorUnipotent (h : g ∈ floorUnipotent l) σ (k : σ ∈ GT (l + 1)) : σ * g * σ⁻¹ ∈ floorUnipotent l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanConjMemFloorUnipotentHolds()
+macro leanConjMemFloorUnipotentHolds =
+  forall t: Form; forall l: Nat; forall g: UnitaryElement; forall sigma: UnitaryElement;
+    isIn(g, floorUnipotent(t, l)) ->
+    isIn(sigma, floorGroup(t, succ(l))) ->
+    isIn(mulG(mulG(sigma, g), invG(sigma)), floorUnipotent(t, l))
 
 hole leanConjMemFloorUnipotentInternals:
   leanConjMemUnipotentBelowHolds() ->
@@ -1868,9 +2701,16 @@ proof
 qed
 
 // `exists_unitary_eq_eichlerMap`: lemma exists_unitary_eq_eichlerMap : Jᴴ = J → star x ⬝ᵥ J *ᵥ x = 0 → star u ⬝ᵥ J *ᵥ x = 0 → ς + star ς = star u ⬝ᵥ J *ᵥ u → ∃ e : U J, e = eichlerMap J x u ς
-// opaque: Matrix, U J, eichlerMap, dotProduct, mulVec
+// lost: the index type `n` of `J`, `x`, `u`; `isOverSameIndex` records that they share it. `∃ e : U J, e = eichlerMap J x u ς` is `isInUnitaryGroup`.
 
-pred theExistsUnitaryEqEichlerMapFactHolds()
+macro theExistsUnitaryEqEichlerMapFactHolds =
+  forall j: Matrix; forall x: GeneralVector; forall u: GeneralVector; forall c: RingElement;
+    isOverSameIndex(j, x, u) ->
+    isHermitianMatrix(j) ->
+    (starDotMulVec(x, j, x) = ringZero) ->
+    (starDotMulVec(u, j, x) = ringZero) ->
+    (addRing(c, starOf(c)) = starDotMulVec(u, j, u)) ->
+    isInUnitaryGroup(j, eichlerMap(j, x, u, c))
 
 hole theExistsUnitaryEqEichlerMapFactInternals: theExistsUnitaryEqEichlerMapFactHolds()
 
@@ -1884,9 +2724,10 @@ proof
 qed
 
 // `unitriGroup_anti` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma unitriGroup_anti : Antitone T.unitriGroup
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUnitriGroupAntiHolds()
+macro leanUnitriGroupAntiHolds =
+  forall t: Form; forall l: Nat; forall m: Nat;
+    lessEqualNat(l, m) -> isSubsetOf(unitriGroup(t, m), unitriGroup(t, l))
 
 hole leanUnitriGroupAntiInternals: leanUnitriGroupAntiHolds()
 
@@ -1900,9 +2741,9 @@ proof
 qed
 
 // `unipotentBelow_eq_besselU` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma unipotentBelow_eq_besselU (h : 𝔰.ϱ ≤ l) : unipotentBelow l = T.besselU
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUnipotentBelowEqBesselUHolds()
+macro leanUnipotentBelowEqBesselUHolds =
+  forall t: Form; forall l: Nat; lessEqualNat(shapeRho(t), l) -> unipotentBelow(t, l) = besselU(t)
 
 hole leanUnipotentBelowEqBesselUInternals: leanUnipotentBelowEqBesselUHolds()
 
@@ -1916,9 +2757,14 @@ proof
 qed
 
 // `floorUnipotent_superdiag_eq_zero` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma floorUnipotent_superdiag_eq_zero (a : Fin _) : s ∈ floorUnipotent l → l ≠ a → s.1 (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) = 0
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin _` is a natural number with `a < 𝔰.ϱ`.
 
-pred leanFloorUnipotentSuperdiagEqZeroHolds()
+macro leanFloorUnipotentSuperdiagEqZeroHolds =
+  forall t: Form; forall l: Nat; forall a: Nat; forall s: UnitaryElement;
+    lessThanNat(a, shapeRho(t)) ->
+    isIn(s, floorUnipotent(t, l)) ->
+    (l != a) ->
+    entry(s, besselFrame(t, a), besselFrame(t, succ(a))) = ringZero
 
 hole leanFloorUnipotentSuperdiagEqZeroInternals: leanFloorUnipotentSuperdiagEqZeroHolds()
 
@@ -1932,9 +2778,10 @@ proof
 qed
 
 // `weylElem_star` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma weylElem_star : (weylElem l (star p) : T.G) = (weylElem l p)⁻¹
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanWeylElemStarHolds()
+macro leanWeylElemStarHolds =
+  forall t: Form; forall l: Nat; forall p: UnitSequence;
+    weylElem(t, l, starSequence(p)) = invG(weylElem(t, l, p))
 
 hole leanWeylElemStarInternals: leanWeylElemStarHolds()
 
@@ -1948,9 +2795,11 @@ proof
 qed
 
 // `weylElem_succ` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).1 * weylElem l p
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanWeylElemSuccHolds()
+macro leanWeylElemSuccHolds =
+  forall t: Form; forall l: Nat; forall p: UnitSequence;
+    weylElem(t, succ(l), p) =
+      mulG(floorWeyl(t, l, unitValue(applyUnitSequence(p, l))), weylElem(t, l, p))
 
 hole leanWeylElemSuccInternals: leanWeylElemSuccHolds()
 
@@ -1964,9 +2813,9 @@ proof
 qed
 
 // `floorWeyl_mem_floorGroup` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma floorWeyl_mem_floorGroup {c} : floorWeyl l c ∈ T.GT l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanFloorWeylMemFloorGroupHolds()
+macro leanFloorWeylMemFloorGroupHolds =
+  forall t: Form; forall l: Nat; forall c: RingElement; isIn(floorWeyl(t, l, c), floorGroup(t, l))
 
 hole leanFloorWeylMemFloorGroupInternals: leanFloorWeylMemFloorGroupHolds()
 
@@ -1980,9 +2829,12 @@ proof
 qed
 
 // `frameGram_floorWeyl` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma frameGram_floorWeyl (c : Aˣ) : T.frameGram (floorWeyl a c : T.G).1 a.castSucc a.castSucc = c
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `a : Fin 𝔰.ϱ` is a natural number with `a < 𝔰.ϱ`.
 
-pred leanFrameGramFloorWeylHolds()
+macro leanFrameGramFloorWeylHolds =
+  forall t: Form; forall a: Nat; forall c: RingUnit;
+    lessThanNat(a, shapeRho(t)) ->
+    frameGramEntry(t, floorWeyl(t, a, unitValue(c)), a, a) = unitValue(c)
 
 hole leanFrameGramFloorWeylInternals: leanFrameGramFloorWeylHolds()
 
@@ -1996,9 +2848,10 @@ proof
 qed
 
 // `commute_weylElem` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma commute_weylElem : s ∈ GT l → Commute (weylElem l p) s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanCommuteWeylElemHolds()
+macro leanCommuteWeylElemHolds =
+  forall t: Form; forall l: Nat; forall p: UnitSequence; forall s: UnitaryElement;
+    isIn(s, floorGroup(t, l)) -> mulG(weylElem(t, l, p), s) = mulG(s, weylElem(t, l, p))
 
 hole leanCommuteWeylElemInternals: leanCommuteWeylOnHolds() -> leanCommuteWeylElemHolds()
 
@@ -2015,9 +2868,10 @@ proof
 qed
 
 // `cellChart_mem` (`Lib/DiscreteSeries/Bruhat/ComplexPlace`): Lean signature: lemma cellChart_mem : cellChart 𝔰 l c ∈ GT l
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanCellChartMemHolds()
+macro leanCellChartMemHolds =
+  forall t: Form; forall l: Nat; forall c: Complex;
+    isComplexForm(t) -> isIn(cellChart(t, l, c), floorGroup(t, l))
 
 hole leanCellChartMemInternals: leanFloorWeylMemFloorGroupHolds() -> leanCellChartMemHolds()
 
@@ -2033,10 +2887,16 @@ proof
     [using specialize leanCellChartMemInternals lean-floor-weyl-mem-floor-group]
 qed
 
-// `frameGram_weylElem_mul` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma frameGram_weylElem_mul : T.frameGram (weylElem 𝔰.ϱ p * σ).1 = diagonal (n
-// opaque: the vocabulary of the quoted Lean statement
+// `frameGram_weylElem_mul` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma frameGram_weylElem_mul : T.frameGram (weylElem 𝔰.ϱ p * σ).1 = diagonal (n := Fin (𝔰.ϱ + 1)) (snoc (p · |>.1) (T.frameGram σ 𝔰.top 𝔰.top))
+// lost: the index type `Fin (𝔰.ϱ + 1)` of the diagonal matrix.
 
-pred leanFrameGramWeylElemMulHolds()
+macro leanFrameGramWeylElemMulHolds =
+  forall t: Form; forall p: UnitSequence; forall sigma: UnitaryElement;
+    hasFieldScalars(t) ->
+    isElementOf(sigma, t) ->
+    isIn(sigma, floorGroup(t, shapeRho(t))) ->
+    frameGram(t, mulG(weylElem(t, shapeRho(t), p), sigma)) =
+      diagonalSnoc(t, p, frameGramEntry(t, sigma, shapeTop(t), shapeTop(t)))
 
 hole leanFrameGramWeylElemMulInternals:
   aFloorGroupElementAgreesWithTheIdentityAtTheEarlyIndices() -> leanFrameGramWeylElemMulHolds()
@@ -2055,9 +2915,13 @@ proof
 qed
 
 // `mem_unitriGroup_succ_iff` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma mem_unitriGroup_succ_iff (h : s ∈ GT b) : s ∈ unitriGroup (b + 1) ↔ orbitPoint b s = Pi.single (𝔰.besselFrame b) 1
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred leanMemUnitriGroupSuccIffHolds()
+macro leanMemUnitriGroupSuccIffHolds =
+  forall t: Form; forall b: Nat; forall s: UnitaryElement;
+    lessThanNat(b, shapeN(t)) ->
+    isIn(s, floorGroup(t, b)) ->
+    (isIn(s, unitriGroup(t, succ(b))) iff orbitPoint(t, b, s) = singleOne(besselFrame(t, b)))
 
 hole leanMemUnitriGroupSuccIffInternals:
   mathlib_g3.aGroupElementActsOnAPointByTheInverseExactlyWhenTheOriginalActionCarriesTheTargetToThePointStatement() ->
@@ -2077,9 +2941,15 @@ proof
 qed
 
 // `frameGram_eq_form_orbitPoint` (`Lib/DiscreteSeries/Bruhat/FloorGroups`): Lean signature: lemma frameGram_eq_form_orbitPoint : T.frameGram (σ * τ⁻¹).1 b b = star (orbitPoint b σ) ⬝ᵥ T.splitGram *ᵥ orbitPoint b τ
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `b : Fin 𝔰.n` is a natural number with `b < 𝔰.n`.
 
-pred leanFrameGramEqFormOrbitPointHolds()
+macro leanFrameGramEqFormOrbitPointHolds =
+  forall t: Form; forall b: Nat; forall sigma: UnitaryElement; forall tau: UnitaryElement;
+    lessThanNat(b, shapeN(t)) ->
+    isElementOf(sigma, t) ->
+    isElementOf(tau, t) ->
+    frameGramEntry(t, mulG(sigma, invG(tau)), b, b) =
+      splitGramPairing(t, orbitPoint(t, b, sigma), orbitPoint(t, b, tau))
 
 hole leanFrameGramEqFormOrbitPointInternals:
   groups.theFormMulVecMulVecResultHolds() ->
@@ -2108,9 +2978,10 @@ proof
 qed
 
 // `simpleRootSum_inv` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma simpleRootSum_inv : u ∈ besselS → simpleRootSum u⁻¹ = -simpleRootSum u
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanSimpleRootSumInvHolds()
+macro leanSimpleRootSumInvHolds =
+  forall t: Form; forall u: UnitaryElement;
+    isIn(u, besselS(t)) -> simpleRootSum(invG(u)) = negRing(simpleRootSum(u))
 
 hole leanSimpleRootSumInvInternals:
   poincare.theSimpleRootSumOfAProductInTheBesselUnipotentGroupIsTheSumOfTheSimpleRootSumsHolds() ->
@@ -2134,9 +3005,12 @@ proof
 qed
 
 // `trace_besselCharMatrix_mul` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma trace_besselCharMatrix_mul : (besselCharMatrix T * u.1.1).trace = simpleRootSum u + star (simpleRootSum u⁻¹)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanTraceBesselCharMatrixMulHolds()
+macro leanTraceBesselCharMatrixMulHolds =
+  forall t: Form; forall u: UnitaryElement;
+    isElementOf(u, t) ->
+    matrixTrace(matMul(besselCharMatrix(t), unitaryMatrix(u))) =
+      addRing(simpleRootSum(u), starOf(simpleRootSum(invG(u))))
 
 hole leanTraceBesselCharMatrixMulInternals:
   groups.theInverseOfAnElementOfAUnitaryGroupIsDeterminedByTheFormStatement() ->
@@ -2166,9 +3040,10 @@ proof
 qed
 
 // `frameMatrix_mul_besselH` (`Lib/Adelic/Poincare/BesselSubgroup`): Lean signature: lemma frameMatrix_mul_besselH : h ∈ besselH → frameMatrix (s * h) = frameMatrix s
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanFrameMatrixMulBesselHHolds()
+macro leanFrameMatrixMulBesselHHolds =
+  forall t: Form; forall s: UnitaryElement; forall h: UnitaryElement;
+    isElementOf(s, t) -> isIn(h, besselH(t)) -> frameMatrix(t, mulG(s, h)) = frameMatrix(t, s)
 
 hole leanFrameMatrixMulBesselHInternals: leanFrameMatrixMulBesselHHolds()
 
@@ -2182,9 +3057,10 @@ proof
 qed
 
 // `besselS_le_normalizer_besselU0` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma besselS_le_normalizer_besselU0 : T.besselS ≤ .normalizer T.besselU0
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanBesselSLeNormalizerBesselU0Holds()
+macro leanBesselSLeNormalizerBesselU0Holds =
+  forall t: Form;
+    hasTraceOne(t) -> isHermUnitForm(t) -> isSubsetOf(besselS(t), normalizerSubset(besselU0(t)))
 
 hole leanBesselSLeNormalizerBesselU0Internals:
   mathlib_k2.aSubgroupLiesInTheNormalizerOfAnotherExactlyWhenConjugationByItsElementsPreservesTheOtherStatement() ->
@@ -2228,9 +3104,16 @@ proof
 qed
 
 // `mconv_apply_eq_lintegral` (`Lib/DiscreteSeries/Bruhat/BigCell`): Lean signature: lemma mconv_apply_eq_lintegral {Y} (o : MeasurableSet Y) : (μ ∗ₘ ν) Y = ∫⁻ y, μ {x | x * y ∈ Y} ∂ν
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanMconvApplyEqLintegralHolds()
+macro leanMconvApplyEqLintegralHolds =
+  forall t: Form; forall mu: GroupMeasure; forall nu: GroupMeasure; forall y: GroupSubset;
+    hasPlace(t) ->
+    isMeasureOn(mu, t) ->
+    isMeasureOn(nu, t) ->
+    isSFinite(mu) ->
+    isSFinite(nu) ->
+    isMeasurableSubset(y) ->
+    measureOfSet(mconv(mu, nu), y) = lintegralG(nu, preimageMeasureFunction(mu, y))
 
 hole leanMconvApplyEqLintegralInternals:
   mathlib_e2.thePushforwardMeasureOfASetIsTheMeasureOfThePreimageHolds() ->
@@ -2255,9 +3138,10 @@ proof
 qed
 
 // `ascConv_heisenbergMeasure_eq_besselHaar` (`Lib/DiscreteSeries/Bruhat/ComplexFloorMeasure`): Lean signature: lemma ascConv_heisenbergMeasure_eq_besselHaar : ascConv Place.heisenbergMeasure 𝔰.ϱ = 𝔰.besselHaar.map .val
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAscConvHeisenbergMeasureEqBesselHaarHolds()
+macro leanAscConvHeisenbergMeasureEqBesselHaarHolds =
+  forall t: Form;
+    isComplexForm(t) -> ascConv(heisenbergSequence(t), shapeRho(t)) = besselHaarImage(t)
 
 hole leanAscConvHeisenbergMeasureEqBesselHaarInternals:
   leanAeAscConvMemUnipotentBelowHolds() ->
@@ -2356,9 +3240,26 @@ proof
 qed
 
 // `exists_chart_ascConv_cellLaw` (`Lib/DiscreteSeries/Bruhat/ComplexFloorMeasure`): Lean signature: lemma exists_chart_ascConv_cellLaw j : ∃ g : (Fin j → ℂ) → 𝔰.G₁, Measurable g ∧ (∀ p : ℕ → ℂˣ, j ≤ 𝔰.n → g (p ·) = if j ≤ 𝔰.ϱ then weylElem j p else weylElem 𝔰.ϱ p * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ)) ∧ ∀ X, Measurable X → ∫⁻ x, X x ∂ascConv cellLaw j = ∫⁻ z, (∏ a : Fin j, cellDensity 𝔰 a (z a)) * X (g z)⁻¹
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index type `Fin j` of the tuples is carried by `ComplexTuple`; the measure on `Fin j → ℂ` is Lebesgue measure.
 
-pred leanExistsChartAscConvCellLawHolds()
+macro leanExistsChartAscConvCellLawHolds =
+  forall t: Form; forall j: Nat;
+    isComplexForm(t) ->
+    exists g: TupleChart;
+      isMeasurableChart(g) and
+      (forall p: UnitSequence;
+         lessEqualNat(j, shapeN(t)) ->
+         ((lessEqualNat(j, shapeRho(t)) ->
+           applyChart(g, truncateSequence(p, j)) = weylElem(t, j, p)) and
+          ((not lessEqualNat(j, shapeRho(t))) ->
+           applyChart(g, truncateSequence(p, j)) =
+             mulG(weylElem(t, shapeRho(t), p),
+               cellChart(t, shapeRho(t), complexOfUnit(applyUnitSequence(p, shapeRho(t)))))))) and
+      (forall x: GroupFunction;
+         isFunctionOn(x, t) ->
+         isMeasurableFunction(x) ->
+         lintegralG(ascConv(cellLawSequence(t), j), x) =
+           lintegralTuple(j, chartIntegrand(t, j, g, x)))
 
 hole leanExistsChartAscConvCellLawInternals:
   leanWeylElemSuccHolds() ->
@@ -2410,9 +3311,13 @@ proof
 qed
 
 // `exists_unitary_mulVec_eq` (`Lib/DiscreteSeries/Bruhat/ComplexPlace`): [Lean: lemma exists_unitary_mulVec_eq ω {v : κ → ℂ} (h : star ω ⬝ᵥ ω = star v ⬝ᵥ v) : ∃ u : U 1, u.1.1 *ᵥ ω = v]
-// opaque: U 1, Matrix.mulVec, Matrix.dotProduct
+// lost: the finite index type `κ` of the vectors is carried by `ComplexVector`; `isOverSameIndexVectors` records that `ω` and `v` share it.
 
-pred aVectorOfTheSameHermitianNormAsAnotherIsTheImageOfItUnderAnElementOfTheUnitaryGroupHolds()
+macro aVectorOfTheSameHermitianNormAsAnotherIsTheImageOfItUnderAnElementOfTheUnitaryGroupHolds =
+  forall w: ComplexVector; forall v: ComplexVector;
+    isOverSameIndexVectors(w, v) ->
+    (starDotSelf(w) = starDotSelf(v)) ->
+    exists u: IdentityUnitary; isOverSameIndexUnitary(u, w) and applyIdentityUnitary(u, w) = v
 
 hole aVectorOfTheSameHermitianNormAsAnotherIsTheImageOfItUnderAnElementOfTheUnitaryGroupInternals:
   frame_action.theWittTheoremForLeftInvertibleMatricesWithEqualGramMatricesIsInducedByAnElementOfTheUnitaryGroupHolds() ->

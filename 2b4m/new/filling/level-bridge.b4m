@@ -123,10 +123,112 @@ proof
       the-unimodularity-of-the-lattice-middle-gram-holds-when-the-entry-is-a-self-adjoint-integral-element]
 qed
 
-// `map_mem_unitriangularOn` (`new/filling/level-bridge.b4m`): `lemma _root_.Membership.mem.map_mem_unitriangularOn {r h} {H : Subgroup (GL 𝔰.BesselIndex _)} {γ} : γ ∈ (agreeWithOneOn r _ h).subgroupOf H → .map f γ.1 ∈ agreeWithOneOn r _ h`
-// opaque: Subgroup, Membership.mem.map_mem_unitriangularOn
+sort Class = setup.Class
+sort Complex = setup.Complex
+sort InfinitePlace = setup.InfinitePlace
+sort RingHom = setup.RingHom
+sort CommRingObject = setup.CommRingObject
+sort SplitGram = setup.SplitGram
+sort RatUnitary = setup.RatUnitary
+sort FinUnitary = setup.FinUnitary
+sort InfUnitary = setup.InfUnitary
+sort HFinElement = setup.HFinElement
+sort Nat = setup.Nat
 
-pred theMapMemUnitriangularOnResultHolds()
+const ZERO_COMPLEX = setup.ZERO_COMPLEX
+
+oper ratToInf = setup.ratToInf
+oper mulInf(x: InfUnitary, y: InfUnitary) => InfUnitary
+oper ratToFin = setup.ratToFin
+oper inclHFin = setup.inclHFin
+oper divideComplex = setup.divideComplex
+oper mulComplex = setup.mulComplex
+
+pred isRingHomBetween = setup.isRingHomBetween
+
+oper mapSplitGram = setup.mapSplitGram
+
+// Vocabulary of the dictionary between the rational, finite adelic and real coordinates.
+// lost: the index types of `GL 𝔰.BesselIndex R` and of the matrices are carried by the sorts.
+
+sort GLElement
+sort GLSubgroup
+sort FiniteAdele
+sort FiniteIdele
+sort FiniteAdelicUnitary
+sort FinSubgroup
+sort FiniteMatrix
+sort BesselFunction
+sort Side
+
+const ONE_COMPLEX: Complex
+
+// `γ ∈ (agreeWithOneOn r _ h).subgroupOf H` and `.map f γ.1 ∈ agreeWithOneOn r _ h`
+
+pred inAgreeSubgroupOf(r: Nat, h: GLSubgroup, g: GLElement)
+pred mapInAgreeWithOne(r: Nat, f: RingHom, g: GLElement)
+
+// `(S.latMiddle R).splitGram`
+
+oper splitGramOfLatMiddle(S: Filling, r: CommRingObject) => SplitGram
+
+// `S.principalLevel`, `unitaryLevel (Ô E) S.gIdele _`
+
+oper principalLevelOf(S: Filling) => FinSubgroup
+oper unitaryLevelOfIdele(S: Filling, g: FiniteIdele) => FinSubgroup
+oper gIdele(S: Filling) => FiniteIdele
+oper valueOfIdele(g: FiniteIdele) => FiniteAdele
+oper gOfAdele(S: Filling) => FiniteAdele
+
+// `𝔸f E` and `Ô E`
+
+pred isIntegralAdele(x: FiniteAdele)
+
+oper mulAdele(x: FiniteAdele, y: FiniteAdele) => FiniteAdele
+
+// `S.selfDualChar` and `S.unipotentChar`
+
+oper selfDualCharAt(S: Filling, x: FiniteAdele) => Complex
+oper unipotentChar(S: Filling, k: FinUnitary) => Complex
+
+// `S.termPosition c c' γ`
+
+oper termPosition(S: Filling, c: Class, d: Class, g: RatUnitary) => FinUnitary
+
+// `besselU`, `besselH` in the groups at the rational, finite and finite adelic points
+
+pred inBesselURat(g: RatUnitary)
+pred inBesselUFin(g: FinUnitary)
+pred inBesselUFiniteAdelic(g: FiniteAdelicUnitary)
+pred inBesselH(g: FinUnitary)
+
+oper toLatBasis(S: Filling, x: FiniteAdelicUnitary) => FinUnitary
+
+// `r ∈ agreeWithOneOn` for γ and for its component at v
+
+pred inAgreeSubgroupRat(r: Nat, g: RatUnitary)
+pred inAgreeSubgroupInfAt(r: Nat, y: InfUnitary, v: InfinitePlace)
+
+// `S.besselFn y`, a function of the Bessel coordinates, and `c • f`
+
+oper besselFnOf(S: Filling, sd: Side, y: InfUnitary) => BesselFunction
+oper scaleFunction(c: Complex, f: BesselFunction) => BesselFunction
+
+// `(S.termPosition c c' γ).1`, `(classBasis c)⁻¹ * .map (algebraMap E _) γ * classBasis c'`
+
+oper matrixOfFin(k: FinUnitary) => FiniteMatrix
+oper classBasis(S: Filling, c: Class) => FiniteMatrix
+oper inverseMatrix(m: FiniteMatrix) => FiniteMatrix
+oper embedRational(g: RatUnitary) => FiniteMatrix
+oper mulFiniteMatrix(a: FiniteMatrix, b: FiniteMatrix) => FiniteMatrix
+
+// `map_mem_unitriangularOn` (`new/filling/level-bridge.b4m`): `lemma _root_.Membership.mem.map_mem_unitriangularOn {r h} {H : Subgroup (GL 𝔰.BesselIndex _)} {γ} : γ ∈ (agreeWithOneOn r _ h).subgroupOf H → .map f γ.1 ∈ agreeWithOneOn r _ h`
+// lost: the proof argument h of `agreeWithOneOn r _ h`, and the subgroup H of `GL 𝔰.BesselIndex _`
+// is the sort GLSubgroup.
+
+macro theMapMemUnitriangularOnResultHolds =
+  forall f: RingHom; forall r: Nat; forall h: GLSubgroup; forall g: GLElement;
+    inAgreeSubgroupOf(r, h, g) -> mapInAgreeWithOne(r, f, g)
 
 intheory theMapMemUnitriangularOnResult
 
@@ -142,9 +244,11 @@ proof
 qed
 
 // `map_splitGram_latMiddle` (`new/filling/level-bridge.b4m`): `lemma map_splitGram_latMiddle : (S.latMiddle R).splitGram.map f = (S.latMiddle _).splitGram`
-// opaque: S.latMiddle, splitGram.map
 
-pred theMapSplitGramLatMiddleResultHolds(S: Filling)
+macro theMapSplitGramLatMiddleResultHolds(S) =
+  forall r, r2: CommRingObject; forall f: RingHom;
+    isRingHomBetween(f, r, r2) ->
+    mapSplitGram(f, splitGramOfLatMiddle(S, r)) = splitGramOfLatMiddle(S, r2)
 
 intheory theMapSplitGramLatMiddleResult
 
@@ -161,9 +265,9 @@ proof
 qed
 
 // `principalLevel_eq_unitaryLevel` (`new/filling/level-bridge.b4m`): `lemma principalLevel_eq_unitaryLevel : S.principalLevel = unitaryLevel (Ô E) S.gIdele _`
-// opaque: S.gIdele, S.principalLevel
 
-pred thePrincipalLevelEqUnitaryLevelResultHolds(S: Filling)
+macro thePrincipalLevelEqUnitaryLevelResultHolds(S) =
+  principalLevelOf(S) = unitaryLevelOfIdele(S, gIdele(S))
 
 intheory thePrincipalLevelEqUnitaryLevelResult
 
@@ -205,9 +309,9 @@ proof
 qed
 
 // `termPosition_mem_besselU` (`new/filling/level-bridge.b4m`): `lemma _root_.Membership.mem.termPosition_mem_besselU c : γ ∈ besselU → S.termPosition c c γ ∈ besselU`
-// opaque: Membership.mem.termPosition_mem_besselU, S.termPosition
 
-pred theTermPositionMemBesselUResultHolds(S: Filling)
+macro theTermPositionMemBesselUResultHolds(S) =
+  forall c: Class; forall g: RatUnitary; inBesselURat(g) -> inBesselUFin(termPosition(S, c, c, g))
 
 intheory theTermPositionMemBesselUResult
 
@@ -239,9 +343,9 @@ proof
 qed
 
 // `ratToFin_mem_besselU` (`new/filling/level-bridge.b4m`): `@[simp] lemma ratToFin_mem_besselU : S.ratToFin γ ∈ besselU ↔ γ ∈ besselU`
-// opaque: Fin n, S.ratToFin
 
-pred theRatToFinMemBesselUResultHolds(S: Filling)
+macro theRatToFinMemBesselUResultHolds(S) =
+  forall g: RatUnitary; (inBesselUFin(ratToFin(S, g)) iff inBesselURat(g))
 
 intheory theRatToFinMemBesselUResult
 
@@ -263,9 +367,12 @@ proof
 qed
 
 // `forall_selfDualChar_mul_eq_one_iff` (`new/filling/level-bridge.b4m`): `lemma forall_selfDualChar_mul_eq_one_iff a : (∀ r : Ô E, S.selfDualChar (r * a) = 1) ↔ a ∈ Ô E`
-// opaque: S.selfDualChar
 
-pred theForallSelfDualCharMulEqOneIffResultHolds(S: Filling)
+macro theForallSelfDualCharMulEqOneIffResultHolds(S) =
+  forall a: FiniteAdele;
+    ((forall r: FiniteAdele;
+        isIntegralAdele(r) -> selfDualCharAt(S, mulAdele(r, a)) = ONE_COMPLEX) iff
+     isIntegralAdele(a))
 
 intheory theForallSelfDualCharMulEqOneIffResult
 
@@ -283,9 +390,8 @@ proof
 qed
 
 // `gIdele_val` (`new/filling/level-bridge.b4m`): `lemma gIdele_val : S.gIdele.1 = S.g`
-// opaque: S.g, S.gIdele
 
-pred theGIdeleValResultHolds(S: Filling)
+macro theGIdeleValResultHolds(S) = valueOfIdele(gIdele(S)) = gOfAdele(S)
 
 intheory theGIdeleValResult
 
@@ -301,9 +407,11 @@ proof
 qed
 
 // `ratToInf_mem_unitriangularOn` (`new/filling/level-bridge.b4m`): `lemma _root_.Membership.mem.ratToInf_mem_unitriangularOn {r h} (k : γ ∈ (agreeWithOneOn r _ h).subgroupOf _) v : S.ratToInf γ v ∈ (agreeWithOneOn r _ h).subgroupOf _`
-// opaque: S.ratToInf
+// lost: the proof argument h of `agreeWithOneOn r _ h` and the ambient subgroups `_`.
 
-pred theRatToInfMemUnitriangularOnResultHolds(S: Filling)
+macro theRatToInfMemUnitriangularOnResultHolds(S) =
+  forall r: Nat; forall g: RatUnitary;
+    inAgreeSubgroupRat(r, g) -> forall v: InfinitePlace; inAgreeSubgroupInfAt(r, ratToInf(S, g), v)
 
 intheory theRatToInfMemUnitriangularOnResult
 
@@ -321,9 +429,8 @@ proof
 qed
 
 // `inclHFin_mem_besselH` (`new/filling/level-bridge.b4m`): `lemma inclHFin_mem_besselH k : S.inclHFin k ∈ besselH`
-// opaque: Fin n, S.inclHFin
 
-pred theInclHFinMemBesselHResultHolds(S: Filling)
+macro theInclHFinMemBesselHResultHolds(S) = forall k: HFinElement; inBesselH(inclHFin(S, k))
 
 intheory theInclHFinMemBesselHResult
 
@@ -339,9 +446,9 @@ proof
 qed
 
 // `selfDualChar_eq_one_of_mem` (`new/filling/level-bridge.b4m`): `lemma selfDualChar_eq_one_of_mem : ∀ x ∈ Ô E, S.selfDualChar x = 1`
-// opaque: S.selfDualChar
 
-pred theSelfDualCharEqOneOfMemResultHolds(S: Filling)
+macro theSelfDualCharEqOneOfMemResultHolds(S) =
+  forall x: FiniteAdele; isIntegralAdele(x) -> selfDualCharAt(S, x) = ONE_COMPLEX
 
 intheory theSelfDualCharEqOneOfMemResult
 
@@ -358,9 +465,13 @@ proof
 qed
 
 // `besselFn_ratToInf_mul` (`new/filling/level-bridge.b4m`): `lemma besselFn_ratToInf_mul [Side] (h : γ ∈ besselU) y : S.besselFn (S.ratToInf γ * y) = (S.unipotentChar (S.ratToFin γ))⁻¹ • S.besselFn y`
-// opaque: Fin n, S.besselFn, S.ratToFin, S.ratToInf, S.unipotentChar
 
-pred theBesselFnRatToInfMulResultHolds(S: Filling)
+macro theBesselFnRatToInfMulResultHolds(S) =
+  forall sd: Side; forall g: RatUnitary; forall y: InfUnitary;
+    inBesselURat(g) ->
+    besselFnOf(S, sd, mulInf(ratToInf(S, g), y)) =
+      scaleFunction(divideComplex(ONE_COMPLEX, unipotentChar(S, ratToFin(S, g))),
+        besselFnOf(S, sd, y))
 
 intheory theBesselFnRatToInfMulResult
 
@@ -395,9 +506,12 @@ proof
 qed
 
 // `coe_termPosition` (`new/filling/level-bridge.b4m`): `lemma coe_termPosition c c' γ : (S.termPosition c c' γ).1 = (classBasis c)⁻¹ * .map (algebraMap E _) γ * classBasis c'`
-// opaque: S.termPosition
 
-pred theCoeTermPositionResultHolds(S: Filling)
+macro theCoeTermPositionResultHolds(S) =
+  forall c: Class; forall d: Class; forall g: RatUnitary;
+    matrixOfFin(termPosition(S, c, d, g)) =
+      mulFiniteMatrix(mulFiniteMatrix(inverseMatrix(classBasis(S, c)), embedRational(g)),
+        classBasis(S, d))
 
 intheory theCoeTermPositionResult
 
@@ -413,9 +527,8 @@ proof
 qed
 
 // `gIdele_mem` (`new/filling/level-bridge.b4m`): `lemma gIdele_mem : ↑S.gIdele ∈ Ô E`
-// opaque: S.gIdele
 
-pred theGIdeleMemResultHolds(S: Filling)
+macro theGIdeleMemResultHolds(S) = isIntegralAdele(valueOfIdele(gIdele(S)))
 
 intheory theGIdeleMemResult
 
@@ -431,9 +544,9 @@ proof
 qed
 
 // `toLatBasis_mem_besselU` (`new/filling/level-bridge.b4m`): `lemma toLatBasis_mem_besselU : S.toLatBasis x ∈ besselU ↔ x ∈ besselU`
-// opaque: S.toLatBasis
 
-pred theToLatBasisMemBesselUResultHolds(S: Filling)
+macro theToLatBasisMemBesselUResultHolds(S) =
+  forall x: FiniteAdelicUnitary; (inBesselUFin(toLatBasis(S, x)) iff inBesselUFiniteAdelic(x))
 
 intheory theToLatBasisMemBesselUResult
 

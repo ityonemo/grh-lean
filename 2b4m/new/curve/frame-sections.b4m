@@ -21,6 +21,7 @@ theory different <<< "../data/different.b4m"
 theory peano <<< "std/peano.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory mathlib_g7 <<< "../../mathlib-g7.b4m"
+theory complex <<< "std/complex.b4m"
 
 const ZERO_NAT = peano.ZERO
 
@@ -48,9 +49,18 @@ pred theLemmaNormApplyLeHolds = construction.theLemmaNormApplyLeHolds
 pred theLemmaThetaIntegratedHolds = fock.theLemmaThetaIntegratedHolds
 
 // `latticeModule_cmCurve` (`New/Curve/FrameSections`): Lean signature: lemma Parameters.latticeModule_cmCurve : P.cmCurve.latticeModule = QuadField.scaledIdeal _ (P.Ω₀, 1)
-// opaque: the vocabulary of the quoted Lean statement
+// `P.cmCurve`, the CM lattice of the parameters, and `P.Ω₀`
+// to relocate to new/data/different.b4m
 
-pred leanLatticeModuleCmCurveHolds(P: Parameters)
+oper cmCurve(P: Parameters) => sigma.CMLattice
+oper omegaZero(P: Parameters) => sigma.Complex
+
+// `(x, 1) : ℂˣ × (FractionalIdeal …)ˣ`, the scaled-ideal datum with the unit ideal
+
+oper scaledIdealWithUnitIdeal(x: sigma.Complex) => sigma.ScaledIdealData
+
+macro leanLatticeModuleCmCurveHolds(P) =
+  sigma.latticeModuleEqScaledIdeal(cmCurve(P), scaledIdealWithUnitIdeal(omegaZero(P)))
 
 hole leanLatticeModuleCmCurveInternals: forall P: Parameters; leanLatticeModuleCmCurveHolds(P)
 
@@ -64,10 +74,11 @@ proof
 qed
 
 // `omega₀_mem_cmCurve_lattice` (`New/Curve/FrameSections`): Lean signature: lemma Parameters.omega₀_mem_cmCurve_lattice : ↑P.Ω₀ ∈ P.cmCurve.Λ
-// opaque: the vocabulary of the quoted Lean statement
 
 pred anElementOfAScaledIdealIsTheScalarTimesAMemberOfTheIdealHolds = sigma.anElementOfAScaledIdealIsTheScalarTimesAMemberOfTheIdealHolds
-pred leanOmegaMemCmCurveLatticeHolds(P: Parameters)
+
+macro leanOmegaMemCmCurveLatticeHolds(P) =
+  sigma.inLattice(sigma.cmPeriodPair(cmCurve(P)), omegaZero(P))
 
 hole leanOmegaMemCmCurveLatticeInternals:
   (forall P: Parameters; leanLatticeModuleCmCurveHolds(P)) ->
@@ -126,9 +137,34 @@ proof
 qed
 
 // `New/Curve/FrameSections`: Lean signature: lemma Space.taylor_line_eq_subst_jetSeries {E n} [Field E] [CMType E] [WeilData E] [Fintype n] {V : Space E n 1} {f} (hf : f ∈ V.finitePart) a v : taylorAtZero (entireTheta f <| a • · • v) = (V.jetSeries a f).subst (linearSeries fun _ ↦ v ·)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index data n and the weight 1 of the space V.
 
-pred leanTaylorLineEqSubstJetSeriesHolds(E: CMField, n: Nat)
+// A power series in the coordinates of V, `V.jetSeries a f`, `fun c ↦ entireTheta f (a • c • v)`, `taylorAtZero g`, `p.subst q`, `linearSeries fun _ ↦ v ·`
+// to relocate to lib/weil/entire-theta.b4m
+
+sort PowerSeries
+sort ComplexFunction = fock_theta_functions.ComplexFunction
+
+oper jetSeries(
+  v: fock_theta_functions.Space,
+  a: sigma.Complex,
+  f: fock_theta_functions.SchwartzFunction) => PowerSeries
+oper entireThetaLine(
+  f: fock_theta_functions.SchwartzFunction,
+  a: sigma.Complex,
+  v: fock_theta_functions.CoordVector) => ComplexFunction
+oper taylorSeriesAtZero(g: ComplexFunction) => PowerSeries
+oper substSeries(p: PowerSeries, q: PowerSeries) => PowerSeries
+oper linearSeries(v: fock_theta_functions.CoordVector) => PowerSeries
+
+macro leanTaylorLineEqSubstJetSeriesHolds(E, n) =
+  forall v: fock_theta_functions.Space;
+    fock_theta_functions.isSpaceOver(v, E) ->
+    forall f: fock_theta_functions.SchwartzFunction;
+      fock_theta_functions.inFinitePart(v, f) ->
+      forall a: sigma.Complex; forall w: fock_theta_functions.CoordVector;
+        taylorSeriesAtZero(entireThetaLine(f, a, w)) =
+          substSeries(jetSeries(v, a, f), linearSeries(w))
 
 hole leanTaylorLineEqSubstJetSeriesInternals:
   leanEntireThetaEqIntegralHolds() ->
@@ -190,9 +226,21 @@ proof
 qed
 
 // `New/Curve/FrameSections`: Lean signature: lemma Space.eq_zero_of_jetSeries_eq_zero [Field E] [CMType E] [WeilData E] {V : Space E n 1} {f} (hf : f ∈ V.finitePart) {a} (ha : a ≠ 0) (h : V.jetSeries a f = 0) : f = 0
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index data n and the weight 1 of the space V.
 
-pred leanEqZeroOfJetSeriesEqZeroHolds(E: CMField, n: Nat)
+// the zero power series
+
+const ZERO_POWER_SERIES: PowerSeries
+
+macro leanEqZeroOfJetSeriesEqZeroHolds(E, n) =
+  forall v: fock_theta_functions.Space;
+    fock_theta_functions.isSpaceOver(v, E) ->
+    forall f: fock_theta_functions.SchwartzFunction;
+      fock_theta_functions.inFinitePart(v, f) ->
+      forall a: sigma.Complex;
+        a != complex.ZERO ->
+        jetSeries(v, a, f) = ZERO_POWER_SERIES ->
+        f = entire_theta.zeroSchwartz(v)
 
 hole leanEqZeroOfJetSeriesEqZeroInternals:
   leanEqZeroOfRealVecHolds() ->
@@ -226,9 +274,57 @@ proof
 qed
 
 // `New/Curve/FrameSections`: Lean signature: lemma Space.jetSeries_eq_prod [Field E] [CMType E] [WeilData E] {V : Space E n 1} {f} (hf : f ∈ V.finitePart) {I} [Fintype I] {G : I → _} {μ : ℂ → I → _} (hG : ∀ i, Differentiable ℂ (G i)) (h : ∀ c z, entireTheta f (c • z) = ∏ i, G i (μ c i ⬝ᵥ z)) : V.θ f = ∏ i, G i 0 ∧ ∀ c, V.jetSeries c f = ∏ i, (taylorAtZero (G i)).subst (linearSeries (μ c i))
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index data n and the weight 1 of the space V; the finite index type I is its cardinality cardI and the families G : I → (ℂ → ℂ), μ : ℂ → I → coordinate vectors are the sorts ComplexFunctionFamily and DirectionFamily, read off pointwise by `familyFunction` and `familyDirection`; the three products over I are opers of the families.
 
-pred leanJetSeriesEqProdHolds(E: CMField, n: Nat, cardI: Nat)
+sort ComplexFunctionFamily
+sort DirectionFamily
+
+oper familyFunction(g: ComplexFunctionFamily, i: Nat) => ComplexFunction
+oper familyDirection(
+  mu: DirectionFamily,
+  c: sigma.Complex,
+  i: Nat) => fock_theta_functions.CoordVector
+
+// `∀ i, Differentiable ℂ (G i)`
+
+pred isDifferentiableFamily(g: ComplexFunctionFamily, card: Nat)
+
+// `entireTheta f (c • z)` and `∏ i, G i (μ c i ⬝ᵥ z)`
+
+oper scaleCoordVector(
+  c: sigma.Complex,
+  z: fock_theta_functions.CoordVector) => fock_theta_functions.CoordVector
+oper familyThetaProduct(
+  g: ComplexFunctionFamily,
+  mu: DirectionFamily,
+  card: Nat,
+  c: sigma.Complex,
+  z: fock_theta_functions.CoordVector) => sigma.Complex
+
+// `V.θ f`, `∏ i, G i 0` and `∏ i, (taylorAtZero (G i)).subst (linearSeries (μ c i))`
+
+oper thetaAtZero(
+  v: fock_theta_functions.Space,
+  f: fock_theta_functions.SchwartzFunction) => sigma.Complex
+oper familyValueProduct(g: ComplexFunctionFamily, card: Nat) => sigma.Complex
+oper familyJetProduct(
+  g: ComplexFunctionFamily,
+  mu: DirectionFamily,
+  card: Nat,
+  c: sigma.Complex) => PowerSeries
+
+macro leanJetSeriesEqProdHolds(E, n, cardI) =
+  forall v: fock_theta_functions.Space;
+    fock_theta_functions.isSpaceOver(v, E) ->
+    forall f: fock_theta_functions.SchwartzFunction;
+      fock_theta_functions.inFinitePart(v, f) ->
+      forall g: ComplexFunctionFamily; forall mu: DirectionFamily;
+        isDifferentiableFamily(g, cardI) ->
+        (forall c: sigma.Complex; forall z: fock_theta_functions.CoordVector;
+           entire_theta.entireTheta(f, scaleCoordVector(c, z)) =
+             familyThetaProduct(g, mu, cardI, c, z)) ->
+        (thetaAtZero(v, f) = familyValueProduct(g, cardI) and
+         (forall c: sigma.Complex; jetSeries(v, c, f) = familyJetProduct(g, mu, cardI, c)))
 
 hole leanJetSeriesEqProdInternals:
   (forall E: CMField; forall n: Nat; leanTaylorLineEqSubstJetSeriesHolds(E, n)) ->

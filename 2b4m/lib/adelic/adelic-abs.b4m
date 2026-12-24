@@ -69,10 +69,35 @@ proof
     [by cite theIdeleAbsPosLemmaInternals]
 qed
 
-// `ideleAbs_toAdele`: lemma ideleAbs_toAdele [IsTotallyComplex E] [PlaceEmbedding E] (x : Eˣ) : ideleAbs (E := E) (x.map (toAdele (E := E))) = 1
-// opaque: x.map, instance [IsTotallyComplex E], instance [PlaceEmbedding E]
+theory real <<< "std/real.b4m"
 
-pred theIdeleAbsToAdeleFactHolds(E: NumberField)
+sort Real = real.Real
+
+// `𝔸ˣ`, the ideles of E, with their field; `ideleAbs x`; the idele `x.map toAdele` of a unit `x : Eˣ`
+// lost: the ideles and the units are one sort each for all fields; `ideleField` and `unitField`
+// record the field
+
+sort Idele
+
+oper ideleField(x: Idele) => NumberField
+oper ideleAbs(x: Idele) => Real
+
+sort FieldUnit
+
+oper unitField(x: FieldUnit) => NumberField
+oper ideleOfUnit(x: FieldUnit) => Idele
+
+// `[IsTotallyComplex E]`, `[PlaceEmbedding E]`
+
+pred isTotallyComplex(E: NumberField)
+pred hasPlaceEmbedding(E: NumberField)
+
+// `ideleAbs_toAdele`: lemma ideleAbs_toAdele [IsTotallyComplex E] [PlaceEmbedding E] (x : Eˣ) : ideleAbs (E := E) (x.map (toAdele (E := E))) = 1
+
+macro theIdeleAbsToAdeleFactHolds(E) =
+  isTotallyComplex(E) ->
+  hasPlaceEmbedding(E) ->
+  forall x: FieldUnit; unitField(x) = E -> ideleAbs(ideleOfUnit(x)) = real.ONE
 
 hole theIdeleAbsToAdeleFactInternals:
   (forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)) ->
@@ -101,10 +126,15 @@ proof
       the-product-over-the-archimedean-places-of-an-embedding-norm-is-the-absolute-norm]
 qed
 
-// `ideleAbs_eq_one_of_mem_unitary` (`lib/adelic/adelic-abs.b4m`): `lemma ideleAbs_eq_one_of_mem_unitary [IsCMField E] (h : x.1 ∈ unitary _) : ideleAbs x = 1`
-// opaque: instance [IsCMField E]
+// `x.1 ∈ unitary _`: the adelic part of the idele is unitary
 
-pred theIdeleAbsEqOneOfMemUnitaryResultHolds(E: NumberField)
+pred isUnitaryIdele(x: Idele)
+
+// `ideleAbs_eq_one_of_mem_unitary` (`lib/adelic/adelic-abs.b4m`): `lemma ideleAbs_eq_one_of_mem_unitary [IsCMField E] (h : x.1 ∈ unitary _) : ideleAbs x = 1`
+// Hypotheses of the Lean statement: [IsCMField E].
+
+macro theIdeleAbsEqOneOfMemUnitaryResultHolds(E) =
+  isCMField(E) -> forall x: Idele; ideleField(x) = E -> isUnitaryIdele(x) -> ideleAbs(x) = real.ONE
 
 hole theIdeleAbsEqOneOfMemUnitaryResultInternals:
   (forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)) ->
@@ -134,11 +164,42 @@ proof
       the-units-of-the-unitary-elements-of-a-star-ring-are-the-unitary-group]
 qed
 
-// `ideleAbs_eq_prod_of_v_eq_one` (`lib/adelic/adelic-abs.b4m`): `lemma ideleAbs_eq_prod_of_v_eq_one : (∀ w, Valued.v (x.1.2 w) = 1) → ideleAbs x = ∏ w, ‖x.1.1 w‖ ^ 2`
-// opaque: finite products over a Finset, Valued.v
-// opaque: Finset, finite products over a Finset, Valued.v
+// the valuation `Valued.v (x.1.2 w)` of the finite part of an idele at a finite place, the squared
+// norm `‖x.1.1 w‖ ^ 2` of its infinite part at an infinite place, and the product `∏ w, f w` of a
+// function on the infinite places
+// lost: the infinite places and the functions on them are one sort each for all fields
 
-pred theIdeleAbsEqProdOfVEqOneResultHolds(E: NumberField)
+sort ValueElement
+
+const ONE_VALUE: ValueElement
+
+sort FinitePlace = mathlib_dataexist.FinitePlace
+
+oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
+oper finitePartValuation(x: Idele, w: FinitePlace) => ValueElement
+
+sort InfinitePlace
+
+oper infinitePlaceField(w: InfinitePlace) => NumberField
+oper infinitePartNorm(x: Idele, w: InfinitePlace) => Real
+
+sort InfinitePlaceFunction
+
+oper infinitePlaceFunctionValue(f: InfinitePlaceFunction, w: InfinitePlace) => Real
+oper productOverInfinitePlaces(E: NumberField, f: InfinitePlaceFunction) => Real
+
+// `ideleAbs_eq_prod_of_v_eq_one` (`lib/adelic/adelic-abs.b4m`): `lemma ideleAbs_eq_prod_of_v_eq_one : (∀ w, Valued.v (x.1.2 w) = 1) → ideleAbs x = ∏ w, ‖x.1.1 w‖ ^ 2`
+
+macro theIdeleAbsEqProdOfVEqOneResultHolds(E) =
+  forall x: Idele;
+    ideleField(x) = E ->
+    (forall w: FinitePlace; fieldOfPlace(w) = E -> finitePartValuation(x, w) = ONE_VALUE) ->
+    forall f: InfinitePlaceFunction;
+      (forall w: InfinitePlace;
+         infinitePlaceField(w) = E ->
+         infinitePlaceFunctionValue(f, w) =
+           real.mul(infinitePartNorm(x, w), infinitePartNorm(x, w))) ->
+      ideleAbs(x) = productOverInfinitePlaces(E, f)
 
 hole theIdeleAbsEqProdOfVEqOneResultInternals:
   (forall K: NumberField; aFiniteIdeleIsTheUnitAtAllButFinitelyManyPlacesHolds(K)) ->
@@ -164,9 +225,10 @@ proof
 qed
 
 // `ideleAbs_nonneg_and_ne_zero`: for an idele x, 0 ≤ ideleAbs x ∧ ideleAbs x ≠ 0
-// opaque: ideleAbs
 
-pred theIdeleAbsOfAnIdeleIsNonnegativeAndNonzeroHolds(E: NumberField)
+macro theIdeleAbsOfAnIdeleIsNonnegativeAndNonzeroHolds(E) =
+  forall x: Idele;
+    ideleField(x) = E -> (real.lessOrEqual(real.ZERO, ideleAbs(x)) and ideleAbs(x) != real.ZERO)
 
 hole theIdeleAbsOfAnIdeleIsNonnegativeAndNonzeroInternals:
   mathlib_g4.aFiniteProductSupportedAtOnePlaceIsThatFactorAndFiniteProductsReindexAndMultiplyHolds() ->

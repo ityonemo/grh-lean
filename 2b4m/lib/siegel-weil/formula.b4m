@@ -14,6 +14,14 @@ theory peano <<< "std/peano.b4m"
 
 sort Nat = peano.Nat
 
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory integer <<< "std/integer.b4m"
+
+sort Complex = complex.Complex
+sort Real = real.Real
+sort Int = integer.Int
+
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory apt_tuples <<< "../../new/selmer/apt-tuples.b4m"
 theory mixed_model <<< "../weil/mixed-model.b4m"
@@ -142,7 +150,52 @@ intheory theSourceTermAtZeroIsTheZeroTermOfTheInducedSplitting
 // opaque: Fintype, Set, tsum, finite sums over a Finset, S.hom, Fintype.card, Lagrangian.zeroTerm, Set.range, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n], instance …
 // opaque: Finset, Fintype, Set, tsum, finite sums over a Finset, S.hom, Fintype.card, Lagrangian.zeroTerm, instance [Field E], instance [CMType E], instance [WeilData E], instance [Fintype n], instance …
 
-pred theEqZeroOfLeTsumZeroTermFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
+// not expressed: the index types n, m and the signs s, t of the spaces are the ranks in `hasRank` (n and m are the cardinalities of the index types); the instances [CMType E], [WeilData E], [Nonempty n], [Fintype n], [DecidableEq n], [Fintype m], [DecidableEq m]; `ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ` is the opaque sort PairFunctional; the Lagrangian zero term is complex valued and `∑'` is the opaque operator `tsumNormZeroTerm`; `BddAbove (Set.range …)` is written as an upper bound over the group
+
+// `Space E n s`, `Lagrangian S`, `G E s`, `𝒮 (S.hom T)`, `splitWeil S T (g, h) f`, `vacElem (S.hom T)`
+
+sort Space = dual_pair.Space
+sort PairDatum = dual_pair.PairDatum
+sort Lagrangian
+sort UnitaryElement = mixed_model.GroupElement
+sort PairFunctional
+
+pred isSpaceOfRank(s: Space, k: Nat)
+pred isLagrangianOf(l: Lagrangian, s: Space)
+pred isUnitaryOf(g: UnitaryElement, s: Space)
+pred isSummableOverLagrangians(s: Space, t: Space, f: PairDatum)
+pred realLessThanOrEqual(x: Real, y: Real) iff (real.lessThan(x, y) or x = y)
+
+oper identityUnitary(s: Space) => UnitaryElement
+oper splitWeil(s: Space, t: Space, g: UnitaryElement, h: UnitaryElement, f: PairDatum) => PairDatum
+oper pairVacuum(s: Space, t: Space) => PairDatum
+oper lagrangianZeroTerm(t: Space, l: Lagrangian, f: PairDatum) => Complex
+oper applyPairFunctional(l: PairFunctional, f: PairDatum) => Complex
+oper tsumNormZeroTerm(s: Space, t: Space, f: PairDatum) => Real
+
+macro theEqZeroOfLeTsumZeroTermFactHolds(E, n, m, p) =
+  forall s: Space; forall t: Space;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    n != ZERO_NAT ->
+    n = mulNat(TWO_NAT, p) ->
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    forall l: PairFunctional;
+      (forall h: UnitaryElement;
+         isUnitaryOf(h, t) ->
+         forall f: PairDatum;
+           applyPairFunctional(l, splitWeil(s, t, identityUnitary(s), h, f)) =
+             applyPairFunctional(l, f)) ->
+      (forall f: PairDatum; isSummableOverLagrangians(s, t, f)) ->
+      (forall f: PairDatum; exists bound: Real; forall g: UnitaryElement;
+         isUnitaryOf(g, s) ->
+         realLessThanOrEqual(
+           real.sub(complex.abs(applyPairFunctional(l, splitWeil(s, t, g, identityUnitary(t), f))),
+             tsumNormZeroTerm(s, t, splitWeil(s, t, g, identityUnitary(t), pairVacuum(s, t)))),
+           bound)) ->
+      forall f: PairDatum; applyPairFunctional(l, f) = complex.ZERO
 
 intheory theEqZeroOfLeTsumZeroTermFact
 
@@ -404,14 +457,50 @@ qed
 // lemma exists_lagrangian_equiv_containing : ∃ σ : Lagrangian S₁ ≃ {L : Lagrangian S // colSpan D₁.k ≤ L}, ∀ (L : Lagrangian S₁) (f : 𝒮 (S.hom T)), Lagrangian.zeroTerm T (σ L) f = Lagrangian.zeroTerm T L ((D₁.homSource T).zeroTerm f)
 // opaque: isomorphisms, Lagrangian.zeroTerm
 
-pred theExistsLagrangianEquivContainingFactHolds(E: CMField, n: Nat, m: Nat)
+// not expressed: the index types n, m and the signs of S, S₁, T (spaces are carried by `bigSpace`/`smallSpace` of the splitting); `Lagrangian S₁ ≃ {L : Lagrangian S // colSpan D₁.k ≤ L}` is the opaque sort LagrangianEquiv with `isEquivOntoContaining`; the instances of the Lean context
+
+sort Splitting = mixed_model.Splitting
+sort LagrangianEquiv
+sort PairDatumMap
+
+pred isSplittingOfSpaces(d: Splitting, s: Space, s1: Space)
+pred isEquivOntoContaining(sigma: LagrangianEquiv, d: Splitting)
+
+oper applyLagrangianEquiv(sigma: LagrangianEquiv, l: Lagrangian) => Lagrangian
+oper homSourceZeroTerm(d: Splitting, t: Space, f: PairDatum) => PairDatum
+oper smallZeroTerm(d: Splitting, t: Space, l: Lagrangian, f: PairDatum) => Complex
+
+macro theExistsLagrangianEquivContainingFactHolds(E, n, m) =
+  forall s: Space; forall s1: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(s1, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s1) ->
+    exists sigma: LagrangianEquiv;
+      isEquivOntoContaining(sigma, d) and
+      (forall l: Lagrangian;
+         isLagrangianOf(l, s1) ->
+         forall f: PairDatum;
+           lagrangianZeroTerm(t, applyLagrangianEquiv(sigma, l), f) =
+             smallZeroTerm(d, t, l, homSourceZeroTerm(d, t, f)))
 
 intheory theExistsLagrangianEquivContainingFact
 
 // lemma Lagrangian.eq_of_le {L L' : Lagrangian S} (h_le : L.val ≤ L') : L = L'
 // opaque: L.val, Lagrangian.eq_of_le
 
-pred theEqOfLeFactHolds(E: CMField, n: Nat)
+// not expressed: the index type n and the signs s of the space S (carried by `isSpaceOfRank`)
+
+pred lagrangianLessOrEqual(l: Lagrangian, l2: Lagrangian)
+
+macro theEqOfLeFactHolds(E, n) =
+  forall s: Space;
+    dual_pair.isSpaceOver(s, E) ->
+    isSpaceOfRank(s, n) ->
+    forall l: Lagrangian; forall l2: Lagrangian;
+      isLagrangianOf(l, s) -> isLagrangianOf(l2, s) -> lagrangianLessOrEqual(l, l2) -> l = l2
 
 intheory theEqOfLeFact
 
@@ -429,7 +518,30 @@ qed
 // lemma exists_decomp_of_orth : ∀ y, D₁.kᴴ *ᵥ S.J *ᵥ y = 0 → ∃ a w, D₁.k *ᵥ a + D₁.i *ᵥ w = y
 // opaque: S.J
 
-pred theExistsDecompOfOrthFactHolds(E: CMField, n: Nat)
+// not expressed: the index type n and the signs s of the space S (carried by `isSpaceOfRank`); `S.J` is the Gram matrix `gramMatrixOf`
+
+sort FieldMatrix = mixed_model.FieldMatrix
+sort FieldVector = mixed_model.FieldVector
+
+const zeroFieldVector: FieldVector
+
+oper splitK(d: Splitting) => FieldMatrix
+oper splitI(d: Splitting) => FieldMatrix
+oper gramMatrixOf(s: Space) => FieldMatrix
+oper conjTransposeFieldMatrix(a: FieldMatrix) => FieldMatrix
+oper mulVecField(a: FieldMatrix, y: FieldVector) => FieldVector
+oper addFieldVector(y: FieldVector, z: FieldVector) => FieldVector
+
+macro theExistsDecompOfOrthFactHolds(E, n) =
+  forall s: Space; forall s1: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    isSpaceOfRank(s, n) ->
+    isSplittingOfSpaces(d, s, s1) ->
+    forall y: FieldVector;
+      mulVecField(conjTransposeFieldMatrix(splitK(d)), mulVecField(gramMatrixOf(s), y)) =
+        zeroFieldVector ->
+      exists a: FieldVector; exists w: FieldVector;
+        addFieldVector(mulVecField(splitK(d), a), mulVecField(splitI(d), w)) = y
 
 intheory theExistsDecompOfOrthFact
 
@@ -528,14 +640,92 @@ qed
 // lemma exists_siegel_set : ∃ Ω : Set (G E s), IsCompact Ω ∧ ∀ g : G E s, ∃ (γ : U S.J) (x : p → ℕ), ∃ κ ∈ Ω, g = S.ratEmbed γ * P.levi (dyadicDiag fun i : p ↦ x i, 1) * κ
 // opaque: P.levi, S.ratEmbed
 
-pred theExistsSiegelSetFactHolds(E: CMField, n: Nat, p: Nat)
+// not expressed: the index type n, the signs s and the parabolic's rank p are the ranks in `isSpaceOfRank`; the instances [CMType E], [WeilData E]; `x : p → ℕ` is the opaque sort NatTuple; `U S.J` is the rational points `RationalUnitary`
+
+sort GroupSet
+sort RationalUnitary
+sort NatTuple
+sort AdeleGL = mixed_model.AdeleGL
+sort GroupElement = mixed_model.GroupElement
+
+pred isCompactSet(omega: GroupSet)
+pred inGroupSet(g: GroupElement, omega: GroupSet)
+pred isRationalUnitaryOf(u: RationalUnitary, s: Space)
+pred isGroupElementOf(g: GroupElement, s: Space)
+
+oper ratEmbed(s: Space, u: RationalUnitary) => GroupElement
+oper dyadicDiag(x: NatTuple) => AdeleGL
+oper levi(d: Splitting, t: AdeleGL, g0: GroupElement) => GroupElement
+oper leviIdentity(d: Splitting) => GroupElement
+oper mulGroup(g: GroupElement, h: GroupElement) => GroupElement
+
+macro theExistsSiegelSetFactHolds(E, n, p) =
+  forall s: Space; forall s0: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    isSpaceOfRank(s, n) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    exists omega: GroupSet;
+      isCompactSet(omega) and
+      (forall g: GroupElement;
+         isGroupElementOf(g, s) ->
+         exists gamma: RationalUnitary; exists x: NatTuple;
+           isRationalUnitaryOf(gamma, s) and
+           (exists kappa: GroupElement;
+              inGroupSet(kappa, omega) and
+              (g =
+                 mulGroup(mulGroup(ratEmbed(s, gamma), levi(d, dyadicDiag(x), leviIdentity(d))),
+                   kappa))))
 
 intheory theExistsSiegelSetFact
 
 // lemma exists_compact_parabolic_normal_form : ∃ Ω : Set (Matrix p p (𝔸 E) × G E s), IsCompact Ω ∧ ∀ (g : G E s) (γ : U S.J), ∃ (δ : U S.J) (x : p → ℤ), ∃ y : GL p E, ∃ ν : Matrix p p (𝔸 E), (ν, P.levi (dyadicDiag x, 1) * (P.radicalElement 0 ν)⁻¹ * S.ratEmbed δ⁻¹ * g) ∈ Ω ∧ P.ActsOnFrame (S.ratEmbed (δ⁻¹ * γ)) (y.map toAdele).val
 // opaque: S.ratEmbed, P.ActsOnFrame, P.levi
 
-pred theExistsCompactParabolicNormalFormFactHolds(E: CMField, n: Nat, p: Nat)
+// not expressed: the index type n, the signs s and the rank p are the ranks in `isSpaceOfRank`; `x : p → ℤ` is the opaque sort IntTuple; `y : GL p E` is the opaque sort FieldGL with `fieldGLToAdele` (the coercion `(y.map toAdele).val`); `Matrix p p (𝔸 E) × G E s` is the opaque sort PairSet of pairs (`inPairSet`)
+
+sort PairSet
+sort IntTuple
+sort FieldGL
+sort AdeleMatrix = mixed_model.AdeleMatrix
+
+pred inPairSet(nu: AdeleMatrix, g: GroupElement, omega: PairSet)
+pred isCompactPairSet(omega: PairSet)
+pred actsOnFrame(d: Splitting, g: GroupElement, c: AdeleMatrix)
+
+oper dyadicDiagInt(x: IntTuple) => AdeleGL
+oper radicalElement(d: Splitting, c: AdeleMatrix, b: AdeleMatrix) => GroupElement
+oper inverseGroup(g: GroupElement) => GroupElement
+oper inverseRational(u: RationalUnitary) => RationalUnitary
+oper mulRational(u: RationalUnitary, v: RationalUnitary) => RationalUnitary
+oper fieldGLToAdele(y: FieldGL) => AdeleMatrix
+
+const zeroAdeleMatrix: AdeleMatrix
+
+macro theExistsCompactParabolicNormalFormFactHolds(E, n, p) =
+  forall s: Space; forall s0: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    isSpaceOfRank(s, n) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    exists omega: PairSet;
+      isCompactPairSet(omega) and
+      (forall g: GroupElement; forall gamma: RationalUnitary;
+         isGroupElementOf(g, s) ->
+         isRationalUnitaryOf(gamma, s) ->
+         exists delta: RationalUnitary; exists x: IntTuple; exists y: FieldGL;
+         exists nu: AdeleMatrix;
+           isRationalUnitaryOf(delta, s) and
+           inPairSet(nu,
+             mulGroup(
+               mulGroup(
+                 mulGroup(levi(d, dyadicDiagInt(x), leviIdentity(d)),
+                   inverseGroup(radicalElement(d, zeroAdeleMatrix, nu))),
+                 ratEmbed(s, inverseRational(delta))), g), omega) and
+           actsOnFrame(d, ratEmbed(s, mulRational(inverseRational(delta), gamma)),
+             fieldGLToAdele(y)))
 
 intheory theExistsCompactParabolicNormalFormFact
 
@@ -611,7 +801,30 @@ qed
 // lemma exists_isometry_orthogonal (hA : HasLeftInv A) (h_isotropic : Aᴴ * S.J * A = 0) : ∃ γ : U S.J, Aᴴ * S.J * (γ.val.val * P.k) = 0
 // opaque: S.J, P.k
 
-pred theExistsIsometryOrthogonalFactHolds(E: CMField, n: Nat)
+// not expressed: the index type n and the signs s of the space S (carried by `isSpaceOfRank`); `U S.J` is RationalUnitary and `γ.val.val` is its matrix `rationalMatrix`; the instance context of the Lean section for the parabolic P with `P.k`
+
+oper rationalMatrix(u: RationalUnitary) => FieldMatrix
+oper mulFieldMatrix(a: FieldMatrix, b: FieldMatrix) => FieldMatrix
+
+const zeroFieldMatrix: FieldMatrix
+
+pred hasLeftInverse(a: FieldMatrix)
+
+macro theExistsIsometryOrthogonalFactHolds(E, n) =
+  forall s: Space; forall s0: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    isSpaceOfRank(s, n) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    forall a: FieldMatrix;
+      hasLeftInverse(a) ->
+      mulFieldMatrix(mulFieldMatrix(conjTransposeFieldMatrix(a), gramMatrixOf(s)), a) =
+        zeroFieldMatrix ->
+      exists gamma: RationalUnitary;
+        isRationalUnitaryOf(gamma, s) and
+        (mulFieldMatrix(mulFieldMatrix(conjTransposeFieldMatrix(a), gramMatrixOf(s)),
+           mulFieldMatrix(rationalMatrix(gamma), splitK(d))) =
+           zeroFieldMatrix)
 
 intheory theExistsIsometryOrthogonalFact
 
@@ -818,7 +1031,29 @@ qed
 // lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) : ∃ c : Lagrangian S → ℝ, Summable c ∧ ∀ (x : p → ℕ) (L : Lagrangian S), ‖Lagrangian.zeroTerm T L ∘L normalisedTorus T P x‖ ≤ c L
 // opaque: Fintype, Fintype.card, Lagrangian.zeroTerm
 
-pred theExistsSummableZeroTermBoundFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
+// not expressed: the index types n, m, p and the signs are the ranks in `isSpaceOfRank`; `c : Lagrangian S → ℝ` is the opaque sort LagrangianBound; `‖Lagrangian.zeroTerm T L ∘L normalisedTorus T P x‖` is the opaque operator-norm `zeroTermTorusNorm`; instances [CMType E], [WeilData E]
+
+sort LagrangianBound
+
+pred isSummableBound(c: LagrangianBound)
+
+oper boundAt(c: LagrangianBound, l: Lagrangian) => Real
+oper zeroTermTorusNorm(t: Space, d: Splitting, x: NatTuple, l: Lagrangian) => Real
+
+macro theExistsSummableZeroTermBoundFactHolds(E, n, m, p) =
+  forall s: Space; forall s0: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    exists c: LagrangianBound;
+      isSummableBound(c) and
+      (forall x: NatTuple; forall l: Lagrangian;
+         isLagrangianOf(l, s) -> realLessThanOrEqual(zeroTermTorusNorm(t, d, x, l), boundAt(c, l)))
 
 intheory theExistsSummableZeroTermBoundFact
 
@@ -1033,7 +1268,57 @@ qed
 // opaque: Matrix, finite sums over a Finset, adeles, P.kAdelic, g.mat, P'.kAdelic, P'.lagrangian.zeroTerm
 // opaque: Finset, Matrix, finite sums over a Finset, adeles, P.kAdelic, g.mat, P'.kAdelic, P'.lagrangian.zeroTerm
 
-pred theExistsZeroTermNormalisedTorusLeFactHolds(E: CMField, n: Nat, m: Nat, p: Nat, r: Nat)
+// not expressed: the index types n, m, p, r and the signs are the ranks in `isSpaceOfRank`; `K : Set (G E s)` is the opaque sort GroupSet; `Z : Matrix r n (𝔸 E)` and the matrices are the opaque sort AdeleMatrix; `‖f‖` is the norm of the datum `datumNorm`; `NNReal` is read as a nonnegative real; `(2 ^ numInfPlaces E) ^ (∑ i, u i - ∑ i, x i : ℤ)` is `integerPower` of `sumDifference`, an integer power of 2 ^ numInfPlaces E, and `^ card m` is a natural power; the two parabolics P, P' are the splittings d, d2
+
+oper mulMatrix(a: AdeleMatrix, b: AdeleMatrix) => AdeleMatrix
+oper groupMatrix(g: GroupElement) => AdeleMatrix
+oper kAdelic(d: Splitting) => AdeleMatrix
+oper dyadicDiagMatrix(x: NatTuple) => AdeleMatrix
+
+const identityAdeleMatrix: AdeleMatrix
+
+oper parabolicLagrangian(d: Splitting) => Lagrangian
+oper normalisedTorusOperator(t: Space, d: Splitting, x: NatTuple, f: PairDatum) => PairDatum
+oper datumNorm(f: PairDatum) => Real
+oper sumDifference(u: NatTuple, x: NatTuple) => Int
+oper integerPower(x: Real, k: Int) => Real
+oper numInfPlaces(e: CMField) => Nat
+oper mulReal(x: Real, y: Real) => Real
+oper powerReal(x: Real, k: Nat) => Real
+
+macro theExistsZeroTermNormalisedTorusLeFactHolds(E, n, m, p, r) =
+  forall s: Space; forall s0: Space; forall s1: Space; forall t: Space; forall d: Splitting;
+  forall d2: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSplittingOfSpaces(d2, s, s1) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    isSpaceOfRank(s1, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    n = mulNat(TWO_NAT, r) ->
+    forall z: AdeleMatrix; forall k: GroupSet;
+      mulMatrix(z, kAdelic(d2)) = identityAdeleMatrix ->
+      isCompactSet(k) ->
+      exists rr: Real;
+        realLessThanOrEqual(real.ZERO, rr) and
+        (forall g: GroupElement;
+           inGroupSet(g, k) ->
+           forall x: NatTuple; forall u: NatTuple;
+             mulMatrix(mulMatrix(mulMatrix(z, groupMatrix(g)), kAdelic(d)), dyadicDiagMatrix(x)) =
+               mulMatrix(mulMatrix(mulMatrix(z, groupMatrix(g)), kAdelic(d)),
+                 dyadicDiagMatrix(u)) ->
+             forall f: PairDatum;
+               realLessThanOrEqual(
+                 complex.abs(
+                   lagrangianZeroTerm(t, parabolicLagrangian(d2),
+                     splitWeil(s, t, g, identityUnitary(t), normalisedTorusOperator(t, d, x, f)))),
+                 mulReal(mulReal(rr, datumNorm(f)),
+                   powerReal(
+                     integerPower(powerReal(real.add(real.ONE, real.ONE), numInfPlaces(E)),
+                       sumDifference(u, x)), m))))
 
 intheory theExistsZeroTermNormalisedTorusLeFact
 
@@ -1174,7 +1459,34 @@ qed
 // lemma norm_zeroTerm_parabolic_mul {g : G E s} {a : GL p (𝔸 E)} (hk : P.ActsOnFrame g a.val) (g' : G E s) (f : 𝒮 (S.hom T)) : ‖P.lagrangian.zeroTerm T (splitWeil S T (g * g', 1) f)‖ = √(ideleAbs a.det) ^ card m * ‖P.lagrangian.zeroTerm T (splitWeil S T (g', 1) f)‖
 // opaque: adeles, P.lagrangian.zeroTerm, P.ActsOnFrame, S.hom, a.det, a.val
 
-pred theNormZeroTermParabolicMulFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
+// not expressed: the index types n, m, p and the signs are the ranks in `isSpaceOfRank`; `a : GL p (𝔸 E)` is the opaque sort AdeleGL with `ideleAbsDet`; `√` is the total square root `sqrtReal` and `^ card m` the natural power; instances [CMType E], [WeilData E]
+
+oper ideleAbsDet(a: AdeleGL) => Real
+oper sqrtReal(x: Real) => Real
+
+pred actsOnFrameGL(d: Splitting, g: GroupElement, a: AdeleGL)
+
+macro theNormZeroTermParabolicMulFactHolds(E, n, m, p) =
+  forall s: Space; forall s0: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    forall g: GroupElement; forall a: AdeleGL;
+      isGroupElementOf(g, s) ->
+      actsOnFrameGL(d, g, a) ->
+      forall g2: GroupElement; forall f: PairDatum;
+        isGroupElementOf(g2, s) ->
+        complex.abs(
+          lagrangianZeroTerm(t, parabolicLagrangian(d),
+            splitWeil(s, t, mulGroup(g, g2), identityUnitary(t), f))) =
+          mulReal(powerReal(sqrtReal(ideleAbsDet(a)), m),
+            complex.abs(
+              lagrangianZeroTerm(t, parabolicLagrangian(d),
+                splitWeil(s, t, g2, identityUnitary(t), f))))
 
 intheory theNormZeroTermParabolicMulFact
 
@@ -1207,7 +1519,23 @@ qed
 // lemma norm_zeroTerm_vacElem_pos (g : G E s) : 0 < ‖P.lagrangian.zeroTerm T (splitWeil S T (g, 1) (vacElem (S.hom T)))‖
 // opaque: P.lagrangian.zeroTerm
 
-pred theNormZeroTermVacElemPosFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
+// not expressed: the index types n, m, p and the signs are the ranks in `isSpaceOfRank`; instances [CMType E], [WeilData E]
+
+macro theNormZeroTermVacElemPosFactHolds(E, n, m, p) =
+  forall s: Space; forall s0: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    forall g: GroupElement;
+      isGroupElementOf(g, s) ->
+      real.lessThan(real.ZERO,
+        complex.abs(
+          lagrangianZeroTerm(t, parabolicLagrangian(d),
+            splitWeil(s, t, g, identityUnitary(t), pairVacuum(s, t)))))
 
 intheory theNormZeroTermVacElemPosFact
 
@@ -1260,7 +1588,25 @@ qed
 // @[simp] lemma normalisedTorus_zero : normalisedTorus T P 0 = 1
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theNormalisedTorusZeroFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
+// not expressed: the index types n, m, p and the signs are the ranks in `isSpaceOfRank`; `normalisedTorus T P 0 = 1` compares operators on 𝒮 (the opaque sort PairOperator); `0 : p → ℕ` is the zero tuple
+
+sort PairOperator
+
+const zeroTuple: NatTuple
+const identityPairOperator: PairOperator
+
+oper normalisedTorus(t: Space, d: Splitting, x: NatTuple) => PairOperator
+
+macro theNormalisedTorusZeroFactHolds(E, n, m, p) =
+  forall s: Space; forall s0: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    normalisedTorus(t, d, zeroTuple) = identityPairOperator
 
 intheory theNormalisedTorusZeroFact
 
@@ -1283,7 +1629,45 @@ qed
 // lemma theta_normalisedTorus_le (hm : 2 * card p < card m) : ∃ N : G E t → ℝ≥0∞, Measurable N ∧ ∫⁻ h : G E t, N h ∂T.quotMeasure ≠ ⊤ ∧ ∀ (h : G E t) (x : p → ℕ) (f : 𝒮 (S.hom T)), ‖θ (S.hom T) (splitWeil S T (1, h) (normalisedTorus T P x f))‖ₑ ≤ N h * ‖f‖ₑ
 // opaque: Measure, the Bochner integral, T.quotMeasure
 
-pred theThetaNormalisedTorusLeFactHolds(E: CMField, n: Nat, m: Nat, p: Nat)
+// not expressed: the index types n, m, p and the signs are the ranks in `isSpaceOfRank`; `N : G E t → ℝ≥0∞` is the opaque sort ExtendedFunction with the extended reals `ExtReal`; the lower integral `∫⁻ … ∂T.quotMeasure` is `lintegralQuotient`; `‖·‖ₑ` is `enormComplex` / `enormDatum`; `Measurable N` is `isMeasurableFunction`; the operator `normalisedTorus T P x` is applied to f by `applyPairOperator`; instances [CMType E], [WeilData E]
+
+sort ExtReal
+sort ExtendedFunction
+
+const topExtReal: ExtReal
+
+pred isMeasurableFunction(n: ExtendedFunction)
+pred extRealLessThanOrEqual(x: ExtReal, y: ExtReal)
+
+oper extendedValueAt(n: ExtendedFunction, h: GroupElement) => ExtReal
+oper lintegralQuotient(t: Space, n: ExtendedFunction) => ExtReal
+oper enormComplex(z: Complex) => ExtReal
+oper enormDatum(f: PairDatum) => ExtReal
+oper mulExtReal(x: ExtReal, y: ExtReal) => ExtReal
+oper applyPairOperator(o: PairOperator, f: PairDatum) => PairDatum
+oper thetaFunctional(s: Space, t: Space, f: PairDatum) => Complex
+
+macro theThetaNormalisedTorusLeFactHolds(E, n, m, p) =
+  forall s: Space; forall s0: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    n = mulNat(TWO_NAT, p) ->
+    lessThanNat(mulNat(TWO_NAT, p), m) ->
+    exists nn: ExtendedFunction;
+      isMeasurableFunction(nn) and
+      (lintegralQuotient(t, nn) != topExtReal) and
+      (forall h: GroupElement; forall x: NatTuple; forall f: PairDatum;
+         isGroupElementOf(h, t) ->
+         extRealLessThanOrEqual(
+           enormComplex(
+             thetaFunctional(s, t,
+               splitWeil(s, t, identityUnitary(s), h,
+                 applyPairOperator(normalisedTorus(t, d, x), f)))),
+           mulExtReal(extendedValueAt(nn, h), enormDatum(f))))
 
 intheory theThetaNormalisedTorusLeFact
 
@@ -1391,7 +1775,21 @@ qed
 // lemma zeroTerm_isometrySplitting (f : 𝒮 (S.hom T)) : ((isometrySplitting γ).homSource T).zeroTerm f = splitWeil S T (S.ratEmbed γ⁻¹, 1) f
 // opaque: S.ratEmbed
 
-pred theZeroTermIsometrySplittingFactHolds(E: CMField, n: Nat, m: Nat)
+// not expressed: the index types n, m and the signs are the ranks in `isSpaceOfRank`; `U S.J` is RationalUnitary; `(isometrySplitting γ).homSource T` is the opaque `homSource` of the opaque splitting `isometrySplitting γ`; instances [CMType E], [WeilData E]
+
+oper isometrySplitting(u: RationalUnitary) => Splitting
+
+macro theZeroTermIsometrySplittingFactHolds(E, n, m) =
+  forall s: Space; forall t: Space;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSpaceOfRank(s, n) ->
+    isSpaceOfRank(t, m) ->
+    forall gamma: RationalUnitary;
+      isRationalUnitaryOf(gamma, s) ->
+      forall f: PairDatum;
+        homSourceZeroTerm(isometrySplitting(gamma), t, f) =
+          splitWeil(s, t, ratEmbed(s, inverseRational(gamma)), identityUnitary(t), f)
 
 intheory theZeroTermIsometrySplittingFact
 
@@ -1734,7 +2132,20 @@ qed
 // `mixedValue T P x (splitWeil S T (1, h) f) = mixedValue T P (h⁻¹.mat * x) f`
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E: CMField)
+// not expressed: the index types and the signs of the spaces S, T and the matrix shape of x (the opaque sort AdeleMatrix); `h⁻¹.mat` is `groupMatrix` of the inverse; instances [CMType E], [WeilData E]
+
+oper mixedValue(t: Space, d: Splitting, x: AdeleMatrix, f: PairDatum) => Complex
+
+macro theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointHolds(E) =
+  forall s: Space; forall s0: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSplittingOfSpaces(d, s, s0) ->
+    isSpaceOfRank(s0, ZERO_NAT) ->
+    forall x: AdeleMatrix; forall h: GroupElement; forall f: PairDatum;
+      isGroupElementOf(h, t) ->
+      mixedValue(t, d, x, splitWeil(s, t, identityUnitary(s), h, f)) =
+        mixedValue(t, d, mulMatrix(groupMatrix(inverseGroup(h)), x), f)
 
 // `mixedValue_splitWeil`.
 hole theMixedValueOfASplitWeilTranslateIsTheMixedValueAtTheTranslatedPointInternals:
@@ -1763,7 +2174,17 @@ qed
 // `D₁.sourceTerm T 0 = (D₁.homSource T).zeroTerm`
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theSourceTermAtZeroIsTheZeroTermOfTheInducedSplittingHolds(E: CMField)
+// not expressed: the index types and the signs of the spaces S, S₁, T; the source term at the zero matrix is a map on data (the opaque sort PairDatumMap); instances [CMType E], [WeilData E]
+
+oper sourceTermAt(d: Splitting, t: Space, x: AdeleMatrix) => PairDatumMap
+oper homSourceZeroTermMap(d: Splitting, t: Space) => PairDatumMap
+
+macro theSourceTermAtZeroIsTheZeroTermOfTheInducedSplittingHolds(E) =
+  forall s: Space; forall s1: Space; forall t: Space; forall d: Splitting;
+    dual_pair.isSpaceOver(s, E) ->
+    dual_pair.isSpaceOver(t, E) ->
+    isSplittingOfSpaces(d, s, s1) ->
+    sourceTermAt(d, t, zeroAdeleMatrix) = homSourceZeroTermMap(d, t)
 
 // `sourceTerm_zero`.
 hole theSourceTermAtZeroIsTheZeroTermOfTheInducedSplittingInternals:

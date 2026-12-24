@@ -65,17 +65,116 @@ proof
       the-is-open-preimage-torsion-class-fact]
 qed
 
-// lemma realVecAction_mem_frameLattice {P : RealVectors E n} (h_int : ∀ i j : n, ((g'⁻¹ : GL n (𝔸f E)) * A.map (algebraMap E (𝔸f E)) * (g : Matrix n n (𝔸f E))) i j ∈ Ô E) (hP : P ∈ frameLattice g) : realVecAction A P ∈ frameLattice g'
-// opaque: Matrix, adeles, finite adeles 𝔸f E, A.map
+// Vocabulary of the quoted statements, shared with `moduli-point.b4m`; the field `E`, the index type `n` and the PEL datum `D`
+// are not tracked as type parameters of the sorts.
 
-pred theRealVecActionMemFrameLatticeFactHolds(E: CMField, n: Nat)
+sort Index = moduli_point.Index
+sort AdelicVector = moduli_point.AdelicVector
+sort AdelicMatrix = moduli_point.AdelicMatrix
+sort AdelicTorsion = moduli_point.AdelicTorsion
+sort AdelicVectorSet = moduli_point.AdelicVectorSet
+
+oper torsionClass = moduli_point.torsionClass
+oper matEntry = moduli_point.matEntry
+oper matVec = moduli_point.matVec
+
+pred isIntegralAdele = moduli_point.isIntegralAdele
+pred isOpenAdelicVectors = moduli_point.isOpenAdelicVectors
+
+const ZERO_TORSION = moduli_point.ZERO_TORSION
+
+sort AdelicFrame = frames.AdelicFrame
+sort FieldMatrix = frames.FieldMatrix
+
+// to relocate to lib/shimura/frames.b4m
+// A vector `y : n → E`.
+
+sort FieldVector
+
+// A vector of `RealVectors E n = n → InfinitePlace E → ℂ`.
+
+sort RealVector
+
+// A point of a finite dimensional complex space `V`.
+
+sort ComplexSpacePoint
+
+// A polarised period map `PeriodMap D g ℓ V`.
+
+sort PeriodMap
+
+// `g'⁻¹ * A.map (algebraMap E (𝔸f E)) * g`.
+
+oper frameConjugate(g1: AdelicFrame, a: FieldMatrix, g: AdelicFrame) => AdelicMatrix
+
+// `P ∈ frameLattice g`.
+
+pred inFrameLattice(g: AdelicFrame, p: RealVector)
+
+// `realVecAction A P`.
+
+oper realVecAction(a: FieldMatrix, p: RealVector) => RealVector
+
+// `frameCoords g y`, the vector `g⁻¹ y` of finite adeles.
+
+oper frameCoords(g: AdelicFrame, y: FieldVector) => AdelicVector
+
+// `a ∈ U` for a set `U` of vectors `n → 𝔸f E`.
+
+pred inAdelicVectorSet(x: AdelicVector, u: AdelicVectorSet)
+
+// `frameTorsionClass g y`.
+
+oper frameTorsionClass(g: AdelicFrame, y: FieldVector) => AdelicTorsion
+
+// `ratLift g s`.
+
+oper ratLift(g: AdelicFrame, s: AdelicTorsion) => FieldVector
+
+// `x : PeriodMap D g ℓ V` lies over the frame `g`.
+
+pred isPeriodMapOver(x: PeriodMap, g: AdelicFrame)
+
+// `x.periodPoint y`.
+
+oper periodPoint(x: PeriodMap, y: FieldVector) => ComplexSpacePoint
+oper subtractPoints(p: ComplexSpacePoint, q: ComplexSpacePoint) => ComplexSpacePoint
+
+// `p ∈ x.periodLattice`.
+
+pred inPeriodLattice(x: PeriodMap, p: ComplexSpacePoint)
+
+// `toRealVectors y`.
+
+oper toRealVectors(y: FieldVector) => RealVector
+
+// `c • y` for `c : 𝓞 E` and `y : n → E`.
+
+oper integerMultipleOfVector(c: RingInteger, y: FieldVector) => FieldVector
+
+// `cmEmbedding c.val • w`.
+
+oper cmEmbeddingMultiple(c: RingInteger, w: RealVector) => RealVector
+
+// lemma realVecAction_mem_frameLattice {P : RealVectors E n} (h_int : ∀ i j : n, ((g'⁻¹ : GL n (𝔸f E)) * A.map (algebraMap E (𝔸f E)) * (g : Matrix n n (𝔸f E))) i j ∈ Ô E) (hP : P ∈ frameLattice g) : realVecAction A P ∈ frameLattice g'
+// lost: the number field `E` (with its CM type) and the index type `n` are not tracked as type parameters.
+
+macro theRealVecActionMemFrameLatticeFactHolds(E, n) =
+  forall g: AdelicFrame; forall g1: AdelicFrame; forall a: FieldMatrix; forall p: RealVector;
+    (forall i: Index; forall j: Index; isIntegralAdele(matEntry(frameConjugate(g1, a, g), i, j))) ->
+    inFrameLattice(g, p) ->
+    inFrameLattice(g1, realVecAction(a, p))
 
 intheory theRealVecActionMemFrameLatticeFact
 
 // lemma torsionClass_mulVec_eq_zero (h_mem : ∀ i j : n, h i j ∈ Ô E) (hx : torsionClass x = 0) : torsionClass (h *ᵥ x) = 0
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the number field `E` and the index type `n` are not tracked.
 
-pred aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds(E: NumberField, n: Nat)
+macro aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVectorHolds(E, n) =
+  forall h: AdelicMatrix; forall x: AdelicVector;
+    (forall i: Index; forall j: Index; isIntegralAdele(matEntry(h, i, j))) ->
+    torsionClass(x) = ZERO_TORSION ->
+    torsionClass(matVec(h, x)) = ZERO_TORSION
 
 intheory aMatrixIntegralAtEveryPlaceKillsTheTorsionClassOfAVector
 
@@ -132,9 +231,13 @@ proof
 qed
 
 // lemma denseRange_frameCoords : DenseRange (frameCoords g)
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the number field `E` and the index type `n` are not tracked; `DenseRange` is stated as meeting every nonempty open set.
 
-pred theDenseRangeFrameCoordsFactHolds(E: NumberField, n: Nat)
+macro theDenseRangeFrameCoordsFactHolds(E, n) =
+  forall g: AdelicFrame; forall u: AdelicVectorSet;
+    isOpenAdelicVectors(u) ->
+    (exists x: AdelicVector; inAdelicVectorSet(x, u)) ->
+    exists y: FieldVector; inAdelicVectorSet(frameCoords(g, y), u)
 
 intheory theDenseRangeFrameCoordsFact
 
@@ -167,10 +270,13 @@ proof
 qed
 
 // lemma sub_mem_periodLattice_iff : x.periodPoint y - x.periodPoint z ∈ x.periodLattice ↔ frameTorsionClass g y = frameTorsionClass g z
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the PEL datum `D`, the reflection `ℓ`, the space `V` and the types `E`, `n` are not tracked; `x : PeriodMap D g ℓ V` is a period map over `g`.
 
-pred aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds(
-  B: CMBase)
+macro aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrameHolds(B) =
+  forall x: PeriodMap; forall g: AdelicFrame; forall y: FieldVector; forall z: FieldVector;
+    isPeriodMapOver(x, g) ->
+    (inPeriodLattice(x, subtractPoints(periodPoint(x, y), periodPoint(x, z))) iff
+     frameTorsionClass(g, y) = frameTorsionClass(g, z))
 
 intheory aDifferenceOfPeriodPointsLiesInThePeriodLatticeExactlyWhenTheyAreEqualOnTheFrame
 
@@ -191,9 +297,10 @@ proof
 qed
 
 // @[simp] lemma frameTorsionClass_ratLift (s : AdelicTorsion E D.Index) : frameTorsionClass g (ratLift g s) = s
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the PEL datum `D` and the types `E`, `n` are not tracked.
 
-pred theFrameTorsionClassOfARationalLiftIsTheClassHolds(B: CMBase)
+macro theFrameTorsionClassOfARationalLiftIsTheClassHolds(B) =
+  forall g: AdelicFrame; forall s: AdelicTorsion; frameTorsionClass(g, ratLift(g, s)) = s
 
 intheory theFrameTorsionClassOfARationalLiftIsTheClass
 
@@ -216,12 +323,11 @@ proof
 qed
 
 // @[simp] lemma toRealVectors_smul (c : 𝓞 E) : toRealVectors (c • y) = cmEmbedding c.val • toRealVectors y
-// opaque: toRealVectors, cmEmbedding, 𝓞 E
+// lost: the types `E` and `n` are not tracked; `c` is a free parameter of the statement.
 
-pred theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(
-  E: CMField,
-  n: Nat,
-  c: RingInteger)
+macro theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbeddingHolds(E, n, c) =
+  forall y: FieldVector;
+    toRealVectors(integerMultipleOfVector(c, y)) = cmEmbeddingMultiple(c, toRealVectors(y))
 
 intheory theCmEmbeddingOfAMultipleOfAVectorIsTheMultipleOfTheEmbedding
 

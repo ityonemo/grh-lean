@@ -20,6 +20,40 @@ theory compact_lift <<< "../../lib/weil/compact-lift.b4m"
 theory lift <<< "../../lib/weil/lift.b4m"
 theory mixed_model <<< "../../lib/weil/mixed-model.b4m"
 theory algebraic_part_defs <<< "../exchange/algebraic-part-defs.b4m"
+theory peano <<< "std/peano.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+
+sort Real = real.Real
+sort Complex = complex.Complex
+
+oper addReal = real.add
+oper mulReal = real.mul
+oper powerReal = real.power
+oper toReal = real.toReal
+oper sqrt = real.sqrt
+oper normComplex = complex.abs
+oper subComplex = complex.sub
+
+pred lessThanReal = real.lessThan
+pred lessOrEqualReal = analytic.lessOrEqual
+
+const ONE_REAL = real.ONE
+const FOUR = numerals.FOUR
+const FIVE = numerals.FIVE
+const SIX_NAT = numerals.SIX_NAT
+const SEVEN_NAT = numerals.SEVEN_NAT
+const ELEVEN_NAT = numerals.ELEVEN_NAT
+const TWO_NAT = numerals.TWO_NAT
+const ONE_NAT = numerals.ONE_NAT
+
+oper addNat = peano.add
+
+const TWENTY_THREE_NAT: Nat = addNat(mulNat(TWO_NAT, ELEVEN_NAT), ONE_NAT)
+
+oper mulNat = peano.mul
 
 sort Data = magnitudes.Data
 sort WeilData = carrier.WeilData
@@ -31,14 +65,77 @@ const ZERO_NAT = carrier.ZERO_NAT
 // opaque: finite sums over a Finset, D.b, D.LiftIndex, D.spaceW, Data.exists_fNatural_approx, Data.fNatural
 // opaque: Finset, finite sums over a Finset, D.b, D.LiftIndex, D.spaceW, Data.exists_fNatural_approx, Data.fNatural
 
-pred theLemmaExistsFNaturalApproxHolds(D: Data)
+// a function `K₀ : GInf → ℂ` on the archimedean points, a coefficient family `c`, and an element `g`
+
+sort BoundedFunction
+sort CoefficientVector
+sort GroupPoint
+sort ArchimedeanPoint
+
+// `‖K₀ y‖`, `K₀ 1`
+
+oper valueOfFunction(k0: BoundedFunction, y: ArchimedeanPoint) => Complex
+
+const ONE_ARCHIMEDEAN_POINT: ArchimedeanPoint
+
+// `D.b`, `Data.nStar D`, `maxOpNorm y`
+
+oper boundOfData(d: Data) => Real
+oper nStarOf(d: Data) => Nat
+oper maxOpNorm(y: ArchimedeanPoint) => Real
+
+// `((D.spaceW j).move g).firstMinimum`
+
+oper firstMinimumOf(d: Data, j: Nat, g: GroupPoint) => Real
+
+// `∑ a, c a * fNatural j a (g * (y, 1))`
+
+oper combinationOfNatural(
+  d: Data,
+  j: Nat,
+  c: CoefficientVector,
+  g: GroupPoint,
+  y: ArchimedeanPoint) => Complex
+
+// Lean: `lemma Data.exists_fNatural_approx {P} {D : Data P} (j : D.LiftIndex) : ∃ (K₀ : _ → ℂ) (C ε : ℝ), 4 * ε * (5 * D.b) ^ (7 * nStar D) + ε < ‖K₀ 1‖ ∧ (∀ y, ‖K₀ y‖ ≤ C) ∧ ∀ g, (√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum → ∃ c, ∀ y, ‖∑ a, c a * fNatural j a (g * (y, 1)) - K₀ y‖ ≤ maxOpNorm y ^ (6 * nStar D) * ε`. The bound `(√(5 b b²³))⁻¹ ≤ λ` is written `1 ≤ √(5 b b²³) · λ`, equivalent since b ≥ 1.
+
+macro theLemmaExistsFNaturalApproxHolds(D) =
+  forall j: Nat;
+    isLiftIndexOf(D, j) ->
+    exists k0: BoundedFunction; exists cc, eps: Real;
+      lessThanReal(
+        addReal(
+          mulReal(mulReal(FOUR, eps),
+            powerReal(mulReal(FIVE, boundOfData(D)), mulNat(SEVEN_NAT, nStarOf(D)))), eps),
+        normComplex(valueOfFunction(k0, ONE_ARCHIMEDEAN_POINT))) and
+      ((forall y: ArchimedeanPoint; lessOrEqualReal(normComplex(valueOfFunction(k0, y)), cc)) and
+       (forall g: GroupPoint;
+          lessOrEqualReal(ONE_REAL,
+            mulReal(
+              sqrt(
+                mulReal(mulReal(FIVE, boundOfData(D)),
+                  powerReal(boundOfData(D), TWENTY_THREE_NAT))), firstMinimumOf(D, j, g))) ->
+          exists c: CoefficientVector; forall y: ArchimedeanPoint;
+            lessOrEqualReal(
+              normComplex(subComplex(combinationOfNatural(D, j, c, g, y), valueOfFunction(k0, y))),
+              mulReal(powerReal(maxOpNorm(y), mulNat(SIX_NAT, nStarOf(D))), eps))))
 
 intheory theLemmaExistsFNaturalApprox
 
 // `carrierForm_ne_zero`: For m > 0 the carrier `carrierForm`, the theta lift of the constant 1 from U(0, m) to U(2m, m), is not identically zero. [Lean: lemma carrierForm_ne_zero : carrierForm E m ≠ 0]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCarrierFormNeZeroHolds(W: WeilData, m: Nat)
+// an automorphic form on `U(2m, m)` with its zero, and `carrierForm E m`, the theta lift of the constant `1` from `U(0, m)` to `U(2m, m)`
+
+sort CarrierForm
+
+const ZERO_CARRIER_FORM: CarrierForm
+
+oper carrierForm(w: WeilData, m: Nat) => CarrierForm
+
+// Lean: `lemma carrierForm_ne_zero : carrierForm E m ≠ 0`, for `m > 0`.
+
+macro theLemmaCarrierFormNeZeroHolds(W, m) = m != ZERO_NAT -> carrierForm(W, m) != ZERO_CARRIER_FORM
 
 intheory theLemmaCarrierFormNeZero
 
@@ -94,7 +191,33 @@ qed
 // `carrierForm_spec`: Let m > 0 be even, and let E have a tame character of weight 0. Then `carrierForm` is rapidly decreasing, automorphic of every level N, and holomorphic of weight 0 and 3m on the two blocks, for some order with the positive block first. The carrier: one fixed form under all twists. [Lean: lemma carrierForm_spec (he : Even m) {𝔪 c χ} (hc : IsTameFor (E]
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaCarrierFormSpecHolds(W: WeilData, m: Nat)
+// a modulus `𝔪`, a place-weight family `c`, a character `χ`: `IsTameFor 𝔪 c 0 χ`, tame of weight 0
+
+sort TameData
+
+pred isTameOfWeightZero(w: WeilData, t: TameData)
+
+// `carrierForm E m ∈ rapidOfLevel (signedSpace ..) N`
+
+pred isRapidOfLevel(f: CarrierForm, level: Nat)
+
+// an order `o` of the places with the positive block first, `IsPosFirstOrder (1 ⊕ᵥ -1) o`, and `IsAdelicHol o (fun _ ↦ 0 ⊕ᵥ 3 * m) F`
+
+sort PlaceOrder
+
+pred isPositiveFirstOrder(o: PlaceOrder)
+pred isAdelicHolomorphicOfWeights(o: PlaceOrder, m: Nat, f: CarrierForm)
+
+// Lean: `lemma carrierForm_spec (he : Even m) {𝔪 c χ} (hc : IsTameFor (E := E) 𝔪 c 0 χ) : (∀ N, carrierForm E m ∈ rapidOfLevel (signedSpace ..) N) ∧ ∃ o, IsPosFirstOrder (1 ⊕ᵥ -1) o ∧ IsAdelicHol o (fun _ ↦ 0 ⊕ᵥ 3 * m) (carrierForm E m)`, for `m > 0` (`Even m` is `m = 2k`).
+
+macro theLemmaCarrierFormSpecHolds(W, m) =
+  m != ZERO_NAT ->
+  (exists k: Nat; m = mulNat(TWO_NAT, k)) ->
+  forall t: TameData;
+    isTameOfWeightZero(W, t) ->
+    ((forall level: Nat; isRapidOfLevel(carrierForm(W, m), level)) and
+     (exists o: PlaceOrder;
+        isPositiveFirstOrder(o) and isAdelicHolomorphicOfWeights(o, m, carrierForm(W, m))))
 
 intheory theLemmaCarrierFormSpec
 
@@ -165,7 +288,34 @@ qed
 // `negIndex_posRowIndex_spec`: [Lean: lemma Data.negIndex_posRowIndex_spec {P} {D : Data P} (j : D.LiftIndex) : ((negIndex j).Injective ∧ ∀ h, (posRowIndex j h).Injective) ∧ (∀ a, padSigns j (negIndex j a) = -1) ∧ ∀ h a, padSigns j (posRowIndex j h a) = 1]
 // opaque: D.LiftIndex, Data.negIndex_posRowIndex_spec
 
-pred theLemmaNegIndexPosRowIndexSpecHolds(D: Data)
+// the index maps `negIndex j`, `posRowIndex j h` of the `j`-th lift, and the signs `padSigns j` of the padded space
+
+sort IndexMap
+sort PaddedIndex
+sort PadSign
+
+const MINUS_ONE_SIGN: PadSign
+const PLUS_ONE_SIGN: PadSign
+
+pred isInjectiveIndexMap(f: IndexMap)
+
+oper negIndex(d: Data, j: Nat) => IndexMap
+oper posRowIndex(d: Data, j: Nat, h: Nat) => IndexMap
+oper padSignAt(d: Data, j: Nat, f: IndexMap, a: Nat) => PadSign
+
+// `j : D.LiftIndex`
+
+pred isLiftIndexOf(d: Data, j: Nat)
+
+// Lean: `lemma Data.negIndex_posRowIndex_spec {P} {D : Data P} (j : D.LiftIndex) : ((negIndex j).Injective ∧ ∀ h, (posRowIndex j h).Injective) ∧ (∀ a, padSigns j (negIndex j a) = -1) ∧ ∀ h a, padSigns j (posRowIndex j h a) = 1`. The indices h, a range over the index types of the blocks.
+
+macro theLemmaNegIndexPosRowIndexSpecHolds(D) =
+  forall j: Nat;
+    isLiftIndexOf(D, j) ->
+    ((isInjectiveIndexMap(negIndex(D, j)) and
+      (forall h: Nat; isInjectiveIndexMap(posRowIndex(D, j, h)))) and
+     ((forall a: Nat; padSignAt(D, j, negIndex(D, j), a) = MINUS_ONE_SIGN) and
+      (forall h, a: Nat; padSignAt(D, j, posRowIndex(D, j, h), a) = PLUS_ONE_SIGN)))
 
 intheory theLemmaNegIndexPosRowIndexSpec
 

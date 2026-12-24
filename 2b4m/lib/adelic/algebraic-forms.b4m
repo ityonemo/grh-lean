@@ -8,11 +8,33 @@ theory cusp_forms <<< "cusp-forms.b4m"
 sort CMField = mathlib_lib.CMField
 sort Nat = mathlib_lib.Nat
 
-// lemma isAutomorphic_algFormCoeff {L} : V.IsAutomorphic (algFormCoeff s L ψ)
-// Hypotheses of the Lean statement not quoted above: [hV : V.IsStd].
-// opaque: the vocabulary of the quoted Lean statement
+theory reduction <<< "reduction.b4m"
+theory weight_parameter <<< "weight-parameter.b4m"
 
-pred theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicHolds()
+sort Space = reduction.Space
+sort AdelicFunction = reduction.AdelicFunction
+sort WeylFunctional = weight_parameter.WeylFunctional
+
+pred isAutomorphic = reduction.isAutomorphic
+pred isStandardSpace = cusp_forms.isStandardSpace
+
+// an algebraic form ψ of weight (κ, e) with open stabiliser under right translation, and the function
+// `algFormCoeff s L ψ : g ↦ L (ḡ_∞⁻¹ ψ (g_f))` on the adelic group of V
+// lost: the fields, the index type n and the sign datum s of the space are not recorded
+
+sort AlgebraicForm
+
+oper algFormCoefficient(V: Space, L: WeylFunctional, psi: AlgebraicForm) => AdelicFunction
+
+// lemma isAutomorphic_algFormCoeff {L} : V.IsAutomorphic (algFormCoeff s L ψ)
+// Hypotheses of the Lean statement: [hV : V.IsStd].
+// Hypotheses of the Lean statement: [hV : V.IsStd].
+
+macro theCoefficientFunctionOfAnAlgebraicFormIsAutomorphicHolds =
+  forall V: Space;
+    isStandardSpace(V) ->
+    forall L: WeylFunctional; forall psi: AlgebraicForm;
+      isAutomorphic(V, algFormCoefficient(V, L, psi))
 
 intheory theCoefficientFunctionOfAnAlgebraicFormIsAutomorphic
 
@@ -39,11 +61,41 @@ proof
       a-function-invariant-under-a-neighbourhood-of-the-identity-is-locally-constant]
 qed
 
-// lemma integral_eq_classIntegral_of_isLevel {F} (hF : V.IsAutomorphic F) {K} (o : IsLevel K) : ∫ g, F g ∂V.quotMeasure = (stdLevelIndex K : ℂ)⁻¹ * classIntegral stdRatPoints K (∫ x, F ⟨x, ·⟩)
-// Hypotheses of the Lean statement not quoted above: [hV : V.IsStd].
-// opaque: the vocabulary of the quoted Lean statement
+theory complex <<< "std/complex.b4m"
 
-pred theIntegralOfAFunctionFixedByALevelIsTheClassIntegralHolds()
+sort Complex = complex.Complex
+
+// an open subgroup K of `K₀`, `IsLevel K` and its index `(stdLevelIndex K : ℂ)`; the integral
+// `∫ g, F g ∂V.quotMeasure`; the function `g ↦ ∫ x, F ⟨x, g⟩` on the finite adelic group; and
+// `classIntegral stdRatPoints K f`
+// lost: the finite adelic functions and subgroups are one sort each for all fields; the inverse of the
+// index is the complex r with `r * (stdLevelIndex K) = 1`
+
+sort FiniteUnitarySubgroup
+sort FiniteAdelicFunction
+
+pred isLevel(K: FiniteUnitarySubgroup)
+
+oper levelIndexComplex(K: FiniteUnitarySubgroup) => Complex
+oper quotientMeasureIntegral(V: Space, F: AdelicFunction) => Complex
+oper integralAtInfinity(F: AdelicFunction) => FiniteAdelicFunction
+oper classIntegralAtLevel(K: FiniteUnitarySubgroup, f: FiniteAdelicFunction) => Complex
+
+// lemma integral_eq_classIntegral_of_isLevel {F} (hF : V.IsAutomorphic F) {K} (o : IsLevel K) : ∫ g, F g ∂V.quotMeasure = (stdLevelIndex K : ℂ)⁻¹ * classIntegral stdRatPoints K (∫ x, F ⟨x, ·⟩)
+// Hypotheses of the Lean statement: [hV : V.IsStd].
+// Hypotheses of the Lean statement: [hV : V.IsStd], (hF : V.IsAutomorphic F), (o : IsLevel K).
+
+macro theIntegralOfAFunctionFixedByALevelIsTheClassIntegralHolds =
+  forall V: Space;
+    isStandardSpace(V) ->
+    forall F: AdelicFunction;
+      isAutomorphic(V, F) ->
+      forall K: FiniteUnitarySubgroup;
+        isLevel(K) ->
+        forall r: Complex;
+          complex.mul(r, levelIndexComplex(K)) = complex.ONE ->
+          quotientMeasureIntegral(V, F) =
+            complex.mul(r, classIntegralAtLevel(K, integralAtInfinity(F)))
 
 intheory theIntegralOfAFunctionFixedByALevelIsTheClassIntegral
 

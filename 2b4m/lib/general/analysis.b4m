@@ -21,6 +21,7 @@ theory mathlib_l3 <<< "../../mathlib-l3.b4m"
 theory quotient_measure <<< "../adelic/quotient-measure.b4m"
 theory mathlib_j1 <<< "../../mathlib-j1.b4m"
 theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
 
 sort Complex = complex.Complex
 
@@ -28,6 +29,11 @@ const ONE_REAL = real.ONE
 
 sort Real = real.Real
 sort Nat = peano.Nat
+sort Int = integer.Int
+sort WeilSpace = construction.WeilSpace
+sort SchwartzFunction = construction.SchwartzFunction
+sort AdeleVector = construction.AdeleVector
+sort RingStructure = mathlib_lib.RingStructure
 sort NumberField = mathlib_dataexist.NumberField
 sort ComplexMatrix = mathlib_lib.ComplexMatrix
 sort RingInteger = mathlib_dataexist.RingInteger
@@ -56,6 +62,19 @@ oper twoPowerSizeTimesDeterminantNorm = mathlib_lib.twoPowerSizeTimesDeterminant
 oper rootDiscriminant = mathlib_lib.rootDiscriminant
 
 const ZERO_REAL = real.ZERO
+const ZERO_NAT = peano.ZERO
+const ZERO_COMPLEX = complex.ZERO
+const ONE_COMPLEX = complex.ONE
+
+oper mulComplex = complex.mul
+oper valueAt = construction.valueAt
+oper conjugate = complex.conj
+oper fromRealComplex = complex.fromReal
+oper complexNorm = complex.abs
+oper addReal = real.add
+oper mulReal = real.mul
+
+pred lessThanNat = peano.lessThan
 
 // `|discr K| = (rootDiscr K ^ numInfPlaces K) ^ 2` for a CM field K
 
@@ -362,10 +381,78 @@ proof
       the-norm-of-the-image-under-a-composite-is-the-norm-of-the-iterated-image]
 qed
 
-// `IsDualFamily.tsum_coeff_eq_quotMean`: lemma IsDualFamily.tsum_coeff_eq_quotMean : the series of the coefficients of a periodic function against a dual family equals its quotient mean
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of dual families of characters of an abelian group B modulo a subgroup B₀
+// (`Lib/General/Analysis/FundamentalDomain`). A dual family is the bundle (B, B₀, I, χ); points of B,
+// indices of I and functions B → ℂ are sorts with an owner projection to the bundle. The classes
+// `[IsDualFamily B₀ χ]` and `[IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]` are the predicates
+// isDualFamily and hasCompactQuotient.
+// to relocate to lib/general/fundamental-domain.b4m
 
-pred theTsumCoeffEqQuotMeanFactHolds()
+sort DualFamily
+sort GroupPoint
+sort DualIndex
+sort GroupFunction
+sort SeriesIndex
+sort SeriesIndexElem
+sort IndexSubset
+sort CharacterSequence
+sort CoefficientSequence
+sort DualCoefficients
+
+oper familyOfPoint(x: GroupPoint) => DualFamily
+oper familyOfIndex(i: DualIndex) => DualFamily
+oper familyOfFunction(F: GroupFunction) => DualFamily
+oper familyOfSequence(xi: CharacterSequence) => DualFamily
+oper familyOfCoefficients(a: DualCoefficients) => DualFamily
+oper seriesIndexOfElem(j: SeriesIndexElem) => SeriesIndex
+oper seriesIndexOfSequence(xi: CharacterSequence) => SeriesIndex
+oper seriesIndexOfSubset(S: IndexSubset) => SeriesIndex
+oper seriesIndexOfCoefficients(c: CoefficientSequence) => SeriesIndex
+oper characterValue(i: DualIndex, x: GroupPoint) => Complex
+oper functionValue(F: GroupFunction, x: GroupPoint) => Complex
+oper translatePoint(x: GroupPoint, a: GroupPoint) => GroupPoint
+oper zeroIndex(D: DualFamily) => DualIndex
+oper negateIndex(i: DualIndex) => DualIndex
+oper quotientMean(F: GroupFunction) => Complex
+oper characterAsFunction(i: DualIndex) => GroupFunction
+oper characterTimesFunction(i: DualIndex, F: GroupFunction) => GroupFunction
+oper characterTimesTranslate(i: DualIndex, F: GroupFunction, a: GroupPoint) => GroupFunction
+oper sequenceValue(xi: CharacterSequence, j: SeriesIndexElem) => DualIndex
+oper sumOverSubset(S: IndexSubset, c: CoefficientSequence) => Complex
+oper weightedCharacterSeries(xi: CharacterSequence, c: CoefficientSequence) => GroupFunction
+oper coefficientAt(a: DualCoefficients, i: DualIndex) => Complex
+
+pred isDualFamily(D: DualFamily)
+pred hasCompactQuotient(D: DualFamily)
+pred isContinuousPeriodic(F: GroupFunction)
+pred isCountableIndex(idx: SeriesIndex)
+pred isInIndexSubset(j: SeriesIndexElem, S: IndexSubset)
+pred isSummableSequence(c: CoefficientSequence)
+pred isSummableCoefficients(a: DualCoefficients)
+pred hasFourierSum(a: DualCoefficients, x: GroupPoint, v: Complex)
+
+// `IsDualFamily.tsum_coeff_eq_quotMean` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} [AddCommGroup B] [TopologicalSpace B] [AddCommGroup I] {B₀ : AddSubgroup B}
+//     {χ : outParam (I → B → ℂ)} [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] [hχ : IsDualFamily B₀ χ]
+//   lemma IsDualFamily.tsum_coeff_eq_quotMean {ι c} [Countable ι] (ξ : ι → I) {S : Set ι}
+//     (h : ∀ i, ξ i = 0 ↔ i ∈ S) (s : Summable c) : ∑' i : S, c i = quotMean B₀ (∑' i, χ (ξ i) · * c i)
+// Not expressed: the topology of B is the predicate hasCompactQuotient; the series
+// `x ↦ ∑' i, χ (ξ i) x * c i` is weightedCharacterSeries(ξ, c) and `∑' i : S, c i` is sumOverSubset(S, c).
+
+macro theTsumCoeffEqQuotMeanFactHolds =
+  forall D: DualFamily;
+    isDualFamily(D) ->
+    hasCompactQuotient(D) ->
+    forall xi: CharacterSequence; forall S: IndexSubset; forall c: CoefficientSequence;
+      familyOfSequence(xi) = D ->
+      isCountableIndex(seriesIndexOfSequence(xi)) ->
+      seriesIndexOfSubset(S) = seriesIndexOfSequence(xi) ->
+      seriesIndexOfCoefficients(c) = seriesIndexOfSequence(xi) ->
+      (forall j: SeriesIndexElem;
+         seriesIndexOfElem(j) = seriesIndexOfSequence(xi) ->
+         (sequenceValue(xi, j) = zeroIndex(D) iff isInIndexSubset(j, S))) ->
+      isSummableSequence(c) ->
+      sumOverSubset(S, c) = quotientMean(weightedCharacterSeries(xi, c))
 
 hole theTsumCoeffEqQuotMeanFactInternals:
   quotient_measure.theIntegrableOutFactHolds() ->
@@ -398,10 +485,29 @@ proof
       a-sum-over-a-subtype-is-the-sum-of-the-function-times-the-indicator]
 qed
 
-// `IsDualFamily.eq_zero_of_coeff`: lemma IsDualFamily.eq_zero_of_coeff : a continuous periodic function all of whose dual-family coefficients vanish is zero
-// opaque: the vocabulary of the quoted Lean statement
+// `IsDualFamily.eq_zero_of_coeff` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} {B₀ : AddSubgroup B} {F : B → ℂ} {χ} [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
+//     [hχ : IsDualFamily B₀ χ]
+//   lemma IsDualFamily.eq_zero_of_coeff (hF : IsContPeriodic B₀ F) (h : ∀ i,
+//     (∀ a c, (∀ x, c * F (x + a) = F x) → χ i a = c) → quotMean B₀ (fun x ↦ χ i x * F x) = 0) x : F x = 0
 
-pred theEqZeroOfCoeffFactHolds()
+macro theEqZeroOfCoeffFactHolds =
+  forall D: DualFamily; forall F: GroupFunction; forall x: GroupPoint;
+    isDualFamily(D) ->
+    hasCompactQuotient(D) ->
+    familyOfFunction(F) = D ->
+    familyOfPoint(x) = D ->
+    isContinuousPeriodic(F) ->
+    (forall i: DualIndex;
+       familyOfIndex(i) = D ->
+       ((forall a: GroupPoint; forall c: Complex;
+           familyOfPoint(a) = D ->
+           (forall y: GroupPoint;
+              familyOfPoint(y) = D ->
+              mulComplex(c, functionValue(F, translatePoint(y, a))) = functionValue(F, y)) ->
+           characterValue(i, a) = c) ->
+        quotientMean(characterTimesFunction(i, F)) = ZERO_COMPLEX)) ->
+    functionValue(F, x) = ZERO_COMPLEX
 
 hole theEqZeroOfCoeffFactInternals:
   quotient_measure.theMeanOfAConstantMultipleIsTheMultipleOfTheMeanHolds() ->
@@ -483,10 +589,90 @@ proof
     [using theory(quotient_measure) theQuotMeanTranslateFact]
 qed
 
-// `isAnalyticFamily_of_differentiable`: lemma isAnalyticFamily_of_differentiable : a family of functions differentiable in a parameter, locally uniformly integrable, has an analytic integral in the parameter
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of parametrised families of functions, integrals over an index space and analytic points
+// (`Lib/General/Analysis/HolomorphicIntegral`, `Lib/General/Analysis/OstrowskiTaussky`). An index space
+// K (or X, Y) is a bundle with points and measures; a family `f : E → K → ℂ` (or `E → X → F`) is one
+// sort with the spaces E, K, F as projections.
+// to relocate to mathlib.b4m
 
-pred theIsAnalyticFamilyOfDifferentiableFactHolds()
+sort IndexSpace
+sort IndexPoint
+sort IndexMeasure
+sort SpaceFamily
+sort SpaceCurve
+sort IndexContinuousFunction
+sort RealIndexFunction
+sort OperatorFamily
+sort SpacePath
+sort SpaceLinearMap
+
+oper spaceOfIndexPoint(k: IndexPoint) => IndexSpace
+oper spaceOfMeasure(mu: IndexMeasure) => IndexSpace
+oper domainOfFamily(f: SpaceFamily) => ComplexSpace
+oper indexOfFamily(f: SpaceFamily) => IndexSpace
+oper codomainOfFamily(f: SpaceFamily) => ComplexSpace
+oper familyValue(f: SpaceFamily, w: SpacePoint, k: IndexPoint) => SpacePoint
+oper familyNorm(f: SpaceFamily, w: SpacePoint, k: IndexPoint) => Real
+oper realIndexValue(g: RealIndexFunction, k: IndexPoint) => Real
+oper integralInParameter(f: SpaceFamily, mu: IndexMeasure) => SpaceFunction
+oper productSpace(E: ComplexSpace, F: ComplexSpace) => ComplexSpace
+oper pairPoint(x: SpacePoint, y: SpacePoint) => SpacePoint
+oper domainOfCurve(iota: SpaceCurve) => IndexSpace
+oper codomainOfCurve(iota: SpaceCurve) => ComplexSpace
+oper applyCurve(iota: SpaceCurve, k: IndexPoint) => SpacePoint
+oper curveFamily(Theta: SpaceFunction, iota: SpaceCurve) => SpaceFamily
+oper spaceOfContinuousFunction(f: IndexContinuousFunction) => IndexSpace
+oper strongIntegralOfEvaluation(mu: IndexMeasure, f: IndexContinuousFunction) => Complex
+oper integralOfContinuousFunction(mu: IndexMeasure, f: IndexContinuousFunction) => Complex
+oper indexOfOperatorFamily(F: OperatorFamily) => IndexSpace
+oper sourceOfOperatorFamily(F: OperatorFamily) => ComplexSpace
+oper targetOfOperatorFamily(F: OperatorFamily) => ComplexSpace
+oper strongIntegralOfFamily(mu: IndexMeasure, F: OperatorFamily) => SpaceLinearMap
+oper domainOfLinearMap(L: SpaceLinearMap) => ComplexSpace
+oper codomainOfLinearMap(L: SpaceLinearMap) => ComplexSpace
+oper applyLinearMap(L: SpaceLinearMap, x: SpacePoint) => SpacePoint
+oper integralOfOperatorFamilyAt(mu: IndexMeasure, F: OperatorFamily, x: SpacePoint) => SpacePoint
+oper spaceOfPath(f: SpacePath) => ComplexSpace
+oper composeLinearMapWithPath(L: SpaceLinearMap, f: SpacePath) => SpacePath
+
+pred isFiniteDimensional(E: ComplexSpace)
+pred isCompleteSpace(E: ComplexSpace)
+pred isCompactR1Space(K: IndexSpace)
+pred isCompactBorelSpace(K: IndexSpace)
+pred isFiniteMeasureOn(mu: IndexMeasure)
+pred isAnalyticFamily(f: SpaceFamily, p: SpacePoint)
+pred isAnalyticAtPoint(f: SpaceFunction, p: SpacePoint)
+pred isJointlyContinuousAt(f: SpaceFamily, x: SpacePoint, k: IndexPoint)
+pred isDifferentiableInParameter(f: SpaceFamily, k: IndexPoint, x: SpacePoint)
+pred isContinuousCurve(iota: SpaceCurve)
+pred isIntegrableRealFunction(g: RealIndexFunction, mu: IndexMeasure)
+pred isAEStronglyMeasurableAt(f: SpaceFamily, w: SpacePoint, mu: IndexMeasure)
+pred isIntegralDifferentiableAt(f: SpaceFamily, mu: IndexMeasure, w: SpacePoint)
+pred isIntegrableAtPoint(F: OperatorFamily, x: SpacePoint, mu: IndexMeasure)
+pred hasDerivativeAtTime(f: SpacePath, v: SpacePoint, t: Real)
+
+// `isAnalyticFamily_of_differentiable` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {E F K} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] {p : E}
+//     [TopologicalSpace K] [CompactSpace K] {f : E → K → ℂ} [R1Space K]
+//   lemma isAnalyticFamily_of_differentiable (hf : ∀ᶠ x in nhds p, ∀ k,
+//     ContinuousAt f.uncurry (x, k) ∧ DifferentiableAt ℂ (f · k) x) : IsAnalyticFamily f p
+// `IsAnalyticFamily f a` is `∃ g : _ → C(K, ℂ), AnalyticAt ℂ g a ∧ ∀ᶠ x in nhds a, g x = f x`, the
+// predicate isAnalyticFamily. `∀ᶠ x in nhds p, P x` is `∃ r > 0, ∀ x ∈ ball p r, P x`.
+
+macro theIsAnalyticFamilyOfDifferentiableFactHolds =
+  forall f: SpaceFamily; forall p: SpacePoint;
+    spaceOfPoint(p) = domainOfFamily(f) ->
+    isFiniteDimensional(domainOfFamily(f)) ->
+    isCompactR1Space(indexOfFamily(f)) ->
+    (exists r: Real;
+       (lessThanReal(ZERO_REAL, r) and
+        (forall x: SpacePoint;
+           spaceOfPoint(x) = domainOfFamily(f) ->
+           isInOpenBall(p, r, x) ->
+           (forall k: IndexPoint;
+              spaceOfIndexPoint(k) = indexOfFamily(f) ->
+              (isJointlyContinuousAt(f, x, k) and isDifferentiableInParameter(f, k, x)))))) ->
+    isAnalyticFamily(f, p)
 
 hole theIsAnalyticFamilyOfDifferentiableFactInternals:
   mathlib_g2.theCauchyIntegralFormulaOnACircleHolds() ->
@@ -519,10 +705,23 @@ proof
       a-space-of-dimension-zero-has-only-the-zero-vector]
 qed
 
-// `strongIntegral_apply`: lemma strongIntegral_apply [CompleteSpace X] [CompleteSpace Z] (h : ∀ x, Integrable (F · x) μ) x : strongIntegral μ F x = ∫ y, F y x ∂μ
-// opaque: integrability, the Bochner integral, instance [CompleteSpace X], instance [CompleteSpace Z]
+// `strongIntegral_apply` (`Lib/General/Analysis/OstrowskiTaussky`):
+//   variable {Y X Z : Type*} [MeasurableSpace Y] [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Z]
+//     [NormedSpace ℂ Z] (μ : Measure Y) (F : Y → X →L[ℂ] Z)
+//   lemma strongIntegral_apply [CompleteSpace X] [CompleteSpace Z] (h : ∀ x, Integrable (F · x) μ) x :
+//     strongIntegral μ F x = ∫ y, F y x ∂μ
+// `strongIntegral μ F` is the bounded operator x ↦ ∫ F(y)x dμ(y) if this map is one, an unspecified
+// operator otherwise.
 
-pred theStrongIntegralApplyFactHolds()
+macro theStrongIntegralApplyFactHolds =
+  forall mu: IndexMeasure; forall F: OperatorFamily; forall x: SpacePoint;
+    spaceOfMeasure(mu) = indexOfOperatorFamily(F) ->
+    spaceOfPoint(x) = sourceOfOperatorFamily(F) ->
+    isCompleteSpace(sourceOfOperatorFamily(F)) ->
+    isCompleteSpace(targetOfOperatorFamily(F)) ->
+    (forall y: SpacePoint;
+       spaceOfPoint(y) = sourceOfOperatorFamily(F) -> isIntegrableAtPoint(F, y, mu)) ->
+    applyLinearMap(strongIntegralOfFamily(mu, F), x) = integralOfOperatorFamilyAt(mu, F, x)
 
 hole theStrongIntegralApplyFactInternals:
   mathlib_g2.theIntegralOfAnL1ClassIsTheIntegralOfItsRepresentativeHolds() ->
@@ -556,10 +755,19 @@ proof
       a-limit-of-a-filter-in-a-hausdorff-space-is-unique]
 qed
 
-// lemma isContPeriodic_mul : the product of a continuous periodic function with a rational-point-periodic function is periodic
-// opaque: the vocabulary of the quoted Lean statement
+// `IsDualFamily.isContPeriodic_mul` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} {B₀ : AddSubgroup B} {F : B → ℂ} {χ} [hχ : IsDualFamily B₀ χ]
+//   omit [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] in
+//   lemma IsDualFamily.isContPeriodic_mul (hF : IsContPeriodic B₀ F) i :
+//     IsContPeriodic B₀ fun x ↦ χ i x * F x
 
-pred theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds()
+macro theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds =
+  forall D: DualFamily; forall F: GroupFunction; forall i: DualIndex;
+    isDualFamily(D) ->
+    familyOfFunction(F) = D ->
+    familyOfIndex(i) = D ->
+    isContinuousPeriodic(F) ->
+    isContinuousPeriodic(characterTimesFunction(i, F))
 
 hole theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicInternals:
   theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicHolds()
@@ -574,10 +782,22 @@ proof
     [by cite theProductOfAPeriodicFunctionAndAFixedFunctionIsPeriodicInternals]
 qed
 
-// `mul_quotMean_translate`: lemma mul_quotMean_translate : the character at the shift times the quotient mean of the shifted periodic function is the quotient mean of the function
-// opaque: the vocabulary of the quoted Lean statement
+// `IsDualFamily.mul_quotMean_translate` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} {B₀ : AddSubgroup B} {F : B → ℂ} {χ} [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
+//     [hχ : IsDualFamily B₀ χ]
+//   lemma IsDualFamily.mul_quotMean_translate (hF : IsContPeriodic B₀ F) i a :
+//     χ i a * quotMean B₀ (fun x ↦ χ i x * F (x + a)) = quotMean B₀ fun x ↦ χ i x * F x
 
-pred theMulQuotMeanTranslateFactHolds()
+macro theMulQuotMeanTranslateFactHolds =
+  forall D: DualFamily; forall F: GroupFunction; forall i: DualIndex; forall a: GroupPoint;
+    isDualFamily(D) ->
+    hasCompactQuotient(D) ->
+    familyOfFunction(F) = D ->
+    familyOfIndex(i) = D ->
+    familyOfPoint(a) = D ->
+    isContinuousPeriodic(F) ->
+    mulComplex(characterValue(i, a), quotientMean(characterTimesTranslate(i, F, a))) =
+      quotientMean(characterTimesFunction(i, F))
 
 hole theMulQuotMeanTranslateFactInternals:
   quotient_measure.theMeanOfAConstantMultipleIsTheMultipleOfTheMeanHolds() ->
@@ -601,10 +821,38 @@ proof
       the-quot-mean-translate-fact]
 qed
 
-// lemma average_quotMeasure_eq_quotMean : the average of an integrable periodic function over the quotient measure is its quotient mean
-// opaque: the vocabulary of the quoted Lean statement
+// `average_quotMeasure_eq_quotMean` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} [AddCommGroup B] [TopologicalSpace B] {B₀ : AddSubgroup B} {F : B → ℂ} {χ}
+//     [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] [hχ : IsDualFamily B₀ χ]
+//     (B₀) [MeasurableSpace B] [BorelSpace B] [PolishSpace B] [LocallyCompactSpace B]
+//     (μ : Measure B) [DiscreteTopology B₀] [μ.IsAddHaarMeasure] [IsFiniteMeasure (B₀.qms μ)]
+//   lemma average_quotMeasure_eq_quotMean (hF : IsContPeriodic B₀ F) : ⨍ x, F x ∂B₀.qms μ = quotMean B₀ F
+// Not expressed: the measurable, Borel, Polish and locally compact structure of B is the predicate
+// isPolishLocallyCompactBorel; `B₀.qms μ` is the quotient measure of μ, and `⨍ x, F x ∂B₀.qms μ` is
+// averageOverQuotientMeasure(μ, F).
+// `IsDualFamily B₀ χ` is not a hypothesis of this lemma (χ does not occur in it), so isDualFamily is not assumed.
 
-pred theAverageOverTheQuotientMeasureIsTheQuotientMeanHolds()
+sort GroupMeasure
+
+oper familyOfMeasure(mu: GroupMeasure) => DualFamily
+oper averageOverQuotientMeasure(mu: GroupMeasure, F: GroupFunction) => Complex
+
+pred isPolishLocallyCompactBorel(D: DualFamily)
+pred isDiscreteSubgroup(D: DualFamily)
+pred isAddHaarMeasure(mu: GroupMeasure)
+pred hasFiniteQuotientMeasure(mu: GroupMeasure)
+
+macro theAverageOverTheQuotientMeasureIsTheQuotientMeanHolds =
+  forall D: DualFamily; forall mu: GroupMeasure; forall F: GroupFunction;
+    hasCompactQuotient(D) ->
+    isPolishLocallyCompactBorel(D) ->
+    isDiscreteSubgroup(D) ->
+    familyOfMeasure(mu) = D ->
+    isAddHaarMeasure(mu) ->
+    hasFiniteQuotientMeasure(mu) ->
+    familyOfFunction(F) = D ->
+    isContinuousPeriodic(F) ->
+    averageOverQuotientMeasure(mu, F) = quotientMean(F)
 
 hole theAverageOverTheQuotientMeasureIsTheQuotientMeanInternals:
   quotient_measure.theChosenRepresentativeOfAQuotientClassIsInTheClassHolds() ->
@@ -659,10 +907,19 @@ proof
       the-real-measure-of-the-whole-space-is-nonzero-for-a-nonzero-measure]
 qed
 
-// `IsDualFamily.quotMean_eq_ite`: lemma IsDualFamily.quotMean_eq_ite : the quotient mean of a character against a dual family is the indicator of the trivial character
-// opaque: the vocabulary of the quoted Lean statement
+// `IsDualFamily.quotMean_eq_ite` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} {B₀ : AddSubgroup B} {χ} [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
+//     [hχ : IsDualFamily B₀ χ]
+//   lemma IsDualFamily.quotMean_eq_ite i : quotMean B₀ (χ i) = ite (i = 0) 1 0
+// The conditional `ite (i = 0) 1 0` is written as its two cases.
 
-pred theQuotMeanEqIteFactHolds()
+macro theQuotMeanEqIteFactHolds =
+  forall D: DualFamily; forall i: DualIndex;
+    isDualFamily(D) ->
+    hasCompactQuotient(D) ->
+    familyOfIndex(i) = D ->
+    ((i = zeroIndex(D) -> quotientMean(characterAsFunction(i)) = ONE_COMPLEX) and
+     (i != zeroIndex(D) -> quotientMean(characterAsFunction(i)) = ZERO_COMPLEX))
 
 hole theQuotMeanEqIteFactInternals:
   quotient_measure.theQuotMeanTranslateFactHolds() ->
@@ -685,11 +942,12 @@ proof
       a-nonzero-norm-is-positive]
 qed
 
-// `tsum_coeff_eq_quotMean`: lemma IsDualFamily.tsum_coeff_eq_quotMean {ι c} [Countable ι] (ξ : ι → I) {S : Set ι} (h : ∀ i, ξ i = 0 ↔ i ∈ S) (s : Summable c) : ∑' i : S, c i = quotMean B₀ (∑' i, χ (ξ i) · * c i)
-// opaque: tsum, finite sums over a Finset, IsDualFamily.tsum_coeff_eq_quotMean, instance [Countable ι]
-// opaque: Finset, tsum, finite sums over a Finset, IsDualFamily.tsum_coeff_eq_quotMean, instance [Countable ι]
+// `IsDualFamily.tsum_coeff_eq_quotMean` (`Lib/General/Analysis/FundamentalDomain`):
+//   lemma IsDualFamily.tsum_coeff_eq_quotMean {ι c} [Countable ι] (ξ : ι → I) {S : Set ι}
+//     (h : ∀ i, ξ i = 0 ↔ i ∈ S) (s : Summable c) : ∑' i : S, c i = quotMean B₀ (∑' i, χ (ξ i) · * c i)
+// The statement is theTsumCoeffEqQuotMeanFactHolds.
 
-pred theTsumCoeffEqQuotMeanFactNeedHolds()
+macro theTsumCoeffEqQuotMeanFactNeedHolds = theTsumCoeffEqQuotMeanFactHolds()
 
 hole theTsumCoeffEqQuotMeanFactNeedInternals:
   quotient_measure.theIntegrableOutFactHolds() ->
@@ -722,10 +980,25 @@ proof
       a-sum-over-a-subtype-is-the-sum-of-the-function-times-the-indicator]
 qed
 
-// `fourier_inversion`: lemma IsDualFamily.fourier_inversion (hF : IsContPeriodic B₀ F) {a} (h : Summable a) (e : ∀ i, a i = quotMean B₀ fun y ↦ χ i y * F y) x : HasSum (fun i ↦ χ (-i) x * a i) (F x)
-// opaque: HasSum, IsDualFamily.fourier_inversion
+// `IsDualFamily.fourier_inversion` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable {B} {I} {B₀ : AddSubgroup B} {F : B → ℂ} {χ} [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
+//     [hχ : IsDualFamily B₀ χ]
+//   lemma IsDualFamily.fourier_inversion (hF : IsContPeriodic B₀ F) {a} (h : Summable a)
+//     (e : ∀ i, a i = quotMean B₀ fun y ↦ χ i y * F y) x : HasSum (fun i ↦ χ (-i) x * a i) (F x)
+// Not expressed: `HasSum (fun i ↦ χ (-i) x * a i) v` is the predicate hasFourierSum(a, x, v).
 
-pred theFourierInversionFactHolds()
+macro theFourierInversionFactHolds =
+  forall D: DualFamily; forall F: GroupFunction; forall a: DualCoefficients; forall x: GroupPoint;
+    isDualFamily(D) ->
+    hasCompactQuotient(D) ->
+    familyOfFunction(F) = D ->
+    familyOfCoefficients(a) = D ->
+    familyOfPoint(x) = D ->
+    isContinuousPeriodic(F) ->
+    isSummableCoefficients(a) ->
+    (forall i: DualIndex;
+       familyOfIndex(i) = D -> coefficientAt(a, i) = quotientMean(characterTimesFunction(i, F))) ->
+    hasFourierSum(a, x, functionValue(F, x))
 
 hole theFourierInversionFactInternals:
   quotient_measure.theChosenRepresentativeOfAQuotientClassIsInTheClassHolds() ->
@@ -788,10 +1061,16 @@ proof
       a-family-is-orthonormal-exactly-when-its-inner-products-are-the-kronecker-delta]
 qed
 
-// `zero_apply`: lemma zero_apply : (0 : ð® V) x = 0
-// opaque: the vocabulary of the quoted Lean statement
+// `zero_apply` (`Lib/Weil/Construction/PairDefs`):
+//   variable {E : Type _} [Field E] [CMType E] [WeilData E] (V : Space E)
+//   lemma zero_apply : (0 : 𝒮 V) x = 0
+// Not expressed: the instances on E are carried by the sort WeilSpace.
+// to relocate to lib/weil/construction.b4m
 
-pred theZeroApplyFactHolds()
+oper zeroSchwartzFunction(V: WeilSpace) => SchwartzFunction
+
+macro theZeroApplyFactHolds =
+  forall V: WeilSpace; forall x: AdeleVector; valueAt(zeroSchwartzFunction(V), x) = ZERO_COMPLEX
 
 hole theZeroApplyFactInternals: mathlib_g2.aNonzeroNormIsPositiveHolds() -> theZeroApplyFactHolds()
 
@@ -807,10 +1086,17 @@ proof
     [using specialize theZeroApplyFactInternals a-nonzero-norm-is-positive]
 qed
 
-// `coe_inv_eq_conj`: a lemma of the Lean reference or Mathlib used by the Lean proofs; its statement is not quoted
-// opaque: the vocabulary of the Lean statement
+// `Circle.coe_inv_eq_conj`: the Mathlib lemma `Circle.coe_inv_eq_conj (z : Circle) : ↑z⁻¹ = conj ↑z`, used by the
+// Lean proofs as `coe_inv_eq_conj`.
+// to relocate to mathlib.b4m
 
-pred theCoeInvEqConjFactHolds()
+sort CircleElement
+
+oper circleInverse(z: CircleElement) => CircleElement
+oper circleToComplex(z: CircleElement) => Complex
+
+macro theCoeInvEqConjFactHolds =
+  forall z: CircleElement; circleToComplex(circleInverse(z)) = conjugate(circleToComplex(z))
 
 hole theCoeInvEqConjFactInternals: theCoeInvEqConjFactHolds()
 
@@ -823,10 +1109,39 @@ proof
     [by cite theCoeInvEqConjFactInternals]
 qed
 
-// `quotMean_tsum_eq_integral`: lemma quotMean_tsum_eq_integral {F G : B → ℂ} (hF : Integrable F μ) (hG : IsContPeriodic B₀ G) (h_sum : ∀ x : B, HasSum (fun γ : B₀ ↦ (F (γ +ᵥ x) : ℂ)) (G x)) : quotMean B₀ G = ((B₀.quotMeasure μ).real Set.univ)⁻¹ • ∫ x : B, F x ∂μ
-// opaque: HasSum, integrability, Measure, Set, tsum, the Bochner integral, Set.univ
+// `quotMean_tsum_eq_integral` (`Lib/General/Analysis/FundamentalDomain`):
+//   variable (B₀) [MeasurableSpace B] [BorelSpace B] [PolishSpace B] [LocallyCompactSpace B] (μ : Measure B)
+//     [DiscreteTopology B₀] [μ.IsAddHaarMeasure] [IsFiniteMeasure (B₀.qms μ)]
+//   lemma quotMean_tsum_eq_integral {F G : B → ℂ} (hF : Integrable F μ) (hG : IsContPeriodic B₀ G)
+//     (h_sum : ∀ x : B, HasSum (fun γ : B₀ ↦ (F (γ +ᵥ x) : ℂ)) (G x)) :
+//     quotMean B₀ G = ((B₀.qms μ).real Set.univ)⁻¹ • ∫ x : B, F x ∂μ
+// Not expressed: `HasSum (fun γ : B₀ ↦ F (γ +ᵥ x)) v` is the predicate hasLatticeSum(F, x, v); the real
+// inverse of the quotient mass is inverseReal (total, as in Lean); the instances on B are carried by
+// isPolishLocallyCompactBorel, isDiscreteSubgroup, isAddHaarMeasure and hasFiniteQuotientMeasure.
+// The compact quotient is hasCompactQuotient.
 
-pred theQuotMeanTsumEqIntegralFactHolds()
+oper bochnerIntegral(mu: GroupMeasure, F: GroupFunction) => Complex
+oper quotientMass(mu: GroupMeasure) => Real
+oper inverseReal(x: Real) => Real
+
+pred isIntegrableFunction(F: GroupFunction, mu: GroupMeasure)
+pred hasLatticeSum(F: GroupFunction, x: GroupPoint, v: Complex)
+
+macro theQuotMeanTsumEqIntegralFactHolds =
+  forall D: DualFamily; forall mu: GroupMeasure; forall F: GroupFunction; forall G: GroupFunction;
+    hasCompactQuotient(D) ->
+    isPolishLocallyCompactBorel(D) ->
+    isDiscreteSubgroup(D) ->
+    familyOfMeasure(mu) = D ->
+    isAddHaarMeasure(mu) ->
+    hasFiniteQuotientMeasure(mu) ->
+    familyOfFunction(F) = D ->
+    familyOfFunction(G) = D ->
+    isIntegrableFunction(F, mu) ->
+    isContinuousPeriodic(G) ->
+    (forall x: GroupPoint; familyOfPoint(x) = D -> hasLatticeSum(F, x, functionValue(G, x))) ->
+    quotientMean(G) =
+      mulComplex(fromRealComplex(inverseReal(quotientMass(mu))), bochnerIntegral(mu, F))
 
 hole theQuotMeanTsumEqIntegralFactInternals:
   quotient_measure.leanIntegralCountEqTsumHolds() ->
@@ -890,10 +1205,38 @@ proof
       the-integral-over-a-push-forward-is-the-integral-of-the-composite]
 qed
 
-// `eventually_differentiableAt_integral`: lemma eventually_differentiableAt_integral {f : E → X → F} {z g} [FiniteDimensional ℂ E] (i : Integrable g μ) (m : ∀ w, AEStronglyMeasurable (f w) μ) (h : ∀ᶠ w in nhds z, ∀ x, DifferentiableAt ℂ (f · x) w ∧ ‖f w x‖ ≤ g x) : ∀ᶠ w in nhds z, DifferentiableAt ℂ (∫ x, f · x ∂μ) w
-// opaque: the Bochner integral, integrability, AEStronglyMeasurable, Filter.Eventually, instance [FiniteDimensional ℂ E]
+// `eventually_differentiableAt_integral` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {E F : _} {X} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+//     [MeasurableSpace X] {μ : Measure X}
+//   lemma eventually_differentiableAt_integral {f : E → X → F} {z g} [FiniteDimensional ℂ E]
+//     (i : Integrable g μ) (m : ∀ w, AEStronglyMeasurable (f w) μ)
+//     (h : ∀ᶠ w in nhds z, ∀ x, DifferentiableAt ℂ (f · x) w ∧ ‖f w x‖ ≤ g x) :
+//     ∀ᶠ w in nhds z, DifferentiableAt ℂ (∫ x, f · x ∂μ) w
+// `∀ᶠ w in nhds z, P w` is `∃ r > 0, ∀ w ∈ ball z r, P w`.
 
-pred theEventuallyDifferentiableAtIntegralFactHolds()
+macro theEventuallyDifferentiableAtIntegralFactHolds =
+  forall f: SpaceFamily; forall mu: IndexMeasure; forall g: RealIndexFunction; forall z: SpacePoint;
+    spaceOfPoint(z) = domainOfFamily(f) ->
+    isFiniteDimensional(domainOfFamily(f)) ->
+    spaceOfMeasure(mu) = indexOfFamily(f) ->
+    isIntegrableRealFunction(g, mu) ->
+    (forall w: SpacePoint;
+       spaceOfPoint(w) = domainOfFamily(f) -> isAEStronglyMeasurableAt(f, w, mu)) ->
+    (exists r: Real;
+       (lessThanReal(ZERO_REAL, r) and
+        (forall w: SpacePoint;
+           spaceOfPoint(w) = domainOfFamily(f) ->
+           isInOpenBall(z, r, w) ->
+           (forall x: IndexPoint;
+              spaceOfIndexPoint(x) = indexOfFamily(f) ->
+              (isDifferentiableInParameter(f, x, w) and
+               lessOrEqualReal(familyNorm(f, w, x), realIndexValue(g, x))))))) ->
+    (exists r: Real;
+       (lessThanReal(ZERO_REAL, r) and
+        (forall w: SpacePoint;
+           spaceOfPoint(w) = domainOfFamily(f) ->
+           isInOpenBall(z, r, w) ->
+           isIntegralDifferentiableAt(f, mu, w))))
 
 hole theEventuallyDifferentiableAtIntegralFactInternals:
   mathlib_g2.differentiatingUnderTheIntegralSignHolds() ->
@@ -927,10 +1270,18 @@ proof
       the-difference-quotient-tends-to-the-derivative]
 qed
 
-// `map_clm`: lemma HasDerivAt.map_clm {f : ℝ → X} {f' : X} {t : ℝ} (hf : HasDerivAt f f' t) (L : X →L[ℂ] Z) : HasDerivAt (fun s : ℝ ↦ L (f s)) (L f') t
-// opaque: HasDerivAt.map_clm
+// `HasDerivAt.map_clm` (`Lib/General/Analysis/OstrowskiTaussky`):
+//   variable {X Z : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+//   lemma HasDerivAt.map_clm {f f'} {t : ℝ} (h : HasDerivAt f f' t) (L : X →L[ℂ] Z) :
+//     HasDerivAt (L <| f ·) (L f') t
+// `f : ℝ → X` is a path in X, and `L <| f ·` is composeLinearMapWithPath(L, f).
 
-pred theMapClmFactHolds(t: Real)
+macro theMapClmFactHolds(t) =
+  forall f: SpacePath; forall v: SpacePoint; forall L: SpaceLinearMap;
+    spaceOfPoint(v) = spaceOfPath(f) ->
+    domainOfLinearMap(L) = spaceOfPath(f) ->
+    hasDerivativeAtTime(f, v, t) ->
+    hasDerivativeAtTime(composeLinearMapWithPath(L, f), applyLinearMap(L, v), t)
 
 hole theMapClmFactInternals:
   mathlib_g2.aContinuousLinearMapCommutesWithTheDerivativeHolds() ->
@@ -978,9 +1329,8 @@ proof
 qed
 
 // `rootDiscr_pos`: [Lean: lemma rootDiscr_pos : 0 < rootDiscr K]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaRootDiscrPosHolds(K: NumberField)
+macro theLemmaRootDiscrPosHolds(K) = lessThanReal(ZERO_REAL, rootDiscriminant(K))
 
 hole theLemmaRootDiscrPosInternals:
   mathlib_g2.aRealPowerOfAPositiveBaseIsPositiveHolds() ->
@@ -1003,10 +1353,37 @@ proof
       the-discriminant-of-a-number-field-is-nonzero]
 qed
 
-// `zpow_sum_of_ne_zero`: [Lean: lemma zpow_sum_of_ne_zero {ι K} [Field K] {s : K} (hs : s ≠ 0) t (f : ι → ℤ) : s ^ ∑ i ∈ t, f i = t.prod (s ^ f ·)]
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of ring elements, finite index sets and integer powers (`Lib/General/Analysis/ZpowSum`).
+// to relocate to mathlib.b4m
 
-pred theLemmaZpowSumOfNeZeroHolds()
+sort RingElem
+sort FiniteIndexSet
+sort IntegerFamily
+sort QuotientClass
+
+oper ringOfElem(x: RingElem) => RingStructure
+oper zeroOfRing(K: RingStructure) => RingElem
+oper integerPower(s: RingElem, k: Int) => RingElem
+oper indexOfFiniteSet(t: FiniteIndexSet) => SeriesIndex
+oper indexOfIntegerFamily(f: IntegerFamily) => SeriesIndex
+oper sumOverFiniteSet(t: FiniteIndexSet, f: IntegerFamily) => Int
+oper productOfIntegerPowers(t: FiniteIndexSet, s: RingElem, f: IntegerFamily) => RingElem
+oper subtractRingElem(x: RingElem, y: RingElem) => RingElem
+oper quotientClass(a: RingElem, x: RingElem) => QuotientClass
+
+pred isFieldRing(K: RingStructure)
+pred dividesRingElem(a: RingElem, b: RingElem)
+
+// `zpow_sum_of_ne_zero` (`Lib/General/Analysis/ZpowSum`):
+//   lemma zpow_sum_of_ne_zero {ι K} [Field K] {s : K} (hs : s ≠ 0) t (f : ι → ℤ) : s ^ ∑ i ∈ t, f i = t.prod (s ^ f ·)
+
+macro theLemmaZpowSumOfNeZeroHolds =
+  forall K: RingStructure; forall s: RingElem; forall t: FiniteIndexSet; forall f: IntegerFamily;
+    isFieldRing(K) ->
+    ringOfElem(s) = K ->
+    s != zeroOfRing(K) ->
+    indexOfIntegerFamily(f) = indexOfFiniteSet(t) ->
+    integerPower(s, sumOverFiniteSet(t, f)) = productOfIntegerPowers(t, s, f)
 
 hole theLemmaZpowSumOfNeZeroInternals:
   mathlib_g2.anIntegerPowerOfANonzeroElementAddsExponentsHolds() -> theLemmaZpowSumOfNeZeroHolds()
@@ -1024,10 +1401,15 @@ proof
       an-integer-power-of-a-nonzero-element-adds-exponents]
 qed
 
-// `Ideal.mk_span_eq_iff_dvd_sub`: [Lean: lemma mk_span_eq_iff_dvd_sub {R} [CommRing R] {a x y : R} : Quotient.mk (span {a}) x = Quotient.mk _ y ↔ a ∣ x - y]
-// opaque: the vocabulary of the quoted Lean statement
+// `Ideal.mk_span_eq_iff_dvd_sub` (`Lib/General/Analysis/ZpowSum`):
+//   lemma mk_span_eq_iff_dvd_sub {R} [CommRing R] {a x y : R} :
+//     Quotient.mk (span {a}) x = Quotient.mk _ y ↔ a ∣ x - y
 
-pred theLemmaIdealMkSpanEqIffDvdSubHolds()
+macro theLemmaIdealMkSpanEqIffDvdSubHolds =
+  forall a: RingElem; forall x: RingElem; forall y: RingElem;
+    ringOfElem(x) = ringOfElem(a) ->
+    ringOfElem(y) = ringOfElem(a) ->
+    (quotientClass(a, x) = quotientClass(a, y) iff dividesRingElem(a, subtractRingElem(x, y)))
 
 hole theLemmaIdealMkSpanEqIffDvdSubInternals:
   mathlib_g4.anElementIsInThePrincipalIdealExactlyWhenItIsAMultipleHolds() ->
@@ -1046,10 +1428,12 @@ proof
       an-element-is-in-the-principal-ideal-exactly-when-it-is-a-multiple]
 qed
 
-// `eq_zero_of_coeff` (`lib/general/analysis.b4m`): `lemma IsDualFamily.eq_zero_of_coeff (hF : IsContPeriodic B₀ F) (h : ∀ i, (∀ a c, (∀ x, c * F (x + a) = F x) → χ i a = c) → quotMean B₀ (fun x ↦ χ i x * F x) = 0) x : F x = 0`
-// opaque: IsDualFamily.eq_zero_of_coeff
+// `IsDualFamily.eq_zero_of_coeff` (`Lib/General/Analysis/FundamentalDomain`):
+//   lemma IsDualFamily.eq_zero_of_coeff (hF : IsContPeriodic B₀ F) (h : ∀ i,
+//     (∀ a c, (∀ x, c * F (x + a) = F x) → χ i a = c) → quotMean B₀ (fun x ↦ χ i x * F x) = 0) x : F x = 0
+// The statement is theEqZeroOfCoeffFactHolds.
 
-pred theEqZeroOfCoeffResultHolds()
+macro theEqZeroOfCoeffResultHolds = theEqZeroOfCoeffFactHolds()
 
 hole theEqZeroOfCoeffResultInternals:
   quotient_measure.theMeanOfAConstantMultipleIsTheMultipleOfTheMeanHolds() ->
@@ -1117,10 +1501,13 @@ proof
       a-nonzero-norm-is-positive a-nonzero-factor-cancels-on-the-right]
 qed
 
-// `ne_zero_of_differentIdeal_eq_span` (`lib/general/analysis.b4m`): `lemma ne_zero_of_differentIdeal_eq_span : differentIdeal ℤ _ = span {x} → x ≠ 0`
-// opaque: Ideal
+// `ne_zero_of_differentIdeal_eq_span` (`Lib/General/Analysis/ZpowSum`):
+//   lemma ne_zero_of_differentIdeal_eq_span : differentIdeal ℤ _ = span {x} → x ≠ 0
+// If x generates the different of the ring of integers of a number field L over ℤ, then x ≠ 0.
+// `differentIdeal ℤ (𝓞 L) = span {x}` is the vocabulary predicate differentIsSpanOf(x).
 
-pred theNeZeroOfDifferentIdealEqSpanResultHolds()
+macro theNeZeroOfDifferentIdealEqSpanResultHolds =
+  forall x: RingInteger; differentIsSpanOf(x) -> x != zeroInteger(fieldOfInteger(x))
 
 hole theNeZeroOfDifferentIdealEqSpanResultInternals:
   mathlib_g2.theDifferentIdealOfANumberFieldIsNonzeroHolds() ->
@@ -1139,10 +1526,23 @@ proof
       the-different-ideal-of-a-number-field-is-nonzero]
 qed
 
-// `l2_opNorm_single`: Lean signature: lemma l2_opNorm_single {i : m} {j : n} {c : ℂ} : ‖single i j c‖ = ‖c‖
-// opaque: the vocabulary of the quoted Lean statement
+// `l2_opNorm_single` (`Lib/General/Analysis/OstrowskiTaussky`):
+//   variable {m n} [Fintype m] [Fintype n]
+//   lemma l2_opNorm_single {i : m} {j : n} {c : ℂ} : ‖single i j c‖ = ‖c‖
+// The finite index types m and n are their cardinalities, and `i : m` is `i < m` for a natural number i.
+// Not expressed: the norm of a matrix is its L2 operator norm l2OperatorNorm.
 
-pred leanL2OpNormSingleHolds(m: Nat, n: Nat, c: Complex)
+oper singleMatrix(m: Nat, n: Nat, i: Nat, j: Nat, c: Complex) => ComplexMatrix
+oper l2OperatorNorm(A: ComplexMatrix) => Real
+oper rowCountOfMatrix(A: ComplexMatrix) => Nat
+oper columnCountOfMatrix(A: ComplexMatrix) => Nat
+oper entryOfMatrix(A: ComplexMatrix, i: Nat, j: Nat) => Complex
+
+macro leanL2OpNormSingleHolds(m, n, c) =
+  forall i: Nat; forall j: Nat;
+    lessThanNat(i, m) ->
+    lessThanNat(j, n) ->
+    l2OperatorNorm(singleMatrix(m, n, i, j, c)) = complexNorm(c)
 
 hole leanL2OpNormSingleInternals:
   mathlib_g2.theNormOfASingleEntryVectorIsTheNormOfTheEntryHolds() ->
@@ -1167,10 +1567,43 @@ proof
       the-operator-norm-of-a-matrix-times-its-conjugate-transpose-is-the-square-of-its-norm]
 qed
 
-// `norm_sub_le_of_holomorphic_bdd` (`Lib/General/Analysis/HolomorphicIntegral`): Lean signature: lemma norm_sub_le_of_holomorphic_bdd {f : E → F} {c r B} (h : ∀ w ∈ ball c r, DifferentiableAt ℂ f w ∧ ‖f w‖ ≤ B) z (hz : z ∈ ball c r) : ‖f z - f c‖ ≤ (B + B) / r * ‖z - c‖
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of complex normed spaces, their points and functions between them
+// (`Lib/General/Analysis/HolomorphicIntegral`). A space is a bundle; its points are one sort with an
+// owner projection.
+// to relocate to mathlib.b4m
 
-pred leanNormSubLeOfHolomorphicBddHolds(r: Real, B: Real)
+sort ComplexSpace
+sort SpacePoint
+sort SpaceFunction
+
+oper spaceOfPoint(x: SpacePoint) => ComplexSpace
+oper domainOfFunction(f: SpaceFunction) => ComplexSpace
+oper codomainOfFunction(f: SpaceFunction) => ComplexSpace
+oper applyToPoint(f: SpaceFunction, x: SpacePoint) => SpacePoint
+oper subtractPoints(x: SpacePoint, y: SpacePoint) => SpacePoint
+oper normOfPoint(x: SpacePoint) => Real
+oper quotientReal(x: Real, y: Real) => Real
+
+pred isDifferentiableAtPoint(f: SpaceFunction, w: SpacePoint)
+pred isInOpenBall(c: SpacePoint, r: Real, w: SpacePoint)
+
+// `norm_sub_le_of_holomorphic_bdd` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {E F : _} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+//   lemma norm_sub_le_of_holomorphic_bdd {f : E → F} {c r B} (h : ∀ w ∈ ball c r, DifferentiableAt ℂ f w ∧ ‖f w‖ ≤ B)
+//     z (hz : z ∈ ball c r) : ‖f z - f c‖ ≤ (B + B) / r * ‖z - c‖
+// The quotient `(B + B) / r` is quotientReal, total as in Lean.
+
+macro leanNormSubLeOfHolomorphicBddHolds(r, B) =
+  forall f: SpaceFunction; forall c: SpacePoint; forall z: SpacePoint;
+    spaceOfPoint(c) = domainOfFunction(f) ->
+    spaceOfPoint(z) = domainOfFunction(f) ->
+    (forall w: SpacePoint;
+       spaceOfPoint(w) = domainOfFunction(f) ->
+       isInOpenBall(c, r, w) ->
+       (isDifferentiableAtPoint(f, w) and lessOrEqualReal(normOfPoint(applyToPoint(f, w)), B))) ->
+    isInOpenBall(c, r, z) ->
+    lessOrEqualReal(normOfPoint(subtractPoints(applyToPoint(f, z), applyToPoint(f, c))),
+      mulReal(quotientReal(addReal(B, B), r), normOfPoint(subtractPoints(z, c))))
 
 hole leanNormSubLeOfHolomorphicBddInternals:
   mathlib_g2.theSchwarzLemmaForHolomorphicMapsOfABallHolds() ->
@@ -1190,10 +1623,18 @@ proof
       the-schwarz-lemma-for-holomorphic-maps-of-a-ball]
 qed
 
-// `norm_apply_le_l2_opNorm` (`Lib/General/Analysis/OstrowskiTaussky`): Lean signature: lemma norm_apply_le_l2_opNorm i j : ‖A i j‖ ≤ ‖A‖
-// opaque: the vocabulary of the quoted Lean statement
+// `norm_apply_le_l2_opNorm` (`Lib/General/Analysis/OstrowskiTaussky`):
+//   variable {m n} [Fintype m] [Fintype n] {A : Matrix m n ℂ}
+//   lemma norm_apply_le_l2_opNorm i j : ‖A i j‖ ≤ ‖A‖
+// The finite index types m and n are their cardinalities, and `i : m` is `i < m` for a natural number i.
 
-pred leanNormApplyLeL2OpNormHolds(m: Nat, n: Nat)
+macro leanNormApplyLeL2OpNormHolds(m, n) =
+  forall A: ComplexMatrix; forall i: Nat; forall j: Nat;
+    rowCountOfMatrix(A) = m ->
+    columnCountOfMatrix(A) = n ->
+    lessThanNat(i, m) ->
+    lessThanNat(j, n) ->
+    lessOrEqualReal(complexNorm(entryOfMatrix(A, i, j)), l2OperatorNorm(A))
 
 hole leanNormApplyLeL2OpNormInternals:
   (forall E: construction.CMField; construction.theLemmaNormApplyLeHolds(E)) ->
@@ -1287,10 +1728,18 @@ proof
       the-intermediate-value-theorem-on-a-closed-interval]
 qed
 
-// `strongIntegral_eval` (`Lib/General/Analysis/HolomorphicIntegral`): [Lean: lemma strongIntegral_eval (f : C(K, ℂ)) : strongIntegral μ (evalCLM ℂ) f = ∫ k, f k ∂μ]
-// opaque: strongIntegral, evalCLM, ContinuousMap
+// `strongIntegral_eval` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {K} [TopologicalSpace K] [CompactSpace K] {_ : MeasurableSpace K} [BorelSpace K]
+//     (μ : Measure K) [IsFiniteMeasure μ]
+//   lemma strongIntegral_eval (f : C(K, ℂ)) : strongIntegral μ (evalCLM ℂ) f = ∫ k, f k ∂μ
+// `strongIntegral μ (evalCLM ℂ) f` is strongIntegralOfEvaluation(μ, f).
 
-pred theStrongIntegralOfAContinuousFunctionAgainstEvaluationIsTheIntegralHolds()
+macro theStrongIntegralOfAContinuousFunctionAgainstEvaluationIsTheIntegralHolds =
+  forall mu: IndexMeasure; forall f: IndexContinuousFunction;
+    isCompactBorelSpace(spaceOfMeasure(mu)) ->
+    isFiniteMeasureOn(mu) ->
+    spaceOfContinuousFunction(f) = spaceOfMeasure(mu) ->
+    strongIntegralOfEvaluation(mu, f) = integralOfContinuousFunction(mu, f)
 
 hole theStrongIntegralOfAContinuousFunctionAgainstEvaluationIsTheIntegralInternals:
   theStrongIntegralApplyFactHolds() ->
@@ -1315,10 +1764,20 @@ proof
       a-continuous-function-on-a-compact-space-is-integrable-for-a-finite-me]
 qed
 
-// `IsAnalyticFamily.analyticAt_integral` (`Lib/General/Analysis/HolomorphicIntegral`): [Lean: lemma IsAnalyticFamily.analyticAt_integral : IsAnalyticFamily f p → AnalyticAt ℂ (∫ k, f · k ∂μ) p]
-// opaque: IsAnalyticFamily, strongIntegral
+// `IsAnalyticFamily.analyticAt_integral` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {E F K} [NormedAddCommGroup E] [NormedSpace ℂ E] {p : E} [TopologicalSpace K] [CompactSpace K]
+//     {f : E → K → ℂ} {_ : MeasurableSpace K} [BorelSpace K] (μ : Measure K) [IsFiniteMeasure μ]
+//   omit [FiniteDimensional ℂ E] in
+//   lemma IsAnalyticFamily.analyticAt_integral : IsAnalyticFamily f p → AnalyticAt ℂ (∫ k, f · k ∂μ) p
 
-pred theIntegralOfAnAnalyticallyParametrisedFamilyOfContinuousFunctionsIsAnalyticHolds()
+macro theIntegralOfAnAnalyticallyParametrisedFamilyOfContinuousFunctionsIsAnalyticHolds =
+  forall f: SpaceFamily; forall mu: IndexMeasure; forall p: SpacePoint;
+    spaceOfPoint(p) = domainOfFamily(f) ->
+    isCompactBorelSpace(indexOfFamily(f)) ->
+    spaceOfMeasure(mu) = indexOfFamily(f) ->
+    isFiniteMeasureOn(mu) ->
+    isAnalyticFamily(f, p) ->
+    isAnalyticAtPoint(integralInParameter(f, mu), p)
 
 hole theIntegralOfAnAnalyticallyParametrisedFamilyOfContinuousFunctionsIsAnalyticInternals:
   theStrongIntegralOfAContinuousFunctionAgainstEvaluationIsTheIntegralHolds() ->
@@ -1343,10 +1802,23 @@ proof
       a-continuous-linear-map-is-analytic-and-analyticity-is-preserved-by-co]
 qed
 
-// `IsAnalyticFamily.of_analyticAt` (`Lib/General/Analysis/HolomorphicIntegral`): [Lean: lemma IsAnalyticFamily.of_analyticAt {ι : K → F} (c : Continuous ι) Θ (h : ∀ k, AnalyticAt ℂ Θ (p, ι k)) : IsAnalyticFamily (Θ ⟨·, ι ·⟩) p]
-// opaque: IsAnalyticFamily
+// `IsAnalyticFamily.of_analyticAt` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {E F K} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] {p : E}
+//     [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace K] [CompactSpace K] [R1Space K]
+//   lemma IsAnalyticFamily.of_analyticAt {ι : K → F} (c : Continuous ι) Θ
+//     (h : ∀ k, AnalyticAt ℂ Θ (p, ι k)) : IsAnalyticFamily (Θ ⟨·, ι ·⟩) p
+// `Θ : E × F → ℂ` has domain productSpace(E, F); `Θ ⟨·, ι ·⟩` is curveFamily(Θ, ι).
 
-pred aFamilyAnalyticAtEachPointOfACompactIndexedCurveIsAnAnalyticFamilyHolds()
+macro aFamilyAnalyticAtEachPointOfACompactIndexedCurveIsAnAnalyticFamilyHolds =
+  forall iota: SpaceCurve; forall Theta: SpaceFunction; forall p: SpacePoint;
+    isFiniteDimensional(spaceOfPoint(p)) ->
+    isCompactR1Space(domainOfCurve(iota)) ->
+    isContinuousCurve(iota) ->
+    domainOfFunction(Theta) = productSpace(spaceOfPoint(p), codomainOfCurve(iota)) ->
+    (forall k: IndexPoint;
+       spaceOfIndexPoint(k) = domainOfCurve(iota) ->
+       isAnalyticAtPoint(Theta, pairPoint(p, applyCurve(iota, k)))) ->
+    isAnalyticFamily(curveFamily(Theta, iota), p)
 
 hole aFamilyAnalyticAtEachPointOfACompactIndexedCurveIsAnAnalyticFamilyInternals:
   theIsAnalyticFamilyOfDifferentiableFactHolds() ->
@@ -1376,10 +1848,25 @@ proof
       a-continuous-linear-map-is-analytic-and-analyticity-is-preserved-by-co]
 qed
 
-// `analyticAt_of_eventually_differentiable` (`Lib/General/Analysis/HolomorphicIntegral`): [Lean: lemma analyticAt_of_eventually_differentiable [FiniteDimensional ℂ F] {f : E → F} (h : ∀ᶠ z in nhds p, DifferentiableAt ℂ f z) : AnalyticAt ℂ f p]
-// opaque: AnalyticAt, DifferentiableAt, finite-dimensional complex normed spaces
+// `analyticAt_of_eventually_differentiable` (`Lib/General/Analysis/HolomorphicIntegral`):
+//   variable {E F} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] {p : E}
+//     [NormedAddCommGroup F] [NormedSpace ℂ F]
+//   lemma analyticAt_of_eventually_differentiable [FiniteDimensional ℂ F] {f : E → F}
+//     (h : ∀ᶠ z in nhds p, DifferentiableAt ℂ f z) : AnalyticAt ℂ f p
+// `∀ᶠ z in nhds p, P z` is `∃ r > 0, ∀ z ∈ ball p r, P z`.
 
-pred aMapComplexDifferentiableAtEveryPointNearAPointIsAnalyticThereHolds()
+macro aMapComplexDifferentiableAtEveryPointNearAPointIsAnalyticThereHolds =
+  forall f: SpaceFunction; forall p: SpacePoint;
+    spaceOfPoint(p) = domainOfFunction(f) ->
+    isFiniteDimensional(domainOfFunction(f)) ->
+    isFiniteDimensional(codomainOfFunction(f)) ->
+    (exists r: Real;
+       (lessThanReal(ZERO_REAL, r) and
+        (forall z: SpacePoint;
+           spaceOfPoint(z) = domainOfFunction(f) ->
+           isInOpenBall(p, r, z) ->
+           isDifferentiableAtPoint(f, z)))) ->
+    isAnalyticAtPoint(f, p)
 
 hole aMapComplexDifferentiableAtEveryPointNearAPointIsAnalyticThereInternals:
   theIsAnalyticFamilyOfDifferentiableFactHolds() ->

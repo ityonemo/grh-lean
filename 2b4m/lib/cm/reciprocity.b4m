@@ -6,11 +6,82 @@ theory space_operations <<< "../adelic/space-operations.b4m"
 theory unramified <<< "../weil/unramified.b4m"
 theory adele_idempotent <<< "../adelic/adele-idempotent.b4m"
 theory mixed_model <<< "../weil/mixed-model.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort CMField = construction.CMField
+sort Complex = construction.Complex
+sort WeilSpace = construction.WeilSpace
+sort SchwartzFunction = construction.SchwartzFunction
+sort FinAdele = construction.FinAdele
+sort FinAdeleVector = construction.FinAdeleVector
+sort FinGroupElement = construction.FinGroupElement
+sort FinPlaceSet = construction.FinPlaceSet
+
+oper finMultiplier = construction.finMultiplier
+oper detFinGroup = construction.detFinGroup
+oper psiZero = construction.psiZero
+oper mulFinAdele = construction.mulFinAdele
+oper starFinAdele = construction.starFinAdele
+oper rho = construction.rho
+oper finVec = construction.finVec
+oper vacElem = construction.vacElem
+oper finOmega = construction.finOmega
+oper scaleFunction = construction.scaleFunction
+oper fieldOfSpace = construction.fieldOfSpace
+
+pred isInFinitePart = construction.isInFinitePart
+
+// `σ : ℂ →+* ℂ`, `σ z`, and `σ ∘ Ψ` for a function Ψ of the finite adelic vectors
+
+sort ComplexEmbedding
+sort FinVectorFunction
+
+oper applyEmbedding(s: ComplexEmbedding, z: Complex) => Complex
+oper composeEmbedding(s: ComplexEmbedding, psi: FinVectorFunction) => FinVectorFunction
+
+// `a / b` on ℂ, total with `a / 0 = 0`
+
+oper divideComplex(a: Complex, b: Complex) => Complex
+
+// `upsilonU1.1 a`: the character upsilon of the unit circle group evaluated at a finite adele
+
+oper upsilonU1(a: FinAdele) => Complex
+
+// `L : _ →ₛₗ[σ] V.finitePart` and `L f`
+
+sort FinitePartMap
+
+pred isSemilinearIntoFinitePart(l: FinitePartMap, s: ComplexEmbedding, v: WeilSpace)
+
+oper applyFinitePartMap(l: FinitePartMap, f: SchwartzFunction) => SchwartzFunction
+
+// `b • x`, `IsUnit b`, `z : unitary (𝔸f E)`, `scalarFin n z`, `R.IsConjDisjoint`, `IsSchwartzBruhat R Ψ` and `V.name R Ψ f`
+
+oper scaleFinVector(b: FinAdele, x: FinAdeleVector) => FinAdeleVector
+oper scalarFin(z: FinAdele) => FinGroupElement
+oper nameOp(
+  v: WeilSpace,
+  r: FinPlaceSet,
+  psi: FinVectorFunction,
+  f: SchwartzFunction) => SchwartzFunction
+
+pred isUnitFinAdele(b: FinAdele)
+pred isUnitaryFinAdele(z: FinAdele)
+pred isConjDisjointPlaces(r: FinPlaceSet)
+pred isSchwartzBruhatOver(r: FinPlaceSet, psi: FinVectorFunction)
+
+// `multiplierRatio σ g := σ (finMultiplier g) / finMultiplier g`
+
+macro multiplierRatio(s, g) = divideComplex(applyEmbedding(s, finMultiplier(g)), finMultiplier(g))
 
 // `map_finMultiplier_mul_conj` (`Lib/CM/Reciprocity/SemilinearWeilLaw`): [Lean: lemma map_finMultiplier_mul_conj : σ (finMultiplier g) * σ (conj (finMultiplier g)) = finMultiplier g * conj (finMultiplier g)]
-// opaque: finMultiplier, conj
+// Not expressed: the index data E, n of the finite unitary point g.
 
-pred theGaloisConjugateOfTheFiniteMultiplierTimesItsConjugateIsTheMultiplierTimesItsConjugateHolds()
+macro theGaloisConjugateOfTheFiniteMultiplierTimesItsConjugateIsTheMultiplierTimesItsConjugateHolds =
+  forall s: ComplexEmbedding; forall g: FinGroupElement;
+    complex.mul(applyEmbedding(s, finMultiplier(g)),
+      applyEmbedding(s, complex.conj(finMultiplier(g)))) =
+      complex.mul(finMultiplier(g), complex.conj(finMultiplier(g)))
 
 hole theGaloisConjugateOfTheFiniteMultiplierTimesItsConjugateIsTheMultiplierTimesItsConjugateInternals:
   (forall E: construction.CMField;
@@ -35,9 +106,12 @@ proof
 qed
 
 // `multiplierRatio_sq` (`Lib/CM/Reciprocity/SemilinearWeilLaw`): [Lean: lemma multiplierRatio_sq : multiplierRatio σ g ^ 2 = upsilonU1.1 (detFin 1 g) / σ (upsilonU1.1 (detFin 1 g))]
-// opaque: multiplierRatio, upsilonU1, detFin
+// Not expressed: the index data E, n of g; the square is `complex.mul(r, r)`; `detFin 1 g` is `detFinGroup(g)`.
 
-pred theSquareOfTheMultiplierRatioIsTheRatioOfTheDeterminantUnitsHolds()
+macro theSquareOfTheMultiplierRatioIsTheRatioOfTheDeterminantUnitsHolds =
+  forall s: ComplexEmbedding; forall g: FinGroupElement;
+    complex.mul(multiplierRatio(s, g), multiplierRatio(s, g)) =
+      divideComplex(upsilonU1(detFinGroup(g)), applyEmbedding(s, upsilonU1(detFinGroup(g))))
 
 hole theSquareOfTheMultiplierRatioIsTheRatioOfTheDeterminantUnitsInternals:
   theGaloisConjugateOfTheFiniteMultiplierTimesItsConjugateIsTheMultiplierTimesItsConjugateHolds() ->
@@ -73,9 +147,37 @@ proof
 qed
 
 // `Space.semilinear_intertwines_weil` (`Lib/CM/Reciprocity/SemilinearWeilLaw`): [Lean: lemma Space.semilinear_intertwines_weil {σ} {L : _ →ₛₗ[σ] V.finitePart} b {R} (hR : R.IsConjDisjoint) (hψ : ∀ z, σ (psi₀ E z) = psi₀ E (b * star b * z)) (hL : ∀ᵉ (f ∈ V.finitePart) (x), L (V.ϱ (finVec x) f) = V.ϱ (finVec (b • x)) (L f)) : IsUnit b ∧ ∃ c z, L V.vacElem = (c : ℂ) • V.ω (1, scalarFin n z) V.vacElem ∧ (∀ᵉ (f ∈ V.finitePart) (g : Gf E n), L (V.ω g f) = multiplierRatio σ g • V.ω g (L f)) ∧ ∀ Ψ, IsSchwartzBruhat R Ψ → L (V.name R Ψ V.vacElem) = c • V.ω (1, scalarFin n z) (V.name R (σ ∘ Ψ) V.vacElem)]
-// opaque: Space, Space.finitePart, multiplierRatio, IsSchwartzBruhat, Space.name
+// Not expressed: the index data n, s of the space V; the domain of L is V.finitePart; the unitary group G E s is `FinGroupElement`.
 
-pred aSemilinearMapIntertwiningTheHeisenbergTranslationsIntertwinesTheFiniteWeilRepresentationHolds()
+macro aSemilinearMapIntertwiningTheHeisenbergTranslationsIntertwinesTheFiniteWeilRepresentationHolds =
+  forall e: CMField; forall v: WeilSpace; forall s: ComplexEmbedding; forall l: FinitePartMap;
+  forall b: FinAdele; forall r: FinPlaceSet;
+    fieldOfSpace(v) = e ->
+    isSemilinearIntoFinitePart(l, s, v) ->
+    isConjDisjointPlaces(r) ->
+    (forall z: FinAdele;
+       applyEmbedding(s, psiZero(e, z)) =
+         psiZero(e, mulFinAdele(mulFinAdele(b, starFinAdele(b)), z))) ->
+    (forall f: SchwartzFunction;
+       isInFinitePart(f, v) ->
+       forall x: FinAdeleVector;
+         applyFinitePartMap(l, rho(v, finVec(x), f)) =
+           rho(v, finVec(scaleFinVector(b, x)), applyFinitePartMap(l, f))) ->
+    (isUnitFinAdele(b) and
+     (exists c: Complex; exists z: FinAdele;
+        isUnitaryFinAdele(z) and
+        applyFinitePartMap(l, vacElem(v)) =
+          scaleFunction(c, finOmega(v, scalarFin(z), vacElem(v))) and
+        (forall f: SchwartzFunction;
+           isInFinitePart(f, v) ->
+           forall g: FinGroupElement;
+             applyFinitePartMap(l, finOmega(v, g, f)) =
+               scaleFunction(multiplierRatio(s, g), finOmega(v, g, applyFinitePartMap(l, f)))) and
+        (forall psi: FinVectorFunction;
+           isSchwartzBruhatOver(r, psi) ->
+           applyFinitePartMap(l, nameOp(v, r, psi, vacElem(v))) =
+             scaleFunction(c,
+               finOmega(v, scalarFin(z), nameOp(v, r, composeEmbedding(s, psi), vacElem(v)))))))
 
 hole aSemilinearMapIntertwiningTheHeisenbergTranslationsIntertwinesTheFiniteWeilRepresentationInternals:
   theGaloisConjugateOfTheFiniteMultiplierTimesItsConjugateIsTheMultiplierTimesItsConjugateHolds() ->

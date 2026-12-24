@@ -11,6 +11,7 @@ theory admissible_data <<< "admissible-data.b4m"
 theory mathlib <<< "../../mathlib.b4m"
 theory quad_field <<< "../../lib/general/quad-field.b4m"
 theory coprime_valuation <<< "../../lib/adelic/coprime-valuation.b4m"
+theory unitary <<< "../../lib/adelic/unitary.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory mathlib_l5 <<< "../../mathlib-l5.b4m"
@@ -215,10 +216,48 @@ pred aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNormHolds(
 
 intheory aFinitePlaceAbovePrimeOneModuloTheLevelHasThatNorm
 
-// `q_eq_pow` (`New/Data/WeilDataOfE`): Lean signature: lemma q_eq_pow (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : w.q = p ^ orderOf (P.frobElem s p)
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of `New/Data/WeilDataOfE`: the Frobenius element `P.frobElem s p`, the place's ideal, and the adele `P.α s`.
+// to relocate to new/data/weil-data-of-e.b4m (its Lean mirror)
 
-pred leanQEqPowHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace)
+const EXP_MINUS_ONE = unitary.EXP_MINUS_ONE
+
+oper intValuationAt = unitary.intValuationAt
+oper placeNorm = mathlib_dataexist.placeNorm
+oper powerNat = peano.power
+oper mulInteger = mathlib_dataexist.mulInteger
+
+pred isCoprimeNat = quad_field.isCoprimeNat
+
+// `orderOf (P.frobElem s p)`
+
+oper frobeniusOrder(P: Parameters, s: Nat, p: Nat) => Nat
+
+// `P.frobElem s p = 1`
+
+pred isTrivialFrobenius(P: Parameters, s: Nat, p: Nat)
+
+// the prime ideal `w.1` of `𝓞 E` as an ideal
+
+oper idealOfPlace(w: FinitePlace) => IntegerIdeal
+
+// the finite adeles `𝔸f E`, `(P.α s).1`, `n * x`, and `x ∈ Ô E`
+
+sort FiniteAdele
+
+oper alphaAdele(P: Parameters, s: Nat) => FiniteAdele
+oper natScaleAdele(n: Nat, x: FiniteAdele) => FiniteAdele
+
+pred isIntegralAdele(x: FiniteAdele)
+
+// `q_eq_pow` (`New/Data/WeilDataOfE`): Lean signature: lemma q_eq_pow (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : w.q = p ^ orderOf (P.frobElem s p)
+// Lost: `w.q`, the absolute norm of the place, is `placeNorm(w)`; the place `w` is a place of `E` above `p`.
+
+macro leanQEqPowHolds(P, s, p, w) =
+  isPrime(p) ->
+  placeContainsNat(w, p) ->
+  (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+  placeNorm(w) = powerNat(p, frobeniusOrder(P, s, p))
+
 pred theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement = number_theory.theResidueFieldOfAPlaceAboveAPrimeHasThatCharacteristicStatement
 
 // `exists_q_eq_pow`: Lean signature: lemma FinPlace.exists_q_eq_pow (h : ↑p ∈ w.1) : ∃ f, w.q = p ^ f ∧ ∀ n, f ∣ n ↔ ∀ x, Ideal.Quotient.mk w.1 x ^ p ^ n = Ideal.Quotient.mk _ x
@@ -418,9 +457,9 @@ qed
 intheory theNormOfAPlaceAbovePrimeNotDividingTheLevelIsThePrimePowerTheOrderOfTheFrobeniusElement
 
 // `frobElem_eq_one` (`New/Data/WeilDataOfE`): Lean signature: lemma frobElem_eq_one : P.frobElem s p = 1
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanFrobElemEqOneHolds(P: Parameters, s: Nat, p: Nat)
+macro leanFrobElemEqOneHolds(P, s, p) =
+  congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) -> isTrivialFrobenius(P, s, p)
 
 // `frobElem_eq_one`.
 hole theFrobeniusElementAtAPrimeOneModuloTheTowerLevelTimesThePrimeIsTrivialInternals:
@@ -518,9 +557,17 @@ proof
 qed
 
 // `star_mem_iff`: Lean signature: lemma star_mem_iff : star a ∈ w.1 ↔ a ∉ w.1
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the elements `a ∈ 𝓞 E` are `RingInteger`s, whose field is `fieldOfPlace(w)`.
 
-pred leanStarMemIffHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace, a: RingInteger)
+macro leanStarMemIffHolds(P, s, p, w, a) =
+  isPrime(p) ->
+  congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+  placeContainsNat(w, p) ->
+  (exists c: Nat;
+     mulInteger(a, starInteger(a)) = natCastInteger(fieldOfPlace(w), mulNat(p, c)) and
+     isCoprimeNat(p, c)) ->
+  (placeContainsInteger(w, starInteger(a)) iff (not placeContainsInteger(w, a)))
+
 pred aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds = coprime_valuation.aPlaceContainingACoprimeNaturalNumberDoesNotContainTheLevelHolds
 pred aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds = mathlib_d2.aPrimeIdealContainingANaturalNumberDoesNotContainACoprimeNaturalNumberHolds
 
@@ -590,9 +637,17 @@ qed
 intheory aPlaceAboveAPrimeOneModuloTheLevelDividesExactlyOneOfAnIntegerAndItsConjugate
 
 // `intValuation_eq_of_mul_star`: Lean signature: lemma intValuation_eq_of_mul_star (k : a ∈ w.1) : w.intValuation a = .exp (-1)
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the elements `a ∈ 𝓞 E` are `RingInteger`s, whose field is `fieldOfPlace(w)`.
 
-pred leanIntValuationEqOfMulStarHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace, a: RingInteger)
+macro leanIntValuationEqOfMulStarHolds(P, s, p, w, a) =
+  isPrime(p) ->
+  congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+  placeContainsNat(w, p) ->
+  (exists c: Nat;
+     mulInteger(a, starInteger(a)) = natCastInteger(fieldOfPlace(w), mulNat(p, c)) and
+     isCoprimeNat(p, c)) ->
+  placeContainsInteger(w, a) ->
+  intValuationAt(w, a) = EXP_MINUS_ONE
 
 // `intValuation_eq_of_mul_star`.
 hole theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOneInternals:
@@ -637,9 +692,9 @@ qed
 intheory theIntegerValuationOfAnIntegerAtAPlaceDividingItIsExpMinusOne
 
 // `N₁_mul_α_mem` (`New/Data/WeilDataOfE`): Lean signature: lemma Parameters.N₁_mul_α_mem : P.N₁ s * (P.α s).1 ∈ Ô _
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: `(P.α s).1` is the finite part of the idele `α`, read as a finite adele.
 
-pred leanNMulMemHolds(P: Parameters, s: Nat)
+macro leanNMulMemHolds(P, s) = isIntegralAdele(natScaleAdele(levelTower(P, s), alphaAdele(P, s)))
 
 // `N₁_mul_α_mem`.
 hole leanNMulMemInternals: forall P: Parameters; forall s: Nat; leanNMulMemHolds(P, s)
@@ -660,9 +715,11 @@ pred aPowerDividingWhileTheNextPowerDoesNotGivesTheMultiplicityHolds = mathlib_k
 pred theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds = mathlib_d6.theIntegralValuationOfAnElementAtAPrimeIdealIsTheExponentialOfMinusTheMultiplicityOfThePrimeHolds
 
 // `not_dvd_N₁_mul_d_of_modEq_one`: Lean signature: lemma not_dvd_N₁_mul_d_of_modEq_one (g : p ≡ 1 [MOD P.N₁ s * P.d]) [Fact p.Prime] : ¬p ∣ P.N₁ s * P.d
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanNotDvdNMulDOfModEqOneHolds(P: Parameters, s: Nat, p: Nat)
+macro leanNotDvdNMulDOfModEqOneHolds(P, s, p) =
+  isPrime(p) ->
+  congruentMod(p, ONE_NAT, mulNat(levelTower(P, s), primeOf(P))) ->
+  (not divides(p, mulNat(levelTower(P, s), primeOf(P))))
 
 // `not_dvd_N₁_mul_d_of_modEq_one`: `g.dvd_iff.mt (by simp [hp.1.ne_one])`.
 hole leanNotDvdNMulDOfModEqOneInternals:
@@ -697,9 +754,12 @@ proof
 qed
 
 // `natCast_notMem_sq`: Lean signature: lemma natCast_notMem_sq (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : ↑p ∉ w.1 ^ 2
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanNatCastNotMemSqHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace)
+macro leanNatCastNotMemSqHolds(P, s, p, w) =
+  isPrime(p) ->
+  placeContainsNat(w, p) ->
+  (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+  (not natInIdealSquare(p, idealOfPlace(w)))
 
 // `natCast_notMem_sq`: `hc ∘ (w.natCast_mem_iff_dvd hw).1 ∘ (le_of_dvd · cycloConductor_mem_different) ∘ dvd_differentIdeal_of_mem_sq`.
 hole leanNatCastNotMemSqInternals:
@@ -752,9 +812,12 @@ proof
 qed
 
 // `intValuation_p`: Lean signature: lemma intValuation_p (hw : ↑p ∈ w.1) (hc : ¬p ∣ P.N₁ s * P.d) : w.intValuation p = .exp (-1)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIntValuationPHolds(P: Parameters, s: Nat, p: Nat, w: FinitePlace)
+macro leanIntValuationPHolds(P, s, p, w) =
+  isPrime(p) ->
+  placeContainsNat(w, p) ->
+  (not divides(p, mulNat(levelTower(P, s), primeOf(P)))) ->
+  intValuationAt(w, natCastInteger(fieldOfPlace(w), p)) = EXP_MINUS_ONE
 
 // `intValuation_p`: `simp [*, natCast_notMem_sq, intValuation_eq_exp_neg_multiplicity, multiplicity_eq_of_dvd_of_not_dvd (k := 1)]`.
 hole leanIntValuationPInternals:

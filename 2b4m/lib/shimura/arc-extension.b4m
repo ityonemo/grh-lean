@@ -30,16 +30,193 @@ theory geometry <<< "../general/geometry.b4m"
 pred aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds = theta_structure.aTranslationHasALiftExactlyWhenTheCoordinateSpanIsPreservedHolds
 
 // lemma exists_hom_of_hasThetaCoords (hN : N.IsProjEmbedding A.hom) (hN_par : N.picClass.ParallelogramLaw) (hM_par : M.picClass.ParallelogramLaw) {μ : ℕ} {θ' : V → κ → ℂ} (h' : HasThetaCoords u.lattice (atGeneric s') M (μ • B) (χ ^ μ) θ') : ∃ ψ : A ⟶ A', IsAdditive ψ ∧ (∀ z : V, u.expMap z ≫ ψ = s' z) ∧ M.picClass.pull ψ.left = μ • N.picClass
-// opaque: Module, u.lattice, u.expMap, A'.hom, A.hom, B.dualLattice
+// lost: the finite complex space `V`, the valuation ring `O` with `ValuativeArc O`, the finite index types `ι`, `κ`, the `AddObj A'` structure and the typing of `ψ`
+// as a morphism `A ⟶ A'` are not tracked as type parameters.
 
-pred theExistsHomOfHasThetaCoordsFactHolds()
+macro theExistsHomOfHasThetaCoordsFactHolds =
+  forall a: OverScheme; forall a1: OverScheme; forall u: Uniformisation;
+  forall s1: SectionHomomorphism; forall nl: LineBundle; forall ml: LineBundle;
+  forall b: LatticeForm; forall chi: Multiplier; forall theta: ThetaCoordinates;
+  forall theta1: ThetaCoordinates; forall n: Nat; forall mu: Nat;
+    isAbelianScheme(a) ->
+    isUniformisationOf(u, a) ->
+    hasThetaCoords(uniformisationLattice(u), atGeneric(uniformisationSections(u)), nl, b, chi,
+      theta) ->
+    isPosRiemann(b) ->
+    homomorphismKillsLattice(s1, u) ->
+    natIsUnitInArc(n) ->
+    (forall x: SpacePoint;
+       inDualLattice(b, x) ->
+       (inUniformisationLattice(u, natMultiple(n, x)) and hasTranslationLiftAt(nl, u, x))) ->
+    isProper(a1) ->
+    isProjEmbedding(ml, a1) ->
+    isProjEmbedding(nl, a) ->
+    hasParallelogramLaw(nl) ->
+    hasParallelogramLaw(ml) ->
+    hasThetaCoords(uniformisationLattice(u), atGenericOfHomomorphism(s1), ml, formMultiple(mu, b),
+      multiplierPower(chi, mu), theta1) ->
+    exists psi: SchemeMorphism;
+      (isAdditive(psi) and
+       ((forall z: SpacePoint;
+           composeSection(uniformisationSection(u, z), psi) = homomorphismSection(s1, z)) and
+        pullPicClass(ml, psi) = picClassMultiple(mu, picClassOf(nl))))
 
 intheory theExistsHomOfHasThetaCoordsFact
 
-// lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V → κ → ℂ} {ν : A'.left ⟶ A'.left} {m : ℕ} (hm : n ^ 2 = m) (h_lift : ∀ z : V, s' z ≫ π = u.expMap z) (hf : HasThetaCoords u.lattice (atGeneric s') M B χ f) (hν_def : (n • 𝟙 A').left = ν) (h_cls : (((N.pull π.left).pull ν).mul (M.pow m)).picClass = ((M.pull ν).mul ((N.pull π.left).pow m)).picClass) : ∃ e : A ⟶ A', (∀ z : V, u.expMap z ≫ e = s' z) ∧ (M.pull e.left).picClass = N.picClass ∧ e ≫ π = 𝟙 A
-// opaque: the vocabulary of the quoted Lean statement
+sort Nat = complex_comparison.Nat
+sort SpacePoint = complex_comparison.SpacePoint
+sort LatticeForm = complex_comparison.LatticeForm
+sort Multiplier = complex_comparison.Multiplier
+sort OverScheme = complex_comparison.OverScheme
+sort SchemeSection = complex_comparison.SchemeSection
+sort PointFamily = complex_comparison.PointFamily
+sort Uniformisation = complex_comparison.Uniformisation
 
-pred aThetaCoordinatesModelOfAnArcExtendsToASectionOfTheLineBundleHolds()
+oper atGeneric = complex_comparison.atGeneric
+
+sort LineBundle = complex_comparison.LineBundle
+sort ThetaCoordinates = complex_comparison.ThetaCoordinates
+sort SchemeMorphism = kernel_ring.SchemeMorphism
+
+oper compose = kernel_ring.compose
+
+pred isAdditive = kernel_ring.isAdditive
+pred isAbelianScheme = complex_comparison.isAbelianScheme
+pred isProper = complex_comparison.isProper
+pred isUniformisationOf = complex_comparison.isUniformisationOf
+
+oper uniformisationSections = complex_comparison.uniformisationSections
+oper uniformisationLattice = complex_comparison.uniformisationLattice
+
+pred hasThetaCoords = complex_comparison.hasThetaCoords
+pred isPosRiemann = complex_comparison.isPosRiemann
+pred natIsUnitInArc = complex_comparison.natIsUnitInArc
+pred inDualLattice = complex_comparison.inDualLattice
+pred inUniformisationLattice = complex_comparison.inUniformisationLattice
+
+oper natMultiple = complex_comparison.natMultiple
+
+// Vocabulary of the quoted statements; the finite complex space `V`, the valuation ring `O` and the finite index types `ι`, `κ`
+// are not tracked as type parameters.
+// to relocate to lib/shimura/section-lifts.b4m
+// An additive map `s' : V →+ (𝟙_ _ ⟶ A')`.
+
+sort SectionHomomorphism
+
+// The Picard class of a line bundle.
+
+sort PicClass
+
+// `atGeneric s'`.
+
+oper atGenericOfHomomorphism(s: SectionHomomorphism) => PointFamily
+
+// `s' z`.
+
+oper homomorphismSection(s: SectionHomomorphism, z: SpacePoint) => SchemeSection
+
+// `u.expMap z`.
+
+oper uniformisationSection(u: Uniformisation, z: SpacePoint) => SchemeSection
+
+// `z ≫ ψ` for a section `z` and a morphism `ψ`.
+
+oper composeSection(t: SchemeSection, psi: SchemeMorphism) => SchemeSection
+
+// `𝟙 A`.
+
+oper identityMorphism(a: OverScheme) => SchemeMorphism
+
+// `(n • 𝟙 A').left`.
+
+oper nsmulIdentityOver(n: Nat, a: OverScheme) => SchemeMorphism
+
+// `N.IsProjEmbedding A.hom`.
+
+pred isProjEmbedding(l: LineBundle, a: OverScheme)
+
+// `N.picClass.ParallelogramLaw`.
+
+pred hasParallelogramLaw(l: LineBundle)
+
+// `N.picClass`.
+
+oper picClassOf(l: LineBundle) => PicClass
+
+// `μ • c` for a Picard class `c`.
+
+oper picClassMultiple(mu: Nat, c: PicClass) => PicClass
+
+// `N.pull f`.
+
+oper pullBundle(l: LineBundle, f: SchemeMorphism) => LineBundle
+
+// `N.mul M`.
+
+oper mulBundle(l: LineBundle, m: LineBundle) => LineBundle
+
+// `M.pow m`.
+
+oper powBundle(l: LineBundle, m: Nat) => LineBundle
+
+// `μ • B`.
+
+oper formMultiple(mu: Nat, b: LatticeForm) => LatticeForm
+
+// `χ ^ μ`.
+
+oper multiplierPower(chi: Multiplier, mu: Nat) => Multiplier
+
+// `n ^ 2 = m` in `ℕ`.
+
+pred isSquareOf(n: Nat, m: Nat)
+
+// `s' l = 0` for `l ∈ u.L`.
+
+pred homomorphismKillsLattice(s: SectionHomomorphism, u: Uniformisation)
+
+// For `a ∈ B.dualLattice`, `∃ Φ, IsTranslationLift N (u.expMap a) Φ`.
+
+pred hasTranslationLiftAt(l: LineBundle, u: Uniformisation, a: SpacePoint)
+
+// `(M.pull e.left).picClass`, with the pull-back along the underlying morphism of `e`.
+
+oper pullPicClass(l: LineBundle, e: SchemeMorphism) => PicClass
+
+// lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V → κ → ℂ} {ν : A'.left ⟶ A'.left} {m : ℕ} (hm : n ^ 2 = m) (h_lift : ∀ z : V, s' z ≫ π = u.expMap z) (hf : HasThetaCoords u.lattice (atGeneric s') M B χ f) (hν_def : (n • 𝟙 A').left = ν) (h_cls : (((N.pull π.left).pull ν).mul (M.pow m)).picClass = ((M.pull ν).mul ((N.pull π.left).pow m)).picClass) : ∃ e : A ⟶ A', (∀ z : V, u.expMap z ≫ e = s' z) ∧ (M.pull e.left).picClass = N.picClass ∧ e ≫ π = 𝟙 A
+// lost: the finite complex space `V`, the valuation ring `O` with `ValuativeArc O`, the finite index types `ι`, `κ`, the `AddObj A'` structure and the typing of `π`, `ν`, `e`
+// as morphisms between the displayed schemes are not tracked as type parameters; `.left` of a morphism over `Spec O` is the morphism itself.
+
+macro aThetaCoordinatesModelOfAnArcExtendsToASectionOfTheLineBundleHolds =
+  forall a: OverScheme; forall a1: OverScheme; forall u: Uniformisation;
+  forall s1: SectionHomomorphism; forall nl: LineBundle; forall ml: LineBundle;
+  forall b: LatticeForm; forall chi: Multiplier; forall theta: ThetaCoordinates;
+  forall f: ThetaCoordinates; forall n: Nat; forall m: Nat; forall pi: SchemeMorphism;
+  forall nu: SchemeMorphism;
+    isAbelianScheme(a) ->
+    isUniformisationOf(u, a) ->
+    hasThetaCoords(uniformisationLattice(u), atGeneric(uniformisationSections(u)), nl, b, chi,
+      theta) ->
+    isPosRiemann(b) ->
+    homomorphismKillsLattice(s1, u) ->
+    natIsUnitInArc(n) ->
+    (forall x: SpacePoint;
+       inDualLattice(b, x) ->
+       (inUniformisationLattice(u, natMultiple(n, x)) and hasTranslationLiftAt(nl, u, x))) ->
+    isProper(a1) ->
+    isProjEmbedding(ml, a1) ->
+    isAdditive(pi) ->
+    isSquareOf(n, m) ->
+    (forall z: SpacePoint;
+       composeSection(homomorphismSection(s1, z), pi) = uniformisationSection(u, z)) ->
+    hasThetaCoords(uniformisationLattice(u), atGenericOfHomomorphism(s1), ml, b, chi, f) ->
+    nsmulIdentityOver(n, a1) = nu ->
+    picClassOf(mulBundle(pullBundle(pullBundle(nl, pi), nu), powBundle(ml, m))) =
+      picClassOf(mulBundle(pullBundle(ml, nu), powBundle(pullBundle(nl, pi), m))) ->
+    exists e: SchemeMorphism;
+      ((forall z: SpacePoint;
+          composeSection(uniformisationSection(u, z), e) = homomorphismSection(s1, z)) and
+       (pullPicClass(ml, e) = picClassOf(nl) and compose(e, pi) = identityMorphism(a)))
 
 intheory aThetaCoordinatesModelOfAnArcExtendsToASectionOfTheLineBundle
 

@@ -6,14 +6,66 @@ theory adele_idempotent <<< "adele-idempotent.b4m"
 
 sort FinitePlace = adele_idempotent.FinitePlace
 
+// `P : Finset (FinPlace E)`; the number field E is carried by the sorts of this block.
+// to relocate to lib/adelic/adele-idempotent.b4m
+
+sort PlaceSet
+
+// `𝔸f E`
+
+sort FiniteAdele
+
+// `LocProd P`, the product of the E_w over w in P
+
+sort LocalFamily
+
+// an element of the completion E_w
+
+sort LocalElement
+
+// `adeleOfLocal P : LocProd P →ₙ+* 𝔸f E`, as a function
+
+sort LocalToAdeleMap
+
+// `w ∈ P`
+
+pred isPlaceIn(w: FinitePlace, p: PlaceSet)
+
+// `evalAt w a`
+
+oper evalAtPlace(w: FinitePlace, a: FiniteAdele) => LocalElement
+
+// `0 : E_w`
+
+oper zeroLocalAt(w: FinitePlace) => LocalElement
+
+// `adeleOfLocal P`
+
+oper adeleOfLocalMap(p: PlaceSet) => LocalToAdeleMap
+
+// `adeleOfLocal P y`
+
+oper adeleOfLocal(p: PlaceSet, y: LocalFamily) => FiniteAdele
+
+// `evalPlaces P x`
+
+oper evalPlaces(p: PlaceSet, x: FiniteAdele) => LocalFamily
+
+// `idem P * x`
+
+oper idemTimes(p: PlaceSet, x: FiniteAdele) => FiniteAdele
+
+// `Continuous f`
+
+pred isContinuousLocalToAdeleMap(f: LocalToAdeleMap)
 pred aMapIntoACompletionAtAnIdealOfAPrincipalIdealIsContinuousExactlyWhenItIsAtEveryComponentHolds = mathlib_e2.aMapIntoACompletionAtAnIdealOfAPrincipalIdealIsContinuousExactlyWhenItIsAtEveryComponentHolds
 pred anInclusionOfASubringWithTheSubspaceTopologyIsContinuousHolds = mathlib_e2.anInclusionOfASubringWithTheSubspaceTopologyIsContinuousHolds
 pred aMapIntoAProductIsContinuousExactlyWhenEachComponentIsHolds = mathlib_e2.aMapIntoAProductIsContinuousExactlyWhenEachComponentIsHolds
 
 // `continuous_adeleOfLocal`: Continuous (adeleOfLocal P)
-// opaque: continuity
 
-pred theAdeleOfALocalFamilyDependsContinuouslyOnTheFamilyHolds()
+macro theAdeleOfALocalFamilyDependsContinuouslyOnTheFamilyHolds =
+  forall p: PlaceSet; isContinuousLocalToAdeleMap(adeleOfLocalMap(p))
 
 intheory theAdeleOfALocalFamilyDependsContinuouslyOnTheFamily
 
@@ -46,9 +98,11 @@ proof
 qed
 
 // lemma evalAt_adeleOfLocal_of_notMem {w} (h : w ∉ S) x : evalAt w (adeleOfLocal S x) = 0
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theEvaluationOfTheAdeleOfALocalFamilyOffTheFamilyIsOneHolds()
+macro theEvaluationOfTheAdeleOfALocalFamilyOffTheFamilyIsOneHolds =
+  forall p: PlaceSet; forall w: FinitePlace;
+    (not isPlaceIn(w, p)) ->
+    forall y: LocalFamily; evalAtPlace(w, adeleOfLocal(p, y)) = zeroLocalAt(w)
 
 intheory theEvaluationOfTheAdeleOfALocalFamilyOffTheFamilyIsOne
 
@@ -71,9 +125,9 @@ proof
 qed
 
 // lemma adeleOfLocal_evalPlaces x : adeleOfLocal P (evalPlaces P x) = idem P * x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theAdeleOfTheEvaluationAtThePlacesIsTheComponentwiseProjectionHolds()
+macro theAdeleOfTheEvaluationAtThePlacesIsTheComponentwiseProjectionHolds =
+  forall p: PlaceSet; forall x: FiniteAdele; adeleOfLocal(p, evalPlaces(p, x)) = idemTimes(p, x)
 
 intheory theAdeleOfTheEvaluationAtThePlacesIsTheComponentwiseProjection
 
@@ -96,9 +150,9 @@ proof
 qed
 
 // @[simp] lemma evalPlaces_adeleOfLocal x : evalPlaces P (adeleOfLocal P x) = x
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theEvaluationAtThePlacesOfTheAdeleOfALocalFamilyIsTheFamilyHolds()
+macro theEvaluationAtThePlacesOfTheAdeleOfALocalFamilyIsTheFamilyHolds =
+  forall p: PlaceSet; forall y: LocalFamily; evalPlaces(p, adeleOfLocal(p, y)) = y
 
 intheory theEvaluationAtThePlacesOfTheAdeleOfALocalFamilyIsTheFamily
 

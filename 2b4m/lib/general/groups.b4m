@@ -18,11 +18,17 @@ theory peano <<< "std/peano.b4m"
 theory mathlib_dataexist <<< "../../mathlib-dataexist.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
 theory adele_idempotent <<< "../adelic/adele-idempotent.b4m"
+theory complex <<< "std/complex.b4m"
+theory integer <<< "std/integer.b4m"
 
 pred theMeanOfAConstantMultipleIsTheConstantMultipleOfTheMeanStatement = combinatorics.theMeanOfAConstantMultipleIsTheConstantMultipleOfTheMeanStatement
 pred theMeanOfASumOfFunctionsIsTheSumOfTheMeansStatement = combinatorics.theMeanOfASumOfFunctionsIsTheSumOfTheMeansStatement
 
 sort Nat = peano.Nat
+sort Real = mathlib_lib.Real
+sort Complex = mathlib_lib.Complex
+sort ComplexMatrix = mathlib_lib.ComplexMatrix
+sort RingHomomorphism = mathlib_lib.RingHomomorphism
 sort FinitePlace = mathlib_dataexist.FinitePlace
 sort Data = setup.Data
 sort UnitaryRepresentation = setup.UnitaryRepresentation
@@ -37,6 +43,396 @@ const ZERO_NAT = peano.ZERO
 oper fieldOfPlace = mathlib_dataexist.fieldOfPlace
 
 pred isCentralProjectionFamily = setup.isCentralProjectionFamily
+
+const ONE_REAL = real.ONE
+
+oper mulReal = real.mul
+oper re = complex.re
+oper conj = complex.conj
+
+// Lean `Matrix n n ℂ` and `n → ℂ` for a finite index type n: one sort of matrices, one of vectors, one of
+// index selectors `p : n → Prop` and one of indices, the index type itself is not tracked.
+// to relocate to lib/general/linear-algebra/base.b4m
+
+sort ComplexVector
+sort ComplexSubspace
+sort IndexSelector
+sort MatrixIndex
+sort SignFamily
+
+const ONE_MATRIX: ComplexMatrix
+
+oper transposeMatrix(x: ComplexMatrix) => ComplexMatrix
+oper conjugateTranspose(x: ComplexMatrix) => ComplexMatrix
+oper matrixMul(x: ComplexMatrix, y: ComplexMatrix) => ComplexMatrix
+oper matrixSub(x: ComplexMatrix, y: ComplexMatrix) => ComplexMatrix
+oper determinant(x: ComplexMatrix) => Complex
+oper entryOf(x: ComplexMatrix, i: MatrixIndex, j: MatrixIndex) => Complex
+oper operatorNorm(x: ComplexMatrix) => Real
+oper supNorm(v: ComplexVector) => Real
+oper starDot(v: ComplexVector, w: ComplexVector) => Complex
+oper mulVecComplex(x: ComplexMatrix, v: ComplexVector) => ComplexVector
+
+// `principalMinor x p`: the determinant of the submatrix of x on the indices satisfying p
+
+oper principalMinor(x: ComplexMatrix, p: IndexSelector) => Complex
+
+// `diagonal (if p · then 1 else 0)`
+
+oper diagonalIndicator(p: IndexSelector) => ComplexMatrix
+
+// `signMatrix ε`
+
+oper signMatrix(eps: SignFamily) => ComplexMatrix
+
+// `p i`
+
+pred isSelected(p: IndexSelector, i: MatrixIndex)
+
+// p is a selector on the index type of x
+
+pred isSelectorFor(p: IndexSelector, x: ComplexMatrix)
+
+// `Matrix.IsAccretive`: `(A + Aᴴ).PosDef`
+
+pred isAccretive(a: ComplexMatrix)
+
+// `Matrix.IsHermitian`
+
+pred isHermitian(a: ComplexMatrix)
+
+// `v ∈ S` for a complex subspace S of `m → ℂ`
+
+pred isInSubspace(v: ComplexVector, s: ComplexSubspace)
+
+// `x ∈ blockDiagAlg ε`
+
+pred isInBlockDiagAlg(eps: SignFamily, x: ComplexMatrix)
+
+// `z ≤ w` on ℂ is the partial order `re z ≤ re w ∧ im z = im w`
+
+macro lessOrEqualComplex(z, w) = lessOrEqualReal(re(z), re(w)) and im(z) = im(w)
+
+// Matrices, vectors and polynomials over a commutative ring A, a subring R of A and a ring homomorphism: one
+// sort each, the index types of Lean's `Matrix m n A` are not tracked.
+// to relocate to lib/general/linear-algebra/adelic-ring-defs.b4m
+
+sort RingElement
+sort Subring
+sort RingMatrix
+sort RingVector
+sort RingPolynomial
+
+pred isInSubring(a: RingElement, r: Subring)
+
+// two matrices have the same index types
+
+pred haveSameShape(m: RingMatrix, n: RingMatrix)
+
+// the column index type of m is the index type of v
+
+pred canMultiply(m: RingMatrix, v: RingVector)
+
+// `IsIntMatrix R M`: every entry of M lies in R
+
+pred isIntMatrix(r: Subring, m: RingMatrix)
+
+// `v ∈ intVectors R n`
+
+pred isIntVector(r: Subring, v: RingVector)
+
+// `k ∈ intGL n R`
+
+pred isInIntGL(r: Subring, k: RingMatrix)
+
+oper addRingMatrix(m: RingMatrix, n: RingMatrix) => RingMatrix
+oper subRingMatrix(m: RingMatrix, n: RingMatrix) => RingMatrix
+oper scaleRingMatrix(a: RingElement, m: RingMatrix) => RingMatrix
+oper transposeRingMatrix(m: RingMatrix) => RingMatrix
+oper inverseRingMatrix(k: RingMatrix) => RingMatrix
+oper mulRingMatrix(m: RingMatrix, n: RingMatrix) => RingMatrix
+oper mulVec(m: RingMatrix, v: RingVector) => RingVector
+
+// `Polynomial.aeval x q`, `Matrix.charpoly`, `Matrix.map`, `Polynomial.map`
+
+oper aevalMatrix(x: RingMatrix, q: RingPolynomial) => RingMatrix
+oper charpoly(m: RingMatrix) => RingPolynomial
+oper mapMatrix(psi: RingHomomorphism, m: RingMatrix) => RingMatrix
+oper mapPolynomial(psi: RingHomomorphism, q: RingPolynomial) => RingPolynomial
+
+// `IsUnit M` for a square matrix, `IsCoprime p q`
+
+pred isUnitMatrix(m: RingMatrix)
+pred isCoprime(p: RingPolynomial, q: RingPolynomial)
+
+// a group, its subgroups and the subgroup `classAut H K g`
+// to relocate to lib/general/groups.b4m
+
+sort GroupElement
+sort Subgroup
+
+pred isInSubgroup(a: GroupElement, h: Subgroup)
+
+oper mulGroup(a: GroupElement, b: GroupElement) => GroupElement
+oper inverseGroup(a: GroupElement) => GroupElement
+oper classAut(h: Subgroup, k: Subgroup, g: GroupElement) => Subgroup
+
+// Vocabulary of the converted statements below. A Lean type indexed by other types (`Matrix n m R`, `Representation ℂ G V`)
+// is one opaque sort; the index data is recovered through projections (`rowIndex`, `matrixRing`, `repGroup`).
+// A matrix is a RingMatrix; an element g of `GL n R` is a square RingMatrix that is a unit (`isGLElement`).
+// to relocate to lib/general/linear-algebra/base.b4m
+
+// a finite or arbitrary index type `n`, `m`, `c`, `ι`, `α`, `β`, and an element `i : n` of one
+
+sort IndexType
+sort Position
+
+pred hasPosition(index: IndexType, i: Position)
+pred isFiniteIndex(index: IndexType)
+
+// a commutative ring `R` with an involution (`[CommRing R] [StarRing R]`) and its elements
+
+sort StarRing
+sort RingHom
+
+oper ringOf(x: RingElement) => StarRing
+oper starOf(x: RingElement) => RingElement
+oper ambientRing(O: Subring) => StarRing
+oper subringAsRing(O: Subring) => StarRing
+
+const COMPLEX_RING: StarRing
+
+// ring homomorphisms `f : R →+* S` (also from a subring) and their action on elements
+
+oper sourceRing(f: RingHom) => StarRing
+oper applyHom(f: RingHom, x: RingElement) => RingElement
+oper applyToSubringElement(f: RingHom, O: Subring, x: RingElement) => RingElement
+
+pred isInjectiveRingHom(f: RingHom)
+pred isContinuousRingHom(f: RingHom)
+
+// matrices `Matrix n m R`: shape, entries, products, conjugate transposes and entrywise maps
+
+oper rowIndex(A: RingMatrix) => IndexType
+oper colIndex(A: RingMatrix) => IndexType
+oper matrixRing(A: RingMatrix) => StarRing
+oper ringEntry(A: RingMatrix, i: Position, j: Position) => RingElement
+oper conjugateTransposeRingMatrix(A: RingMatrix) => RingMatrix
+oper identityRingMatrix(index: IndexType, R: StarRing) => RingMatrix
+oper mapEntries(f: RingHom, A: RingMatrix) => RingMatrix
+oper intGLMap(f: RingHom, g: RingMatrix) => RingMatrix
+
+// `diagGL t`, `diagonal fun i ↦ ↑(t i)` for a family `t : n → Rˣ`
+
+sort ValueFamily
+
+oper familyIndex(t: ValueFamily) => IndexType
+oper valueAt(t: ValueFamily, i: Position) => RingElement
+
+pred isUnitValue(x: RingElement)
+
+oper diagGL(t: ValueFamily) => RingMatrix
+oper diagonalMatrix(t: ValueFamily) => RingMatrix
+
+// vectors `n → R`: shape, `star v` and `v ⬝ᵥ w`
+
+oper vectorIndex(v: RingVector) => IndexType
+oper vectorRing(v: RingVector) => StarRing
+oper starVector(v: RingVector) => RingVector
+oper dotProduct(v: RingVector, w: RingVector) => RingElement
+
+// topological spaces, their subsets, continuous maps and measures
+
+sort TopSpace
+sort PointSet
+sort TopMap
+sort Measure
+
+pred isOpenPointSet(s: PointSet)
+pred isClosedPointSet(s: PointSet)
+pred isCompactPointSet(s: PointSet)
+pred isCompactSpace(X: TopSpace)
+pred isOpensMeasurableSpace(X: TopSpace)
+pred isNormedGroupSpace(X: TopSpace)
+pred isContinuousMap(f: TopMap)
+pred isFiniteOnCompacts(nu: Measure)
+pred isIntegrableWith(f: TopMap, nu: Measure)
+
+oper setSpace(s: PointSet) => TopSpace
+oper preimage(f: TopMap, s: PointSet) => PointSet
+oper preimageUnderInclusion(s: PointSet, K: PointSet) => PointSet
+oper mapSource(f: TopMap) => TopSpace
+oper mapTarget(f: TopMap) => TopSpace
+oper measureSpace(nu: Measure) => TopSpace
+
+// the unitary group `U J` of a form J, its subgroups and its topology
+
+sort UnitarySubgroup
+sort PositionRelation
+
+pred isHausdorffRing(R: StarRing)
+
+// `IsTopologicalRing R`
+
+pred isTopologicalRing(R: StarRing)
+
+// `ContinuousStar R`
+
+pred hasContinuousStar(R: StarRing)
+
+oper unitaryGroupMap(f: RingHom, J: RingMatrix, Jp: RingMatrix) => TopMap
+oper unitaryGroupSpace(J: RingMatrix) => TopSpace
+oper unitarySubgroupForm(S: UnitarySubgroup) => RingMatrix
+
+pred isInUnitarySubgroup(g: RingMatrix, S: UnitarySubgroup)
+pred isClosedUnitarySubgroup(S: UnitarySubgroup)
+pred holdsAtPair(p: PositionRelation, i: Position, j: Position)
+
+// predicates `p : β → Prop`, equivalences `e : α ≃ β`, families `f : β → M` into a monoid `M`, integer weights `w : ι → ℤ`
+
+sort PositionPredicate
+sort Equivalence
+sort Carrier
+sort IntWeight
+
+pred holdsAt(p: PositionPredicate, y: Position)
+
+oper equivSource(e: Equivalence) => IndexType
+oper equivTarget(e: Equivalence) => IndexType
+oper applyEquivalence(e: Equivalence, x: Position) => Position
+oper familyCodomain(f: ValueFamily) => Carrier
+oper composeFamily(f: ValueFamily, e: Equivalence) => ValueFamily
+oper sumOverIndex(f: ValueFamily) => RingElement
+oper productOverIndex(f: ValueFamily) => RingElement
+
+pred isAdditiveCommutativeMonoid(M: Carrier)
+pred isCommutativeMonoid(M: Carrier)
+
+oper weightIndex(w: IntWeight) => IndexType
+oper weightAt(w: IntWeight, a: Position) => integer.Int
+
+// groups (possibly topological), homomorphisms, and the continuous characters `QZChar G` of a topological group
+
+sort GroupObject
+sort GroupHom
+sort QZCharacter
+sort QZElement
+sort DualMap
+
+pred isTopologicalGroup(G: GroupObject)
+pred isCompactGroup(G: GroupObject)
+pred isTotallyDisconnectedGroup(G: GroupObject)
+pred isCommutativeGroup(G: GroupObject)
+pred isFiniteGroup(G: GroupObject)
+pred isContinuousGroupHom(f: GroupHom)
+
+oper pointGroup(x: GroupElement) => GroupObject
+oper homSource(f: GroupHom) => GroupObject
+oper homTarget(f: GroupHom) => GroupObject
+oper applyGroupHom(f: GroupHom, x: GroupElement) => GroupElement
+oper qzCharGroup(chi: QZCharacter) => GroupObject
+oper abelianizationGroup(G: GroupObject) => GroupObject
+oper applyAbelianLift(chi: QZCharacter, x: GroupElement) => QZElement
+oper abelianLift(chi: QZCharacter) => TopMap
+oper kernelOfCharacter(chi: QZCharacter) => PointSet
+oper kernelOfLiftComposition(chi: QZCharacter, f: GroupHom) => PointSet
+oper dualMapSource(s: DualMap) => GroupObject
+oper dualMapTarget(s: DualMap) => GroupObject
+oper applyDualMap(s: DualMap, x: GroupElement, chi: QZCharacter) => QZElement
+oper homsToQZCount(A: GroupObject) => Nat
+oper groupCardinality(A: GroupObject) => Nat
+
+// complex-valued functions on a group, characters, virtual characters, class functions, group algebras and representations
+
+sort CoefficientSemiring
+sort ComplexGroupFunction
+sort ComplexMonoidHom
+sort GroupRepresentation
+sort AlgebraElement
+sort LinearMap
+sort MapFamily
+sort VectorSpaceObject
+sort VectorElement
+sort SemilinearMap
+
+const NATURAL_COEFFICIENTS: CoefficientSemiring
+
+pred isChar(f: ComplexGroupFunction)
+pred isClassFunction(f: ComplexGroupFunction)
+pred isInVirtualChars(S: CoefficientSemiring, f: ComplexGroupFunction)
+
+oper functionGroup(f: ComplexGroupFunction) => GroupObject
+oper asGroupFunction(l: ComplexMonoidHom) => ComplexGroupFunction
+oper composeWithHom(f: ComplexGroupFunction, p: GroupHom) => ComplexGroupFunction
+oper conjugateFunction(f: ComplexGroupFunction) => ComplexGroupFunction
+oper pointwiseProductFunction(
+  f: ComplexGroupFunction,
+  g: ComplexGroupFunction) => ComplexGroupFunction
+oper translatedComposition(
+  chi: ComplexGroupFunction,
+  i: GroupHom,
+  s: GroupElement) => ComplexGroupFunction
+oper finMean(f: ComplexGroupFunction) => complex.Complex
+oper classInner(f: ComplexGroupFunction, g: ComplexGroupFunction) => complex.Complex
+oper repGroup(rho: GroupRepresentation) => GroupObject
+oper repSpace(rho: GroupRepresentation) => VectorSpaceObject
+oper repCharacter(rho: GroupRepresentation) => ComplexGroupFunction
+
+pred isFiniteDimensionalRep(rho: GroupRepresentation)
+
+oper algebraElementGroup(e: AlgebraElement) => GroupObject
+oper groupAlgElem(f: ComplexGroupFunction) => AlgebraElement
+oper asAlgebraHom(rho: GroupRepresentation, e: AlgebraElement) => LinearMap
+oper translateFamily(rho: GroupRepresentation, e: AlgebraElement) => MapFamily
+oper sumOfMapFamily(F: MapFamily) => LinearMap
+oper zeroMap(V: VectorSpaceObject) => LinearMap
+
+// smooth representations, compact subgroups and the averaging operator `compactMean`
+
+pred isSmoothRep(rho: GroupRepresentation)
+pred isCompactSubgroup(H: Subgroup)
+
+oper subgroupOf(H: Subgroup) => GroupObject
+oper compactMean(rho: GroupRepresentation, H: Subgroup) => LinearMap
+oper applyLinearMap(T: LinearMap, x: VectorElement) => VectorElement
+oper applyRep(rho: GroupRepresentation, h: GroupElement, x: VectorElement) => VectorElement
+oper applySemilinear(phi: SemilinearMap, x: VectorElement) => VectorElement
+oper vectorSpace(x: VectorElement) => VectorSpaceObject
+oper semilinearSource(phi: SemilinearMap) => VectorSpaceObject
+
+pred isInTrivialLevelSpace(x: VectorElement, rho: GroupRepresentation, H: Subgroup)
+
+// finite adelic vector functions `(n → 𝔸f E) → ℂ`, the box `integralBox n Sᶜ` and the Haar measure `latticeMeasure E n`
+
+sort CMField = mathlib_lib.CMField
+sort FinitePlaceSet
+sort FinAdeleVectorFunction
+sort FinAdeleVectorSet
+
+oper placeSetField(S: FinitePlaceSet) => CMField
+oper vectorFunctionField(F: FinAdeleVectorFunction) => CMField
+oper vectorFunctionIndex(F: FinAdeleVectorFunction) => IndexType
+
+pred isContinuousVectorFunction(F: FinAdeleVectorFunction)
+pred isSchwartzBruhatAbove(S: FinitePlaceSet, psi: FinAdeleVectorFunction)
+
+oper pointwiseProductVectorFunction(
+  F: FinAdeleVectorFunction,
+  psi: FinAdeleVectorFunction) => FinAdeleVectorFunction
+oper integralBoxOffPlaces(E: CMField, index: IndexType, S: FinitePlaceSet) => FinAdeleVectorSet
+oper latticeMeasure(E: CMField, index: IndexType) => Measure
+
+pred isIntegrableOnVectorSet(F: FinAdeleVectorFunction, A: FinAdeleVectorSet, nu: Measure)
+
+macro isMatrixOver(A, I, K, R) = rowIndex(A) = I and colIndex(A) = K and matrixRing(A) = R
+macro isGLElement(g) = rowIndex(g) = colIndex(g) and isUnitMatrix(g)
+macro isInUnitaryGroup(g, J) =
+  mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(g), J), g) = J
+macro isProfiniteGroup(G) =
+  isTopologicalGroup(G) and isCompactGroup(G) and isTotallyDisconnectedGroup(G)
+macro commutesWithStar(f) =
+  forall x: RingElement;
+    ringOf(x) = sourceRing(f) -> applyHom(f, starOf(x)) = starOf(applyHom(f, x))
 
 // `IsCentralProj.self_adjoint`: a central idempotent e of ℂ[G] acts self-adjointly, B(ex, y) =
 // B(x, ey), for every G-invariant form B on V that is linear in y and semilinear in x for
@@ -536,9 +932,23 @@ proof
 qed
 
 // `mem_intGL`: a matrix g lies in GL_n(O) exactly when its entries and those of its inverse lie in O
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds()
+// Not expressed: the index type n is the row index of g.
+
+macro aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntriesHolds =
+  forall O: Subring; forall g: RingMatrix;
+    isGLElement(g) ->
+    isFiniteIndex(rowIndex(g)) ->
+    matrixRing(g) = ambientRing(O) ->
+    (isInIntGL(O, g) iff
+     ((forall i: Position; forall j: Position;
+         hasPosition(rowIndex(g), i) ->
+         hasPosition(rowIndex(g), j) ->
+         isInSubring(ringEntry(g, i, j), O)) and
+      (forall i: Position; forall j: Position;
+         hasPosition(rowIndex(g), i) ->
+         hasPosition(rowIndex(g), j) ->
+         isInSubring(ringEntry(inverseRingMatrix(g), i, j), O))))
 
 intheory aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntries
 
@@ -834,9 +1244,22 @@ qed
 
 // `IntegralPlace.measurableSet_unitaryLevel`.
 // `isClosed_U`: over a Hausdorff topological ring R the unitary group U J of a form J is a closed subset
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theUnitaryGroupOfAFormIsClosedHolds()
+// Not expressed: the topology of GL n R (the units of the matrix ring) and of its subset U J, carried by isClosedUnitarySubgroup.
+
+macro theUnitaryGroupOfAFormIsClosedHolds =
+  forall J: RingMatrix; forall S: UnitarySubgroup;
+    isFiniteIndex(rowIndex(J)) ->
+    rowIndex(J) = colIndex(J) ->
+    isHausdorffRing(matrixRing(J)) ->
+    isTopologicalRing(matrixRing(J)) ->
+    hasContinuousStar(matrixRing(J)) ->
+    unitarySubgroupForm(S) = J ->
+    (forall g: RingMatrix;
+       isGLElement(g) ->
+       isMatrixOver(g, rowIndex(J), rowIndex(J), matrixRing(J)) ->
+       (isInUnitarySubgroup(g, S) iff isInUnitaryGroup(g, J))) ->
+    isClosedUnitarySubgroup(S)
 
 hole theUnitaryGroupOfAFormIsClosedInternals:
   mathlib_g2.theSetWhereTwoContinuousMapsAgreeIsClosedHolds() ->
@@ -856,9 +1279,19 @@ proof
 qed
 
 // lemma map_conjTranspose_mul_mul (hf : ∀ x, f (star x) = star (f x)) (z B : Matrix n n R) : (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aMapCommutingWithTheStarCarriesAConjugateOfAMatrixToTheConjugateOfTheImageHolds()
+macro aMapCommutingWithTheStarCarriesAConjugateOfAMatrixToTheConjugateOfTheImageHolds =
+  forall index: IndexType;
+    isFiniteIndex(index) ->
+    forall f: RingHom;
+      commutesWithStar(f) ->
+      forall z: RingMatrix; forall B: RingMatrix;
+        isMatrixOver(z, index, index, sourceRing(f)) ->
+        isMatrixOver(B, index, index, sourceRing(f)) ->
+        mapEntries(f, mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(z), B), z)) =
+          mulRingMatrix(
+            mulRingMatrix(conjugateTransposeRingMatrix(mapEntries(f, z)), mapEntries(f, B)),
+            mapEntries(f, z))
 
 hole aMapCommutingWithTheStarCarriesAConjugateOfAMatrixToTheConjugateOfTheImageInternals:
   mathlib_g2.theConjugateTransposeCommutesWithAStarRingHomomorphismHolds() ->
@@ -879,9 +1312,20 @@ proof
 qed
 
 // `gram_mul`: lemma gram_mul {c} [Fintype m] (X : Matrix n m R) (J : Matrix n n R) (Y : Matrix m c R) : (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y
-// opaque: Fintype, Matrix, instance [Fintype m]
 
-pred theGramMulFactHolds()
+macro theGramMulFactHolds =
+  forall n: IndexType; forall m: IndexType; forall c: IndexType; forall R: StarRing;
+    isFiniteIndex(n) ->
+    isFiniteIndex(m) ->
+    forall X: RingMatrix; forall J: RingMatrix; forall Y: RingMatrix;
+      isMatrixOver(X, n, m, R) ->
+      isMatrixOver(J, n, n, R) ->
+      isMatrixOver(Y, m, c, R) ->
+      mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(mulRingMatrix(X, Y)), J),
+        mulRingMatrix(X, Y)) =
+        mulRingMatrix(
+          mulRingMatrix(conjugateTransposeRingMatrix(Y),
+            mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(X), J), X)), Y)
 
 hole theGramMulFactInternals:
   mathlib_g2.theProductOfMatricesIsAssociativeHolds() -> theGramMulFactHolds()
@@ -899,10 +1343,27 @@ proof
 qed
 
 // `reindex_equiv`: lemma reindex_equiv {F α β} [EquivLike F α β] (e : F) : (∀ {p : β → _}, (∀ y, p y) ↔ ∀ x, p (e x)) ∧ (∀ {p : β → _}, (∃ y, p y) ↔ ∃ x, p (e x)) ∧ ∀ [Fintype α] [Fintype β] {M : Type} (f : β → M), (∀ [AddCommMonoid M], ∑ i, f i = ∑ i, f (e i)) ∧ ∀ [CommMonoid M], ∏ i, f i = ∏ i, f (e i)
-// opaque: Fintype, finite products over a Finset, finite sums over a Finset, instance [EquivLike F α β], instance [Fintype α], instance [Fintype β], instance [AddCommMonoid M], instance [CommMonoid M]
-// opaque: Finset, Fintype, finite products over a Finset, finite sums over a Finset, instance [EquivLike F α β], instance [Fintype α], instance [Fintype β], instance [AddCommMonoid M], instance [CommMonoid M]
 
-pred theReindexEquivFactHolds()
+// Not expressed: `EquivLike F α β` is an equivalence e : α ≃ β; `∀ {p : β → _}` ranges over PositionPredicate.
+
+macro theReindexEquivFactHolds =
+  forall alpha: IndexType; forall beta: IndexType; forall e: Equivalence;
+    equivSource(e) = alpha ->
+    equivTarget(e) = beta ->
+    ((forall p: PositionPredicate;
+        ((forall y: Position; hasPosition(beta, y) -> holdsAt(p, y)) iff
+         (forall x: Position; hasPosition(alpha, x) -> holdsAt(p, applyEquivalence(e, x))))) and
+     (forall p: PositionPredicate;
+        ((exists y: Position; hasPosition(beta, y) and holdsAt(p, y)) iff
+         (exists x: Position; hasPosition(alpha, x) and holdsAt(p, applyEquivalence(e, x))))) and
+     (isFiniteIndex(alpha) ->
+      isFiniteIndex(beta) ->
+      forall f: ValueFamily;
+        familyIndex(f) = beta ->
+        ((isAdditiveCommutativeMonoid(familyCodomain(f)) ->
+          sumOverIndex(f) = sumOverIndex(composeFamily(f, e))) and
+         (isCommutativeMonoid(familyCodomain(f)) ->
+          productOverIndex(f) = productOverIndex(composeFamily(f, e))))))
 
 hole theReindexEquivFactInternals:
   mathlib_g2.aSumOverAFiniteSetEqualsTheSumOverTheFibresOfAMapHolds() -> theReindexEquivFactHolds()
@@ -920,10 +1381,20 @@ proof
       a-sum-over-a-finite-set-equals-the-sum-over-the-fibres-of-a-map]
 qed
 
-// `gram_invariant`: lemma gram_invariant {a b} (A : Matrix n a R) (B : Matrix n b R) : (g.1.1 * A)á´´ * J * (g.1.1 * B) = Aá´´ * J * B
-// opaque: Matrix
+// `gram_invariant`: lemma gram_invariant {a b} (A : Matrix n a R) (B : Matrix n b R) : (g.1.1 * A)ᴴ * J * (g.1.1 * B) = Aᴴ * J * B
 
-pred theGramInvariantFactHolds()
+macro theGramInvariantFactHolds =
+  forall J: RingMatrix; forall g: RingMatrix;
+    isGLElement(g) ->
+    isFiniteIndex(rowIndex(J)) ->
+    isMatrixOver(J, rowIndex(g), rowIndex(g), matrixRing(g)) ->
+    isInUnitaryGroup(g, J) ->
+    forall a: IndexType; forall b: IndexType; forall A: RingMatrix; forall B: RingMatrix;
+      isMatrixOver(A, rowIndex(g), a, matrixRing(g)) ->
+      isMatrixOver(B, rowIndex(g), b, matrixRing(g)) ->
+      mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(mulRingMatrix(g, A)), J),
+        mulRingMatrix(g, B)) =
+        mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(A), J), B)
 
 hole theGramInvariantFactInternals:
   mathlib_g2.theProductOfMatricesIsAssociativeHolds() ->
@@ -947,9 +1418,14 @@ proof
 qed
 
 // `coe_diagGL`: @[simp] lemma coe_diagGL (t : n → Rˣ) : (diagGL t).1 = diagonal fun i ↦ ↑(t i)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theCoeDiagGLFactHolds()
+// Not expressed: the family of units `t : n → Rˣ` is a ValueFamily whose values are units; the coercion `↑(t i)` is the identity on RingElement.
+
+macro theCoeDiagGLFactHolds =
+  forall t: ValueFamily;
+    isFiniteIndex(familyIndex(t)) ->
+    (forall i: Position; hasPosition(familyIndex(t), i) -> isUnitValue(valueAt(t, i))) ->
+    diagGL(t) = diagonalMatrix(t)
 
 hole theCoeDiagGLFactInternals: theCoeDiagGLFactHolds()
 
@@ -962,10 +1438,14 @@ proof
     [by cite theCoeDiagGLFactInternals]
 qed
 
-// `preimage_of_continuous`: lemma IsOpen.preimage_of_continuous (h : IsOpen s) (c : Continuous f
-// opaque: continuity, topology, IsOpen.preimage_of_continuous
+// `preimage_of_continuous`: lemma IsOpen.preimage_of_continuous (h : IsOpen s) (c : Continuous f := by fun_prop) : IsOpen (f ⁻¹' s)
 
-pred thePreimageOfContinuousFactHolds()
+macro thePreimageOfContinuousFactHolds =
+  forall s: PointSet; forall f: TopMap;
+    mapTarget(f) = setSpace(s) ->
+    isOpenPointSet(s) ->
+    isContinuousMap(f) ->
+    isOpenPointSet(preimage(f, s))
 
 hole thePreimageOfContinuousFactInternals: thePreimageOfContinuousFactHolds()
 
@@ -978,10 +1458,14 @@ proof
     [by cite thePreimageOfContinuousFactInternals]
 qed
 
-// `preimage_val`: lemma IsCompact.preimage_val (k : IsCompact K) (h : IsClosed s
-// opaque: IsCompact.preimage_val
+// `preimage_val`: lemma IsCompact.preimage_val (k : IsCompact K) (h : IsClosed s := by infer_instance) : IsCompact (s ↓∩ K)
 
-pred thePreimageValFactHolds()
+macro thePreimageValFactHolds =
+  forall s: PointSet; forall K: PointSet;
+    setSpace(s) = setSpace(K) ->
+    isCompactPointSet(K) ->
+    isClosedPointSet(s) ->
+    isCompactPointSet(preimageUnderInclusion(s, K))
 
 hole thePreimageValFactInternals:
   mathlib_g2.theInclusionOfAClosedSubsetIsAProperMapHolds() ->
@@ -1005,9 +1489,21 @@ proof
 qed
 
 // `int_weight_induction`: lemma Finite.int_weight_induction {ι : Type*} [Finite ι] (w : ι → ℤ) {P : ι → Prop} : (∀ a, (∀ b, w b < w a → P b) → P a) → ∀ a, P a
-// opaque: Finite.int_weight_induction, instance [Finite ι]
 
-pred theIntWeightInductionFactHolds()
+macro theIntWeightInductionFactHolds =
+  forall index: IndexType;
+    isFiniteIndex(index) ->
+    forall w: IntWeight;
+      weightIndex(w) = index ->
+      forall P: PositionPredicate;
+        (forall a: Position;
+           hasPosition(index, a) ->
+           (forall b: Position;
+              hasPosition(index, b) ->
+              integer.lessThan(weightAt(w, b), weightAt(w, a)) ->
+              holdsAt(P, b)) ->
+           holdsAt(P, a)) ->
+        forall a: Position; hasPosition(index, a) -> holdsAt(P, a)
 
 hole theIntWeightInductionFactInternals:
   mathlib_g2.aTransitiveIrreflexiveRelationOnAFiniteTypeIsWellFoundedHolds() ->
@@ -1027,9 +1523,21 @@ proof
 qed
 
 // `intGL.map_apply`: [Lean: lemma map_apply i j : map f k i j = f ⟨_, (mem_intGL.1 k.2).1 i j⟩]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIntGLMapApplyHolds()
+// Not expressed: the membership proof `(mem_intGL.1 k.2).1 i j` that the entry of k lies in O; the entry is in O because k lies in intGL n O.
+
+macro theLemmaIntGLMapApplyHolds =
+  forall O: Subring; forall f: RingHom;
+    sourceRing(f) = subringAsRing(O) ->
+    forall k: RingMatrix;
+      isGLElement(k) ->
+      isFiniteIndex(rowIndex(k)) ->
+      matrixRing(k) = ambientRing(O) ->
+      isInIntGL(O, k) ->
+      forall i: Position; forall j: Position;
+        hasPosition(rowIndex(k), i) ->
+        hasPosition(rowIndex(k), j) ->
+        ringEntry(intGLMap(f, k), i, j) = applyToSubringElement(f, O, ringEntry(k, i, j))
 
 hole theLemmaIntGLMapApplyInternals:
   mathlib_d2.aMonoidHomomorphismSendsInversesToInversesHolds() -> theLemmaIntGLMapApplyHolds()
@@ -1048,9 +1556,23 @@ proof
 qed
 
 // `IsCompact.integrableOn`: [Lean: lemma integrableOn {F} (f : Continuous F) : IntegrableOn (fun x ↦ F x * Ψ x) (integralBox n Sᶜ) (latticeMeasure ..)]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaIsCompactIntegrableOnHolds()
+// Not expressed: the measurable structure of the finite adelic vectors, and the instance [IsCMField E].
+
+macro theLemmaIsCompactIntegrableOnHolds =
+  forall E: CMField; forall index: IndexType; forall S: FinitePlaceSet;
+  forall psi: FinAdeleVectorFunction;
+    isFiniteIndex(index) ->
+    placeSetField(S) = E ->
+    vectorFunctionField(psi) = E ->
+    vectorFunctionIndex(psi) = index ->
+    isSchwartzBruhatAbove(S, psi) ->
+    forall F: FinAdeleVectorFunction;
+      vectorFunctionField(F) = E ->
+      vectorFunctionIndex(F) = index ->
+      isContinuousVectorFunction(F) ->
+      isIntegrableOnVectorSet(pointwiseProductVectorFunction(F, psi),
+        integralBoxOffPlaces(E, index, S), latticeMeasure(E, index))
 
 hole theLemmaIsCompactIntegrableOnInternals:
   mathlib_g2.aContinuousFunctionOnACompactSetIsIntegrableHolds() ->
@@ -1069,10 +1591,20 @@ proof
       a-continuous-function-on-a-compact-set-is-integrable]
 qed
 
-// `continuous_map`: [Lean: lemma continuous_map [TopologicalSpace R] [TopologicalSpace S] (hf : Continuous f]
-// opaque: the vocabulary of the quoted Lean statement
+// `continuous_map`: [Lean: lemma continuous_map [TopologicalSpace R] [TopologicalSpace S] (hf : Continuous f := by fun_prop) {h J' h'} : Continuous (map f h h' : U J → U J')]
 
-pred theLemmaContinuousMapHolds()
+// Not expressed: the topologies of R and S are those of the ring hom f; the continuity statement is on the induced map of the subspaces U J and U J' of GL n R and GL n S.
+
+macro theLemmaContinuousMapHolds =
+  forall f: RingHom;
+    commutesWithStar(f) ->
+    isContinuousRingHom(f) ->
+    forall J: RingMatrix; forall Jp: RingMatrix;
+      isFiniteIndex(rowIndex(J)) ->
+      rowIndex(J) = colIndex(J) ->
+      matrixRing(J) = sourceRing(f) ->
+      mapEntries(f, J) = Jp ->
+      isContinuousMap(unitaryGroupMap(f, J, Jp))
 
 hole theLemmaContinuousMapInternals:
   mathlib_g2.aMapIntoASubtypeIsContinuousWhenItsValueMapIsContinuousHolds() ->
@@ -1091,10 +1623,14 @@ proof
       a-map-into-a-subtype-is-continuous-when-its-value-map-is-continuous]
 qed
 
-// `IsCompact.preimage_val`: [Lean: lemma preimage_val (k : IsCompact K) (h : IsClosed s]
-// opaque: the vocabulary of the quoted Lean statement
+// `IsCompact.preimage_val`: [Lean: lemma preimage_val (k : IsCompact K) (h : IsClosed s := by infer_instance) : IsCompact (s ↓∩ K)]
 
-pred theLemmaIsCompactPreimageValHolds()
+macro theLemmaIsCompactPreimageValHolds =
+  forall s: PointSet; forall K: PointSet;
+    setSpace(s) = setSpace(K) ->
+    isCompactPointSet(K) ->
+    isClosedPointSet(s) ->
+    isCompactPointSet(preimageUnderInclusion(s, K))
 
 hole theLemmaIsCompactPreimageValInternals:
   mathlib_g2.theInclusionOfAClosedSubsetIsAProperMapHolds() ->
@@ -1118,10 +1654,22 @@ proof
       the-inverse-image-of-a-compact-set-under-a-proper-map-is-compact]
 qed
 
-// `integrable_of_compactSpace` (`lib/general/groups.b4m`): `lemma integrable_of_compactSpace [CompactSpace X] (c : Continuous f`
-// opaque: continuity, instance [CompactSpace X]
+// `integrable_of_compactSpace` (`lib/general/groups.b4m`): `lemma integrable_of_compactSpace [CompactSpace X] (c : Continuous f := by fun_prop (disch := simp)) : Integrable f ν`
 
-pred theIntegrableOfCompactSpaceResultHolds()
+// Not expressed: `E` is the target space of f, a normed additive commutative group.
+
+macro theIntegrableOfCompactSpaceResultHolds =
+  forall X: TopSpace;
+    isCompactSpace(X) ->
+    isOpensMeasurableSpace(X) ->
+    forall nu: Measure;
+      measureSpace(nu) = X ->
+      isFiniteOnCompacts(nu) ->
+      forall f: TopMap;
+        mapSource(f) = X ->
+        isNormedGroupSpace(mapTarget(f)) ->
+        isContinuousMap(f) ->
+        isIntegrableWith(f, nu)
 
 hole theIntegrableOfCompactSpaceResultInternals:
   mathlib_g2.aContinuousFunctionOnACompactSpaceIsIntegrableHolds() ->
@@ -1141,9 +1689,26 @@ proof
 qed
 
 // `mem_range_map` (`lib/general/groups.b4m`): `lemma mem_range_map (inj : Injective f) (hJ : IsUnit J) {J'} (h : J.map f = J') {g M} (e : M.map f = ↑g) : ∃ k, k.1.1 = M ∧ map f hf h k = g`
-// opaque: J.map, M.map
 
-pred theMemRangeMapResultHolds()
+macro theMemRangeMapResultHolds =
+  forall f: RingHom;
+    commutesWithStar(f) ->
+    isInjectiveRingHom(f) ->
+    forall J: RingMatrix; forall Jp: RingMatrix;
+      isFiniteIndex(rowIndex(J)) ->
+      rowIndex(J) = colIndex(J) ->
+      matrixRing(J) = sourceRing(f) ->
+      isUnitMatrix(J) ->
+      mapEntries(f, J) = Jp ->
+      forall g: RingMatrix;
+        isGLElement(g) ->
+        forall M: RingMatrix;
+          rowIndex(g) = rowIndex(J) ->
+          isInUnitaryGroup(g, Jp) ->
+          isMatrixOver(M, rowIndex(J), rowIndex(J), sourceRing(f)) ->
+          mapEntries(f, M) = g ->
+          exists k: RingMatrix;
+            isGLElement(k) and isInUnitaryGroup(k, J) and k = M and mapEntries(f, k) = g
 
 hole theMemRangeMapResultInternals:
   mathlib_g2.theConjugateTransposeCommutesWithAStarRingHomomorphismHolds() ->
@@ -1163,9 +1728,20 @@ proof
 qed
 
 // `form_mulVec_mulVec` (`lib/general/groups.b4m`): `lemma form_mulVec_mulVec x y : star (g *ᵥ x) ⬝ᵥ J *ᵥ g *ᵥ y = star x ⬝ᵥ J *ᵥ y`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theFormMulVecMulVecResultHolds()
+macro theFormMulVecMulVecResultHolds =
+  forall J: RingMatrix; forall g: RingMatrix;
+    isGLElement(g) ->
+    isFiniteIndex(rowIndex(J)) ->
+    isMatrixOver(J, rowIndex(g), rowIndex(g), matrixRing(g)) ->
+    isInUnitaryGroup(g, J) ->
+    forall x: RingVector; forall y: RingVector;
+      vectorIndex(x) = rowIndex(g) ->
+      vectorRing(x) = matrixRing(g) ->
+      vectorIndex(y) = rowIndex(g) ->
+      vectorRing(y) = matrixRing(g) ->
+      dotProduct(starVector(mulVec(g, x)), mulVec(J, mulVec(g, y))) =
+        dotProduct(starVector(x), mulVec(J, y))
 
 hole theFormMulVecMulVecResultInternals:
   mathlib_g2.theDotProductWithAMatrixVectorProductMovesTheMatrixAcrossHolds() ->
@@ -1190,9 +1766,26 @@ proof
 qed
 
 // `isClosed_of_entries_eq_one` (`lib/general/groups.b4m`): `lemma isClosed_of_entries_eq_one {S : Subgroup (U J)} {p : _ → _ → Prop} (h : ∀ {g}, g ∈ S ↔ ∀ i j, p i j → g.1.1 i j = (1 : Matrix ..) i j) : @IsClosed (U J) _ S`
-// opaque: Matrix, Subgroup
 
-pred theIsClosedOfEntriesEqOneResultHolds()
+macro theIsClosedOfEntriesEqOneResultHolds =
+  forall J: RingMatrix; forall S: UnitarySubgroup;
+    isFiniteIndex(rowIndex(J)) ->
+    rowIndex(J) = colIndex(J) ->
+    isHausdorffRing(matrixRing(J)) ->
+    unitarySubgroupForm(S) = J ->
+    forall p: PositionRelation;
+      (forall g: RingMatrix;
+         isGLElement(g) ->
+         isMatrixOver(g, rowIndex(J), rowIndex(J), matrixRing(J)) ->
+         isInUnitaryGroup(g, J) ->
+         (isInUnitarySubgroup(g, S) iff
+          (forall i: Position; forall j: Position;
+             hasPosition(rowIndex(J), i) ->
+             hasPosition(rowIndex(J), j) ->
+             holdsAtPair(p, i, j) ->
+             ringEntry(g, i, j) =
+               ringEntry(identityRingMatrix(rowIndex(J), matrixRing(J)), i, j)))) ->
+      isClosedUnitarySubgroup(S)
 
 hole theIsClosedOfEntriesEqOneResultInternals:
   mathlib_g2.aSetContainingItsClosureIsClosedHolds() -> theIsClosedOfEntriesEqOneResultHolds()
@@ -1211,9 +1804,15 @@ proof
 qed
 
 // `U.coe_inv` (`lib/general/groups.b4m`): Lean signature: lemma coe_inv (hJ : J * J = 1) (g : U J) : g⁻¹ = J * g.1.1ᴴ * J
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUCoeInvHolds()
+macro leanUCoeInvHolds =
+  forall J: RingMatrix; forall g: RingMatrix;
+    isGLElement(g) ->
+    isFiniteIndex(rowIndex(J)) ->
+    isMatrixOver(J, rowIndex(g), rowIndex(g), matrixRing(g)) ->
+    mulRingMatrix(J, J) = identityRingMatrix(rowIndex(J), matrixRing(J)) ->
+    isInUnitaryGroup(g, J) ->
+    inverseRingMatrix(g) = mulRingMatrix(mulRingMatrix(J, conjugateTransposeRingMatrix(g)), J)
 
 hole leanUCoeInvInternals: leanUCoeInvHolds()
 
@@ -1227,9 +1826,11 @@ proof
 qed
 
 // `signMatrix_mul_self` (`lib/general/groups.b4m`): `lemma signMatrix_mul_self : signMatrix ε * signMatrix ε = 1`
-// opaque: Matrix
 
-pred theSignMatrixMulSelfResultHolds()
+// Not expressed: the index type n of ε; the matrices are over ℂ and the unit matrix ONE_MATRIX has no index type.
+
+macro theSignMatrixMulSelfResultHolds =
+  forall e: SignFamily; matrixMul(signMatrix(e), signMatrix(e)) = ONE_MATRIX
 
 hole theSignMatrixMulSelfResultInternals:
   mathlib_g2.theIntegerCastOfAProductIsTheProductOfTheCastsHolds() ->
@@ -1249,9 +1850,17 @@ proof
 qed
 
 // `gram_inv_of_gram_eq` (`Lib/General/Groups/ValuationPair`): Lean signature: lemma gram_inv_of_gram_eq {J J'} {x : GL n R} (h : x.1ᴴ * J * x = J') : x⁻¹.1ᴴ * J' * x⁻¹ = J
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanGramInvOfGramEqHolds()
+macro leanGramInvOfGramEqHolds =
+  forall J: RingMatrix; forall Jp: RingMatrix; forall x: RingMatrix;
+    isGLElement(x) ->
+    isFiniteIndex(rowIndex(x)) ->
+    isMatrixOver(J, rowIndex(x), rowIndex(x), matrixRing(x)) ->
+    isMatrixOver(Jp, rowIndex(x), rowIndex(x), matrixRing(x)) ->
+    mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(x), J), x) = Jp ->
+    mulRingMatrix(mulRingMatrix(conjugateTransposeRingMatrix(inverseRingMatrix(x)), Jp),
+      inverseRingMatrix(x)) =
+      J
 
 hole leanGramInvOfGramEqInternals: leanGramInvOfGramEqHolds()
 
@@ -1265,9 +1874,11 @@ proof
 qed
 
 // `continuous_abelianLift` (`Lib/General/Groups/ArtinDefs`): Lean signature: @[fun_prop] lemma continuous_abelianLift : Continuous (abelianLift χ)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanContinuousAbelianLiftHolds()
+macro leanContinuousAbelianLiftHolds =
+  forall G: GroupObject;
+    isTopologicalGroup(G) ->
+    forall chi: QZCharacter; qzCharGroup(chi) = G -> isContinuousMap(abelianLift(chi))
 
 hole leanContinuousAbelianLiftInternals:
   mathlib_k3.aContinuousMapConstantOnTheFibresOfAQuotientMapLiftsToAContinuousMapOnTheQuotientHolds() ->
@@ -1287,9 +1898,8 @@ proof
 qed
 
 // `isOpen_ker` (`Lib/General/Groups/ArtinDefs`): Lean signature: lemma isOpen_ker : (ker χ).IsOpen
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsOpenKerHolds()
+macro leanIsOpenKerHolds = forall chi: QZCharacter; isOpenPointSet(kernelOfCharacter(chi))
 
 hole leanIsOpenKerInternals: leanIsOpenKerHolds()
 
@@ -1303,9 +1913,16 @@ proof
 qed
 
 // `abelianization_ext` (`Lib/General/Groups/ArtinDefs`): Lean signature: @[ext] lemma abelianization_ext {g g'} (h : ∀ χ : QZChar G, abelianLift χ g = abelianLift χ g') : g = g'
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanAbelianizationExtHolds()
+macro leanAbelianizationExtHolds =
+  forall G: GroupObject;
+    isProfiniteGroup(G) ->
+    forall g: GroupElement; forall gp: GroupElement;
+      pointGroup(g) = abelianizationGroup(G) ->
+      pointGroup(gp) = abelianizationGroup(G) ->
+      (forall chi: QZCharacter;
+         qzCharGroup(chi) = G -> applyAbelianLift(chi, g) = applyAbelianLift(chi, gp)) ->
+      g = gp
 
 hole leanAbelianizationExtInternals:
   aCharacterOfAProfiniteGroupThatKillsASubgroupAlsoKillsAnyElementOfTheClosedSubgroupGeneratedByAbelianLiftsStatement() ->
@@ -1330,9 +1947,19 @@ proof
 qed
 
 // `continuous_iff_isOpen_ker` (`Lib/General/Groups/ArtinDefs`): Lean signature: lemma continuous_iff_isOpen_ker [TopologicalSpace C] [IsTopologicalGroup C] {f : C →* _} : Continuous f ↔ ∀ χ : QZChar G, ((abelianLift χ).comp f).ker.IsOpen
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanContinuousIffIsOpenKerHolds()
+macro leanContinuousIffIsOpenKerHolds =
+  forall G: GroupObject;
+    isProfiniteGroup(G) ->
+    forall C: GroupObject;
+      isCommutativeGroup(C) ->
+      isTopologicalGroup(C) ->
+      forall f: GroupHom;
+        homSource(f) = C ->
+        homTarget(f) = abelianizationGroup(G) ->
+        (isContinuousGroupHom(f) iff
+         (forall chi: QZCharacter;
+            qzCharGroup(chi) = G -> isOpenPointSet(kernelOfLiftComposition(chi, f))))
 
 hole leanContinuousIffIsOpenKerInternals:
   leanAbelianizationExtHolds() ->
@@ -1365,9 +1992,20 @@ proof
 qed
 
 // `exists_hom_abelianLift_eq` (`Lib/General/Groups/ArtinDefs`): Lean signature: lemma exists_hom_abelianLift_eq {X} [Group X] (s : Additive X →+ QZChar G →+ QZ) : ∃ f : X →* _, ∀ χ x, abelianLift χ (f x) = .ofAdd (s (.ofMul x) χ)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsHomAbelianLiftEqHolds()
+macro leanExistsHomAbelianLiftEqHolds =
+  forall G: GroupObject;
+    isProfiniteGroup(G) ->
+    forall X: GroupObject; forall s: DualMap;
+      dualMapSource(s) = X ->
+      dualMapTarget(s) = G ->
+      exists f: GroupHom;
+        homSource(f) = X and
+        homTarget(f) = abelianizationGroup(G) and
+        (forall chi: QZCharacter; forall x: GroupElement;
+           qzCharGroup(chi) = G ->
+           pointGroup(x) = X ->
+           applyAbelianLift(chi, applyGroupHom(f, x)) = applyDualMap(s, x, chi))
 
 hole leanExistsHomAbelianLiftEqInternals:
   leanIsOpenKerHolds() ->
@@ -1391,9 +2029,10 @@ proof
 qed
 
 // `card_hom_QZ` (`Lib/General/Groups/RatModInt`): Lean signature: @[simp] lemma card_hom_QZ : Nat.card (A →+ QZ) = .card A
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanCardHomQZHolds()
+macro leanCardHomQZHolds =
+  forall A: GroupObject;
+    isCommutativeGroup(A) -> isFiniteGroup(A) -> homsToQZCount(A) = groupCardinality(A)
 
 hole leanCardHomQZInternals:
   (forall n: Nat;
@@ -1424,9 +2063,9 @@ proof
 qed
 
 // `isChar_of_mem_virtualChars` (`Lib/General/Groups/VirtualCharacters`): Lean signature: lemma isChar_of_mem_virtualChars (h : f ∈ virtualChars ℕ G) : IsChar f
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanIsCharOfMemVirtualCharsHolds()
+macro leanIsCharOfMemVirtualCharsHolds =
+  forall f: ComplexGroupFunction; isInVirtualChars(NATURAL_COEFFICIENTS, f) -> isChar(f)
 
 hole leanIsCharOfMemVirtualCharsInternals:
   mathlib_k3.theCharacterOfADirectSumOfRepresentationsIsTheSumOfTheCharactersAndTheNaturalSpanOfAClosedSetIsItsClosureUnderSumsHolds() ->
@@ -1446,9 +2085,11 @@ proof
 qed
 
 // `CompactSpace (U (1 : Matrix n n ℂ))` (`Lib/General/Groups/ValuationPair`): Lean signature: instance : CompactSpace (U (1 : Matrix n n ℂ))
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanUnitaryGroupOfIdentityIsCompactSpaceHolds()
+macro leanUnitaryGroupOfIdentityIsCompactSpaceHolds =
+  forall index: IndexType;
+    isFiniteIndex(index) ->
+    isCompactSpace(unitaryGroupSpace(identityRingMatrix(index, COMPLEX_RING)))
 
 hole leanUnitaryGroupOfIdentityIsCompactSpaceInternals:
   valuation_pair.leanInvValEqConjTransposeHolds() ->
@@ -1478,9 +2119,14 @@ proof
 qed
 
 // `asAlgebraHom_eq_sum` (`Lib/General/Groups/CentralProjections.lean`): [Lean: lemma asAlgebraHom_eq_sum (σ : Representation ℂ H V) {e : ℂ[H]} [Fintype H] : σ.asAlgebraHom e = ∑ s, e.coeff s • σ s]
-// opaque: complex group algebra ℂ[H], Representation.asAlgebraHom, coefficients of a group algebra element
 
-pred leanAsAlgebraHomEqSumHolds()
+// Not expressed: the finite sum ∑ s, e.coeff s • σ s is the sum of the family `translateFamily σ e` (s ↦ e.coeff s • σ s).
+
+macro leanAsAlgebraHomEqSumHolds =
+  forall sigma: GroupRepresentation; forall e: AlgebraElement;
+    algebraElementGroup(e) = repGroup(sigma) ->
+    isFiniteGroup(repGroup(sigma)) ->
+    asAlgebraHom(sigma, e) = sumOfMapFamily(translateFamily(sigma, e))
 
 intheory leanAsAlgebraHomEqSum
 
@@ -1499,9 +2145,21 @@ proof
 qed
 
 // `map_compactMean_of_const` (`Lib/General/Groups/CompactMean.lean`): [Lean: lemma map_compactMean_of_const {c} (h : ∀ h ∈ H, φ (ρ h x) = c) : φ (compactMean ρ H x) = c]
-// opaque: compactMean, smooth representations, class integrals over a compact subgroup
 
-pred leanMapCompactMeanOfConstHolds()
+macro leanMapCompactMeanOfConstHolds =
+  forall rho: GroupRepresentation; forall H: Subgroup; forall x: VectorElement;
+    isTopologicalGroup(repGroup(rho)) ->
+    isSmoothRep(rho) ->
+    isCompactSubgroup(H) ->
+    subgroupOf(H) = repGroup(rho) ->
+    vectorSpace(x) = repSpace(rho) ->
+    forall phi: SemilinearMap; forall c: VectorElement;
+      semilinearSource(phi) = repSpace(rho) ->
+      (forall h: GroupElement;
+         pointGroup(h) = repGroup(rho) ->
+         isInSubgroup(h, H) ->
+         applySemilinear(phi, applyRep(rho, h, x)) = c) ->
+      applySemilinear(phi, applyLinearMap(compactMean(rho, H), x)) = c
 
 intheory leanMapCompactMeanOfConst
 
@@ -1524,9 +2182,16 @@ proof
 qed
 
 // `compactMean_eq_self` (`Lib/General/Groups/CompactMean.lean`): [Lean: @[simp] lemma compactMean_eq_self x (h : x ∈ levelSpace ρ H 1) : compactMean ρ H x = x]
-// opaque: compactMean, levelSpace, smooth representations
 
-pred leanCompactMeanEqSelfHolds()
+macro leanCompactMeanEqSelfHolds =
+  forall rho: GroupRepresentation; forall H: Subgroup; forall x: VectorElement;
+    isTopologicalGroup(repGroup(rho)) ->
+    isSmoothRep(rho) ->
+    isCompactSubgroup(H) ->
+    subgroupOf(H) = repGroup(rho) ->
+    vectorSpace(x) = repSpace(rho) ->
+    isInTrivialLevelSpace(x, rho, H) ->
+    applyLinearMap(compactMean(rho, H), x) = x
 
 intheory leanCompactMeanEqSelf
 
@@ -1544,9 +2209,8 @@ proof
 qed
 
 // `isChar_monoidHom` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma isChar_monoidHom (l : G →* ℂ) : IsChar l]
-// opaque: IsChar, group homomorphisms G →* ℂ
 
-pred leanIsCharMonoidHomHolds()
+macro leanIsCharMonoidHomHolds = forall l: ComplexMonoidHom; isChar(asGroupFunction(l))
 
 intheory leanIsCharMonoidHom
 
@@ -1565,9 +2229,11 @@ proof
 qed
 
 // `IsChar.comp` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma IsChar.comp (p : H →* G) : IsChar (χ ∘ p)]
-// opaque: IsChar, composition of a character with a group homomorphism
 
-pred leanIsCharCompHolds()
+macro leanIsCharCompHolds =
+  forall chi: ComplexGroupFunction;
+    isChar(chi) ->
+    forall p: GroupHom; homTarget(p) = functionGroup(chi) -> isChar(composeWithHom(chi, p))
 
 intheory leanIsCharComp
 
@@ -1581,9 +2247,10 @@ proof
 qed
 
 // `IsChar.mem_virtualChars` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma IsChar.mem_virtualChars : χ ∈ _root_.virtualChars S G]
-// opaque: virtualChars S G, IsChar
 
-pred leanIsCharMemVirtualCharsHolds()
+macro leanIsCharMemVirtualCharsHolds =
+  forall S: CoefficientSemiring; forall chi: ComplexGroupFunction;
+    isChar(chi) -> isInVirtualChars(S, chi)
 
 intheory leanIsCharMemVirtualChars
 
@@ -1602,9 +2269,9 @@ proof
 qed
 
 // `IsChar.isClassFunction` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma IsChar.isClassFunction : IsClassFunction χ]
-// opaque: IsChar, IsClassFunction
 
-pred leanIsCharIsClassFunctionHolds()
+macro leanIsCharIsClassFunctionHolds =
+  forall chi: ComplexGroupFunction; isChar(chi) -> isClassFunction(chi)
 
 intheory leanIsCharIsClassFunction
 
@@ -1623,9 +2290,10 @@ proof
 qed
 
 // `IsChar.star` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma IsChar.star : IsChar (conj <| χ ·)]
-// opaque: IsChar, complex conjugate of a character
 
-pred leanIsCharStarHolds()
+macro leanIsCharStarHolds =
+  forall chi: ComplexGroupFunction;
+    isFiniteGroup(functionGroup(chi)) -> isChar(chi) -> isChar(conjugateFunction(chi))
 
 intheory leanIsCharStar
 
@@ -1644,9 +2312,13 @@ proof
 qed
 
 // `comp_mem_virtualChars` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma comp_mem_virtualChars [Finite H] (p : H →* G) : f ∘ p ∈ virtualChars S H]
-// opaque: virtualChars S G, composition with a group homomorphism
 
-pred leanCompMemVirtualCharsHolds()
+macro leanCompMemVirtualCharsHolds =
+  forall S: CoefficientSemiring; forall f: ComplexGroupFunction; forall p: GroupHom;
+    homTarget(p) = functionGroup(f) ->
+    isFiniteGroup(homSource(p)) ->
+    isInVirtualChars(S, f) ->
+    isInVirtualChars(S, composeWithHom(f, p))
 
 intheory leanCompMemVirtualChars
 
@@ -1669,9 +2341,10 @@ proof
 qed
 
 // `isClassFunction_of_mem_virtualChars` (`Lib/General/Groups/VirtualCharacters.lean`): [Lean: lemma isClassFunction_of_mem_virtualChars : IsClassFunction f]
-// opaque: virtualChars S G, IsClassFunction
 
-pred leanIsClassFunctionOfMemVirtualCharsHolds()
+macro leanIsClassFunctionOfMemVirtualCharsHolds =
+  forall S: CoefficientSemiring; forall f: ComplexGroupFunction;
+    isInVirtualChars(S, f) -> isClassFunction(f)
 
 intheory leanIsClassFunctionOfMemVirtualChars
 
@@ -1694,9 +2367,18 @@ proof
 qed
 
 // `IsChar.groupAlgElem_eq_zero` (`Lib/General/Groups/IrreducibleCharacters.lean`): [Lean: lemma IsChar.groupAlgElem_eq_zero {χ} (h : IsChar χ) (i : G →* H) s (z : finMean (χ ∘ i * ρ.character) = 0) : ρ.asAlgebraHom (groupAlgElem (χ <| i · * s)) = 0]
-// opaque: IsChar, group algebra elements groupAlgElem, Representation.asAlgebraHom, finMean
 
-pred leanIsCharGroupAlgElemEqZeroHolds()
+macro leanIsCharGroupAlgElemEqZeroHolds =
+  forall rho: GroupRepresentation; forall chi: ComplexGroupFunction; forall i: GroupHom;
+  forall s: GroupElement;
+    isFiniteGroup(repGroup(rho)) ->
+    isFiniteDimensionalRep(rho) ->
+    homSource(i) = repGroup(rho) ->
+    homTarget(i) = functionGroup(chi) ->
+    pointGroup(s) = functionGroup(chi) ->
+    isChar(chi) ->
+    finMean(pointwiseProductFunction(composeWithHom(chi, i), repCharacter(rho))) = complex.ZERO ->
+    asAlgebraHom(rho, groupAlgElem(translatedComposition(chi, i, s))) = zeroMap(repSpace(rho))
 
 intheory leanIsCharGroupAlgElemEqZero
 
@@ -1715,9 +2397,15 @@ proof
 qed
 
 // `IsChar.groupAlgElem_eq_zero_iff` (`Lib/General/Groups/IrreducibleCharacters.lean`): [Lean: lemma IsChar.groupAlgElem_eq_zero_iff (h : IsChar χ) : ρ.asAlgebraHom (groupAlgElem (conj ∘ χ)) = 0 ↔ classInner χ ρ.character = 0]
-// opaque: IsChar, groupAlgElem, Representation.asAlgebraHom, classInner
 
-pred leanIsCharGroupAlgElemEqZeroIffHolds()
+macro leanIsCharGroupAlgElemEqZeroIffHolds =
+  forall rho: GroupRepresentation; forall chi: ComplexGroupFunction;
+    isFiniteGroup(repGroup(rho)) ->
+    isFiniteDimensionalRep(rho) ->
+    functionGroup(chi) = repGroup(rho) ->
+    isChar(chi) ->
+    (asAlgebraHom(rho, groupAlgElem(conjugateFunction(chi))) = zeroMap(repSpace(rho)) iff
+     classInner(chi, repCharacter(rho)) = complex.ZERO)
 
 intheory leanIsCharGroupAlgElemEqZeroIff
 

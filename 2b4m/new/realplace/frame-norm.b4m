@@ -23,6 +23,123 @@ pred theNormOfAnEmbeddedMiddleGroupElementTimesAUnipotentIsTheNormOfTheUnipotent
 pred anInfimumOverAnEquivalentIndexSetIsTheSameStatement = mathlib_l4.anInfimumOverAnEquivalentIndexSetIsTheSameStatement
 pred besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup = poincare.besselSubgroupElementsFactorThroughTheUnipotentGroupAndTheMiddleGroup
 
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+theory numerals <<< "../../numerals.b4m"
+
+sort Real = bessel.Real
+sort Nat = bessel.Nat
+sort Complex = bessel.Complex
+sort Shape = bessel.Shape
+sort UnitaryElement = bessel.UnitaryElement
+sort IndexedMatrix = bessel.IndexedMatrix
+sort IndexMap = bessel.IndexMap
+sort IndexElement = bessel.IndexElement
+sort BesselIndexElement = bessel.BesselIndexElement
+
+oper shapeOfElement = bessel.shapeOfElement
+oper groupMul = bessel.groupMul
+oper operatorNorm = bessel.operatorNorm
+oper matrixProduct = bessel.matrixProduct
+oper conjugateTranspose = bessel.conjugateTranspose
+oper inclusionMatrix = bessel.inclusionMatrix
+oper applyIndexMap = bessel.applyIndexMap
+oper matrixEntry = bessel.matrixEntry
+oper shapeFrameLength = bessel.shapeFrameLength
+oper levelOf = bessel.levelOf
+oper toReal = bessel.toReal
+oper mulReal = real.mul
+oper addReal = real.add
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper complexNorm = complex.abs
+
+const ONE_REAL = real.ONE
+const ONE_NAT = peano.ONE
+const TWO_NAT = numerals.TWO_NAT
+const EIGHT = numerals.EIGHT
+const ONE_COMPLEX = complex.ONE
+const ZERO_COMPLEX = complex.ZERO
+
+oper negComplex = complex.neg
+
+pred isInBesselS = bessel.isInBesselS
+pred isInBesselU = bessel.isInBesselU
+pred isInFrameRange = bessel.isInFrameRange
+
+// `EuclideanSpace ℂ 𝔰.BesselIndex`, the space of the frame vectors
+// to relocate to lib/discrete-series/bessel.b4m
+
+sort ComplexVector
+
+// `‖v‖`, the Euclidean norm of a vector
+// to relocate to mathlib-lib.b4m
+
+oper vectorNorm(v: ComplexVector) => Real
+
+// `⟪v, toEuclideanLin 𝔰.J₁ w⟫_ℂ`, the inner product of `v` with `J₁ w`
+// to relocate to lib/discrete-series/bessel.b4m
+
+oper vectorInnerJ(sh: Shape, v: ComplexVector, w: ComplexVector) => Complex
+
+// `‖M‖`, the operator norm of a complex matrix
+// to relocate to mathlib-lib.b4m
+
+oper matrixNorm(m: IndexedMatrix) => Real
+
+// `x⁻¹` in `𝔰.G₁`
+// to relocate to lib/discrete-series/bessel.b4m
+
+oper groupInverse(g: UnitaryElement) => UnitaryElement
+
+// `frameVector y a` (`Lib/DiscreteSeries/Bessel/UnipotentCoords`)
+// to relocate to lib/discrete-series/bessel.b4m
+
+oper frameVector(y: UnitaryElement, a: BesselIndexElement) => ComplexVector
+
+// `toLp 2 (x⁻¹.1 · (eStar a))`, the image of the dual vector `e*_a` under `x⁻¹`
+// to relocate to lib/discrete-series/bessel.b4m
+
+oper dualFrameVector(x: UnitaryElement, a: BesselIndexElement) => ComplexVector
+
+// `frameMatrix s`, the submatrix of `s.1.1` on the Bessel frame
+// to relocate to lib/adelic/frame-action.b4m
+
+oper frameMatrixOf(s: UnitaryElement) => IndexedMatrix
+
+// `realFrameGram x`, the frame matrix of `x`
+// to relocate to lib/discrete-series/bruhat.b4m
+
+oper realFrameGram(x: UnitaryElement) => IndexedMatrix
+
+// `∑ b, frameMatrix s b a • frameVector (s * y) b`
+// to relocate to lib/discrete-series/bessel.b4m
+
+oper frameWeightedSum(s: UnitaryElement, y: UnitaryElement, a: BesselIndexElement) => ComplexVector
+
+// `besselSize y` (`New/Filling/BesselSystem`)
+// to relocate to new/filling/bessel-system.b4m
+
+oper besselSize(y: UnitaryElement) => Real
+
+// `s ∈ besselU0 ⊔ besselH`
+// to relocate to lib/discrete-series/bessel.b4m
+
+pred isInBesselU0JoinH(s: UnitaryElement)
+
+// `𝔰.ϱ`, one less than the length of a frame
+// to relocate to lib/discrete-series/bessel.b4m
+
+oper shapeVarrho(sh: Shape) => Nat
+
+// the value `V a` of a sequence `V : ℕ → EuclideanSpace ℂ 𝔰.BesselIndex`
+// to relocate to mathlib-lib.b4m
+
+sort VectorSequence
+
+oper sequenceAt(v: VectorSequence, a: Nat) => ComplexVector
+
 // `besselSize (s * y) = besselSize y` for `s ∈ besselS`: the size is invariant under the Bessel
 // subgroup
 
@@ -131,9 +248,18 @@ proof
 qed
 
 // `norm_realFrameGram_le_mul` (`New/RealPlace/FrameNorm`): Lean signature: lemma norm_realFrameGram_le_mul : ‖realFrameGram x a' b‖ ≤ ‖frameVector y' a'‖ * ‖frameVector (x⁻¹ * y') b‖
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `x` and `y'` is recorded by `shapeOfElement`.
 
-pred theNormOfTheRealFrameGramOfAProductIsBoundedByTheProductOfTheBoundsHolds()
+macro theNormOfTheRealFrameGramOfAProductIsBoundedByTheProductOfTheBoundsHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall y: UnitaryElement;
+    shapeOfElement(x) = sh ->
+    shapeOfElement(y) = sh ->
+    forall a, b: BesselIndexElement;
+      isInFrameRange(sh, a) ->
+      isInFrameRange(sh, b) ->
+      real.lessOrEqual(complexNorm(matrixEntry(realFrameGram(x), a, b)),
+        mulReal(vectorNorm(frameVector(y, a)),
+          vectorNorm(frameVector(groupMul(groupInverse(x), y), b))))
 
 intheory theNormOfTheRealFrameGramOfAProductIsBoundedByTheProductOfTheBounds
 
@@ -184,9 +310,15 @@ proof
 qed
 
 // `frameVector_mul` (`New/RealPlace/FrameNorm`): Lean signature: lemma frameVector_mul (hs : s ∈ besselU0 ⊔ besselH) : frameVector (s * y) = frameVector y
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `s` and `y` is recorded by `shapeOfElement`.
 
-pred theFrameVectorOfAProductIsTheTranslatedFrameVectorHolds()
+macro theFrameVectorOfAProductIsTheTranslatedFrameVectorHolds =
+  forall sh: Shape; forall s: UnitaryElement; forall y: UnitaryElement;
+    shapeOfElement(s) = sh ->
+    shapeOfElement(y) = sh ->
+    isInBesselU0JoinH(s) ->
+    forall a: BesselIndexElement;
+      isInFrameRange(sh, a) -> frameVector(groupMul(s, y), a) = frameVector(y, a)
 
 intheory theFrameVectorOfAProductIsTheTranslatedFrameVector
 
@@ -211,9 +343,13 @@ proof
 qed
 
 // `norm_frameVector_le` (`New/RealPlace/FrameNorm`): Lean signature: lemma norm_frameVector_le : ‖frameVector y a‖ ≤ ‖y.1.1‖
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `y` is recorded by `shapeOfElement`.
 
-pred theNormOfAFrameVectorIsBoundedByTheNormOfTheMatrixHolds()
+macro theNormOfAFrameVectorIsBoundedByTheNormOfTheMatrixHolds =
+  forall sh: Shape; forall y: UnitaryElement;
+    shapeOfElement(y) = sh ->
+    forall a: BesselIndexElement;
+      isInFrameRange(sh, a) -> real.lessOrEqual(vectorNorm(frameVector(y, a)), operatorNorm(y))
 
 intheory theNormOfAFrameVectorIsBoundedByTheNormOfTheMatrix
 
@@ -256,9 +392,15 @@ proof
 qed
 
 // `realFrameGram_eq_frameMatrix_mul` (`New/RealPlace/FrameNorm`): Lean signature: lemma realFrameGram_eq_frameMatrix_mul {s} (h : s ∈ besselU) : realFrameGram x = (frameMatrix s)ᴴ * realFrameGram (s * x)
-// opaque: Matrix
+// lost: the shape `𝔰` of `x` and `s` is recorded by `shapeOfElement`.
 
-pred theRealFrameGramIsTheFrameMatrixTimesItsAdjointHolds()
+macro theRealFrameGramIsTheFrameMatrixTimesItsAdjointHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall s: UnitaryElement;
+    shapeOfElement(x) = sh ->
+    shapeOfElement(s) = sh ->
+    isInBesselU(s) ->
+    realFrameGram(x) =
+      matrixProduct(conjugateTranspose(frameMatrixOf(s)), realFrameGram(groupMul(s, x)))
 
 intheory theRealFrameGramIsTheFrameMatrixTimesItsAdjoint
 
@@ -304,9 +446,19 @@ proof
 qed
 
 // `norm_le_of_mem_frameBox` (`New/RealPlace/FrameNorm`): Let x in G₁ have all |x⁻¹f_i| ≤ M and all |x⁻¹e*_a| ≤ M, with 1 ≤ M. Then ‖x‖ + 1 ≤ 8(ϱ+1)M.
-// opaque: the vocabulary of the quoted Lean statement
+// `x ∈ frameBox M` is `∀ a, ‖frameVector x a‖ ≤ M`. lost: the shape `𝔰` of `x` is recorded by `shapeOfElement`;
+// the index of `eStar a` is a `BesselIndexElement` (the dual index range `Fin ϱ` is not restricted);
+// the frame index `a : Fin (ϱ+1)` is a `BesselIndexElement` in `isInFrameRange(sh, a)`.
 
-pred theNormOfAPointOfTheFrameBoxIsBoundedByTheBoxParameterHolds()
+macro theNormOfAPointOfTheFrameBoxIsBoundedByTheBoxParameterHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall m: Real;
+    shapeOfElement(x) = sh ->
+    (forall a: BesselIndexElement;
+       isInFrameRange(sh, a) -> real.lessOrEqual(vectorNorm(frameVector(x, a)), m)) ->
+    real.lessOrEqual(ONE_REAL, m) ->
+    (forall a: BesselIndexElement; real.lessOrEqual(vectorNorm(dualFrameVector(x, a)), m)) ->
+    real.lessOrEqual(addReal(operatorNorm(x), ONE_REAL),
+      mulReal(mulReal(EIGHT, toReal(shapeFrameLength(sh))), m))
 
 intheory theNormOfAPointOfTheFrameBoxIsBoundedByTheBoxParameter
 
@@ -390,10 +542,16 @@ proof
 qed
 
 // `frameVector_eq_sum` (`New/RealPlace/FrameNorm`): Lean signature: lemma frameVector_eq_sum (hs : s ∈ besselU) : frameVector y a = ∑ b, frameMatrix s b a • frameVector (s * y) b
-// opaque: Matrix, finite sums over a Finset
-// opaque: Finset, Matrix, finite sums over a Finset
+// lost: the shape `𝔰` of `s` and `y` is recorded by `shapeOfElement`; the finite sum over `b` is the single symbol
+// `frameWeightedSum`.
 
-pred aFrameVectorIsTheSumOfTheFrameColumnsWeightedByTheMatrixEntriesHolds()
+macro aFrameVectorIsTheSumOfTheFrameColumnsWeightedByTheMatrixEntriesHolds =
+  forall sh: Shape; forall s: UnitaryElement; forall y: UnitaryElement;
+    shapeOfElement(s) = sh ->
+    shapeOfElement(y) = sh ->
+    isInBesselU(s) ->
+    forall a: BesselIndexElement;
+      isInFrameRange(sh, a) -> frameVector(y, a) = frameWeightedSum(s, y, a)
 
 intheory aFrameVectorIsTheSumOfTheFrameColumnsWeightedByTheMatrixEntries
 
@@ -432,9 +590,12 @@ proof
 qed
 
 // `norm_inclMatrix_le_one` (`New/RealPlace/FrameNorm`): Lean signature: lemma norm_inclMatrix_le_one {m n : Type} [Fintype m] [Fintype n] {e : n → m} (h : e.Injective) : ‖inclMatrix ℂ e‖ ≤ 1
-// opaque: Fintype, Matrix, e.Injective, instance [Fintype m], instance [Fintype n]
+// lost: the index types `m`, `n` of `e` and their `Fintype` instances are recorded in `IndexMap`, `IndexedMatrix`.
 
-pred theNormOfTheInclusionMatrixIsAtMostOneHolds()
+macro theNormOfTheInclusionMatrixIsAtMostOneHolds =
+  forall e: IndexMap;
+    (forall i, j: IndexElement; applyIndexMap(e, i) = applyIndexMap(e, j) -> i = j) ->
+    real.lessOrEqual(matrixNorm(inclusionMatrix(e)), ONE_REAL)
 
 intheory theNormOfTheInclusionMatrixIsAtMostOne
 
@@ -476,9 +637,11 @@ proof
 qed
 
 // `norm_inner_J₁_le`: Lean signature: lemma norm_inner_J₁_le {v w} : ‖⟪v, toEuclideanLin 𝔰.J₁ w⟫_ℂ‖ ≤ ‖v‖ * ‖w‖
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` is the argument of `vectorInnerJ`.
 
-pred leanNormInnerJOneLeHolds()
+macro leanNormInnerJOneLeHolds =
+  forall sh: Shape; forall v: ComplexVector; forall w: ComplexVector;
+    real.lessOrEqual(complexNorm(vectorInnerJ(sh, v, w)), mulReal(vectorNorm(v), vectorNorm(w)))
 
 // `norm_inner_J₁_le`.
 hole theInnerProductAgainstTheFirstFormIsBoundedByTheProductOfTheNormsInternals:
@@ -501,9 +664,18 @@ qed
 intheory theInnerProductAgainstTheFirstFormIsBoundedByTheProductOfTheNorms
 
 // `realFrameGram_eq_inner`: Lean signature: lemma realFrameGram_eq_inner : realFrameGram x a' b = ⟪frameVector y' a', toEuclideanLin 𝔰.J₁ (frameVector (x⁻¹ * y') b)⟫_ℂ
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `x` and `y'` is recorded by `shapeOfElement`.
 
-pred leanRealFrameGramEqInnerHolds()
+macro leanRealFrameGramEqInnerHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall y: UnitaryElement;
+    shapeOfElement(x) = sh ->
+    shapeOfElement(y) = sh ->
+    forall a, b: BesselIndexElement;
+      isInFrameRange(sh, a) ->
+      isInFrameRange(sh, b) ->
+      matrixEntry(realFrameGram(x), a, b) =
+        vectorInnerJ(sh, frameVector(y, a), frameVector(groupMul(groupInverse(x), y), b))
+
 pred theDotProductOfTwoVectorsIsCommutativeHolds = mathlib_f5.theDotProductOfTwoVectorsIsCommutativeHolds
 
 // `realFrameGram_eq_inner`.
@@ -525,9 +697,15 @@ qed
 intheory theRealFrameGramIsTheInnerProductOfTheFrameVectors
 
 // `besselSize_le_norm_mul`: Lean signature: lemma besselSize_le_norm_mul : besselSize y' ≤ ‖(x⁻¹ * y').1.1‖ * besselSize x
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `x` and `y'` is recorded by `shapeOfElement`.
 
-pred leanBesselSizeLeNormMulHolds()
+macro leanBesselSizeLeNormMulHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall y: UnitaryElement;
+    shapeOfElement(x) = sh ->
+    shapeOfElement(y) = sh ->
+    real.lessOrEqual(besselSize(y),
+      mulReal(operatorNorm(groupMul(groupInverse(x), y)), besselSize(x)))
+
 pred theInfimumOfABoundedBelowSetIsAtMostEachMemberAtLeastEveryLowerBoundAndScalesByANonnegativeConstantHolds = mathlib_g7.theInfimumOfABoundedBelowSetIsAtMostEachMemberAtLeastEveryLowerBoundAndScalesByANonnegativeConstantHolds
 
 hole leanBesselSizeLeNormMulInternals:
@@ -558,9 +736,28 @@ proof
 qed
 
 // `besselSize_le_of_dual` (`New/RealPlace/FrameNorm`): Lean signature: lemma besselSize_le_of_dual (hM : 1 ≤ M) (V : ℕ → _) (h : ∀ a, frameVector x a = V a) (n : ∀ a ≤ 2 * 𝔰.ϱ, ‖V a‖ ≤ M) (k : ∀ a b, a + b ≤ 2 * 𝔰.ϱ → ⟪V a, toEuclideanLin 𝔰.J₁ (V b)⟫_ℂ = ite (a + b = 2 * 𝔰.ϱ) (-1) 0) : besselSize x ≤ 8 * (𝔰.ϱ + 1) * M
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `x` is recorded by `shapeOfElement`; `V a` for `a` a natural number is `sequenceAt`, and the
+// frame index `a` of `frameVector x a` is matched to it through `levelOf`. The conditional `ite (a + b = 2ϱ) (-1) 0` is
+// two implications.
 
-pred leanBesselSizeLeOfDualHolds()
+macro leanBesselSizeLeOfDualHolds =
+  forall sh: Shape; forall x: UnitaryElement; forall m: Real; forall v: VectorSequence;
+    shapeOfElement(x) = sh ->
+    real.lessOrEqual(ONE_REAL, m) ->
+    (forall a: BesselIndexElement;
+       isInFrameRange(sh, a) -> frameVector(x, a) = sequenceAt(v, levelOf(a))) ->
+    (forall a: Nat;
+       peano.lessOrEqual(a, mulNat(TWO_NAT, shapeVarrho(sh))) ->
+       real.lessOrEqual(vectorNorm(sequenceAt(v, a)), m)) ->
+    (forall a, b: Nat;
+       peano.lessOrEqual(addNat(a, b), mulNat(TWO_NAT, shapeVarrho(sh))) ->
+       ((addNat(a, b) = mulNat(TWO_NAT, shapeVarrho(sh)) ->
+         vectorInnerJ(sh, sequenceAt(v, a), sequenceAt(v, b)) = negComplex(ONE_COMPLEX)) and
+        ((not (addNat(a, b) = mulNat(TWO_NAT, shapeVarrho(sh)))) ->
+         vectorInnerJ(sh, sequenceAt(v, a), sequenceAt(v, b)) = ZERO_COMPLEX))) ->
+    real.lessOrEqual(besselSize(x),
+      mulReal(mulReal(EIGHT, toReal(addNat(shapeVarrho(sh), ONE_NAT))), m))
+
 pred leanLiftUnitriMemBesselUHolds = bessel.leanLiftUnitriMemBesselUHolds
 pred theLemmaBlockDiagAlgInvMemHolds = linear_algebra.theLemmaBlockDiagAlgInvMemHolds
 pred theFrameMatrixUnitriangularResultHolds = frame_action.theFrameMatrixUnitriangularResultHolds
@@ -677,9 +874,14 @@ proof
 qed
 
 // `besselSize_le` (`New/RealPlace/FrameNorm`): Lean signature: lemma besselSize_le (hs : s ∈ besselS) : besselSize y ≤ ‖(s * y).1.1‖ + 1
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the shape `𝔰` of `s` and `y` is recorded by `shapeOfElement`.
 
-pred leanBesselSizeLeHolds()
+macro leanBesselSizeLeHolds =
+  forall sh: Shape; forall s: UnitaryElement; forall y: UnitaryElement;
+    shapeOfElement(s) = sh ->
+    shapeOfElement(y) = sh ->
+    isInBesselS(s) ->
+    real.lessOrEqual(besselSize(y), addReal(operatorNorm(groupMul(s, y)), ONE_REAL))
 
 // `besselSize_le`.
 hole leanBesselSizeLeInternals:

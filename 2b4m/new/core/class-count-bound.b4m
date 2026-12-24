@@ -11,16 +11,50 @@ theory riemann_form_adelic <<< "../../lib/shimura/riemann-form-adelic.b4m"
 theory construction <<< "../../lib/weil/construction.b4m"
 theory peano <<< "std/peano.b4m"
 theory mathlib_lib <<< "../../mathlib-lib.b4m"
+theory numerals <<< "../../numerals.b4m"
 
 const ZERO_NAT = peano.ZERO
+const ONE_NAT = numerals.ONE_NAT
+const TWO_NAT = numerals.TWO_NAT
+const THREE_NAT = numerals.THREE_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const SIX_NAT = numerals.SIX_NAT
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper powerNat = peano.power
+
+macro lessOrEqualNat(a, b) = peano.lessOrEqual(a, b)
 
 sort Nat = peano.Nat
 sort CMField = mathlib_lib.CMField
 
 // `card_classes_le`: If N is a nonzero natural number in the different of E and f is the number of infinite places, then the standard definite hermitian space of rank n has at most (1 + 2(6N(fn)²)³)^{4fn²} classes Γ\G_f/K, K = `Kf` the stabiliser of the standard lattice. [Lean: lemma Space.card_classes_le {E} [Field E] [CMType E] {N} [NeZero N] (h : ↑N ∈ differentIdeal ℤ (𝓞 E)) {n} [Fintype n] : .card (StdClasses (Kf E n)) ≤ (1 + 2 * shortBasisConst E n N ^ 3) ^ (4 * numInfPlaces E * card n ^ 2)]
-// opaque: Fintype, Ideal, Space.card_classes_le
+// Not expressed: the index type n is its cardinality; Kf E n is the stabiliser of the standard lattice, named inside stdClassCount.
 
-pred theLemmaCardClassesLeHolds(E: CMField, N: Nat, n: Nat)
+// `↑N ∈ differentIdeal ℤ (𝓞 E)`
+
+pred natInDifferentIdeal(e: CMField, n: Nat)
+
+// `.card (StdClasses (Kf E n))` for an index type of cardinality n
+
+oper stdClassCount(e: CMField, n: Nat) => Nat
+
+// `numInfPlaces E`
+
+oper numInfPlaces(e: CMField) => Nat
+
+// `shortBasisConst E n N`, the abbreviation `6 * N * (numInfPlaces E * card n) ^ 2`
+
+macro shortBasisConst(e, n, bound) =
+  mulNat(mulNat(SIX_NAT, bound), powerNat(mulNat(numInfPlaces(e), n), TWO_NAT))
+macro theLemmaCardClassesLeHolds(E, N, n) =
+  N != ZERO_NAT ->
+  natInDifferentIdeal(E, N) ->
+  lessOrEqualNat(stdClassCount(E, n),
+    powerNat(addNat(ONE_NAT, mulNat(TWO_NAT, powerNat(shortBasisConst(E, n, N), THREE_NAT))),
+      mulNat(mulNat(FOUR_NAT, numInfPlaces(E)), powerNat(n, TWO_NAT))))
+
 pred theStandardSpaceHasAShortBasisAtAFiniteAdeleStatement = mass_basic.theStandardSpaceHasAShortBasisAtAFiniteAdeleStatement
 pred aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent = mass.aFiniteAdeleModuloIntegersIsApproximatedAtEveryInfinitePlaceByAFieldElementNearAnElementOfTheDifferent
 pred leanEncardIntegralLeHolds = box_partition.leanEncardIntegralLeHolds

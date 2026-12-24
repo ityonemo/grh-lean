@@ -2,12 +2,52 @@
 // the uniformiser lemmas that the class field files use below `global.b4m`.
 
 theory places <<< "places.b4m"
+theory galois_defs <<< "places-galois-defs.b4m"
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
 
 // `IsUniformiser.card_quot` (`Lib/ClassField/Places/LocalFrobenius.lean`): [Lean: lemma IsUniformiser.card_quot (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsUniformiser A π.1) {x : valRingBelow k A} a (e : valuationVia k A x = valuationVia k A π ^ a) : Nat.card (valRingBelow k A ⧸ span {x}) = residueCard k A ^ a]
-// opaque: IsUniformiser, valuationVia, residueCard, IsLocalGalois
+// Not expressed: the fields k and Ω and the action of Γ on Ω, which the sorts GaloisGroup and ClosurePlace carry; the index
+// of the quotient ring valRingBelow k A ⧸ span {x} is carried by the oper cardQuotientBySpan.
 
-pred leanIsUniformiserCardQuotHolds()
+sort Nat = galois_defs.Nat
+sort GaloisGroup = galois_defs.GaloisGroup
+sort ClosurePlace = galois_defs.ClosurePlace
+sort BaseField = galois_defs.BaseField
+sort BaseElement = galois_defs.BaseElement
+
+oper powerNat = galois_defs.powerNat
+oper powerValue = galois_defs.powerValue
+oper valuationVia = galois_defs.valuationVia
+
+pred isUnitOf = galois_defs.isUnitOf
+pred isLocalGalois = galois_defs.isLocalGalois
+pred isInValuationRingBelow = galois_defs.isInValuationRingBelow
+
+// `IsUniformiser A π`: π is a uniformiser for A
+// to relocate to lib/class-field/places-local-defs.b4m
+
+pred isUniformiser(a: ClosurePlace, pi: BaseElement)
+
+// `residueCard k A`: the cardinality of the residue field of A ∩ k
+// to relocate to lib/class-field/places-local-defs.b4m
+
+oper residueCard(k: BaseField, a: ClosurePlace) => Nat
+
+// `Nat.card (valRingBelow k A ⧸ span {x})`
+
+oper cardQuotientBySpan(k: BaseField, a: ClosurePlace, x: BaseElement) => Nat
+
+macro leanIsUniformiserCardQuotHolds =
+  forall gamma: GaloisGroup; forall k: BaseField; forall a: ClosurePlace;
+    isLocalGalois(gamma, k, a) ->
+    forall pi: BaseElement;
+      isUnitOf(pi, k) ->
+      isUniformiser(a, pi) ->
+      forall x: BaseElement;
+        isInValuationRingBelow(x, k, a) ->
+        forall n: Nat;
+          valuationVia(k, a, x) = powerValue(valuationVia(k, a, pi), n) ->
+          cardQuotientBySpan(k, a, x) = powerNat(residueCard(k, a), n)
 
 intheory leanIsUniformiserCardQuot
 

@@ -19,6 +19,7 @@ pred theResidueMapOfALocalRingIsSurjectiveHolds = mathlib_l1.theResidueMapOfALoc
 
 theory sigma_curve <<< "sigma-curve.b4m"
 theory sigma <<< "sigma.b4m"
+theory real <<< "std/real.b4m"
 theory mathlib_p3 <<< "../../mathlib-p3.b4m"
 theory complex <<< "std/complex.b4m"
 theory peano <<< "std/peano.b4m"
@@ -27,10 +28,140 @@ theory mathlib_lib <<< "../../mathlib-lib.b4m"
 sort Complex = complex.Complex
 sort Nat = peano.Nat
 sort PadicPlace = mathlib_lib.PadicPlace
+sort Real = real.Real
+sort CMLattice = sigma.CMLattice
+sort ComplexFunction = sigma.ComplexFunction
+
+const TWO_NAT = sigma.TWO_NAT
+const THREE_NAT = sigma.THREE_NAT
+
+oper cmDisc = sigma.cmDisc
+oper coefficientA1 = sigma.coefficientA1
+oper latticeShift = sigma.latticeShift
+oper translatedWp = sigma.translatedWp
+oper translatedWpDeriv = sigma.translatedWpDeriv
+oper applyFn = sigma.applyFn
+oper derivFn = sigma.derivFn
+oper taylorAtZero = sigma.taylorAtZero
+oper natAsComplex = sigma.natAsComplex
+
+pred inCMLattice = sigma.inCMLattice
 
 macro isPrime(n) = mathlib_lib.isPrime(n)
 
 pred isPrimeSevenModEight = sigma.isPrimeSevenModEight
+
+// -- vocabulary of the local heights of CM curves (`Lib/CM/LocalHeight/IntegralParameter`, `IsogenyIntegrality`) ---------
+// Each symbol is undefined; the Lean object it stands for is named in its comment.
+// to relocate to lib/cm/integral-parameter.b4m
+
+// an algebraically closed field `K`, a valuation `v : Valuation K NNReal`, a family `f : Fin n → MvPolynomial σ K`,
+// its monomials, indices and the points `y : σ → v.valuationSubring`
+
+sort AlgClosedField
+sort FieldValuation
+sort PolynomialFamily
+sort Monomial
+sort FamilyIndex
+sort ValuationPoint
+
+oper coefficientValuation(
+  v: FieldValuation,
+  f: PolynomialFamily,
+  i: FamilyIndex,
+  m: Monomial) => Real
+oper evalValuation(
+  v: FieldValuation,
+  f: PolynomialFamily,
+  i: FamilyIndex,
+  y: ValuationPoint) => Real
+
+pred isValuationOn(v: FieldValuation, k: AlgClosedField)
+pred isPolynomialFamilyOver(f: PolynomialFamily, k: AlgClosedField)
+pred isPointInValuationRing(y: ValuationPoint, v: FieldValuation)
+pred isPointFor(y: ValuationPoint, f: PolynomialFamily)
+pred isIndexOf(i: FamilyIndex, f: PolynomialFamily)
+
+// `IsAdmissibleComb v A n d p B z`, a family `v : α → Z`, `x ∈ A`, `v x`, `c • z`, and a module `M : Submodule embValRing Z`
+// to relocate to new/seesaw/admissible-comb.b4m
+
+sort Family
+sort Index
+sort IndexSet
+sort Vector
+sort Condition
+sort ValuationModule
+
+oper valueAt(v: Family, x: Index) => Vector
+oper scaleVector(c: Complex, z: Vector) => Vector
+oper placePrime(iota: PadicPlace) => Nat
+oper embedAtPlace(iota: PadicPlace, z: Complex) => PadicComplex
+
+pred isAdmissibleComb(v: Family, a: IndexSet, n: Nat, d: Nat, p: Condition, b: Real, z: Vector)
+pred isInIndexSet(x: Index, a: IndexSet)
+pred isCoprimeNat(a: Nat, b: Nat)
+pred isModuleOverPlace(m: ValuationModule, iota: PadicPlace)
+pred isInValuationModule(z: Vector, m: ValuationModule)
+
+// `Sat S g u`, for a subring `S` and units `g u` of a ring `B`, and `1 : Bˣ`
+// to relocate to lib/weil/construction.b4m
+
+sort UnitalRing
+sort Subring
+sort RingUnit
+
+oper oneUnit(b: UnitalRing) => RingUnit
+
+pred isSubringOf(s: Subring, b: UnitalRing)
+pred isUnitOf(g: RingUnit, b: UnitalRing)
+pred unitInSubring(g: RingUnit, s: Subring)
+pred isSat(s: Subring, g: RingUnit, u: RingUnit)
+
+// `ℂ_[p]`, its norm, `+`, `*`, `•`, `0`, power series `ℂ_[p]⟦X⟧`, `X`, `1`, `constantCoeff`, `subst a f`, subrings `A : Subring ℂ_[p]⟦X⟧`,
+// `IsSeriesGenerator A T` and `seriesToCp.range`
+
+sort PadicComplex
+sort CpSeries
+sort CpSeriesSubring
+
+const cpZero: PadicComplex
+const seriesVariable: CpSeries
+const cpOneSeries: CpSeries
+
+oper cpNorm(x: PadicComplex) => Real
+oper cpAdd(x: PadicComplex, y: PadicComplex) => PadicComplex
+oper cpMul(x: PadicComplex, y: PadicComplex) => PadicComplex
+oper cpSmul(c: PadicComplex, f: CpSeries) => CpSeries
+oper cpMulSeries(f: CpSeries, g: CpSeries) => CpSeries
+oper cpConstantCoeff(f: CpSeries) => PadicComplex
+oper substSeries(a: CpSeries, f: CpSeries) => CpSeries
+
+pred isInCp(x: PadicComplex, p: Nat)
+pred inCpSubring(f: CpSeries, b: CpSeriesSubring)
+pred isSeriesGenerator(p: Nat, b: CpSeriesSubring, t: CpSeries)
+pred isInSeriesToCpRange(f: CpSeries, p: Nat)
+
+// a field embedding `ι : ℂ →+* K`, `ι z`, `K⟦X⟧`, `taylorVia ι f`, `constantCoeff`, `d⁄dX`, `.C (ι c)`, `+`, `-`, `*`, `^ n`, `n * s`, `[CharZero K]`
+
+sort FieldEmbedding
+sort KSeries
+sort KElement
+
+oper embedAt(i: FieldEmbedding, z: Complex) => KElement
+oper taylorViaK(i: FieldEmbedding, f: ComplexFunction) => KSeries
+oper constantCoeffK(s: KSeries) => KElement
+oper derivativeK(s: KSeries) => KSeries
+oper seriesConstantK(i: FieldEmbedding, c: Complex) => KSeries
+oper addK(s: KSeries, t: KSeries) => KSeries
+oper subK(s: KSeries, t: KSeries) => KSeries
+oper mulK(s: KSeries, t: KSeries) => KSeries
+oper powerK(s: KSeries, n: Nat) => KSeries
+oper natMulK(n: Nat, s: KSeries) => KSeries
+
+pred isCharZeroEmbedding(i: FieldEmbedding)
+
+// -- end of vocabulary
+
 pred leanConjQuadGenHolds = sigma_curve.leanConjQuadGenHolds
 pred leanConstantCoeffTaylorAtZeroHolds = sigma_curve.leanConstantCoeffTaylorAtZeroHolds
 pred leanDerivDerivWeierstrassPHolds = sigma_curve.leanDerivDerivWeierstrassPHolds
@@ -69,9 +200,18 @@ pred theLatticeModuleOfSomeCMDatumIsAScaledIdealTimesTheLatticeModuleOfAGivenOne
 intheory aFamilyOfPolynomialsHasAPointOfTheValuationRingWhereTheValuesDominateTheCoefficients
 
 // for a valuation v on an algebraically closed field K and finitely many multivariate polynomials f_i over K, there is a point y with coordinates in the valuation ring such that v (coeff of f_i at m) ≤ v (f_i evaluated at y) for every i and every monomial m
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types n, σ; the values of v in NNReal are read in ℝ.
 
-pred aFamilyOfPolynomialsHasAPointOfTheValuationRingWhereTheValuesDominateTheCoefficientsHolds()
+macro aFamilyOfPolynomialsHasAPointOfTheValuationRingWhereTheValuesDominateTheCoefficientsHolds =
+  forall k: AlgClosedField; forall v: FieldValuation; forall f: PolynomialFamily;
+    isValuationOn(v, k) ->
+    isPolynomialFamilyOver(f, k) ->
+    exists y: ValuationPoint;
+      (isPointInValuationRing(y, v) and
+       isPointFor(y, f) and
+       (forall i: FamilyIndex; forall m: Monomial;
+          isIndexOf(i, f) ->
+          real.lessOrEqual(coefficientValuation(v, f, i, m), evalValuation(v, f, i, y))))
 
 // `exists_val_coeff_le_val_eval`.
 hole aFamilyOfPolynomialsHasAPointOfTheValuationRingWhereTheValuesDominateTheCoefficientsInternals:
@@ -117,10 +257,17 @@ proof
 qed
 
 // `smul_mem` (New/Seesaw/AdmissibleComb): lemma smul_mem {l} [Fact l.Prime] [PadicPlace l] (hq : l.Coprime n) {M : Submodule embValRing Z} (hv : ∀ x ∈ A, v x ∈ M) : (d : ℂ) • z ∈ M
-// opaque: l.Coprime, l.Prime
-// opaque: l.Prime, l.Coprime
+// Not expressed: the index types α and the module structure of Z over ℂ are recorded only through the sorts; `[PadicPlace l]` is the sort PadicPlace with the prime `placePrime(iota)`.
 
-pred theSmulMemFactHolds(iota: PadicPlace, n: Nat)
+macro theSmulMemFactHolds(iota, n) =
+  forall v: Family; forall a: IndexSet; forall d: Nat; forall p: Condition; forall b: Real;
+  forall z: Vector; forall m: ValuationModule;
+    isPrime(placePrime(iota)) ->
+    isAdmissibleComb(v, a, n, d, p, b, z) ->
+    isCoprimeNat(placePrime(iota), n) ->
+    isModuleOverPlace(m, iota) ->
+    (forall x: Index; isInIndexSet(x, a) -> isInValuationModule(valueAt(v, x), m)) ->
+    isInValuationModule(scaleVector(natAsComplex(d), z), m)
 
 intheory theSmulMemFact
 
@@ -158,9 +305,10 @@ proof
 qed
 
 // lemma Sat.of_mem : ↑g ∈ S → Sat S g 1
-// opaque: Sat.of_mem
 
-pred theOfMemFactHolds()
+macro theOfMemFactHolds =
+  forall b: UnitalRing; forall s: Subring; forall g: RingUnit;
+    isSubringOf(s, b) -> isUnitOf(g, b) -> unitInSubring(g, s) -> isSat(s, g, oneUnit(b))
 
 intheory theOfMemFact
 
@@ -213,9 +361,22 @@ proof
 qed
 
 // `norm_lt_one_of_eq_mul_add_mul` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma norm_lt_one_of_eq_mul_add_mul : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → ∀ {u v z}, z = x * u + y * v → ‖u‖ < 1 → ‖v‖ < 1 → ‖z‖ < 1]  (x y u v z : ℂ_[p])
-// opaque: the p-adic complex numbers ℂ_[p], their norm
 
-pred leanNormLtOneOfEqMulAddMulHolds(p: Nat)
+macro leanNormLtOneOfEqMulAddMulHolds(p) =
+  forall x: PadicComplex; forall y: PadicComplex;
+    isPrime(p) ->
+    isInCp(x, p) ->
+    isInCp(y, p) ->
+    real.lessOrEqual(cpNorm(x), real.ONE) ->
+    real.lessOrEqual(cpNorm(y), real.ONE) ->
+    forall u: PadicComplex; forall v: PadicComplex; forall z: PadicComplex;
+      isInCp(u, p) ->
+      isInCp(v, p) ->
+      isInCp(z, p) ->
+      z = cpAdd(cpMul(x, u), cpMul(y, v)) ->
+      real.lessThan(cpNorm(u), real.ONE) ->
+      real.lessThan(cpNorm(v), real.ONE) ->
+      real.lessThan(cpNorm(z), real.ONE)
 
 intheory leanNormLtOneOfEqMulAddMul
 
@@ -340,9 +501,13 @@ proof
 qed
 
 // `CMLattice.norm_a₁_le_one` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma CMLattice.norm_a₁_le_one [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] : ‖ιₚ C.a₁‖ ≤ 1]
-// opaque: CMLattice, a₁, the p-adic place embedding ιₚ
 
-pred leanNormA1LeOneHolds(d: Nat, iota: PadicPlace)
+macro leanNormA1LeOneHolds(d, iota) =
+  forall c: CMLattice;
+    isPrimeSevenModEight(d) ->
+    cmDisc(c) = d ->
+    isPrime(placePrime(iota)) ->
+    real.lessOrEqual(cpNorm(embedAtPlace(iota, coefficientA1(c))), real.ONE)
 
 intheory leanNormA1LeOne
 
@@ -374,9 +539,17 @@ proof
 qed
 
 // `IsSeriesGenerator.exists_subst_inverse` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma IsSeriesGenerator.exists_subst_inverse {B} {T : ℂ_[p]⟦X⟧} (h : IsSeriesGenerator B T) : ∃ Z : ℂ_[p]⟦X⟧, constantCoeff Z = 0 ∧ subst Z T = X ∧ subst T Z = X ∧ ∀ {f}, f ∈ B ↔ subst Z f ∈ seriesToCp.range]
-// opaque: IsSeriesGenerator, subrings of ℂ_[p]⟦X⟧, seriesToCp
+// Not expressed: the ring 𝔬[[X]] of integral series inside `isSeriesGenerator` is a sub-object predicate.
 
-pred leanIsSeriesGeneratorExistsSubstInverseHolds(p: Nat)
+macro leanIsSeriesGeneratorExistsSubstInverseHolds(p) =
+  forall b: CpSeriesSubring; forall t: CpSeries;
+    isPrime(p) ->
+    isSeriesGenerator(p, b, t) ->
+    exists z: CpSeries;
+      (cpConstantCoeff(z) = cpZero and
+       substSeries(z, t) = seriesVariable and
+       substSeries(t, z) = seriesVariable and
+       (forall f: CpSeries; (inCpSubring(f, b) iff isInSeriesToCpRange(substSeries(z, f), p))))
 
 intheory leanIsSeriesGeneratorExistsSubstInverse
 
@@ -398,9 +571,10 @@ proof
 qed
 
 // `IsSeriesGenerator.generator_mem` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma IsSeriesGenerator.generator_mem {B} {T : ℂ_[p]⟦X⟧} (h : IsSeriesGenerator B T) : T ∈ B]
-// opaque: IsSeriesGenerator
 
-pred leanIsSeriesGeneratorGeneratorMemHolds(p: Nat)
+macro leanIsSeriesGeneratorGeneratorMemHolds(p) =
+  forall b: CpSeriesSubring; forall t: CpSeries;
+    isPrime(p) -> isSeriesGenerator(p, b, t) -> inCpSubring(t, b)
 
 intheory leanIsSeriesGeneratorGeneratorMem
 
@@ -422,9 +596,15 @@ proof
 qed
 
 // `IsSeriesGenerator.smul_mem` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma IsSeriesGenerator.smul_mem {B} {T : ℂ_[p]⟦X⟧} {c : ℂ_[p]} {f} (h : IsSeriesGenerator B T) : ‖c‖ ≤ 1 → f ∈ B → c • f ∈ B]
-// opaque: IsSeriesGenerator
 
-pred leanIsSeriesGeneratorSmulMemHolds(p: Nat)
+macro leanIsSeriesGeneratorSmulMemHolds(p) =
+  forall b: CpSeriesSubring; forall t: CpSeries; forall c: PadicComplex; forall f: CpSeries;
+    isPrime(p) ->
+    isSeriesGenerator(p, b, t) ->
+    isInCp(c, p) ->
+    real.lessOrEqual(cpNorm(c), real.ONE) ->
+    inCpSubring(f, b) ->
+    inCpSubring(cpSmul(c, f), b)
 
 intheory leanIsSeriesGeneratorSmulMem
 
@@ -450,9 +630,14 @@ proof
 qed
 
 // `IsSeriesGenerator.exists_mul_eq_one` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma IsSeriesGenerator.exists_mul_eq_one {B} {T : ℂ_[p]⟦X⟧} {f} (h : IsSeriesGenerator B T) : f ∈ B → ‖f.constantCoeff‖ = 1 → ∃ v ∈ B, f * v = 1]
-// opaque: IsSeriesGenerator
 
-pred leanIsSeriesGeneratorExistsMulEqOneHolds(p: Nat)
+macro leanIsSeriesGeneratorExistsMulEqOneHolds(p) =
+  forall b: CpSeriesSubring; forall t: CpSeries; forall f: CpSeries;
+    isPrime(p) ->
+    isSeriesGenerator(p, b, t) ->
+    inCpSubring(f, b) ->
+    cpNorm(cpConstantCoeff(f)) = real.ONE ->
+    exists v: CpSeries; (inCpSubring(v, b) and cpMulSeries(f, v) = cpOneSeries)
 
 intheory leanIsSeriesGeneratorExistsMulEqOne
 
@@ -474,9 +659,13 @@ proof
 qed
 
 // `CMLattice.taylorAtZero_congr` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma CMLattice.taylorAtZero_congr (C : CMLattice d) {f g} (h : ∀ z, z + C.t ∉ C.Λ → f z = g z) : taylorAtZero f = taylorAtZero g]
-// opaque: CMLattice, taylorAtZero, Λ
 
-pred leanTaylorAtZeroCongrHolds(d: Nat)
+macro leanTaylorAtZeroCongrHolds(d) =
+  forall c: CMLattice; forall f: ComplexFunction; forall g: ComplexFunction;
+    cmDisc(c) = d ->
+    (forall z: Complex;
+       (not inCMLattice(c, complex.add(z, latticeShift(c)))) -> applyFn(f, z) = applyFn(g, z)) ->
+    taylorAtZero(f) = taylorAtZero(g)
 
 intheory leanTaylorAtZeroCongr
 
@@ -501,9 +690,11 @@ proof
 qed
 
 // `CMLattice.constantCoeff_taylorVia` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: @[simp ↓] lemma CMLattice.constantCoeff_taylorVia {K} [Field K] (ι : ℂ →+* K) f : constantCoeff (taylorVia ι f) = ι (f 0)]
-// opaque: taylorVia, constantCoeff
+// Not expressed: the field K with its instance [Field K] is recorded through the embedding i.
 
-pred leanConstantCoeffTaylorViaHolds()
+macro leanConstantCoeffTaylorViaHolds =
+  forall i: FieldEmbedding; forall f: ComplexFunction;
+    constantCoeffK(taylorViaK(i, f)) = embedAt(i, applyFn(f, complex.ZERO))
 
 intheory leanConstantCoeffTaylorVia
 
@@ -523,9 +714,11 @@ proof
 qed
 
 // `CMLattice.derivative_taylorVia` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma CMLattice.derivative_taylorVia {K} [Field K] (ι : ℂ →+* K) [CharZero K] f : d⁄dX (taylorVia ι f) = taylorVia ι (deriv f)]
-// opaque: taylorVia, formal derivative d⁄dX
+// Not expressed: the field K with its instances [Field K], [CharZero K] is recorded through the embedding i and `isCharZeroEmbedding`.
 
-pred leanDerivativeTaylorViaHolds()
+macro leanDerivativeTaylorViaHolds =
+  forall i: FieldEmbedding; forall f: ComplexFunction;
+    isCharZeroEmbedding(i) -> derivativeK(taylorViaK(i, f)) = taylorViaK(i, derivFn(f))
 
 intheory leanDerivativeTaylorVia
 
@@ -545,9 +738,15 @@ proof
 qed
 
 // `CMLattice.taylorVia_curve_eq` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: lemma CMLattice.taylorVia_curve_eq (C : CMLattice d) {K} [Field K] (ι : ℂ →+* K) : taylorVia ι C.translatedWpDeriv ^ 2 + .C (ι C.a₁) * taylorVia ι C.translatedWp * taylorVia ι C.translatedWpDeriv = taylorVia ι C.translatedWp ^ 3 + taylorVia ι C.translatedWp]
-// opaque: CMLattice, taylorVia, translatedWp, translatedWpDeriv
+// Not expressed: the field K is recorded through the embedding i.
 
-pred leanTaylorViaCurveEqHolds(d: Nat)
+macro leanTaylorViaCurveEqHolds(d) =
+  forall c: CMLattice; forall i: FieldEmbedding;
+    cmDisc(c) = d ->
+    addK(powerK(taylorViaK(i, translatedWpDeriv(c)), TWO_NAT),
+      mulK(mulK(seriesConstantK(i, coefficientA1(c)), taylorViaK(i, translatedWp(c))),
+        taylorViaK(i, translatedWpDeriv(c)))) =
+      addK(powerK(taylorViaK(i, translatedWp(c)), THREE_NAT), taylorViaK(i, translatedWp(c)))
 
 intheory leanTaylorViaCurveEq
 
@@ -588,9 +787,15 @@ proof
 qed
 
 // `CMLattice.derivative_taylorVia_translatedWp` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: @[simp] lemma CMLattice.derivative_taylorVia_translatedWp (C : CMLattice d) {K} [Field K] (ι : ℂ →+* K) [CharZero K] : d⁄dX (taylorVia ι C.translatedWp) = 2 * taylorVia ι C.translatedWpDeriv + .C (ι C.a₁) * taylorVia ι C.translatedWp]
-// opaque: CMLattice, taylorVia, formal derivative d⁄dX
+// Not expressed: the field K is recorded through the embedding i.
 
-pred leanDerivativeTaylorViaTranslatedWpHolds(d: Nat)
+macro leanDerivativeTaylorViaTranslatedWpHolds(d) =
+  forall c: CMLattice; forall i: FieldEmbedding;
+    cmDisc(c) = d ->
+    isCharZeroEmbedding(i) ->
+    derivativeK(taylorViaK(i, translatedWp(c))) =
+      addK(natMulK(TWO_NAT, taylorViaK(i, translatedWpDeriv(c))),
+        mulK(seriesConstantK(i, coefficientA1(c)), taylorViaK(i, translatedWp(c))))
 
 intheory leanDerivativeTaylorViaTranslatedWp
 
@@ -616,9 +821,17 @@ proof
 qed
 
 // `CMLattice.derivative_taylorVia_translatedWpDeriv` (`Lib/CM/LocalHeight/IntegralParameter`): [Lean: @[simp] lemma CMLattice.derivative_taylorVia_translatedWpDeriv (C : CMLattice d) {K} [Field K] (ι : ℂ →+* K) [CharZero K] : d⁄dX (taylorVia ι C.translatedWpDeriv) = 1 + 3 * taylorVia ι C.translatedWp ^ 2 - .C (ι C.a₁) * taylorVia ι C.translatedWpDeriv]
-// opaque: CMLattice, taylorVia, formal derivative d⁄dX
+// Not expressed: the field K is recorded through the embedding i; the literal `1` of K⟦X⟧ is `seriesConstantK(i, complex.ONE)`.
 
-pred leanDerivativeTaylorViaTranslatedWpDerivHolds(d: Nat)
+macro leanDerivativeTaylorViaTranslatedWpDerivHolds(d) =
+  forall c: CMLattice; forall i: FieldEmbedding;
+    cmDisc(c) = d ->
+    isCharZeroEmbedding(i) ->
+    derivativeK(taylorViaK(i, translatedWpDeriv(c))) =
+      subK(
+        addK(seriesConstantK(i, complex.ONE),
+          natMulK(THREE_NAT, powerK(taylorViaK(i, translatedWp(c)), TWO_NAT))),
+        mulK(seriesConstantK(i, coefficientA1(c)), taylorViaK(i, translatedWpDeriv(c))))
 
 intheory leanDerivativeTaylorViaTranslatedWpDeriv
 

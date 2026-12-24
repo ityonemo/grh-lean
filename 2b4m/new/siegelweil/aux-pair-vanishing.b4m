@@ -11,7 +11,52 @@ theory mathlib_lib <<< "../../mathlib-lib.b4m"
 // opaque: Matrix, Module, finite products over a Finset, O.incl, j.isLeft, AuxPair.smul_chosenGLRep_eq, O.chosenGLRep, O.placeAt, instance [AddCommGroup V], instance [Module ℂ V]
 // opaque: Finset, Matrix, Module, finite products over a Finset, O.incl, j.isLeft, AuxPair.smul_chosenGLRep_eq, O.chosenGLRep, instance [AddCommGroup V], instance [Module ℂ V]
 
-pred theSmulChosenGLRepEqResultHolds(E: CMField, r: Nat, n: Nat)
+// an auxiliary pair `O`, a complex representation `π` of the level group on a vector space `V`, `y ∈ levelSpace` of the pair's level and character
+
+sort AuxPair
+sort LevelRepresentation
+sort RepresentationVector
+sort LevelGroupElement
+sort ReductionFamily
+sort BlockFamily
+
+// `y.2`: `y` lies in the level space of `O`
+
+pred isInLevelSpaceOf(o: AuxPair, y: RepresentationVector)
+
+// `reduceFamily O.placeAt k = τ`
+
+pred reductionFamilyIs(o: AuxPair, k: LevelGroupElement, tau: ReductionFamily)
+
+// `∀ j, cond j.isLeft (τ j).1 (τ j).1ᵀ * inclMatrix _ O.incl = inclMatrix _ O.incl * cond j.isLeft (s j).1 (s j).1ᵀ`
+
+pred blocksAreCompatible(o: AuxPair, tau: ReductionFamily, s: BlockFamily)
+
+// `(∏ j, (O.ψ _)⁻¹ (s j).1.det) • (O.chosenGLRep π (s <| .inl ·) y).1`
+
+oper scaledChosenGLRep(
+  o: AuxPair,
+  pi: LevelRepresentation,
+  s: BlockFamily,
+  y: RepresentationVector) => RepresentationVector
+
+// `π k y`
+
+oper actLevel(
+  pi: LevelRepresentation,
+  k: LevelGroupElement,
+  y: RepresentationVector) => RepresentationVector
+
+// Lean: `lemma AuxPair.smul_chosenGLRep_eq {V} [AddCommGroup V] [Module ℂ V] {π : Representation ℂ _ V} y {k τ} (s : ∀ _, GL r _) (e : reduceFamily O.placeAt k = τ) (H : ∀ j, ...) : (∏ j, (O.ψ _)⁻¹ (s j).1.det) • (O.chosenGLRep π (s <| .inl ·) y).1 = π k y`. Not expressed: the index data r, n and the base field `E`; the scalar factor `∏ j, (O.ψ _)⁻¹ (s j).1.det` is part of the opaque `scaledChosenGLRep`; the matrix entries of the compatibility condition `H` are the opaque predicate `blocksAreCompatible`.
+
+macro theSmulChosenGLRepEqResultHolds(E, r, n) =
+  forall o: AuxPair; forall pi: LevelRepresentation; forall y: RepresentationVector;
+  forall k: LevelGroupElement; forall tau: ReductionFamily; forall s: BlockFamily;
+    isInLevelSpaceOf(o, y) ->
+    reductionFamilyIs(o, k, tau) ->
+    blocksAreCompatible(o, tau, s) ->
+    scaledChosenGLRep(o, pi, s, y) = actLevel(pi, k, y)
+
 pred theInverseOfAMultiplicativeCharacterTakesTheInverseValueHolds = mathlib_d5.theInverseOfAMultiplicativeCharacterTakesTheInverseValueHolds
 pred aMultiplicativeCharacterVanishesExactlyOnTheNonunitsHolds = mathlib_d1.aMultiplicativeCharacterVanishesExactlyOnTheNonunitsHolds
 pred aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds = unramified.aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds

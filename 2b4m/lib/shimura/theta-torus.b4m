@@ -32,6 +32,9 @@ pred aMultipleOfAnElementByTheRelativeIndexLiesInTheSubgroupHolds = mathlib_e2.a
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory frames <<< "frames.b4m"
 theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Complex = complex.Complex
 
 const ZERO_NAT = peano.ZERO
 
@@ -43,7 +46,28 @@ pred aNonzeroScalarActsSurjectivelyOnAModuleOverAFieldHolds = mathlib_e2.aNonzer
 // lemma nsmul_mem_latticeOver {m : ℕ} (hm : m ≠ 0) : m • u ∈ x.latticeOver S ↔ u ∈ x.latticeOver (S.comap (nsmulAddMonoidHom m))
 // opaque: MonoidHom, x.latticeOver, S.comap
 
-pred theNsmulMemLatticeOverFactHolds(B: CMBase, m: Nat)
+// not expressed: the index data g, ℓ of the period map and the space V (opaque sorts carry them); `S.comap (nsmulAddMonoidHom m)` is `comapNsmul`; the ambient `D.Index → E` and the instance [Fintype n]
+
+sort PelDatum
+sort PeriodMapData
+sort TorsionSubgroup
+sort SpaceLattice
+sort SpacePoint
+
+pred isPeriodMapOf(b: CMBase, d: PelDatum, x: PeriodMapData)
+pred inLattice(l: SpaceLattice, v: SpacePoint)
+
+oper latticeOver(x: PeriodMapData, s: TorsionSubgroup) => SpaceLattice
+oper comapNsmul(s: TorsionSubgroup, m: Nat) => TorsionSubgroup
+oper nsmulPoint(m: Nat, v: SpacePoint) => SpacePoint
+
+macro theNsmulMemLatticeOverFactHolds(B, m) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    forall s: TorsionSubgroup; forall u: SpacePoint;
+      m != peano.ZERO ->
+      (inLattice(latticeOver(x, s), nsmulPoint(m, u)) iff
+       inLattice(latticeOver(x, comapNsmul(s, m)), u))
 
 intheory theNsmulMemLatticeOverFact
 
@@ -68,14 +92,36 @@ qed
 // lemma card_nsmul_mem_periodLattice (h : u ∈ x.latticeOver D.dualTorsion) : Nat.card D.dualTorsion • u ∈ x.periodLattice
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds(B: CMBase)
+// not expressed: the index data g, ℓ of the period map and the space V; `D.T` is the torsion module `torsionModuleOf(d)` and `x.periodLattice` is `latticeOver(x, ⊥)`
+
+const trivialSubgroup: TorsionSubgroup
+
+oper torsionModuleOf(d: PelDatum) => TorsionSubgroup
+oper subgroupCardinality(s: TorsionSubgroup) => Nat
+
+macro theCardinalityMultipleOfADualLatticePointLiesInThePeriodLatticeHolds(B) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    forall u: SpacePoint;
+      inLattice(latticeOver(x, torsionModuleOf(d)), u) ->
+      inLattice(latticeOver(x, trivialSubgroup),
+        nsmulPoint(subgroupCardinality(torsionModuleOf(d)), u))
 
 intheory theCardinalityMultipleOfADualLatticePointLiesInThePeriodLattice
 
 // lemma relIndex_latticeOver : (x.latticeOver S).toAddSubgroup.relIndex (x.latticeOver S').toAddSubgroup = S.relIndex S'
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theIndexOfTheLatticeOverAGroupIsTheCardinalityOfTheGroupHolds(B: CMBase)
+// not expressed: the index data g, ℓ of the period map and the space V; both indices are read in ℕ
+
+oper latticeRelIndex(l: SpaceLattice, l2: SpaceLattice) => Nat
+oper subgroupRelIndex(s: TorsionSubgroup, s2: TorsionSubgroup) => Nat
+
+macro theIndexOfTheLatticeOverAGroupIsTheCardinalityOfTheGroupHolds(B) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    forall s: TorsionSubgroup; forall s2: TorsionSubgroup;
+      latticeRelIndex(latticeOver(x, s), latticeOver(x, s2)) = subgroupRelIndex(s, s2)
 
 intheory theIndexOfTheLatticeOverAGroupIsTheCardinalityOfTheGroup
 
@@ -135,14 +181,31 @@ qed
 // lemma dualLattice_periodLattice : x.automorphyForm.dualLattice = x.latticeOver D.dualTorsion
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theDualLatticeOfAModelIsThePeriodLatticeHolds(B: CMBase)
+// not expressed: the index data g, ℓ of the period map and the space V; `x.B.dualLattice` (its lattice argument defaults to the period lattice) is `dualLatticeOver(x, periodLattice)`
+
+oper dualLatticeOver(x: PeriodMapData, l: SpaceLattice) => SpaceLattice
+
+macro theDualLatticeOfAModelIsThePeriodLatticeHolds(B) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    dualLatticeOver(x, latticeOver(x, trivialSubgroup)) = latticeOver(x, torsionModuleOf(d))
 
 intheory theDualLatticeOfAModelIsThePeriodLattice
 
 // lemma dualLattice_le_latticeOver_top : x.automorphyForm.dualLattice (L
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theDualLatticeLiesInTheLatticeOverTheWholeGroupHolds(B: CMBase)
+// not expressed: the index data g, ℓ of the period map and the space V; `≤` is `latticeLe`; the instance context `[IsAppellHumbert B multiplier]` is carried by the period map
+
+pred latticeLe(l: SpaceLattice, l2: SpaceLattice)
+
+const wholeSubgroup: TorsionSubgroup
+
+macro theDualLatticeLiesInTheLatticeOverTheWholeGroupHolds(B) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    forall s: TorsionSubgroup;
+      latticeLe(dualLatticeOver(x, latticeOver(x, s)), latticeOver(x, wholeSubgroup))
 
 intheory theDualLatticeLiesInTheLatticeOverTheWholeGroup
 
@@ -177,7 +240,30 @@ qed
 // lemma dualLattice_inf_latticeOver_top (h_ann : ∀ y : D.Index → 𝔸f E, torsionClass y ∈ S' ↔ ∀ w : D.Index → 𝔸f E, torsionClass w ∈ S → ψf E (xiForm D.ξ y w) = 1) : x.automorphyForm.dualLattice (L
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theDualLatticeMeetsTheLatticeOverTheWholeGroupInTheLatticeOverTheTorsionHolds(B: CMBase)
+// not expressed: the index data g, ℓ of the period map and the space V; `⊓` is `meetLattice`; `D.Index → 𝔸f E` is the opaque sort FiniteIndexVector and `torsionClass y ∈ S` is `inTorsionSubgroup`
+
+sort FiniteIndexVector
+sort FiniteAdele
+sort TorsionClass
+
+pred inTorsionSubgroup(c: TorsionClass, s: TorsionSubgroup)
+
+oper meetLattice(l: SpaceLattice, l2: SpaceLattice) => SpaceLattice
+oper torsionClassOf(y: FiniteIndexVector) => TorsionClass
+oper xiForm(b: CMBase, d: PelDatum, y: FiniteIndexVector, w: FiniteIndexVector) => FiniteAdele
+oper finiteCharacter(b: CMBase, a: FiniteAdele) => Complex
+
+macro theDualLatticeMeetsTheLatticeOverTheWholeGroupInTheLatticeOverTheTorsionHolds(B) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    forall s: TorsionSubgroup; forall s2: TorsionSubgroup;
+      (forall y: FiniteIndexVector;
+         inTorsionSubgroup(torsionClassOf(y), s2) iff
+         (forall w: FiniteIndexVector;
+            inTorsionSubgroup(torsionClassOf(w), s) ->
+            finiteCharacter(B, xiForm(B, d, y, w)) = complex.ONE)) ->
+      meetLattice(dualLatticeOver(x, latticeOver(x, s)), latticeOver(x, wholeSubgroup)) =
+        latticeOver(x, s2)
 
 intheory theDualLatticeMeetsTheLatticeOverTheWholeGroupInTheLatticeOverTheTorsion
 
@@ -267,7 +353,18 @@ qed
 // lemma PeriodMap.intAction_mem_periodLattice bicharacter : ∀ l ∈ x.periodLattice, x.intAction bicharacter l ∈ x.periodLattice
 // opaque: PeriodMap.intAction, PeriodMap.periodLattice
 
-pred anIntegerActionOnAPeriodPointLiesInThePeriodLatticeHolds(B: CMBase)
+// not expressed: the index data g, ℓ of the period map and the space V; `bicharacter` is an element of 𝓞 E (the opaque sort IntegerOfBase); `x.intAction a` is the opaque `intAction`
+
+sort IntegerOfBase
+
+oper intAction(x: PeriodMapData, a: IntegerOfBase, v: SpacePoint) => SpacePoint
+
+macro anIntegerActionOnAPeriodPointLiesInThePeriodLatticeHolds(B) =
+  forall d: PelDatum; forall x: PeriodMapData;
+    isPeriodMapOf(B, d, x) ->
+    forall a: IntegerOfBase; forall l: SpacePoint;
+      inLattice(latticeOver(x, trivialSubgroup), l) ->
+      inLattice(latticeOver(x, trivialSubgroup), intAction(x, a, l))
 
 intheory anIntegerActionOnAPeriodPointLiesInThePeriodLattice
 

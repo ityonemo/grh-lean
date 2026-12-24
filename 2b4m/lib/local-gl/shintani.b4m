@@ -136,10 +136,328 @@ proof
       degrees classfunction orthonormal criteria integral classinner induction]
 qed
 
-// `simClassOf_submatrix` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma simClassOf_submatrix (e : m ≃ n) (M : Matrix n n k) : simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin']
-// opaque: similarity classes of matrices, simClassOf, Matrix.submatrix, Matrix.toLin'
+sort Nat = green_functions.Nat
+sort Complex = green_functions.Complex
+sort BaseField = green_functions.BaseField
+sort ExtensionField = green_functions.ExtensionField
+sort BaseElement = green_functions.BaseElement
+sort ExtensionElement = green_functions.ExtensionElement
+sort Polynomial = green_functions.Polynomial
+sort ExtensionCharacter = green_functions.ExtensionCharacter
+sort BaseCharacter = green.BaseCharacter
+sort HallFunction = green_functions.HallFunction
+sort Endomorphism = green_functions.Endomorphism
+sort FiniteIndexType = green.FiniteIndexType
+sort GroupObject = groups.GroupObject
+sort GroupHom = groups.GroupHom
+sort GroupElement = groups.GroupElement
+sort Subgroup = groups.Subgroup
+sort ComplexGroupFunction = groups.ComplexGroupFunction
+sort CoefficientSemiring = groups.CoefficientSemiring
 
-pred leanSimClassOfSubmatrixHolds()
+const ZERO_NAT = green_functions.ZERO_NAT
+const ONE_NAT = green_functions.ONE_NAT
+const ONE = green_functions.ONE
+const NATURAL_COEFFICIENTS = groups.NATURAL_COEFFICIENTS
+
+oper neg = green_functions.neg
+oper powerComplex = green_functions.powerComplex
+oper cardinality = green_functions.cardinality
+oper zeroOf = green_functions.zeroOf
+oper aeval = green_functions.aeval
+oper powerElement = green_functions.powerElement
+oper simClassOf = green_functions.simClassOf
+oper hallSmul = green_functions.hallSmul
+oper hallOne = green_functions.hallOne
+oper hallMul = green_functions.hallMul
+oper hallSub = green_functions.hallSub
+oper hallConstOne = green_functions.hallConstOne
+oper hallMulMu = green_functions.hallMulMu
+oper hallRankPart = green_functions.hallRankPart
+oper rankInner = green_functions.rankInner
+oper charName = green.charName
+oper zeroOfBase = green_functions.zeroOfBase
+
+pred isFiniteField = green_functions.isFiniteField
+pred isAlgebraOver = green_functions.isAlgebraOver
+pred isHallOver = green_functions.isHallOver
+pred isElementOfExtension = green_functions.isElementOfExtension
+pred isFaithfulMulChar = green_functions.isFaithfulMulChar
+pred isLabelOfDegree = label_degree.isLabelOfDegree
+pred isFiniteGroup = groups.isFiniteGroup
+pred isClassFunction = groups.isClassFunction
+pred isInVirtualChars = groups.isInVirtualChars
+
+oper functionGroup = groups.functionGroup
+oper homSource = groups.homSource
+oper homTarget = groups.homTarget
+oper applyGroupHom = groups.applyGroupHom
+oper mulGroup = groups.mulGroup
+oper inverseGroup = groups.inverseGroup
+oper composeWithHom = groups.composeWithHom
+oper classInner = groups.classInner
+
+// Vocabulary of the quoted statements; the finiteness and field structure of the index types are carried by guard predicates.
+// to relocate to lib/local-gl/shintani-defs.b4m
+// An element of a finite group object, `x ∈ G`.
+
+pred isElementOf(x: GroupElement, g: GroupObject)
+
+// `1 ∈ G`.
+
+oper identityOf(g: GroupObject) => GroupElement
+
+// The function `g ↦ f g` of a complex group function.
+
+oper applyGroupFunction(f: ComplexGroupFunction, x: GroupElement) => Complex
+
+// A set-theoretic map `r : G → E` between group objects.
+
+sort GroupMap
+
+// `r γ`.
+
+oper applyGroupMap(r: GroupMap, x: GroupElement) => GroupElement
+
+// `f ∘ r`.
+
+oper composeFunctionWithMap(f: ComplexGroupFunction, r: GroupMap) => ComplexGroupFunction
+
+// `π.comp ρ`.
+
+oper composeHom(pi: GroupHom, rho: GroupHom) => GroupHom
+
+// `Surjective f`.
+
+pred isSurjectiveHom(f: GroupHom)
+
+// `conjCount π s t`.
+
+oper conjCount(pi: GroupHom, s: GroupElement, t: GroupElement) => Complex
+
+// `induceClassFn π ρ h`.
+
+oper induceClassFn(pi: GroupHom, rho: GroupHom, h: ComplexGroupFunction) => ComplexGroupFunction
+
+// `IsRootChoice π σ j r`.
+
+pred isRootChoice(pi: GroupHom, sigma: GroupElement, j: GroupHom, r: GroupMap)
+
+// `DescendsOnCoset π σ j h f`.
+
+pred descendsOnCoset(
+  pi: GroupHom,
+  sigma: GroupElement,
+  j: GroupHom,
+  h: ComplexGroupFunction,
+  f: ComplexGroupFunction)
+
+// `Subgroup.comap j H`.
+
+oper comapSubgroup(j: GroupHom, h: Subgroup) => Subgroup
+
+// `π.comp H.subtype`.
+
+oper composeWithSubtype(pi: GroupHom, h: Subgroup) => GroupHom
+
+// `j.restrict c.ge`.
+
+oper restrictHom(j: GroupHom, h0: Subgroup, h: Subgroup) => GroupHom
+
+// The root choice `r` restricted to the subgroup `H₀`.
+
+oper restrictMap(r: GroupMap, h0: Subgroup) => GroupMap
+
+// `x ∈ H` for a subgroup `H` of a group object.
+
+pred isInSubgroup = groups.isInSubgroup
+
+// The subgroup `H₀` of `G` as the group object `↥H₀`.
+
+oper subgroupOf = groups.subgroupOf
+
+// A matrix `M : Matrix n n k`.
+
+sort SquareMatrix
+
+// An equivalence `e : m ≃ n` of finite index types.
+
+sort IndexEquivalence
+
+// `M : Matrix n n k` has entries in `k`.
+
+pred isMatrixOver(m: SquareMatrix, k: BaseField)
+
+// `(M.submatrix e e).toLin'`.
+
+oper submatrixEndomorphism(m: SquareMatrix, e: IndexEquivalence) => Endomorphism
+
+// `M.toLin'`.
+
+oper matrixEndomorphism(m: SquareMatrix) => Endomorphism
+
+// `labelChar T c`, the class function attached to a label.
+
+oper labelChar(t: ExtensionCharacter, c: Polynomial) => HallFunction
+
+// `detChar χ`.
+
+oper detChar(chi: BaseCharacter) => HallFunction
+
+// `X - C a`.
+
+oper linearPolynomial(a: BaseElement) => Polynomial
+
+// A family `χ : Fin r → _` of multiplicative characters.
+
+sort BaseCharacterFamily
+
+// The length `r` of a family indexed by `Fin r`.
+
+oper familyLength(chis: BaseCharacterFamily) => Nat
+
+// `∏ i, (X - C (charName T (χ i)).1)`.
+
+oper productOfLinearFactors(t: ExtensionCharacter, chis: BaseCharacterFamily) => Polynomial
+
+// `c.eval 1`.
+
+oper evalAtOne(c: Polynomial) => BaseElement
+
+// `c.map (algebraMap k K)`.
+
+oper mapPolynomialToExtension(c: Polynomial, l: ExtensionField) => Polynomial
+
+// The extension field `K` regarded as the base of the label degree of polynomials over `K`.
+
+oper extensionAsBase(l: ExtensionField) => BaseField
+
+// `algebraMap k k' a`.
+
+oper algebraMapToBase(l: ExtensionField, a: BaseElement) => BaseElement
+
+// `finrank k k'`.
+
+oper extensionDegree(l: ExtensionField, k: BaseField) => Nat
+
+// `(finrank k k').Prime`.
+
+pred isPrimeNat(n: Nat)
+
+// `Gal(k'/k)`: an automorphism `σ` of `k'` over `k`.
+
+sort GaloisAutomorphism
+
+pred isAutomorphismOver(sigma: GaloisAutomorphism, l: ExtensionField, k: BaseField)
+
+// `σ = 1` for every `σ : Gal(k'/k)`.
+
+pred hasTrivialGaloisGroup(l: ExtensionField, k: BaseField)
+
+// `1 : Gal(k'/k)`.
+
+oper identityAutomorphism(l: ExtensionField, k: BaseField) => GaloisAutomorphism
+
+// `HasFixedField k₀ σ`.
+
+pred hasFixedField(k0: BaseField, sigma: GaloisAutomorphism)
+
+// `Finite Gal(L/K)` for the Galois group that `σ` belongs to.
+
+pred hasFiniteGaloisGroup(sigma: GaloisAutomorphism)
+
+// `IsTameAtLevel σ (orderOf σ) 1`.
+
+pred isTameAtLevel(sigma: GaloisAutomorphism, p: Nat, m: Nat)
+
+oper orderOfAutomorphism(sigma: GaloisAutomorphism) => Nat
+
+// `g.map σ` for `g : GL n k'`.
+
+oper mapGLByAutomorphism(sigma: GaloisAutomorphism, g: GroupElement) => GroupElement
+
+// `c.map σ`.
+
+oper mapPolynomialByAutomorphism(sigma: GaloisAutomorphism, c: Polynomial) => Polynomial
+
+// `g.map (algebraMap k k')` for `g : GL n k`.
+
+oper mapGLToExtension(g: GroupElement, l: ExtensionField) => GroupElement
+
+// `Fin m`.
+
+oper finIndex(m: Nat) => FiniteIndexType
+
+// `F.evalGL` on `GL n k`.
+
+oper evalGL(f: HallFunction, n: FiniteIndexType) => ComplexGroupFunction
+
+// `GL n k`.
+
+oper generalLinearGroup(k: BaseField, n: FiniteIndexType) => GroupObject
+
+// `GalSemidirect k k' n`.
+
+oper galoisSemidirect(k: BaseField, l: ExtensionField, n: FiniteIndexType) => GroupObject
+
+// `[CommRing R] [Algebra R ℂ]`: a coefficient semiring that is a commutative ring, so that it contains negatives.
+
+pred isCoefficientRing(z: CoefficientSemiring)
+
+// `[IsScalarTower k k' K]`.
+
+pred isScalarTowerOver(kk: ExtensionField, k1: ExtensionField, k: BaseField)
+
+// `Lift Z F F'`.
+
+pred isLift(z: CoefficientSemiring, f: HallFunction, f1: HallFunction)
+
+// `HasCommonLift Z F F' n`.
+
+pred hasCommonLift(z: CoefficientSemiring, f: HallFunction, f1: HallFunction, n: FiniteIndexType)
+
+// `DescendsTo Φ F`.
+
+pred descendsTo(phi: ComplexGroupFunction, f: HallFunction)
+
+// `Φ ∘ inl`.
+
+oper inlRestriction(phi: ComplexGroupFunction) => ComplexGroupFunction
+
+// A ring homomorphism `ψ : R →+* S`, a ring element and a general linear element over `S`.
+
+sort RingHomomorphismOfFields
+
+// A field automorphism acting on a field `S`.
+
+sort FieldEndomorphism
+
+// `g.map σ` for `g : GL n S` and `σ` a ring endomorphism.
+
+oper mapGLByEndomorphism(sigma: FieldEndomorphism, g: GroupElement) => GroupElement
+
+// `.map ψ k` for `k : GL n R`.
+
+oper mapGLByHom(psi: RingHomomorphismOfFields, g: GroupElement) => GroupElement
+
+pred isInjectiveRingHom(psi: RingHomomorphismOfFields)
+
+// `∀ x, σ x = x → x ∈ ψ.range`.
+
+pred fixedElementsLieInRange(sigma: FieldEndomorphism, psi: RingHomomorphismOfFields)
+
+// `g : GL n S` is an element of the general linear group over the target of `ψ`.
+
+pred isGLOverTarget(g: GroupElement, psi: RingHomomorphismOfFields)
+pred isGLOverSource(g: GroupElement, psi: RingHomomorphismOfFields)
+
+// `simClassOf_submatrix` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma simClassOf_submatrix (e : m ≃ n) (M : Matrix n n k) : simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin']
+// lost: the finite index types `m`, `n` (with `Fintype`) are not tracked as type parameters.
+
+macro leanSimClassOfSubmatrixHolds =
+  forall k: BaseField; forall e: IndexEquivalence; forall mm: SquareMatrix;
+    isMatrixOver(mm, k) ->
+    simClassOf(submatrixEndomorphism(mm, e)) = simClassOf(matrixEndomorphism(mm))
 
 intheory leanSimClassOfSubmatrix
 
@@ -162,9 +480,15 @@ proof
 qed
 
 // `labelChar_X_sub_C` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma labelChar_X_sub_C χ : labelChar T (Polynomial.X - C (charName T χ).1 : k[X]) = (detChar χ).rankPart 1]
-// opaque: label characters labelChar T c, detChar, Hall.rankPart, charName
+// lost: the index type `n` is not tracked; the instances `[Finite k]`, `[Algebra k K]` and `[IsFaithfulMulChar K T]` are the hypotheses below.
 
-pred leanLabelCharXSubCHolds()
+macro leanLabelCharXSubCHolds =
+  forall k: BaseField; forall kk: ExtensionField; forall t: ExtensionCharacter;
+  forall chi: BaseCharacter;
+    isFiniteField(k) ->
+    isAlgebraOver(kk, k) ->
+    isFaithfulMulChar(kk, t) ->
+    labelChar(t, linearPolynomial(charName(t, chi))) = hallRankPart(ONE_NAT, detChar(chi))
 
 intheory leanLabelCharXSubC
 
@@ -201,9 +525,16 @@ proof
 qed
 
 // `rankPart_labelChar` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c]
-// opaque: label characters labelChar T c, Hall.rankPart, labels IsLabel
+// lost: the index type `n` is not tracked; the instances `[Finite k]`, `[Algebra k K]` and `[IsFaithfulMulChar K T]` are the hypotheses below.
 
-pred leanRankPartLabelCharHolds()
+macro leanRankPartLabelCharHolds =
+  forall k: BaseField; forall kk: ExtensionField; forall t: ExtensionCharacter;
+  forall c: Polynomial; forall r: Nat;
+    isFiniteField(k) ->
+    isAlgebraOver(kk, k) ->
+    isFaithfulMulChar(kk, t) ->
+    isLabelOfDegree(c, r, k) ->
+    hallRankPart(r, labelChar(t, c)) = labelChar(t, c)
 
 intheory leanRankPartLabelChar
 
@@ -242,9 +573,21 @@ proof
 qed
 
 // `IsLabel.exists_eq_prod_of_splits` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsLabel.exists_eq_prod_of_splits (h : ∀ x : K, aeval x c = 0 → x ^ .card k = x) : ∃ χ : Fin r → _, c = ∏ i, (Polynomial.X - C (charName T (χ i)).1)]
-// opaque: labels IsLabel, charName T, products over Fin r
+// lost: the family `χ : Fin r → _` is the sort `BaseCharacterFamily` with `familyLength(χ) = r`; the instances are the hypotheses below.
 
-pred leanExistsEqProdOfSplitsHolds()
+macro leanExistsEqProdOfSplitsHolds =
+  forall k: BaseField; forall kk: ExtensionField; forall t: ExtensionCharacter;
+  forall c: Polynomial; forall r: Nat;
+    isFiniteField(k) ->
+    isAlgebraOver(kk, k) ->
+    isFaithfulMulChar(kk, t) ->
+    isLabelOfDegree(c, r, k) ->
+    (forall x: ExtensionElement;
+       isElementOfExtension(x, kk) ->
+       aeval(x, c) = zeroOf(kk) ->
+       powerElement(x, cardinality(k)) = x) ->
+    exists chis: BaseCharacterFamily;
+      (familyLength(chis) = r and c = productOfLinearFactors(t, chis))
 
 intheory leanExistsEqProdOfSplits
 
@@ -271,9 +614,16 @@ proof
 qed
 
 // `Lift.rankPart_of_descendsTo` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.rankPart_of_descendsTo {m} (l : HasCommonLift Z F F' (Fin m)) : Lift Z (rankPart m F) (rankPart m F')]
-// opaque: Lift Z F F', HasCommonLift, Hall.rankPart, virtual characters
+// lost: the finite index type `Fin m` is the operator `finIndex`; the instance `[Finite k₀]` is not tracked.
 
-pred leanLiftRankPartOfDescendsToHolds()
+macro leanLiftRankPartOfDescendsToHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall f: HallFunction; forall f1: HallFunction; forall m: Nat;
+    isAlgebraOver(k1, k) ->
+    isHallOver(f, k) ->
+    isHallOver(f1, extensionAsBase(k1)) ->
+    hasCommonLift(z, f, f1, finIndex(m)) ->
+    isLift(z, hallRankPart(m, f), hallRankPart(m, f1))
 
 intheory leanLiftRankPartOfDescendsTo
 
@@ -292,9 +642,15 @@ proof
 qed
 
 // `DescendsTo.iff_comp_inl_eq_evalGL` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: @[simp] lemma DescendsTo.iff_comp_inl_eq_evalGL : DescendsTo Φ F' ↔ (Φ <| inl ·) = F'.evalGL]
-// opaque: DescendsTo, semidirect product GL_n(k') ⋊ Gal(k'/k), Hall.evalGL
+// lost: `F'` is a Hall function over `k'`, so `DescendsTo Φ F'` is taken with fixed field `k'`; the instance `[Finite k']` is not tracked.
 
-pred leanDescendsToIffCompInlEqEvalGLHolds()
+macro leanDescendsToIffCompInlEqEvalGLHolds =
+  forall k: BaseField; forall k1: ExtensionField; forall n: FiniteIndexType;
+  forall phi: ComplexGroupFunction; forall f1: HallFunction;
+    isAlgebraOver(k1, k) ->
+    isHallOver(f1, extensionAsBase(k1)) ->
+    functionGroup(phi) = galoisSemidirect(k, k1, n) ->
+    (descendsTo(phi, f1) iff inlRestriction(phi) = evalGL(f1, n))
 
 intheory leanDescendsToIffCompInlEqEvalGL
 
@@ -313,9 +669,17 @@ proof
 qed
 
 // `Lift.exists_descendsTo` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.exists_descendsTo [Finite k'] (h : Lift Z F F') n [Fintype n] : HasCommonLift Z F F' n]
-// opaque: Lift Z F F', HasCommonLift, GalSemidirect, reindexGL
+// lost: the instance `[Fintype n]` is not tracked.
 
-pred leanLiftExistsDescendsToHolds()
+macro leanLiftExistsDescendsToHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall n: FiniteIndexType; forall f: HallFunction; forall f1: HallFunction;
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isHallOver(f, k) ->
+    isHallOver(f1, extensionAsBase(k1)) ->
+    isLift(z, f, f1) ->
+    hasCommonLift(z, f, f1, n)
 
 intheory leanLiftExistsDescendsTo
 
@@ -342,9 +706,16 @@ proof
 qed
 
 // `Lift.evalGL_mem_virtualChars` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.evalGL_mem_virtualChars [Finite k] (h : Lift Z F G) : F.evalGL ∈ virtualChars Z (GL n k)]
-// opaque: Lift Z F G, Hall.evalGL, virtualChars Z (GL n k)
+// lost: `Lift Z F G` with `G : Hall k` has `k' = k`; the instance `[Fintype n]` is not tracked.
 
-pred leanLiftEvalGLMemVirtualCharsHolds()
+macro leanLiftEvalGLMemVirtualCharsHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall n: FiniteIndexType;
+  forall f: HallFunction; forall g: HallFunction;
+    isFiniteField(k) ->
+    isHallOver(f, k) ->
+    isHallOver(g, k) ->
+    isLift(z, f, g) ->
+    (functionGroup(evalGL(f, n)) = generalLinearGroup(k, n) and isInVirtualChars(z, evalGL(f, n)))
 
 intheory leanLiftEvalGLMemVirtualChars
 
@@ -371,9 +742,22 @@ proof
 qed
 
 // `exists_descendsTo_of_gal_trivial` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma exists_descendsTo_of_gal_trivial [Finite k'] (u : ∀ σ : Gal(k'/k), σ = 1) (h : F'.evalGL ∈ virtualChars Z (GL n k')) (e : ∀ g : GL n k, F'.evalGL (g.map (algebraMap ..)) = F.evalGL g) : HasCommonLift Z F F' n]
-// opaque: HasCommonLift, DescendsTo, GalSemidirect, trivial Galois group
+// lost: the instances `[Finite k']`, `[Fintype n]` are not tracked.
 
-pred leanExistsDescendsToOfGalTrivialHolds()
+macro leanExistsDescendsToOfGalTrivialHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall n: FiniteIndexType; forall f: HallFunction; forall f1: HallFunction;
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    hasTrivialGaloisGroup(k1, k) ->
+    isHallOver(f, k) ->
+    isHallOver(f1, extensionAsBase(k1)) ->
+    isInVirtualChars(z, evalGL(f1, n)) ->
+    (forall g: GroupElement;
+       isElementOf(g, generalLinearGroup(k, n)) ->
+       applyGroupFunction(evalGL(f1, n), mapGLToExtension(g, k1)) =
+         applyGroupFunction(evalGL(f, n), g)) ->
+    hasCommonLift(z, f, f1, n)
 
 intheory leanExistsDescendsToOfGalTrivial
 
@@ -396,9 +780,11 @@ proof
 qed
 
 // `Lift.lift_constOne` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.lift_constOne : Lift Z (@constOne k _) (@constOne k' _)]
-// opaque: Lift Z F F', Hall.constOne
+// lost: the instances `[Field k]`, `[Field k']`, `[Algebra k k']` are the hypothesis `isAlgebraOver(k1, k)`.
 
-pred leanLiftLiftConstOneHolds()
+macro leanLiftLiftConstOneHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+    isAlgebraOver(k1, k) -> isLift(z, hallConstOne(k), hallConstOne(extensionAsBase(k1)))
 
 intheory leanLiftLiftConstOne
 
@@ -416,10 +802,12 @@ proof
     [using specialize leanLiftLiftConstOneInternals s1]
 qed
 
-// `Lift.one` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: @[simp] lemma Lift.one : Lift (k]
-// opaque: Lift Z 1 1, Hall.rankPart
+// `Lift.one` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: @[simp] lemma Lift.one : Lift (k := k) (k' := k') Z 1 1]
+// lost: the instances `[Field k]`, `[Field k']`, `[Algebra k k']` are the hypothesis `isAlgebraOver(k1, k)`.
 
-pred leanLiftOneHolds()
+macro leanLiftOneHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+    isAlgebraOver(k1, k) -> isLift(z, hallOne(k), hallOne(extensionAsBase(k1)))
 
 intheory leanLiftOne
 
@@ -440,9 +828,16 @@ proof
 qed
 
 // `Lift.sub` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.sub (h : Lift R F F') (h' : Lift R G G') : Lift R (F - G) (F' - G')]
-// opaque: Lift R F F', virtual characters
+// lost: the instances `[Field k]`, `[Field k']`, `[Algebra k k']` are the hypothesis `isAlgebraOver(k1, k)`; `[CommRing R]` is the hypothesis `isCoefficientRing(r)`.
 
-pred leanLiftSubHolds()
+macro leanLiftSubHolds =
+  forall r: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall f: HallFunction; forall g: HallFunction; forall f1: HallFunction; forall g1: HallFunction;
+    isAlgebraOver(k1, k) ->
+    isCoefficientRing(r) ->
+    isLift(r, f, f1) ->
+    isLift(r, g, g1) ->
+    isLift(r, hallSub(f, g), hallSub(f1, g1))
 
 intheory leanLiftSub
 
@@ -465,9 +860,20 @@ proof
 qed
 
 // `conjCount_conj` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma conjCount_conj {u y} (e : π u = π y) s t : conjCount π (y * s * y⁻¹) (u * t * u⁻¹) = conjCount π s t]
-// opaque: conjCount, kernel of a homomorphism π
+// lost: none beyond the typing of the elements `u`, `y`, `s`, `t` as elements of the source group `E` of `π`, carried by `isElementOf`.
 
-pred leanConjCountConjHolds()
+macro leanConjCountConjHolds =
+  forall pi: GroupHom; forall u: GroupElement; forall y: GroupElement; forall s: GroupElement;
+  forall t: GroupElement;
+    isFiniteGroup(homSource(pi)) ->
+    isElementOf(u, homSource(pi)) ->
+    isElementOf(y, homSource(pi)) ->
+    isElementOf(s, homSource(pi)) ->
+    isElementOf(t, homSource(pi)) ->
+    applyGroupHom(pi, u) = applyGroupHom(pi, y) ->
+    conjCount(pi, mulGroup(mulGroup(y, s), inverseGroup(y)),
+      mulGroup(mulGroup(u, t), inverseGroup(u))) =
+      conjCount(pi, s, t)
 
 intheory leanConjCountConj
 
@@ -486,9 +892,20 @@ proof
 qed
 
 // `induceClassFn_mem_virtualChars` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma induceClassFn_mem_virtualChars {Z} [CommSemiring Z] [Algebra Z ℂ] (o : Surjective (π.comp ρ)) (v : h ∈ virtualChars Z E') : induceClassFn π ρ h ∈ virtualChars Z E]
-// opaque: induceClassFn, conjCount, virtualChars Z E
+// lost: the instance `[Algebra Z ℂ]` on the coefficient ring `Z` is carried by the sort `CoefficientSemiring`.
 
-pred leanInduceClassFnMemVirtualCharsHolds()
+macro leanInduceClassFnMemVirtualCharsHolds =
+  forall z: CoefficientSemiring; forall pi: GroupHom; forall rho: GroupHom;
+  forall h: ComplexGroupFunction;
+    isFiniteGroup(homSource(pi)) ->
+    isFiniteGroup(homTarget(pi)) ->
+    isFiniteGroup(homSource(rho)) ->
+    homTarget(rho) = homSource(pi) ->
+    isSurjectiveHom(composeHom(pi, rho)) ->
+    functionGroup(h) = homSource(rho) ->
+    isInVirtualChars(z, h) ->
+    (functionGroup(induceClassFn(pi, rho, h)) = homSource(pi) and
+     isInVirtualChars(z, induceClassFn(pi, rho, h)))
 
 intheory leanInduceClassFnMemVirtualChars
 
@@ -527,9 +944,11 @@ proof
 qed
 
 // `isTameAtLevel_gal` (`Lib/GaloisRep/Hilbert90/TameDescent.lean`): [Lean: lemma isTameAtLevel_gal {K L} [Field K] [Field L] [Algebra K L] (σ : Gal(L/K)) [Finite Gal(L/K)] : @IsTameAtLevel L _ σ (orderOf σ) 1]
-// opaque: IsTameAtLevel, Gal(L/K), orderOf
+// lost: the fields `K`, `L` are carried by the sort `GaloisAutomorphism`; the instance `[Finite Gal(L/K)]` is the hypothesis `hasFiniteGaloisGroup(sigma)`.
 
-pred leanIsTameAtLevelGalHolds()
+macro leanIsTameAtLevelGalHolds =
+  forall sigma: GaloisAutomorphism;
+    hasFiniteGaloisGroup(sigma) -> isTameAtLevel(sigma, orderOfAutomorphism(sigma), ONE_NAT)
 
 intheory leanIsTameAtLevelGal
 
@@ -583,9 +1002,14 @@ proof
 qed
 
 // `IsRootChoice.apply_emb_eq_one` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsRootChoice.apply_emb_eq_one γ : π (j γ) = 1]
-// opaque: IsRootChoice, pow_orderOf_eq_one
+// lost: none beyond the typing of `γ` as an element of `G`, carried by `isElementOf`.
 
-pred leanRootChoiceApplyEmbEqOneHolds()
+macro leanRootChoiceApplyEmbEqOneHolds =
+  forall pi: GroupHom; forall sigma: GroupElement; forall j: GroupHom; forall r: GroupMap;
+  forall gamma: GroupElement;
+    isRootChoice(pi, sigma, j, r) ->
+    isElementOf(gamma, homSource(j)) ->
+    applyGroupHom(pi, applyGroupHom(j, gamma)) = identityOf(homTarget(pi))
 
 intheory leanRootChoiceApplyEmbEqOne
 
@@ -603,10 +1027,52 @@ proof
     [using specialize leanRootChoiceApplyEmbEqOneInternals s1]
 qed
 
-// `IsRootChoice.classInner_eq_fibre_mean` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsRootChoice.classInner_eq_fibre_mean : (∀ s, π s = σ → ∃ x γ, π x = 1 ∧ x * r γ * x⁻¹ = s) ∧ ∀ {h f g f'}, DescendsOnCoset π σ j h f → DescendsOnCoset π σ j g f' → (∀ s x, π x = 1 → h (x * s * x⁻¹) = h s ∧ g (x * s * x⁻¹) = g s) → π.ker.index * finMean (fun s ↦ ite (π s = σ) (conj (h s) * g s) 0) = classInner f f']
-// opaque: IsRootChoice, DescendsOnCoset, classInner, finMean over a coset
+// `π.ker.index`.
 
-pred leanRootChoiceClassInnerEqFibreMeanHolds()
+oper kernelIndex(pi: GroupHom) => Complex
+
+// `finMean fun s ↦ ite (π s = σ) (conj (h s) * g s) 0`.
+
+oper cosetMean(
+  pi: GroupHom,
+  sigma: GroupElement,
+  h: ComplexGroupFunction,
+  g: ComplexGroupFunction) => Complex
+
+// Multiplication of complex numbers.
+
+oper mulComplex = green_functions.mul
+
+// `IsRootChoice.classInner_eq_fibre_mean` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsRootChoice.classInner_eq_fibre_mean : (∀ s, π s = σ → ∃ x γ, π x = 1 ∧ x * r γ * x⁻¹ = s) ∧ ∀ {h f g f'}, DescendsOnCoset π σ j h f → DescendsOnCoset π σ j g f' → (∀ s x, π x = 1 → h (x * s * x⁻¹) = h s ∧ g (x * s * x⁻¹) = g s) → π.ker.index * finMean (fun s ↦ ite (π s = σ) (conj (h s) * g s) 0) = classInner f f']
+// lost: the class-function hypotheses `h`, `g` are typed by `functionGroup`; `finMean` over the coset `π s = σ` is the operator `cosetMean` and `π.ker.index` is `kernelIndex`; the instance `[Finite E]` etc. are the finiteness hypotheses.
+
+macro leanRootChoiceClassInnerEqFibreMeanHolds =
+  forall pi: GroupHom; forall sigma: GroupElement; forall j: GroupHom; forall r: GroupMap;
+  forall h: ComplexGroupFunction; forall g: ComplexGroupFunction; forall f: ComplexGroupFunction;
+  forall f1: ComplexGroupFunction;
+    isFiniteGroup(homSource(pi)) ->
+    isFiniteGroup(homTarget(pi)) ->
+    isFiniteGroup(homSource(j)) ->
+    isRootChoice(pi, sigma, j, r) ->
+    ((forall s: GroupElement;
+        isElementOf(s, homSource(pi)) ->
+        applyGroupHom(pi, s) = sigma ->
+        exists x: GroupElement; exists gamma: GroupElement;
+          (isElementOf(x, homSource(pi)) and
+           isElementOf(gamma, homSource(j)) and
+           applyGroupHom(pi, x) = identityOf(homTarget(pi)) and
+           mulGroup(mulGroup(x, applyGroupMap(r, gamma)), inverseGroup(x)) = s)) and
+     (descendsOnCoset(pi, sigma, j, h, f) ->
+      descendsOnCoset(pi, sigma, j, g, f1) ->
+      (forall s: GroupElement; forall x: GroupElement;
+         isElementOf(s, homSource(pi)) ->
+         isElementOf(x, homSource(pi)) ->
+         applyGroupHom(pi, x) = identityOf(homTarget(pi)) ->
+         (applyGroupFunction(h, mulGroup(mulGroup(x, s), inverseGroup(x))) =
+            applyGroupFunction(h, s) and
+          applyGroupFunction(g, mulGroup(mulGroup(x, s), inverseGroup(x))) =
+            applyGroupFunction(g, s))) ->
+      mulComplex(kernelIndex(pi), cosetMean(pi, sigma, h, g)) = classInner(f, f1)))
 
 intheory leanRootChoiceClassInnerEqFibreMean
 
@@ -628,10 +1094,17 @@ proof
     [using specialize leanRootChoiceClassInnerEqFibreMeanInternals s1 s2]
 qed
 
-// `IsRootChoice.restrict_subgroup` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsRootChoice.restrict_subgroup H {H₀} (c : comap j H = H₀) (m : ∀ γ ∈ H₀, r γ ∈ H) : IsRootChoice (G]
-// opaque: IsRootChoice on a subgroup
+// `IsRootChoice.restrict_subgroup` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsRootChoice.restrict_subgroup H {H₀} (c : comap j H = H₀) (m : ∀ γ ∈ H₀, r γ ∈ H) : IsRootChoice (G := H₀) (π.comp H.subtype) σ (j.restrict c.ge) (⟨_, m _ ·.2⟩)]
+// lost: the lemma carries no finiteness hypotheses (`omit [Finite E] [Finite Γ] [Finite G]`); the elements `γ` are typed by `isInSubgroup`.
 
-pred leanRootChoiceRestrictSubgroupHolds()
+macro leanRootChoiceRestrictSubgroupHolds =
+  forall pi: GroupHom; forall sigma: GroupElement; forall j: GroupHom; forall r: GroupMap;
+  forall h: Subgroup; forall h0: Subgroup;
+    isRootChoice(pi, sigma, j, r) ->
+    comapSubgroup(j, h) = h0 ->
+    (forall gamma: GroupElement;
+       isInSubgroup(gamma, h0) -> isInSubgroup(applyGroupMap(r, gamma), h)) ->
+    isRootChoice(composeWithSubtype(pi, h), sigma, restrictHom(j, h0, h), restrictMap(r, h0))
 
 intheory leanRootChoiceRestrictSubgroup
 
@@ -650,9 +1123,22 @@ proof
 qed
 
 // `IsRootChoice.descendsOnCoset_comp` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma IsRootChoice.descendsOnCoset_comp (c : ∀ s x, π x = 1 → g (x * s * x⁻¹) = g s) : DescendsOnCoset π σ j g (g ∘ r)]
-// opaque: IsRootChoice, DescendsOnCoset
+// lost: the instances `[Finite E]`, `[Finite Γ]`, `[Finite G]` are the finiteness hypotheses below; the elements `s`, `x` are typed by `isElementOf`.
 
-pred leanRootChoiceDescendsOnCosetCompHolds()
+macro leanRootChoiceDescendsOnCosetCompHolds =
+  forall pi: GroupHom; forall sigma: GroupElement; forall j: GroupHom; forall r: GroupMap;
+  forall g: ComplexGroupFunction;
+    isFiniteGroup(homSource(pi)) ->
+    isFiniteGroup(homTarget(pi)) ->
+    isFiniteGroup(homSource(j)) ->
+    isRootChoice(pi, sigma, j, r) ->
+    (forall s: GroupElement; forall x: GroupElement;
+       isElementOf(s, homSource(pi)) ->
+       isElementOf(x, homSource(pi)) ->
+       applyGroupHom(pi, x) = identityOf(homTarget(pi)) ->
+       applyGroupFunction(g, mulGroup(mulGroup(x, s), inverseGroup(x))) =
+         applyGroupFunction(g, s)) ->
+    descendsOnCoset(pi, sigma, j, g, composeFunctionWithMap(g, r))
 
 intheory leanRootChoiceDescendsOnCosetComp
 
@@ -679,9 +1165,33 @@ proof
 qed
 
 // `DescendsOnCoset.induce` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma DescendsOnCoset.induce (c : IsClassFunction h) ρ₀ {j' : G' →* E'} (e : ∀ γ, ρ (j' γ) = j (ρ₀ γ)) {f r'} (S : IsRootChoice (π.comp ρ) σ j' r') (l : DescendsOnCoset (π.comp ρ) σ j' h f) {F} (C : IsClassFunction F) (hF : ∀ χ, IsClassFunction χ → classInner F χ = classInner f (χ ∘ ρ₀)) : DescendsOnCoset π σ j (induceClassFn π ρ h) F]
-// opaque: DescendsOnCoset, induceClassFn, IsRootChoice
+// lost: `∀ χ` ranges over class functions on the source group of `j` carried by `functionGroup`; the instances `[Finite E]`, `[Finite Γ]`, `[Finite G]`, `[Finite E']`, `[Finite G']` are the finiteness hypotheses; the section variable `R : IsRootChoice π σ j r` is the hypothesis `isRootChoice(pi, sigma, j, r)`; `ρ₀ : G' → G` is the group homomorphism `rho0` (forced to be one by the injectivity of `j`).
 
-pred leanDescendsOnCosetInduceHolds()
+macro leanDescendsOnCosetInduceHolds =
+  forall pi: GroupHom; forall rho: GroupHom; forall sigma: GroupElement; forall j: GroupHom;
+  forall r: GroupMap; forall j1: GroupHom; forall rho0: GroupHom; forall r1: GroupMap;
+  forall h: ComplexGroupFunction; forall f: ComplexGroupFunction; forall ff: ComplexGroupFunction;
+    isRootChoice(pi, sigma, j, r) ->
+    isFiniteGroup(homSource(pi)) ->
+    isFiniteGroup(homTarget(pi)) ->
+    isFiniteGroup(homSource(j)) ->
+    isFiniteGroup(homSource(rho)) ->
+    isFiniteGroup(homSource(j1)) ->
+    isClassFunction(h) ->
+    homSource(rho0) = homSource(j1) ->
+    homTarget(rho0) = homSource(j) ->
+    (forall gamma: GroupElement;
+       isElementOf(gamma, homSource(j1)) ->
+       applyGroupHom(rho, applyGroupHom(j1, gamma)) =
+         applyGroupHom(j, applyGroupHom(rho0, gamma))) ->
+    isRootChoice(composeHom(pi, rho), sigma, j1, r1) ->
+    descendsOnCoset(composeHom(pi, rho), sigma, j1, h, f) ->
+    isClassFunction(ff) ->
+    (forall chi: ComplexGroupFunction;
+       isClassFunction(chi) ->
+       functionGroup(chi) = homSource(j) ->
+       classInner(ff, chi) = classInner(f, composeWithHom(chi, rho0))) ->
+    descendsOnCoset(pi, sigma, j, induceClassFn(pi, rho, h), ff)
 
 intheory leanDescendsOnCosetInduce
 
@@ -716,9 +1226,15 @@ proof
 qed
 
 // `exists_gl_map_eq_of_fixed` (`Lib/General/LinearAlgebra/ValuedMatrix.lean`): [Lean: lemma exists_gl_map_eq_of_fixed {ψ : R →+* S} (inj : (⇑ψ).Injective) (fix : ∀ x, σ x = x → x ∈ ψ.range) {g : GL n S} (h : g.map σ = g) : ∃ k, .map ψ k = g]
-// opaque: GL_n(S), Matrix.map along a ring homomorphism
+// lost: the index type `n` and the rings `R`, `S` are not tracked; `g.map σ = g` is `mapGLByEndomorphism(σ, g) = g`.
 
-pred leanExistsGLMapEqOfFixedHolds()
+macro leanExistsGLMapEqOfFixedHolds =
+  forall psi: RingHomomorphismOfFields; forall sigma: FieldEndomorphism; forall g: GroupElement;
+    isInjectiveRingHom(psi) ->
+    fixedElementsLieInRange(sigma, psi) ->
+    isGLOverTarget(g, psi) ->
+    mapGLByEndomorphism(sigma, g) = g ->
+    exists k: GroupElement; (isGLOverSource(k, psi) and mapGLByHom(psi, k) = g)
 
 intheory leanExistsGLMapEqOfFixed
 
@@ -762,9 +1278,13 @@ proof
 qed
 
 // `exists_eq_evalGL` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma exists_eq_evalGL {Y : GL n k → ℂ} (c : IsClassFunction Y) : ∃ X, Y = Hall.evalGL X]
-// opaque: Hall.evalGL, class functions on GL_n(k)
+// lost: the instance `[Fintype n]` is not tracked.
 
-pred leanExistsEqEvalGLHolds()
+macro leanExistsEqEvalGLHolds =
+  forall k: BaseField; forall n: FiniteIndexType; forall y: ComplexGroupFunction;
+    functionGroup(y) = generalLinearGroup(k, n) ->
+    isClassFunction(y) ->
+    exists x: HallFunction; (isHallOver(x, k) and y = evalGL(x, n))
 
 intheory leanExistsEqEvalGL
 
@@ -853,9 +1373,17 @@ proof
 qed
 
 // `Lift.mul` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.mul [Finite k] (h : Lift Z F F') (h' : Lift Z G G') : Lift Z (F * G) (F' * G')]
-// opaque: Lift Z (F * G) (F' * G'), induceClassFn along parabolic subgroups, GalSemidirect
+// lost: the instances `[Field k]`, `[Field k']`, `[Algebra k k']` are the hypotheses; `Finite k` and `Finite k'` are `isFiniteField`.
 
-pred leanLiftMulHolds()
+macro leanLiftMulHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall f: HallFunction; forall g: HallFunction; forall f1: HallFunction; forall g1: HallFunction;
+    isFiniteField(k) ->
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isLift(z, f, f1) ->
+    isLift(z, g, g1) ->
+    isLift(z, hallMul(f, g), hallMul(f1, g1))
 
 intheory leanLiftMul
 
@@ -918,9 +1446,17 @@ proof
 qed
 
 // `Lift.mulMu` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.mulMu [Finite k] (h : Lift R F F') : Lift R F.mulMu F'.mulMu]
-// opaque: Lift R F F', Hall.mulMu, Hall.moebius
+// lost: the instances `[Field k]`, `[Field k']`, `[Algebra k k']` are the hypotheses; `Finite k` and `Finite k'` are `isFiniteField`; `[CommRing R]` is the hypothesis `isCoefficientRing(r)`.
 
-pred leanLiftMulMuHolds()
+macro leanLiftMulMuHolds =
+  forall r: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall f: HallFunction; forall f1: HallFunction;
+    isFiniteField(k) ->
+    isCoefficientRing(r) ->
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isLift(r, f, f1) ->
+    isLift(r, hallMulMu(f), hallMulMu(f1))
 
 intheory leanLiftMulMu
 
@@ -969,9 +1505,20 @@ proof
 qed
 
 // `Lift.rankPart_mulMu_mul_constOne` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.rankPart_mulMu_mul_constOne [Finite k] {m} (h : Lift R F F') : Lift R ((-1 : ℂ) ^ m • rankPart m (F.mulMu * constOne)) ((-1 : ℂ) ^ m • rankPart m (F'.mulMu * constOne))]
-// opaque: Lift R F F', Hall.rankPart, Hall.mulMu, Hall.constOne
+// lost: the instances `[Field k]`, `[Field k']`, `[Algebra k k']` are the hypotheses; `Finite k` and `Finite k'` are `isFiniteField`; `[CommRing R]` is the hypothesis `isCoefficientRing(r)`.
 
-pred leanLiftRankPartMulMuMulConstOneHolds()
+macro leanLiftRankPartMulMuMulConstOneHolds =
+  forall r: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall f: HallFunction; forall f1: HallFunction; forall m: Nat;
+    isFiniteField(k) ->
+    isCoefficientRing(r) ->
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isLift(r, f, f1) ->
+    isLift(r,
+      hallSmul(powerComplex(neg(ONE), m), hallRankPart(m, hallMul(hallMulMu(f), hallConstOne(k)))),
+      hallSmul(powerComplex(neg(ONE), m),
+        hallRankPart(m, hallMul(hallMulMu(f1), hallConstOne(extensionAsBase(k1))))))
 
 intheory leanLiftRankPartMulMuMulConstOne
 
@@ -1006,9 +1553,18 @@ proof
 qed
 
 // `Lift.exists_lift_of_descendsTo` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma Lift.exists_lift_of_descendsTo [Finite k'] (h : ∀ m, ∃ Φ ∈ virtualChars Z (GalSemidirect k k' (Fin m)), DescendsTo Φ F) : ∃ G : Hall k', Lift Z F G]
-// opaque: Lift Z F G, DescendsTo, virtualChars of the semidirect product
+// lost: `∃ Φ ∈ virtualChars Z (GalSemidirect k k' (Fin m))` is `Φ` a function on that group in the virtual characters; the instance `[Finite k']` is `isFiniteField`.
 
-pred leanLiftExistsLiftOfDescendsToHolds()
+macro leanLiftExistsLiftOfDescendsToHolds =
+  forall z: CoefficientSemiring; forall k: BaseField; forall k1: ExtensionField;
+  forall f: HallFunction;
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isHallOver(f, k) ->
+    (forall m: Nat; exists phi: ComplexGroupFunction;
+       (functionGroup(phi) = galoisSemidirect(k, k1, finIndex(m)) and
+        (isInVirtualChars(z, phi) and descendsTo(phi, f)))) ->
+    exists g: HallFunction; (isHallOver(g, extensionAsBase(k1)) and isLift(z, f, g))
 
 intheory leanLiftExistsLiftOfDescendsTo
 
@@ -1182,9 +1738,20 @@ proof
 qed
 
 // `lift_detChar` (`Lib/LocalGL/Shintani/ShintaniLifting.lean`): [Lean: lemma lift_detChar {χ χ'} (h : (charName T χ').1 = algebraMap k k' (charName T χ).1) : Lift ℕ (detChar χ) (detChar χ')]
-// opaque: Lift ℕ (detChar χ) (detChar χ'), charName, thetaChar
+// lost: the instances `[Finite k]`, `[Finite k']` are `isFiniteField`; `[Algebra k' K]` is `isAlgebraOver(kk, extensionAsBase(k1))` and `[IsScalarTower k k' K]` is `isScalarTowerOver(kk, k1, k)`; `χ`, `χ'` are multiplicative characters of `k` and `k'`.
 
-pred leanLiftDetCharHolds()
+macro leanLiftDetCharHolds =
+  forall k: BaseField; forall k1: ExtensionField; forall kk: ExtensionField;
+  forall t: ExtensionCharacter; forall chi: BaseCharacter; forall chi1: BaseCharacter;
+    isFiniteField(k) ->
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isAlgebraOver(kk, k) ->
+    isAlgebraOver(kk, extensionAsBase(k1)) ->
+    isScalarTowerOver(kk, k1, k) ->
+    isFaithfulMulChar(kk, t) ->
+    charName(t, chi1) = algebraMapToBase(k1, charName(t, chi)) ->
+    isLift(NATURAL_COEFFICIENTS, detChar(chi), detChar(chi1))
 
 intheory leanLiftDetChar
 
@@ -1227,9 +1794,14 @@ proof
 qed
 
 // `fixed_eq_range_iff_ne_one` (`Lib/LocalGL/Shintani/ShintaniLifting.lean`): [Lean: lemma fixed_eq_range_iff_ne_one (hp : (finrank k L).Prime) {σ : Gal(L/k)} : HasFixedField k σ ↔ σ ≠ 1]
-// opaque: HasFixedField, Gal(L/k), finrank k L prime
+// lost: the instance `[Field L]`, `[Algebra k L]` are the hypothesis `isAlgebraOver(l, k)`; `finrank k L` is `extensionDegree(l, k)`.
 
-pred leanFixedEqRangeIffNeOneHolds()
+macro leanFixedEqRangeIffNeOneHolds =
+  forall k: BaseField; forall l: ExtensionField; forall sigma: GaloisAutomorphism;
+    isAlgebraOver(l, k) ->
+    isPrimeNat(extensionDegree(l, k)) ->
+    isAutomorphismOver(sigma, l, k) ->
+    (hasFixedField(k, sigma) iff sigma != identityAutomorphism(l, k))
 
 intheory leanFixedEqRangeIffNeOne
 
@@ -1328,9 +1900,18 @@ proof
 qed
 
 // `rankInner_labelChar_mul_constOne` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma rankInner_labelChar_mul_constOne : c.eval 1 ≠ 0 → ∀ A, rankInner r (labelChar T c) (A * constOne) = rankInner r (labelChar T c) A]
-// opaque: rankInner, Hall.constOne, label characters
+// lost: the index type `n` is not tracked; `c.eval 1 ≠ 0` is `evalAtOne(c) != zeroOfBase(k)`.
 
-pred leanRankInnerLabelCharMulConstOneHolds()
+macro leanRankInnerLabelCharMulConstOneHolds =
+  forall k: BaseField; forall kk: ExtensionField; forall t: ExtensionCharacter;
+  forall c: Polynomial; forall r: Nat; forall a: HallFunction;
+    isFiniteField(k) ->
+    isAlgebraOver(kk, k) ->
+    isFaithfulMulChar(kk, t) ->
+    isLabelOfDegree(c, r, k) ->
+    isHallOver(a, k) ->
+    evalAtOne(c) != zeroOfBase(k) ->
+    rankInner(r, labelChar(t, c), hallMul(a, hallConstOne(k))) = rankInner(r, labelChar(t, c), a)
 
 intheory leanRankInnerLabelCharMulConstOne
 
@@ -1360,9 +1941,23 @@ proof
 qed
 
 // `labelChar_gal_map` (`Lib/LocalGL/Shintani/ShintaniLifting.lean`): [Lean: lemma labelChar_gal_map {c : k'[X]} (hc : IsLabel r c) (g : GL n k') : (labelChar T c).evalGL (g.map σ) = (labelChar T (c.map σ)).evalGL g]
-// opaque: Hall.evalGL, labelChar T c, Galois action on GL_n(k') and on polynomials
+// lost: the index type `n` is not tracked; `[Algebra k' K]` is `isAlgebraOver(kk, extensionAsBase(k1))` (the lemma omits `[IsScalarTower k k' K]`); `c` is a polynomial over `k'`.
 
-pred leanLabelCharGalMapHolds()
+macro leanLabelCharGalMapHolds =
+  forall k: BaseField; forall k1: ExtensionField; forall kk: ExtensionField;
+  forall t: ExtensionCharacter; forall sigma: GaloisAutomorphism; forall c: Polynomial;
+  forall r: Nat; forall n: FiniteIndexType; forall g: GroupElement;
+    isFiniteField(k) ->
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isAlgebraOver(kk, k) ->
+    isAlgebraOver(kk, extensionAsBase(k1)) ->
+    isFaithfulMulChar(kk, t) ->
+    isAutomorphismOver(sigma, k1, k) ->
+    isLabelOfDegree(c, r, extensionAsBase(k1)) ->
+    isElementOf(g, generalLinearGroup(extensionAsBase(k1), n)) ->
+    applyGroupFunction(evalGL(labelChar(t, c), n), mapGLByAutomorphism(sigma, g)) =
+      applyGroupFunction(evalGL(labelChar(t, mapPolynomialByAutomorphism(sigma, c)), n), g)
 
 intheory leanLabelCharGalMap
 
@@ -1427,9 +2022,14 @@ proof
 qed
 
 // `IsLabel.map` (`Lib/LocalGL/Green/LabelDegree.lean`): [Lean: lemma IsLabel.map (hc : IsLabel r c) : IsLabel r (c.map (algebraMap k K))]
-// opaque: IsLabel r c, Polynomial.map along algebraMap
+// lost: the instance `[Field K]`, `[Algebra k K]` is the hypothesis `isAlgebraOver(l, k)`.
 
-pred leanIsLabelMapHolds()
+macro leanIsLabelMapHolds =
+  forall k: BaseField; forall l: ExtensionField; forall c: Polynomial; forall r: Nat;
+    isFiniteField(k) ->
+    isAlgebraOver(l, k) ->
+    isLabelOfDegree(c, r, k) ->
+    isLabelOfDegree(mapPolynomialToExtension(c, l), r, extensionAsBase(l))
 
 intheory leanIsLabelMap
 
@@ -1545,9 +2145,16 @@ proof
 qed
 
 // `lift_labelChar_self` (`Lib/LocalGL/Shintani/LabelCharacters.lean`): [Lean: lemma lift_labelChar_self : Lift ℕ (labelChar T c) (labelChar T c)]
-// opaque: Lift ℕ (labelChar T c) (labelChar T c)
+// lost: the index type `n` is not tracked; the instances are the hypotheses below.
 
-pred leanLiftLabelCharSelfHolds()
+macro leanLiftLabelCharSelfHolds =
+  forall k: BaseField; forall kk: ExtensionField; forall t: ExtensionCharacter;
+  forall c: Polynomial; forall r: Nat;
+    isFiniteField(k) ->
+    isAlgebraOver(kk, k) ->
+    isFaithfulMulChar(kk, t) ->
+    isLabelOfDegree(c, r, k) ->
+    isLift(NATURAL_COEFFICIENTS, labelChar(t, c), labelChar(t, c))
 
 intheory leanLiftLabelCharSelf
 
@@ -1582,9 +2189,21 @@ proof
 qed
 
 // `shintani_lift_labelChar` (`Lib/LocalGL/Shintani/ShintaniLifting.lean`): [Lean: lemma shintani_lift_labelChar (hp : (finrank k k').Prime) T [IsFaithfulMulChar K T] {c} (hc : IsLabel r c) : Lift ℕ (labelChar T c) (labelChar T (c.map (algebraMap k k')))]
-// opaque: Lift ℕ (labelChar T c) (labelChar T (c.map (algebraMap k k'))), labels, finrank k k' prime
+// lost: the instances `[Finite k]`, `[Finite k']` are `isFiniteField`; `[Algebra k' K]` is `isAlgebraOver(kk, extensionAsBase(k1))` and `[IsScalarTower k k' K]` is `isScalarTowerOver(kk, k1, k)`.
 
-pred leanShintaniLiftLabelCharHolds()
+macro leanShintaniLiftLabelCharHolds =
+  forall k: BaseField; forall k1: ExtensionField; forall kk: ExtensionField;
+  forall t: ExtensionCharacter; forall c: Polynomial; forall r: Nat;
+    isFiniteField(k) ->
+    isFiniteField(extensionAsBase(k1)) ->
+    isAlgebraOver(k1, k) ->
+    isAlgebraOver(kk, k) ->
+    isAlgebraOver(kk, extensionAsBase(k1)) ->
+    isScalarTowerOver(kk, k1, k) ->
+    isFaithfulMulChar(kk, t) ->
+    isPrimeNat(extensionDegree(k1, k)) ->
+    isLabelOfDegree(c, r, k) ->
+    isLift(NATURAL_COEFFICIENTS, labelChar(t, c), labelChar(t, mapPolynomialToExtension(c, k1)))
 
 intheory leanShintaniLiftLabelChar
 

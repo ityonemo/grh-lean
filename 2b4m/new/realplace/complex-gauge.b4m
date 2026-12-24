@@ -1,6 +1,8 @@
 // examples/grh-lean/2b4m/new/realplace/complex-gauge.b4m — the reference's `New.RealPlace.ComplexGauge`.
 // mirrors New.RealPlace.ComplexGauge
 
+theory numerals <<< "../../numerals.b4m"
+theory real <<< "std/real.b4m"
 theory haar <<< "../../lib/discrete-series/haar.b4m"
 theory mathlib_g7 <<< "../../mathlib-g7.b4m"
 theory level_gauge <<< "level-gauge.b4m"
@@ -20,10 +22,49 @@ theory frame_norm <<< "frame-norm.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory unimodular <<< "../../lib/adelic/unimodular.b4m"
 
-// `haarRatio_spec`: Lean signature: lemma RealPlaceSizes.haarRatio_spec : (hF.haarRatio ≠ 0 ∧ hF.haarRatio ≠ ∞) ∧ hF.complexLevel.groupMeasure = hF.haarRatio • ℙ ∧ (∀ f, Measurable f → besselU.FixesLeft f → ∫⁻ g, f g ∂hF.complexLevel.upperMeasure 0 = hF.haarRatio * ∫⁻ g, f g ∂besselQuotMeasure) ∧ .ofReal
-// opaque: the vocabulary of the quoted Lean statement
+sort Real = real.Real
 
-pred leanHaarRatioSpecHolds()
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+
+oper mulReal = real.mul
+oper divideReal(x: Real, y: Real) => Real
+
+pred lessOrEqualReal = real.lessOrEqual
+
+// `hF.haarRatio`, `volU 𝔰.k`, `volU 𝔰.r`, and the measures and integrals of the level at ℂ.
+// lost: ENNReal values are read in Real, so `haarRatio ≠ ∞` is not stated; the measures
+// 𝖬 = `hF.complexLevel.groupMeasure`, ℙ = the Haar measure of G₁ and `hF.complexLevel.upperMeasure 0` are
+// the sort LevelMeasure, with the test function f of the integrals the sort QuotientFunction.
+
+sort LevelMeasure
+sort QuotientFunction
+
+oper haarRatioOf(h: PlaceSizes) => Real
+oper volUOfK(h: PlaceSizes) => Real
+oper volUOfR(h: PlaceSizes) => Real
+oper groupMeasureOf(h: PlaceSizes) => LevelMeasure
+oper scaledHaar(c: Real, h: PlaceSizes) => LevelMeasure
+oper upperMeasureOf(h: PlaceSizes) => LevelMeasure
+oper lintegralOver(m: LevelMeasure, f: QuotientFunction) => Real
+oper lintegralOverQuotient(f: QuotientFunction) => Real
+
+pred isMeasurableFunction(f: QuotientFunction)
+pred isLeftInvariantFunction(f: QuotientFunction)
+
+// `haarRatio_spec`: Lean signature: lemma RealPlaceSizes.haarRatio_spec : (hF.haarRatio ≠ 0 ∧ hF.haarRatio ≠ ∞) ∧ hF.complexLevel.groupMeasure = hF.haarRatio • ℙ ∧ (∀ f, Measurable f → besselU.FixesLeft f → ∫⁻ g, f g ∂hF.complexLevel.upperMeasure 0 = hF.haarRatio * ∫⁻ g, f g ∂besselQuotMeasure) ∧ .ofReal
+// lost: `haarRatio` is read in Real, so `haarRatio ≠ ∞` is not expressed.
+
+macro leanHaarRatioSpecHolds =
+  forall h: PlaceSizes;
+    (haarRatioOf(h) != ZERO_REAL and
+     groupMeasureOf(h) = scaledHaar(haarRatioOf(h), h) and
+     (forall f: QuotientFunction;
+        isMeasurableFunction(f) ->
+        isLeftInvariantFunction(f) ->
+        lintegralOver(upperMeasureOf(h), f) = mulReal(haarRatioOf(h), lintegralOverQuotient(f))) and
+     lessOrEqualReal(mulReal(divideReal(volUOfK(h), volUOfR(h)), haarRatioOf(h)), ONE_REAL))
+
 pred theMatricesOfTheUnitaryGroupOfBoundedNormFormACompactSetHolds = haar.theMatricesOfTheUnitaryGroupOfBoundedNormFormACompactSetHolds
 pred leanExistsEqSmulHaarHolds = unimodular.leanExistsEqSmulHaarHolds
 pred leanExistsChartAscConvCellLawHolds = mathlib_g7.leanExistsChartAscConvCellLawHolds
@@ -250,10 +291,20 @@ proof
       the-lower-integral-against-measure-with-density-is-the-lower-integral-of-the-density-times-the-function]
 qed
 
-// `ten_le` (`New/RealPlace/ComplexGauge`): Lean signature: lemma RealPlaceSizes.ten_le (hF : RealPlaceSizes 𝔰 ρ s b) : 4 ≤ ρ
-// opaque: the vocabulary of the quoted Lean statement
+// `RealPlaceSizes 𝔰 ρ s b`: the numerical hypotheses at a real place, bundled with its shape 𝔰 and the
+// numbers ρ, s and b; the structure fields are its laws.
 
-pred leanTenLeHolds()
+sort PlaceSizes
+
+oper rhoOfSizes(h: PlaceSizes) => Real
+
+const FOUR_NAT = numerals.FOUR_NAT
+
+oper toReal = real.toReal
+
+// `ten_le` (`New/RealPlace/ComplexGauge`): Lean signature: lemma RealPlaceSizes.ten_le (hF : RealPlaceSizes 𝔰 ρ s b) : 4 ≤ ρ
+
+macro leanTenLeHolds = forall h: PlaceSizes; lessOrEqualReal(toReal(FOUR_NAT), rhoOfSizes(h))
 
 // `ten_le`.
 hole leanTenLeInternals: leanTenLeHolds()

@@ -4,6 +4,8 @@
 
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
+theory numerals <<< "../../numerals.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
 theory frame_norm <<< "frame-norm.b4m"
 theory flensted_jensen <<< "../../lib/discrete-series/flensted-jensen.b4m"
 theory cusp_kernel <<< "../../lib/discrete-series/cusp-kernel.b4m"
@@ -14,10 +16,78 @@ theory rigidity <<< "../../lib/discrete-series/rigidity.b4m"
 theory analysis <<< "../../lib/general/analysis.b4m"
 theory bessel_existence <<< "../discreteseries/bessel-existence.b4m"
 
-// `exists_cut_isCutPair`: Lean signature: lemma HasPeakAt.exists_cut_isCutPair (hg : l.HasLargeGap A) {L : ℕ} (hL : ∀ a, |l a| ≤ L) f [NeZero f] {n Y b x} (H : HasPeakAt (I
-// opaque: the vocabulary of the quoted Lean statement
+sort Shape = bessel_existence.Shape
+sort SignFamily = bessel_existence.SignFamily
+sort IntVector = bessel_existence.IntVector
+sort UnitaryRep = bessel_existence.UnitaryRep
+sort BesselWave = bessel_existence.BesselWave
+sort UnitaryElement = bessel_existence.UnitaryElement
+sort IndexPoint = bessel_existence.IndexPoint
+sort Int = embedding.Int
 
-pred leanExistsCutIsCutPairHolds(A: Nat, L: Nat, f: Nat, n: Nat, b: Nat)
+const TWO_NAT = numerals.TWO_NAT
+const THREE_NAT = numerals.THREE_NAT
+const FOUR_NAT = numerals.FOUR_NAT
+const FIVE_NAT = numerals.FIVE_NAT
+const ONE_NAT = numerals.ONE_NAT
+const THOUSAND_NAT = numerals.THOUSAND_NAT
+const NINETY_NINE_NAT = numerals.NINETY_NINE_NAT
+
+pred hasLargeGap = flensted_jensen.hasLargeGap
+pred hasPeakAt = bessel_existence.hasPeakAt
+
+oper entryInt = bessel_existence.entryInt
+oper besselSize = bessel_existence.besselSize
+oper shapeRank = bessel.shapeRank
+oper shapeFrameLength = bessel.shapeFrameLength
+oper formalDegree = cusp_kernel.formalDegree
+oper toReal = real.toReal
+oper mulReal = real.mul
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper powerNat = peano.power
+oper powerReal = real.power
+
+pred lessOrEqualReal = real.lessOrEqual
+pred lessOrEqualNat = peano.lessOrEqual
+
+// Vocabulary of the cut of a Bessel function: `|l a|` for the entries of the parameter l, the
+// convolution `convolve F (l.formalDegree * l.psiInFrame ·)`, `IsCutPair b f rep (·.rec F V)`,
+// `IsBesselFunction rep F`, `Integrable F besselQuotMeasure`, `HasSchurBound F rep B D`.
+// lost: the index type I of the representation is carried by the sort UnitaryRep; the values of
+// the measure integrals are read in Real.
+
+oper absIntAsReal(z: Int) => Real
+oper convolveWithFormalDegree(sh: Shape, eps: SignFamily, l: IntVector, w: BesselWave) => BesselWave
+
+pred isCutPair(sh: Shape, b: Nat, f: Nat, rep: UnitaryRep, full: BesselWave, cut: BesselWave)
+pred isBesselWave(sh: Shape, rep: UnitaryRep, w: BesselWave)
+pred isIntegrableOnQuotient(w: BesselWave)
+pred hasSchurBoundOf(w: BesselWave, rep: UnitaryRep, b: Real, d: Real)
+
+oper lintegralNormSquared(w: BesselWave) => Real
+oper divideReal(x: Real, y: Real) => Real
+
+const ONE_REAL = real.ONE
+
+// `exists_cut_isCutPair`: Lean signature: lemma HasPeakAt.exists_cut_isCutPair (hg : l.HasLargeGap A) {L : ℕ} (hL : ∀ a, |l a| ≤ L) f [NeZero f] {n Y b x} (H : HasPeakAt (I
+// lost: `b` is a real number in Lean and a natural number here.
+
+macro leanExistsCutIsCutPairHolds(A, L, f, n, b) =
+  forall sh: Shape; forall eps: SignFamily; forall l: IntVector; forall rep: UnitaryRep;
+  forall y: BesselWave; forall x: UnitaryElement;
+    hasLargeGap(eps, l, A) ->
+    (forall i: IndexPoint; lessOrEqualReal(absIntAsReal(entryInt(l, i)), toReal(L))) ->
+    f != ZERO_NAT ->
+    hasPeakAt(sh, eps, l, rep, y, x, powerReal(toReal(b), n)) ->
+    lessOrEqualNat(besselSize(x), powerNat(b, mulNat(FIVE_NAT, shapeFrameLength(sh)))) ->
+    lessOrEqualNat(mulNat(TWO_NAT, THOUSAND_NAT), b) ->
+    lessOrEqualNat(addNat(n, mulNat(NINETY_NINE_NAT, powerNat(shapeRank(sh), TWO_NAT))),
+      powerNat(shapeRank(sh), THREE_NAT)) ->
+    lessOrEqualNat(addNat(addNat(shapeRank(sh), L), ONE_NAT), powerNat(b, FOUR_NAT)) ->
+    lessOrEqualNat(mulNat(mulNat(THREE_NAT, powerNat(shapeRank(sh), THREE_NAT)), f), A) ->
+    exists w, v: BesselWave;
+      (convolveWithFormalDegree(sh, eps, l, w) = w and isCutPair(sh, b, f, rep, w, v))
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -286,9 +356,24 @@ qed
 intheory aBesselFunctionWithAPeakHasACutPair
 
 // `hasSchurBound_of_convolve_eq`: Lean signature: lemma IsBesselFunction.hasSchurBound_of_convolve_eq (hg : l.HasLargeGap A) (hL : ∀ a, |l a| ≤ L) {F} (hW : IsBesselFunction (I
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the index type I of the representation is carried by the sort UnitaryRep; ENNReal values
+// are read in Real.
 
-pred leanHasSchurBoundOfConvolveEqHolds(A: Nat, L: Nat, B: Real)
+macro leanHasSchurBoundOfConvolveEqHolds(A, L, B) =
+  forall sh: Shape; forall eps: SignFamily; forall l: IntVector; forall rep: UnitaryRep;
+  forall w: BesselWave;
+    hasLargeGap(eps, l, A) ->
+    (forall i: IndexPoint; lessOrEqualReal(absIntAsReal(entryInt(l, i)), toReal(L))) ->
+    isBesselWave(sh, rep, w) ->
+    isIntegrableOnQuotient(w) ->
+    convolveWithFormalDegree(sh, eps, l, w) = w ->
+    lessOrEqualReal(
+      toReal(
+        mulNat(powerNat(addNat(shapeRank(sh), ONE_NAT), FOUR_NAT),
+          addNat(addNat(addNat(L, shapeRank(sh)), ONE_NAT),
+            mulNat(TWO_NAT, powerNat(shapeFrameLength(sh), TWO_NAT))))), B) ->
+    hasSchurBoundOf(w, rep, B,
+      mulReal(divideReal(ONE_REAL, formalDegree(eps, l)), lintegralNormSquared(w)))
 
 // `abs_lowestKType_le`: Lean signature: lemma abs_lowestKType_le {L : ℕ} (hL : ∀ a, |l a| ≤ L) a : |l.lowestKType a| ≤ ↑(L + card n)
 // opaque: the vocabulary of the quoted Lean statement

@@ -2,14 +2,119 @@
 
 theory mathlib_f2 <<< "../../mathlib-f2.b4m"
 theory schur_module <<< "../gln/schur-module.b4m"
+theory integer <<< "std/integer.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory peano <<< "std/peano.b4m"
+
+// `Φ`: the finite index type of places; `w : Φ`
+
+sort InfinitePlace
+
+// `κ : Φ → ℕ → ℕ`
+
+sort WeightFamily
+
+// `e : Φ → ℤ`
+
+sort PlaceWeight
+
+// `l : Φ → HCParam n 1`
+
+sort ParameterFamily
+
+// `l w : HCParam n 1` and its `Injective` property for every `w`
+
+sort HCParameter
+
+oper parameterAt(l: ParameterFamily, w: InfinitePlace) => HCParameter
+
+// `hcParameter κ e N w p`
+
+oper hcParameter(
+  kappa: WeightFamily,
+  e: PlaceWeight,
+  n: peano.Nat,
+  w: InfinitePlace,
+  p: peano.Nat) => integer.Int
+
+// `IsHCParam κ e l`
+
+pred isHCParam(kappa: WeightFamily, e: PlaceWeight, l: ParameterFamily)
+
+// `∀ w, (l w).Injective`
+
+pred hasInjectiveParameters(l: ParameterFamily)
+
+// `WeylIndex n κ → ℂ`: a vector of the Weyl representation of weight κ
+
+sort WeylVector
+
+// `WeylIndex n κ → ℂ →ₗ[ℂ] ℂ`
+
+sort WeylFunctional
+
+oper applyFunctional(f: WeylFunctional, v: WeylVector) => complex.Complex
+
+// `x : Φ → USign 1`: a family of compact unitary matrices
+
+sort UnitaryFamily
+
+// `x w`
+
+sort UnitaryMatrix
+
+oper unitaryAt(x: UnitaryFamily, w: InfinitePlace) => UnitaryMatrix
+
+// `highestVector κ l`
+
+oper highestVector(kappa: WeightFamily, l: ParameterFamily) => WeylVector
+
+// `gramForm v u`, conjugate-linear in v
+
+oper gramForm(v: WeylVector, u: WeylVector) => complex.Complex
+
+// `conjWeylRep κ e (s := 1) x v`
+
+oper conjWeylRep(kappa: WeightFamily, e: PlaceWeight, x: UnitaryFamily, v: WeylVector) => WeylVector
+
+// `(l w).dsCoeff (g)` for `g : UnitaryMatrix`
+
+oper dsCoeff(lw: HCParameter, g: UnitaryMatrix) => complex.Complex
+
+// `(l w).formalDegree`
+
+oper formalDegree(lw: HCParameter) => real.Real
+
+// `Fintype.card (WeylIndex n κ)`
+
+oper weylIndexCard(kappa: WeightFamily) => peano.Nat
+
+// `w ↦ conj ((l w).dsCoeff (x w))` and its product over `w`
+
+sort ComplexPlaceFamily
+
+oper conjugateDsCoeffFamily(l: ParameterFamily, x: UnitaryFamily) => ComplexPlaceFamily
+oper placeProduct(f: ComplexPlaceFamily) => complex.Complex
+
+// `w ↦ (l w).formalDegree` and its product over `w`
+
+sort RealPlaceFamily
+
+oper formalDegreeFamily(l: ParameterFamily) => RealPlaceFamily
+oper placeProductReal(f: RealPlaceFamily) => real.Real
 
 pred theLemmaGramFormHighestVectorSelfHolds = schur_module.theLemmaGramFormHighestVectorSelfHolds
 pred theLemmaSchurOrthogonalityHolds = schur_module.theLemmaSchurOrthogonalityHolds
 
 // lemma hcParameter_strictAnti {w} : StrictAnti (hcParameter κ e N w)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the finite index types n and Φ are not recorded; `StrictAnti` on ℕ → ℤ is stated as `p < q → f q < f p`.
 
-pred theStandardHarishChandraParameterIsStrictlyDecreasingHolds()
+macro theStandardHarishChandraParameterIsStrictlyDecreasingHolds =
+  forall kappa: WeightFamily; forall e: PlaceWeight; forall n: peano.Nat; forall w: InfinitePlace;
+  forall p: peano.Nat; forall q: peano.Nat;
+    peano.lessThan(p, q) ->
+    integer.lessThan(hcParameter(kappa, e, n, w, q), hcParameter(kappa, e, n, w, p))
 
 intheory theStandardHarishChandraParameterIsStrictlyDecreasing
 
@@ -33,9 +138,14 @@ qed
 
 // lemma IsHCParam.gramForm_conjWeylRep_eq_dsCoeff x : gramForm (highestVector κ l) (conjWeylRep κ e (s
 // Hypotheses of the Lean statement not quoted above: (h : IsHCParam κ e l).
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types n and Φ and the sign datum s = 1 of the unitary groups; the product over `w : Φ` of the conjugates is `placeProduct` of `conjugateDsCoeffFamily`.
 
-pred theGramFormOfTheConjugateWeylRepresentationAtTheHighestVectorIsTheDiscreteSeriesCoefficientHolds()
+macro theGramFormOfTheConjugateWeylRepresentationAtTheHighestVectorIsTheDiscreteSeriesCoefficientHolds =
+  forall kappa: WeightFamily; forall e: PlaceWeight; forall l: ParameterFamily;
+    isHCParam(kappa, e, l) ->
+    forall x: UnitaryFamily;
+      gramForm(highestVector(kappa, l), conjWeylRep(kappa, e, x, highestVector(kappa, l))) =
+        placeProduct(conjugateDsCoeffFamily(l, x))
 
 intheory theGramFormOfTheConjugateWeylRepresentationAtTheHighestVectorIsTheDiscreteSeriesCoefficient
 
@@ -81,9 +191,12 @@ qed
 
 // lemma IsHCParam.prod_formalDegree : ∏ w, (l w).formalDegree = card (WeylIndex n κ)
 // Hypotheses of the Lean statement not quoted above: (h : IsHCParam κ e l).
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types n and Φ; the cardinality `card (WeylIndex n κ)` is `weylIndexCard(kappa)` read as a real number by `real.toReal`.
 
-pred theProductOfTheFormalDegreesOfTheComponentsIsTheFormalDegreeHolds()
+macro theProductOfTheFormalDegreesOfTheComponentsIsTheFormalDegreeHolds =
+  forall kappa: WeightFamily; forall e: PlaceWeight; forall l: ParameterFamily;
+    isHCParam(kappa, e, l) ->
+    placeProductReal(formalDegreeFamily(l)) = real.toReal(weylIndexCard(kappa))
 
 intheory theProductOfTheFormalDegreesOfTheComponentsIsTheFormalDegree
 
@@ -120,9 +233,17 @@ qed
 
 // `highestVector_cyclic`: lemma highestVector_cyclic (h : â w, (l w).Injective) e (f : _ ââ[â] â) u : (â x, gramForm (highestVector Îº l) (conjWeylRep Îº e (s
 // Hypotheses of the Lean statement not quoted above: (hl : ∀ w : Φ, (l w).Injective).
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types n and Φ and the sign datum s = 1 of the unitary groups.
 
-pred theHighestVectorCyclicFactHolds()
+macro theHighestVectorCyclicFactHolds =
+  forall kappa: WeightFamily; forall l: ParameterFamily;
+    hasInjectiveParameters(l) ->
+    forall e: PlaceWeight; forall f: WeylFunctional; forall u: WeylVector;
+      ((forall x: UnitaryFamily;
+          gramForm(highestVector(kappa, l), conjWeylRep(kappa, e, x, u)) = complex.ZERO) or
+       (forall x: UnitaryFamily;
+          applyFunctional(f, conjWeylRep(kappa, e, x, highestVector(kappa, l))) = complex.ZERO)) ->
+      applyFunctional(f, u) = complex.ZERO
 
 hole theHighestVectorCyclicFactInternals:
   theLemmaGramFormHighestVectorSelfHolds() ->
