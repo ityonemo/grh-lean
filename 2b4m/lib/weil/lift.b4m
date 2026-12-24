@@ -23,9 +23,42 @@ theory mathlib_g6 <<< "../../mathlib-g6.b4m"
 theory mathlib_h2 <<< "../../mathlib-h2.b4m"
 theory groups <<< "../general/groups.b4m"
 theory mathlib_p1 <<< "../../mathlib-p1.b4m"
+theory mathlib_lib <<< "../../mathlib-lib.b4m"
 
 pred theContinuousLinearMapIntegralCompCommContinuousLinearMapIntegrableCompMathlibFactHolds = mathlib_e1.theContinuousLinearMapIntegralCompCommContinuousLinearMapIntegrableCompMathlibFactHolds
 pred theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds = mathlib_d7.theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds
+
+// Vocabulary of the automorphic functions of a level. `F : G E s → ℂ` is an AutomorphicFunction, `V : Space E n s` a Space, `a : 𝓞 E`
+// a RingInteger; a finite family `f : ι → G E s → ℂ` is a FunctionFamily with members `f i`, and `c : ι → ℂ` a CoefficientFamily.
+
+sort Space = dual_pair.Space
+sort RingInteger = mathlib_lib.RingInteger
+sort AutomorphicFunction
+sort FunctionFamily
+sort CoefficientFamily
+sort FamilyIndex
+
+// the field of a space and of a ring integer
+// to relocate to lib/adelic/space-basic.b4m
+
+oper spaceField(V: Space) => CMField
+oper integerField(a: RingInteger) => CMField
+
+// `F ∈ rapidOfLevel V a`
+
+pred isRapidOfLevel(V: Space, a: RingInteger, F: AutomorphicFunction)
+
+// `star F`, `F * G`, and `fun x ↦ ∑ i, c i * f i x`
+
+oper conjugateFunction(F: AutomorphicFunction) => AutomorphicFunction
+oper productFunction(F: AutomorphicFunction, G: AutomorphicFunction) => AutomorphicFunction
+oper combination(c: CoefficientFamily, f: FunctionFamily) => AutomorphicFunction
+
+// `f i`, and `i` an index of the family f
+
+oper familyMember(f: FunctionFamily, i: FamilyIndex) => AutomorphicFunction
+
+pred isIndexOfFamily(i: FamilyIndex, f: FunctionFamily)
 
 // `exists_modulus_places_eq`: [Lean: lemma exists_modulus_places_eq (hw : ∀ i j, star (w i) ≠ w j) : ∃ 𝔪, places 𝔪 = Set.range w ∧ univ.inf (w · |>.1) ≤ 𝔪.ideal]
 // opaque: Set, Set.range, univ.inf
@@ -40,15 +73,29 @@ pred theLemmaIntegralMulSumConstMulHolds(E: CMField)
 pred theMeasureTheoryIntegralFinsetSumMeasureTheoryIntegralConstMulMeasureTheoryIntegrableConstMulMathlibFactHolds = mathlib_e1.theMeasureTheoryIntegralFinsetSumMeasureTheoryIntegralConstMulMeasureTheoryIntegrableConstMulMathlibFactHolds
 
 // `mul_sum_mem_rapidOfLevel`: [Lean: lemma mul_sum_mem_rapidOfLevel (h : ∀ i, F * f i ∈ rapidOfLevel V a) : F * (∑ i, c i * f i ·) ∈ rapidOfLevel V a]
-// opaque: Finset, finite sums over a Finset
 
-pred theLemmaMulSumMemRapidOfLevelHolds(E: CMField)
+macro theLemmaMulSumMemRapidOfLevelHolds(E) =
+  forall V: Space;
+    spaceField(V) = E ->
+    forall a: RingInteger;
+      integerField(a) = E ->
+      forall F: AutomorphicFunction; forall f: FunctionFamily; forall c: CoefficientFamily;
+        (forall i: FamilyIndex;
+           isIndexOfFamily(i, f) -> isRapidOfLevel(V, a, productFunction(F, familyMember(f, i)))) ->
+        isRapidOfLevel(V, a, productFunction(F, combination(c, f)))
+
 pred theSubmoduleSumSmulMemMathlibFactHolds = mathlib_e1.theSubmoduleSumSmulMemMathlibFactHolds
 
 // `star_mem_rapidOfLevel`: [Lean: lemma star_mem_rapidOfLevel (h : F ∈ rapidOfLevel V a) : star F ∈ rapidOfLevel V a]
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theLemmaStarMemRapidOfLevelHolds(E: CMField)
+macro theLemmaStarMemRapidOfLevelHolds(E) =
+  forall V: Space;
+    spaceField(V) = E ->
+    forall a: RingInteger;
+      integerField(a) = E ->
+      forall F: AutomorphicFunction;
+        isRapidOfLevel(V, a, F) -> isRapidOfLevel(V, a, conjugateFunction(F))
+
 pred theMeasureTheoryIntegrableConjMathlibFactHolds = mathlib_e1.theMeasureTheoryIntegrableConjMathlibFactHolds
 
 // `isAdelicHol_pairTheta`: [Lean: lemma isAdelicHol_pairTheta {s' : n' → _} [WeilData E] {S T a b φ ψ v f k} [AutChar.HasWeight a γ φ] (h : v ∈ holomorphicData s s' o u γ e) [AutChar.HasWeight b e ψ] : IsAdelicHol o u (pairTheta S T a b (integrated _ v f) ⟨·, k⟩)]

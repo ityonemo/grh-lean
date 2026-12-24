@@ -30,22 +30,282 @@ pred theClassIntegralCommutesWithALinearMapAndATranslationHolds = class_mean.the
 sort CMField = dual_pair.CMField
 sort NumberField = dual_pair.NumberField
 
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Nat = peano.Nat
+sort Complex = complex.Complex
+
+const ZERO = complex.ZERO
+const ONE_NAT = peano.ONE
+
+oper mulNat = peano.mul
+
+pred lessThanNat = peano.lessThan
+
+// to relocate to lib/weil/branching-period.b4m
+// -- the vocabulary of the theta lift statements ------------------------------------------------------
+// The index types n, n' of the matrices, the diagrams κ, the weights, the Weyl index spaces and
+// the function spaces of the Lean statements are opaque sorts; the dependence of one on another
+// (a `WeylIndex n' κ` depends on n' and κ) is not expressed.
+
+// `n`, `n'`: a finite index type
+
+sort IndexType
+
+// `κ : InfinitePlace E → ℕ → ℕ`
+
+sort WeightFamily
+
+// `eb e ea ec : InfinitePlace E → ℤ`
+
+sort PlaceWeight
+
+// `l : InfinitePlace E → n → ℤ`
+
+sort ParameterFamily
+
+// `A : WeylIndex n' κ → ℂ`, `ξ : WeylIndex n κ → ℂ`
+
+sort WeylVector
+
+// `F : MvPowerSeries (InfinitePlace E × n' × n) ℂ`
+
+sort PowerSeries
+
+// `MvPolynomial (InfinitePlace E × n' × n) ℂ`
+
+sort MvPolynomial
+
+// `z : InfinitePlace E × n' × n → ℂ`
+
+sort PointFamily
+
+// a matrix over ℂ or over power series: the value of `schurJet κ F` or of `schur κ (…)`
+
+sort SchurMatrix
+
+// `IsLiftWeight n n' κ eb e`
+
+pred isLiftWeight(
+  E: CMField,
+  n: IndexType,
+  n2: IndexType,
+  kappa: WeightFamily,
+  eb: PlaceWeight,
+  e: PlaceWeight)
+
+// `IsHCParam κ ec l`
+
+pred isHCParam(E: CMField, kappa: WeightFamily, ec: PlaceWeight, l: ParameterFamily)
+
+// `schurJet κ F`
+
+oper schurJet(
+  E: CMField,
+  n: IndexType,
+  n2: IndexType,
+  kappa: WeightFamily,
+  F: PowerSeries) => SchurMatrix
+
+// `schurCoeffPoly A ξ`
+
+oper schurCoeffPoly(
+  E: CMField,
+  n: IndexType,
+  n2: IndexType,
+  kappa: WeightFamily,
+  A: WeylVector,
+  xi: WeylVector) => MvPolynomial
+
+// `A ⬝ᵥ M *ᵥ ξ`
+
+oper dotMulVec(A: WeylVector, M: SchurMatrix, xi: WeylVector) => Complex
+
+// `jet ℂ P F`
+
+oper jet(P: MvPolynomial, F: PowerSeries) => Complex
+
+// `eval z P`
+
+oper evalPolynomial(P: MvPolynomial, z: PointFamily) => Complex
+
+// `schur κ (fun τ ↦ of fun b c ↦ z ⟨τ, b, c⟩)`
+
+oper schurAt(
+  E: CMField,
+  n: IndexType,
+  n2: IndexType,
+  kappa: WeightFamily,
+  z: PointFamily) => SchurMatrix
+
+// a theta kernel `k` at a level, a datum `Φ : S`, an algebraic form `φ : AlgForm n κ e`, a form `y`
+
+sort ThetaKernel
+sort Datum
+sort AlgForm
+sort Form
+
+// an element of `Gf E n` or `Gf E n'`
+
+sort GroupElement
+
+// `k.ω (a, b) Φ`
+
+oper kernelAction(E: CMField, k: ThetaKernel, a: GroupElement, b: GroupElement, Phi: Datum) => Datum
+
+// `k.lift Φ φ`, with the weights κ, e, ea
+
+oper kernelLift(
+  E: CMField,
+  k: ThetaKernel,
+  kappa: WeightFamily,
+  e: PlaceWeight,
+  ea: PlaceWeight,
+  Phi: Datum,
+  phi: AlgForm) => AlgForm
+
+// `algFormRep κ e a φ`
+
+oper algFormTranslate(
+  E: CMField,
+  kappa: WeightFamily,
+  e: PlaceWeight,
+  a: GroupElement,
+  phi: AlgForm) => AlgForm
+
+// the vocabulary of the Rallis non-vanishing statement
+
+sort WeilSpace
+sort AutChar
+sort FockVector
+sort SharpDatum
+sort FiniteDatum
+sort PlaceFinset
+sort LevelSubgroup
+sort ResidueCharacterFamily
+sort RealPointFunction
+
+// `stdSpace E n`
+
+oper stdSpace(E: CMField, n: IndexType) => WeilSpace
+
+// `card n` for the space S of rank n
+
+oper spaceRank(S: WeilSpace) => Nat
+
+// `IsSharp b S₀ F J c`
+
+pred isSharp(b: AutChar, S0: PlaceFinset, F: SharpDatum, J: LevelSubgroup, c: Complex)
+
+// `b.HasWeight γ' ψ`, also `a.HasWeight ea ψ`
+
+pred hasWeight(b: AutChar, gamma2: PlaceWeight, psi: ResidueCharacterFamily)
+
+// `HasLevel y J`
+
+pred hasLevel(y: Form, J: LevelSubgroup)
+
+// `y ∈ S.rapidFunctions`
+
+pred isRapidFunction(S: WeilSpace, y: Form)
+
+// `0 : S.Form e`
+
+const ZERO_FORM: Form
+
+// `(S.hom T).integrated v F`
+
+oper integratedDatum(S: WeilSpace, T: WeilSpace, v: FockVector, F: SharpDatum) => FiniteDatum
+
+// `x ↦ realInner v (realPairWeil γ γ' (x, 1) v)`
+
+oper realMatrixCoefficient(
+  v: FockVector,
+  gamma: PlaceWeight,
+  gamma2: PlaceWeight) => RealPointFunction
+
+// `x ↦ S.petersson y' (y <| · * (x, 1))`
+
+oper peterssonTranslate(S: WeilSpace, yprime: Form, y: Form) => RealPointFunction
+
+// the pointwise product of two functions on the real points
+
+oper multiplyFunctions(f: RealPointFunction, g: RealPointFunction) => RealPointFunction
+
+// `∫ x, f x`
+
+oper bochnerIntegral(f: RealPointFunction) => Complex
+
+// the vocabulary of the lift of an algebraic form
+
+sort FinitePartFunction
+
+oper integratedHarmonic(
+  E: CMField,
+  ea: PlaceWeight,
+  eb: PlaceWeight,
+  l: ParameterFamily,
+  l2: ParameterFamily,
+  f: FinitePartFunction) => FiniteDatum
+oper ofAlgForm(E: CMField, l: ParameterFamily, phi: AlgForm) => Form
+oper scaleForm(c: Complex, y: Form) => Form
+oper stdLevelIndex(K: LevelSubgroup) => Complex
+oper divideTotal(a: Complex, b: Complex) => Complex
+oper thetaKernelAlgLift(
+  E: CMField,
+  kappa: WeightFamily,
+  eb: PlaceWeight,
+  ec: PlaceWeight,
+  ea: PlaceWeight,
+  c: Complex,
+  a: AutChar,
+  b: AutChar,
+  K: LevelSubgroup,
+  f: FinitePartFunction,
+  phi: AlgForm) => AlgForm
+
+// `lift (pairThetaKer S T a b) d y`
+
+oper pairThetaLift(
+  S: WeilSpace,
+  T: WeilSpace,
+  a: AutChar,
+  b: AutChar,
+  d: FiniteDatum,
+  y: Form) => Form
+
 pred theThetaFunctionalIsInvariantUnderRationalLeftTranslation = dual_pair.theThetaFunctionalIsInvariantUnderRationalLeftTranslation
 
 // `dotProduct_schurJet_mulVec`: [Lean: lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) (F : MvPowerSeries (InfinitePlace E × n' × n) ℂ) : A ⬝ᵥ schurJet κ F *ᵥ ξ = jet ℂ (schurCoeffPoly A ξ) F]
-// opaque: the vocabulary of the quoted Lean statement
+// not expressed: the index types of `WeylIndex n' κ` and `WeylIndex n κ` (A and ξ are opaque vectors) and the instances of the Lean context
 
-pred theLemmaDotProductSchurJetMulVecHolds(E: CMField)
+macro theLemmaDotProductSchurJetMulVecHolds(E) =
+  forall n: IndexType; forall n2: IndexType; forall kappa: WeightFamily; forall A: WeylVector;
+  forall xi: WeylVector; forall F: PowerSeries;
+    dotMulVec(A, schurJet(E, n, n2, kappa, F), xi) = jet(schurCoeffPoly(E, n, n2, kappa, A, xi), F)
 
 // `eval_schurCoeffPoly`: [Lean: lemma eval_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) : eval z (schurCoeffPoly A ξ) = A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ]
-// opaque: the vocabulary of the quoted Lean statement
+// not expressed: the index types of `WeylIndex n' κ` and `WeylIndex n κ` (A and ξ are opaque vectors); the matrix `of fun b c ↦ z ⟨τ, b, c⟩` at each τ is carried by `schurAt`
 
-pred theLemmaEvalSchurCoeffPolyHolds(E: CMField)
+macro theLemmaEvalSchurCoeffPolyHolds(E) =
+  forall n: IndexType; forall n2: IndexType; forall kappa: WeightFamily; forall eb: PlaceWeight;
+  forall e: PlaceWeight;
+    isLiftWeight(E, n, n2, kappa, eb, e) ->
+    forall z: PointFamily; forall A: WeylVector; forall xi: WeylVector;
+      evalPolynomial(schurCoeffPoly(E, n, n2, kappa, A, xi), z) =
+        dotMulVec(A, schurAt(E, n, n2, kappa, z), xi)
 
 // lemma Kernel.lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) : k.lift (k.ω (a, b) Φ) (algFormRep κ e a φ) = algFormRep κ ea b (k.lift Φ φ)
-// opaque: k.lift, Kernel.lift_equivariant
+// [Lean: lemma Kernel.lift_equivariant a b Φ φ : k.lift (k.ω (a, b) Φ) (algFormRep κ e a φ) = algFormRep _ _ b (k.lift Φ φ)], with the weights κ, e, ea of the ambient context
+// not expressed: the level K and the instance [IsLevel K]; the ranks n, n' of a, b (`GroupElement` is the group Gf E n or Gf E n')
 
-pred theLiftEquivariantFactHolds(E: CMField)
+macro theLiftEquivariantFactHolds(E) =
+  forall k: ThetaKernel; forall kappa: WeightFamily; forall e: PlaceWeight; forall ea: PlaceWeight;
+  forall a: GroupElement; forall b: GroupElement; forall Phi: Datum; forall phi: AlgForm;
+    kernelLift(E, k, kappa, e, ea, kernelAction(E, k, a, b, Phi),
+      algFormTranslate(E, kappa, e, a, phi)) =
+      algFormTranslate(E, kappa, ea, b, kernelLift(E, k, kappa, e, ea, Phi, phi))
 
 intheory theLiftEquivariantFact
 
@@ -123,9 +383,26 @@ proof
 qed
 
 // `integral_eq_zero_of_lift_eq_zero`: Let S, T have ranks n, m with 2n < m, φ = v ⊗ F with F sharp for J, and y, y' automorphic and rapidly decreasing, y fixed by J with zero lift by φ. With Ω = `realPairWeil` γ γ', ∫⟨v, Ω(x)v⟩⟨y', R(x)y⟩ dx = 0, x over real points. Known result: Non-vanishing of theta lifts in large rank. [Lean: lemma integral_eq_zero_of_lift_eq_zero γ {y'} (hy' : y' ∈ S.rapidFunctions) : ∫ x, realInner v (realPairWeil γ γ' (x, 1) v) * S.petersson y' (y <| · * (x, 1)) = 0]
-// opaque: the Bochner integral, S.petersson, S.rapidFunctions
+// the hypotheses are those of the Lean context: `hF : IsSharp b S₀ F J c`, `hb : b.HasWeight γ' ψ`, `hJ : HasLevel y J`, `hy : y ∈ S.rapidFunctions`, `hM : 2 * card n < card m`, `h0 : lift (pairThetaKer S T a b) ((S.hom T).integrated v F) y = 0`
+// not expressed: the Bochner integral over the real points x (its measure and integrability, the integrand is the product of the opaque functions `realMatrixCoefficient` and `peterssonTranslate`); the types of S, T, a, b, v, γ are the opaque sorts
 
-pred theLemmaIntegralEqZeroOfLiftEqZeroHolds(E: CMField)
+macro theLemmaIntegralEqZeroOfLiftEqZeroHolds(E) =
+  forall S: WeilSpace; forall T: WeilSpace; forall a: AutChar; forall b: AutChar;
+  forall S0: PlaceFinset; forall F: SharpDatum; forall J: LevelSubgroup; forall c: Complex;
+  forall gamma2: PlaceWeight; forall psi: ResidueCharacterFamily; forall v: FockVector;
+  forall y: Form;
+    isSharp(b, S0, F, J, c) ->
+    hasWeight(b, gamma2, psi) ->
+    hasLevel(y, J) ->
+    isRapidFunction(S, y) ->
+    lessThanNat(mulNat(peano.succ(ONE_NAT), spaceRank(S)), spaceRank(T)) ->
+    pairThetaLift(S, T, a, b, integratedDatum(S, T, v, F), y) = ZERO_FORM ->
+    forall gamma: PlaceWeight; forall yprime: Form;
+      isRapidFunction(S, yprime) ->
+      bochnerIntegral(
+        multiplyFunctions(realMatrixCoefficient(v, gamma, gamma2),
+          peterssonTranslate(S, yprime, y))) =
+        ZERO
 
 hole theLemmaIntegralEqZeroOfLiftEqZeroInternals:
   mathlib_g5.leanInnerProductFormulaHolds() ->
@@ -168,9 +445,26 @@ proof
 qed
 
 // `exists_lift_ofAlgForm_eq_smul` (`lib/weil/compact-lift.b4m`): `lemma New.exists_lift_ofAlgForm_eq_smul {E : Type} [Field E] [CMType E] {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ} {ea eb ec : InfinitePlace E → ℤ} [DecidableEq n'] [DecidableEq n] [WeilData E] (hl : IsHCParam κ ec l) (hl' : IsHCParam κ ea l') (hκ : IsLiftWeight n n' κ eb ec) {c : ℂ} (hc : c ≠ 0) : ∃ β : ℂ, ∀ {a b : AutChar E} {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} (ha : a.HasWeight ea ψ) (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n)) [IsLevel K] (f : ((stdSpace E n).hom (stdSpace E n')).finitePart) (φ : AlgForm n κ ec), lift (pairThetaKer (stdSpace E n) (stdSpace E n') a b) (integrated ((stdSpace E n).hom (stdSpace E n')) (jointHarmonic ea eb l l' 1 1) f) (ofAlgForm l 1 φ) = (β / stdLevelIndex K) • ofAlgForm l' 1 ((thetaKernel hκ c ha hb K).lift f φ)
-// opaque: Fintype, a.HasWeight, b.HasWeight, k.lift, instance [Fintype n], instance [Fintype n'], instance [IsLevel K]
+// not expressed: the instances [Fintype n], [Fintype n'], [DecidableEq n], [DecidableEq n'], [WeilData E], [IsLevel K], [CMType E]; `K : Subgroup (Gf E n)` is the opaque `LevelSubgroup`, `stdLevelIndex K` is read in ℂ, the division is the total division of ℂ; f ranges over the opaque `FinitePartFunction`
 
-pred theExistsLiftOfAlgFormEqSmulResultHolds(E: CMField)
+macro theExistsLiftOfAlgFormEqSmulResultHolds(E) =
+  forall n: IndexType; forall n2: IndexType; forall kappa: WeightFamily; forall l: ParameterFamily;
+  forall l2: ParameterFamily; forall ea: PlaceWeight; forall eb: PlaceWeight;
+  forall ec: PlaceWeight;
+    isHCParam(E, kappa, ec, l) ->
+    isHCParam(E, kappa, ea, l2) ->
+    isLiftWeight(E, n, n2, kappa, eb, ec) ->
+    forall c: Complex;
+      (not (c = ZERO)) ->
+      exists beta: Complex; forall a: AutChar; forall b: AutChar;
+      forall psi: ResidueCharacterFamily; forall psi2: ResidueCharacterFamily;
+        hasWeight(a, ea, psi) ->
+        hasWeight(b, eb, psi2) ->
+        forall K: LevelSubgroup; forall f: FinitePartFunction; forall phi: AlgForm;
+          pairThetaLift(stdSpace(E, n), stdSpace(E, n2), a, b,
+            integratedHarmonic(E, ea, eb, l, l2, f), ofAlgForm(E, l, phi)) =
+            scaleForm(divideTotal(beta, stdLevelIndex(K)),
+              ofAlgForm(E, l2, thetaKernelAlgLift(E, kappa, eb, ec, ea, c, a, b, K, f, phi)))
 
 hole theExistsLiftOfAlgFormEqSmulResultInternals:
   (forall E: NumberField; mathlib_g5.leanIsHCParamParamsCorrespondIffHolds(E)) ->

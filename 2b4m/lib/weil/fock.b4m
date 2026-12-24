@@ -39,6 +39,750 @@ theory mathlib_g5 <<< "../../mathlib-g5.b4m"
 theory compact_lift <<< "compact-lift.b4m"
 theory hecke_character <<< "../class-field/hecke-character.b4m"
 
+// Vocabulary of `Lib/Weil/Fock`. The Lean definition is named in each comment. The sorts do not carry the index type
+// `ι` or its sign family `ε : ι → ℤˣ` as parameters: polynomials, vectors and matrices over one `ι` are one sort here.
+
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Complex = complex.Complex
+sort Real = real.Real
+sort Nat = peano.Nat
+
+const ZERO_REAL = real.ZERO
+const ONE_REAL = real.ONE
+const ZERO_NAT = peano.ZERO
+
+oper add = complex.add
+oper mul = complex.mul
+oper sub = complex.sub
+oper conj = complex.conj
+oper expComplex = complex.exp
+oper normComplex = complex.abs
+oper addReal = real.add
+oper powerReal = real.power
+
+pred lessThanReal = real.lessThan
+pred lessThanNat = peano.lessThan
+
+// `ι : Type` with `[Fintype ι]`
+
+sort FiniteIndex
+
+// `ε : ι → ℤˣ`
+
+sort SignFamily
+
+// an element of `ι`
+
+sort IndexPoint
+
+// `USign ε`: the unitary group of the signature ε
+
+sort UnitaryElement
+
+// `MvPolynomial ι ℂ`
+
+sort MvPoly
+
+// an element of `fockSpace ε`
+
+sort FockVector
+
+// `ι → ℂ`
+
+sort CoordVector
+
+// `Matrix ι ι ℂ`
+
+sort ComplexMatrix
+
+// `ℝ≥0∞`
+
+sort ExtendedReal
+
+// `ℕ → MvPolynomial ι ℂ`
+
+sort PolySeq
+
+// `ℓ : fockSpace ε →L[ℂ] ℂ`
+
+sort FockFunctional
+
+// `ℝ≥0∞` top, order, ofReal
+
+const TOP_EXTENDED: ExtendedReal
+
+pred lessThanExtended(a: ExtendedReal, b: ExtendedReal)
+
+oper ofReal(r: Real) => ExtendedReal
+oper mulExtended(a: ExtendedReal, b: ExtendedReal) => ExtendedReal
+
+// Lean's total division on ℝ
+
+oper divideReal(a: Real, b: Real) => Real
+
+// `‖z‖ₑ` on ℂ
+
+oper enormComplex(z: Complex) => ExtendedReal
+
+macro lessEqualReal(a, b) = lessThanReal(a, b) or a = b
+macro lessEqualExtended(a, b) = lessThanExtended(a, b) or a = b
+
+// `Fintype.card ι`
+
+oper cardinality(eps: SignFamily) => Nat
+
+// `polyVector ε`
+
+oper polyVector(eps: SignFamily, p: MvPoly) => FockVector
+
+// `vacVector : fockSpace ε`
+
+oper vacVector(eps: SignFamily) => FockVector
+
+// `realVac x`: exp(-|x|²/2)
+
+oper realVac(x: CoordVector) => Complex
+
+// `holCoord ε x`
+
+oper holCoord(eps: SignFamily, x: CoordVector) => CoordVector
+
+// `MvPolynomial.eval x P`
+
+oper evalPoly(x: CoordVector, p: MvPoly) => Complex
+
+// `v x` for v in the Fock space
+
+oper applyVector(v: FockVector, x: CoordVector) => Complex
+
+// `1`, `0 : MvPolynomial ι ℂ`
+
+const ONE_POLY: MvPoly
+const ZERO_POLY: MvPoly
+
+// `X i`
+
+oper variablePoly(i: IndexPoint) => MvPoly
+
+// `P * Q`
+
+oper mulPoly(p: MvPoly, q: MvPoly) => MvPoly
+
+// `MvPolynomial.pderiv i P`
+
+oper pderiv(i: IndexPoint, p: MvPoly) => MvPoly
+
+// `MvPolynomial.map conj P`
+
+oper mapConjPoly(p: MvPoly) => MvPoly
+
+// `fockPairing ℂ P Q`
+
+oper fockPairing(p: MvPoly, q: MvPoly) => Complex
+
+// `realInner v w`: the sesquilinear form on the Fock space
+
+oper realInner(v: FockVector, w: FockVector) => Complex
+
+// `realHeisOp y v`
+
+oper realHeisOp(y: CoordVector, v: FockVector) => FockVector
+
+// `(realHeis ε).β y x`
+
+oper realHeisBeta(eps: SignFamily, y: CoordVector, x: CoordVector) => Complex
+
+// `x - y` on ι → ℂ
+
+oper subCoord(x: CoordVector, y: CoordVector) => CoordVector
+
+// `star y ⬝ᵥ x`
+
+oper starDotProduct(y: CoordVector, x: CoordVector) => Complex
+
+// `‖z‖` the sup norm on ι → ℂ
+
+oper normCoord(z: CoordVector) => Real
+
+// `v - w` on the Fock space
+
+oper subVector(v: FockVector, w: FockVector) => FockVector
+
+// `‖v - w‖` on the Fock space
+
+oper fockDistance(v: FockVector, w: FockVector) => Real
+
+// `weightedNorm N v`
+
+oper weightedNorm(n: Nat, v: FockVector) => ExtendedReal
+
+// `IsRapidDatum v`: every weighted norm of v is finite
+
+pred isRapidDatum(v: FockVector)
+
+// `P n` for `P : ℕ → MvPolynomial ι ℂ`
+
+oper polyAt(s: PolySeq, n: Nat) => MvPoly
+
+// `ℓ v`
+
+oper applyFunctional(l: FockFunctional, v: FockVector) => Complex
+
+// `posProj ε`, `signMatrix ε`, `1`
+
+oper posProj(eps: SignFamily) => ComplexMatrix
+oper signMatrix(eps: SignFamily) => ComplexMatrix
+oper identityMatrix(eps: SignFamily) => ComplexMatrix
+oper matrixMul(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper matrixAdd(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+oper matrixSub(a: ComplexMatrix, b: ComplexMatrix) => ComplexMatrix
+
+// `Aᴴ`
+
+oper conjugateTranspose(a: ComplexMatrix) => ComplexMatrix
+
+// `Matrix.det`
+
+oper determinant(a: ComplexMatrix) => Complex
+
+// `u.1.1`
+
+oper matrixOfUnitary(u: UnitaryElement) => ComplexMatrix
+
+// `principalMinor u (ε · = -1)`: the determinant of the block of u on the negative signs
+
+oper principalMinorNegative(u: UnitaryElement) => Complex
+
+// `realMultiplier u`
+
+oper realMultiplier(u: UnitaryElement) => Complex
+
+// `‖u.1.1‖`
+
+oper unitaryNorm(u: UnitaryElement) => Real
+
+// `u : USign ε`: u is an element of the unitary group of the signature ε
+
+pred isUnitaryOver(u: UnitaryElement, eps: SignFamily)
+
+theory embedding <<< "std/integer/embedding.b4m"
+
+sort Int = embedding.Int
+sort Space = dual_pair.Space
+
+pred isSpaceOver = dual_pair.isSpaceOver
+
+oper mulReal = real.mul
+
+pred isPositiveComplex(z: Complex)
+
+// a ℂ-submodule of `MvPolynomial ι ℂ`
+
+sort PolySubmodule
+
+// `r : Rel ι ι`
+
+sort IndexRelation
+
+// `d : ι → κ`
+
+sort LabelFamily
+
+// `e : ι₁ ⊕ ι₂ ≃ ι`
+
+sort SumEquiv
+
+// `u : T → USign ε`
+
+sort UnitaryFamily
+
+// `v : T → fockSpace ε`
+
+sort FockFamily
+
+// `P : T → MvPolynomial ι ℂ`
+
+sort PolyFamily
+
+// `T → ℂ`
+
+sort ComplexFamily
+
+// `f : USign ε →* USign ε'`
+
+sort UnitaryHom
+
+// a representation of a unitary group on the Fock space
+
+sort FockRepresentation
+
+// `γ : ℝ → USign ε`
+
+sort UnitaryCurve
+
+// `𝒮 V`: the Schwartz–Bruhat functions on the adelic vectors of V
+
+sort SchwartzFunction
+
+// `MixedModel ε' ε p`
+
+sort MixedModel
+
+// a function `ι → ℂ → ℂ`-valued on real vectors
+
+sort ComplexFunction
+
+// `ι → ℂ → ℝ`
+
+sort RealFunction
+
+// `ι → ℂ → ℝ≥0∞`
+
+sort ExtendedFunction
+
+// a function `ι → ℂ → fockSpace`
+
+sort CoordFockMap
+
+// a measure on an abstract measurable space Y
+
+sort AbstractMeasure
+
+// a function `Y → fockSpace`
+
+sort FockMap
+
+// `pairHom ε ε' (g, h)`
+
+oper pairHom(
+  eps: SignFamily,
+  epsPrime: SignFamily,
+  g: UnitaryElement,
+  h: UnitaryElement) => UnitaryElement
+
+// `realWeil u v`
+
+oper realWeil(u: UnitaryElement, v: FockVector) => FockVector
+
+// `blockU u`
+
+oper blockU(u: UnitaryFamily) => UnitaryElement
+
+// `piTensor v`
+
+oper piTensor(v: FockFamily) => FockVector
+
+// `fun τ ↦ realWeil (u τ) (v τ)`
+
+oper realWeilFamily(u: UnitaryFamily, v: FockFamily) => FockFamily
+
+// `fun τ ↦ realInner (v τ) (w τ)`
+
+oper realInnerFamily(v: FockFamily, w: FockFamily) => ComplexFamily
+
+// `∏ τ, f τ`
+
+oper productOverFamily(f: ComplexFamily) => Complex
+
+// `fun τ ↦ polyVector ε (P τ)`
+
+oper polyVectorFamily(eps: SignFamily, p: PolyFamily) => FockFamily
+
+// `ε ∘ Prod.snd` on `T × ι`
+
+oper signsOnProduct(eps: SignFamily) => SignFamily
+
+// `∏ τ, rename (τ, ·) (P τ)`
+
+oper productOfRenamedPolys(p: PolyFamily) => MvPoly
+
+// `realBoxProd he v w`
+
+oper realBoxProd(e: SumEquiv, v: FockVector, w: FockVector) => FockVector
+
+// `rename (e ∘ inl) P`, `rename (e ∘ inr) Q`
+
+oper renameLeft(e: SumEquiv, p: MvPoly) => MvPoly
+oper renameRight(e: SumEquiv, p: MvPoly) => MvPoly
+
+// `he : ε ∘ e = ε₁ ⊕ᵥ ε₂`
+
+pred splitsSigns(e: SumEquiv, eps: SignFamily, eps1: SignFamily, eps2: SignFamily)
+
+// `r i j`
+
+pred relates(r: IndexRelation, i: IndexPoint, j: IndexPoint)
+
+// `P ∈ S`
+
+pred memberOfSubmodule(s: PolySubmodule, p: MvPoly)
+
+// `d i = d j`
+
+pred sameLabel(d: LabelFamily, i: IndexPoint, j: IndexPoint)
+
+// `ε i ≠ ε j`
+
+pred signsDiffer(eps: SignFamily, i: IndexPoint, j: IndexPoint)
+
+// `M i j`
+
+oper matrixEntry(a: ComplexMatrix, i: IndexPoint, j: IndexPoint) => Complex
+
+// `Matrix.PosDef`
+
+pred isPositiveDefinite(a: ComplexMatrix)
+
+// `complexLinearPart u`
+
+oper complexLinearPart(eps: SignFamily, u: UnitaryElement) => ComplexMatrix
+
+// `A⁻¹` for an invertible matrix
+
+oper inverseMatrix(a: ComplexMatrix) => ComplexMatrix
+
+// `z⁻¹`, Lean's total inverse on ℂ
+
+oper inverseComplex(z: Complex) => Complex
+
+// `linSubst A Q`
+
+oper linSubst(a: ComplexMatrix, q: MvPoly) => MvPoly
+
+// `f : USign ε →* USign ε'` between the groups of ε and ε'
+
+pred isHomBetween(f: UnitaryHom, eps: SignFamily, epsPrime: SignFamily)
+
+// `f g`
+
+oper applyHom(f: UnitaryHom, g: UnitaryElement) => UnitaryElement
+
+// `Continuous f`
+
+pred isContinuousHom(f: UnitaryHom)
+
+// `detTwist f γ`: g ↦ det(g)^γ • realWeil (f g)
+
+oper detTwist(f: UnitaryHom, gamma: Int) => FockRepresentation
+
+// `ρ g v`
+
+oper applyRepresentation(rho: FockRepresentation, g: UnitaryElement, v: FockVector) => FockVector
+
+// `IsUnitaryRep k ρ fockInner`: strongly continuous, of norm O(‖g‖^k), preserving the form
+
+pred isUnitaryRepOfDegree(k: Nat, rho: FockRepresentation)
+
+// `weilDeriv ε Y P`
+
+oper weilDeriv(eps: SignFamily, y: ComplexMatrix, p: MvPoly) => MvPoly
+
+// `γ 0 = 1`
+
+pred curveStartsAtIdentity(c: UnitaryCurve)
+
+// `HasDerivAt (fun t ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0`
+
+pred curveMatrixHasDerivativeAtZero(c: UnitaryCurve, y: ComplexMatrix)
+
+// `HasDerivAt (fun t : ℝ ↦ realWeil (γ t) v) w 0`
+
+pred curveActionHasDerivativeAtZero(c: UnitaryCurve, v: FockVector, w: FockVector)
+
+// `V.dataInner`
+
+oper dataInner(v: Space, f: SchwartzFunction, g: SchwartzFunction) => Complex
+
+// `V.integrated v f`
+
+oper integrated(v: Space, x: FockVector, f: SchwartzFunction) => SchwartzFunction
+
+// `V.projReal f`
+
+oper projReal(v: Space, f: SchwartzFunction) => SchwartzFunction
+
+// `f ∈ 𝒮 V`
+
+pred isSchwartzOn(v: Space, f: SchwartzFunction)
+
+// `V.θ`
+
+oper thetaOf(v: Space, f: SchwartzFunction) => Complex
+
+// `⇑v : (ι → ℂ) → ℂ`
+
+oper vectorFunction(v: FockVector) => ComplexFunction
+
+// `fun y ↦ f (realVec y)`
+
+oper composeRealVec(f: SchwartzFunction) => ComplexFunction
+
+// `fun y ↦ a y * b y`
+
+oper pointwiseProduct(a: ComplexFunction, b: ComplexFunction) => ComplexFunction
+
+// `∫ y, g y ∂realMeasure ι`
+
+oper realIntegral(g: ComplexFunction) => Complex
+
+// `fun u ↦ (C * ‖u‖).exp`
+
+oper expScaledNorm(c: Real) => RealFunction
+
+// `fun u ↦ ‖realVac u‖`
+
+oper normOfRealVac => RealFunction
+
+// `fun u ↦ a u * b u`
+
+oper pointwiseMulReal(a: RealFunction, b: RealFunction) => RealFunction
+
+// `Integrable f (realMeasure ι)`
+
+pred isIntegrable(f: RealFunction)
+
+// `[SFinite ν]`
+
+pred isSFinite(nu: AbstractMeasure)
+
+// `integral ν F`
+
+oper bochnerIntegral(nu: AbstractMeasure, f: FockMap) => FockVector
+
+// `fun t ↦ weightedNorm N (F t)`
+
+oper weightedNormAlong(n: Nat, f: FockMap) => ExtendedFunction
+
+// `∫⁻ t, g t ∂ν`
+
+oper lintegral(nu: AbstractMeasure, g: ExtendedFunction) => ExtendedReal
+
+// `F y`
+
+oper applyCoordMap(f: CoordFockMap, y: CoordVector) => FockVector
+
+// `fun y ↦ weightedNorm N' (v y • F y)`
+
+oper weightedNormOfScaled(n: Nat, v: FockVector, f: CoordFockMap) => ExtendedFunction
+
+// `∫⁻ y, g y ∂realMeasure ι`
+
+oper lintegralReal(g: ExtendedFunction) => ExtendedReal
+
+// `(1 + ‖y‖ₑ) ^ N`
+
+oper powerOnePlusEnorm(y: CoordVector, n: Nat) => ExtendedReal
+
+// `h.slice a v`
+
+oper slice(h: MixedModel, a: CoordVector, v: FockVector) => FockVector
+
+// `h : MixedModel ε' ε p`
+
+pred isMixedModelOf(h: MixedModel, epsPrime: SignFamily, eps: SignFamily)
+
+// the data `H`, `μ`, `e` of a vacuum on a locally compact second countable abelian group W
+
+sort HeisenbergForm
+
+// `μ`: a Haar measure on W
+
+sort HaarMeasure
+
+// `e : W → ℂ`: a vacuum function
+
+sort VacuumFunction
+
+// `σ : ℂ →+* ℂ`
+
+sort ComplexRingHom
+
+// `φ : W' ≃ₜ+ W`
+
+sort GroupIso
+
+// a point of W or W'
+
+sort GroupPoint
+
+// `f : W → ℂ`
+
+sort GroupFunction
+
+// an element `v` of `Model H`
+
+sort ModelElement
+
+// `a : MatrixFamily` is a family `u : T → Matrix ι ι ℂ`
+
+sort MatrixFamily
+
+// `p : T × ι → Prop`
+
+sort PairSelector
+
+// `H.IsVacuum μ e`
+
+pred isVacuum(h: HeisenbergForm, mu: HaarMeasure, e: VacuumFunction)
+
+// `RingHomIsometric σ`
+
+pred isIsometricRingHom(s: ComplexRingHom)
+
+// `σ z`
+
+oper applySigma(s: ComplexRingHom, z: Complex) => Complex
+
+// `φ x`
+
+oper applyIso(phi: GroupIso, x: GroupPoint) => GroupPoint
+
+// `H.β x y`
+
+oper bicharacter(h: HeisenbergForm, x: GroupPoint, y: GroupPoint) => Complex
+
+// `e x`
+
+oper applyVacuum(e: VacuumFunction, x: GroupPoint) => Complex
+
+// `transport hβ hφ v`, applied at x: `transport hβ hφ v x`
+
+oper applyTransport(s: ComplexRingHom, phi: GroupIso, v: ModelElement, x: GroupPoint) => Complex
+
+// `v x` for v in `Model H`
+
+oper applyModel(v: ModelElement, x: GroupPoint) => Complex
+
+// `integral μ f` (the Heisenberg integral on W) and `∫ x, f x ∂μ`
+
+oper integralOver(mu: HaarMeasure, f: GroupFunction) => Complex
+
+// `fun x ↦ σ (f (φ x))`
+
+oper sigmaComposed(s: ComplexRingHom, f: GroupFunction, phi: GroupIso) => GroupFunction
+
+// `(blockDiagonal u).submatrix Prod.swap Prod.swap`
+
+oper blockDiagonalSwapped(u: MatrixFamily) => ComplexMatrix
+
+// `principalMinor a p`
+
+oper principalMinorOf(a: ComplexMatrix, p: PairSelector) => Complex
+
+// `fun τ ↦ principalMinor (u τ) (p ⟨τ, ·⟩)`
+
+oper principalMinorFamily(u: MatrixFamily, p: PairSelector) => ComplexFamily
+
+// `R × C`-indexed dual pair data `T : FockDualPair ε ε' ι`
+
+sort FockDualPair
+
+// `ρ : GlModule R (MvPolynomial C ℂ)`
+
+sort GlModule
+
+// the action `ρ.ρ` of a gl-module on polynomials, and `weilDeriv ε' ∘ₗ F + γ • (traceLinearMap ..).smulRight 1`
+
+sort PolyAction
+
+// `F : Matrix R R ℂ →ₗ[ℂ] Matrix C C ℂ`
+
+sort MatrixLinearMap
+
+// `c : ℤˣ`
+
+sort Sign
+
+// `Y : unitaryLie (signMatrix ε)`
+
+sort LieElement
+
+// `FockDualPair.std ε ε' γ γ'`
+
+oper standardDualPair(
+  eps: SignFamily,
+  epsPrime: SignFamily,
+  gamma: Int,
+  gammaPrime: Int) => FockDualPair
+
+// `T.swap`
+
+oper swapDualPair(t: FockDualPair) => FockDualPair
+
+// `T.oscRows`
+
+oper oscillatorRows(t: FockDualPair) => PolyAction
+
+// `T.IsHarmonic P`
+
+pred isHarmonic(t: FockDualPair, p: MvPoly)
+
+// `pairSign 1 ε ε'`: the signs ε_r ε'_c on R × C
+
+oper pairSigns(eps: SignFamily, epsPrime: SignFamily) => SignFamily
+
+// `(pairHom ..).comp (.inr ..)` and `(pairHom ..).comp (.inl ..)`
+
+oper pairHomRight(eps: SignFamily, epsPrime: SignFamily) => UnitaryHom
+oper pairHomLeft(eps: SignFamily, epsPrime: SignFamily) => UnitaryHom
+
+// `IsDerivedAction π (polyVector η) A`: the derivative of π along exp(tY) on polynomial vectors is A
+
+pred isDerivedActionOfPolyAction(rho: FockRepresentation, eta: SignFamily, a: PolyAction)
+
+// `IsDerivedAction π (polyVector ε') ρ` for a gl-module ρ
+
+pred isDerivedActionOfModule(rho: FockRepresentation, eta: SignFamily, g: GlModule)
+
+// `Commute (π g) (π' h)`
+
+pred actionsCommute(
+  rho: FockRepresentation,
+  rho2: FockRepresentation,
+  g: UnitaryElement,
+  h: UnitaryElement)
+
+// `ρ.ρ`
+
+oper moduleAction(g: GlModule) => PolyAction
+
+// `weilDeriv ε' ∘ₗ F + γ • (traceLinearMap R ℂ ℂ).smulRight 1`
+
+oper weilDerivPlusTrace(epsPrime: SignFamily, f: MatrixLinearMap, gamma: Int) => PolyAction
+
+// `expU Y`
+
+oper expU(y: LieElement) => UnitaryElement
+
+// `(Y : Matrix R R ℂ)`
+
+oper matrixOfLie(y: LieElement) => ComplexMatrix
+
+// `NormedSpace.exp A`
+
+oper matrixExp(a: ComplexMatrix) => ComplexMatrix
+
+// `c • A`
+
+oper scaleBySign(c: Sign, a: ComplexMatrix) => ComplexMatrix
+
+// `F A`
+
+oper applyMatrixMap(f: MatrixLinearMap, a: ComplexMatrix) => ComplexMatrix
+
+// the conditions of `OscillatorRep T π`
+
+macro oscillatorRep(t, rho, eta) =
+  isUnitaryRepOfDegree(cardinality(eta), rho) and
+  isDerivedActionOfPolyAction(rho, eta, oscillatorRows(t)) and
+  (forall p: MvPoly; forall z: UnitaryElement;
+     (p != ZERO_POLY and isHarmonic(t, p) and isPositiveDefinite(matrixOfUnitary(z))) ->
+     isPositiveComplex(
+       realInner(polyVector(eta, p), applyRepresentation(rho, z, polyVector(eta, p)))))
+
 // `realPairWeil_mem_span_pairedDetProd`: [Lean: lemma realPairWeil_mem_span_pairedDetProd i {Y : Matrix n' n' E} (hY : IsUnit Y) d γ y : realPairWeil (s]
 // opaque: Matrix
 
@@ -71,27 +815,47 @@ pred theFinsetSumOfInjectiveMathlibFactHolds = mathlib_e1.theFinsetSumOfInjectiv
 pred theDeterminantOfABlockMatrixAndOfAMapImageIsComputedByTheStandardRulesHolds = mathlib_d7.theDeterminantOfABlockMatrixAndOfAMapImageIsComputedByTheStandardRulesHolds
 
 // `dataInner_integrated`: For v, w in the Fock space and f, f′ in 𝒮(V), ⟨v⊗f, w⊗f′⟩ = ⟨v,w⟩·⟨Pf, Pf′⟩, where v⊗f = ∫v(y)ϱ(y)f dy over real vectors y and P is this operator for the Gaussian. [Lean: lemma dataInner_integrated : V.dataInner (V.integrated v f) (V.integrated w f') = realInner v w * V.dataInner (V.projReal f) (V.projReal f')]
-// opaque: the Bochner integral, V.dataInner, V.integrated, V.projReal
+// Not expressed: the index data n, s of the space V.
 
-pred theLemmaDataInnerIntegratedHolds(E: CMField)
+macro theLemmaDataInnerIntegratedHolds(E) =
+  forall v: Space;
+    isSpaceOver(v, E) ->
+    forall x, y: FockVector; forall f, g: SchwartzFunction;
+      isSchwartzOn(v, f) ->
+      isSchwartzOn(v, g) ->
+      dataInner(v, integrated(v, x, f), integrated(v, y, g)) =
+        mul(realInner(x, y), dataInner(v, projReal(v, f), projReal(v, g)))
+
 pred theIntegratedRealHeisOpFactHolds = construction.theIntegratedRealHeisOpFactHolds
 pred theIntegralFormEqMulModelInnerFactHolds = construction.theIntegralFormEqMulModelInnerFactHolds
 
 // `theta_integrated`: For v in the Fock space and f in 𝒮(V), θ(v ⊗ f) = ∫ v(y) f̃(y) dy, with f̃(x) = θ(ϱ(x)f), y over real vectors in Fock coordinates with the measure `realMeasure`. [Lean: lemma theta_integrated : V.θ (V.integrated v f) = ∫ y, v y * f (realVec y) ∂realMeasure _]
-// opaque: Measure, the Bochner integral, V.integrated
+// The integral ∫ y, v y * f (realVec y) ∂realMeasure is written on functions: `pointwiseProduct` of v with `f ∘ realVec`, integrated by `realIntegral`. Not expressed: the index data n, s of the space V, and the index type ι of the Fock vector.
 
-pred theLemmaThetaIntegratedHolds(E: CMField)
+macro theLemmaThetaIntegratedHolds(E) =
+  forall v: Space;
+    isSpaceOver(v, E) ->
+    forall x: FockVector; forall f: SchwartzFunction;
+      isSchwartzOn(v, f) ->
+      thetaOf(v, integrated(v, x, f)) =
+        realIntegral(pointwiseProduct(vectorFunction(x), composeRealVec(f)))
+
 pred theMapIntegratedEqIntegralFactHolds = construction.theMapIntegratedEqIntegralFactHolds
 
 // `polyVector_apply`: [Lean: @[simp] lemma polyVector_apply P x : polyVector ε P x = MvPolynomial.eval (holCoord ε x) P * realVac x]
-// opaque: Polynomial, MvPolynomial.eval
+// Not expressed: the index type ι of ε, P and x.
 
-pred theLemmaPolyVectorApplyHolds()
+macro theLemmaPolyVectorApplyHolds =
+  forall eps: SignFamily; forall p: MvPoly; forall x: CoordVector;
+    applyVector(polyVector(eps, p), x) = mul(evalPoly(holCoord(eps, x), p), realVac(x))
 
 // `weightedNorm_polyVector_ne_top`: [Lean: lemma weightedNorm_polyVector_ne_top P : weightedNorm N (polyVector ε P) ≠ ⊤]
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε.
 
-pred theLemmaWeightedNormPolyVectorNeTopHolds()
+macro theLemmaWeightedNormPolyVectorNeTopHolds =
+  forall eps: SignFamily; forall n: Nat; forall p: MvPoly;
+    weightedNorm(n, polyVector(eps, p)) != TOP_EXTENDED
+
 pred theMeasureTheoryIntegrableLintegralLtTopMeasureTheoryIntegrableConstMulMathlibFactHolds = mathlib_e1.theMeasureTheoryIntegrableLintegralLtTopMeasureTheoryIntegrableConstMulMathlibFactHolds
 pred theMeasureTheoryIntegrableMonoMeasureTheoryIntegrableSmulMeasureTheoryIntegrableOfIntegralNeZeroMathlibFactHolds = mathlib_e1.theMeasureTheoryIntegrableMonoMeasureTheoryIntegrableSmulMeasureTheoryIntegrableOfIntegralNeZeroMathlibFactHolds
 pred theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds = mathlib_d7.theIntegralOfAProductOverAFiniteIndexSetIsTheProductOfTheIntegralsHolds
@@ -121,23 +885,44 @@ pred theModelInnerWeilRepFactHolds = construction.theModelInnerWeilRepFactHolds
 pred theMeasurePreservingEquivFactHolds = construction.theMeasurePreservingEquivFactHolds
 
 // lemma oscillatorPair_detTwist {γ'} : OscillatorPair (.std ε ε' γ γ') (detTwist ((pairHom ..).comp (.inr ..)) γ) (detTwist ((pairHom ..).comp (.inl ..)) γ')
-// opaque: the vocabulary of the quoted Lean statement
+// `OscillatorPair T π π'` is `OscillatorRep T π`, `OscillatorRep T.swap π'` (the macro `oscillatorRep`) and the commutation `Commute (π g) (π' h)` of the two actions. The derived-action condition `IsDerivedAction` is the predicate `isDerivedActionOfPolyAction`. Not expressed: the index types R, C of ε, ε'.
 
-pred theOscillatorPairOfTheDeterminantTwistsIsAnOscillatorPairHolds()
+macro theOscillatorPairOfTheDeterminantTwistsIsAnOscillatorPairHolds =
+  forall eps, epsPrime: SignFamily; forall gamma, gammaPrime: Int;
+    (oscillatorRep(standardDualPair(eps, epsPrime, gamma, gammaPrime),
+       detTwist(pairHomRight(eps, epsPrime), gamma), pairSigns(eps, epsPrime)) and
+     oscillatorRep(swapDualPair(standardDualPair(eps, epsPrime, gamma, gammaPrime)),
+       detTwist(pairHomLeft(eps, epsPrime), gammaPrime), pairSigns(eps, epsPrime))) and
+    (forall g, h: UnitaryElement;
+       actionsCommute(detTwist(pairHomRight(eps, epsPrime), gamma),
+         detTwist(pairHomLeft(eps, epsPrime), gammaPrime), g, h))
 
 intheory theOscillatorPairOfTheDeterminantTwistsIsAnOscillatorPair
 
 // lemma isDerivedAction_detTwist {ρ : GlModule R (MvPolynomial C ℂ)} (F : Matrix R R ℂ →ₗ[ℂ] Matrix C C ℂ) (c : ℤˣ) (hρ : ρ.ρ = weilDeriv ε' ∘ₗ F + (γ : ℂ) • (traceLinearMap R ℂ ℂ).smulRight 1) (h_exp : ∀ Y : unitaryLie (signMatrix ε), (f (expU Y) : Matrix C C ℂ) = c • F (NormedSpace.exp (c • (Y : Matrix R R ℂ)))) : IsDerivedAction (detTwist f γ) (polyVector ε') ρ
-// opaque: LinearMap, Matrix, Module, Polynomial, NormedSpace.exp
+// The conclusion `IsDerivedAction (detTwist f γ) (polyVector ε') ρ` is the predicate `isDerivedActionOfModule` (the definition: the derivative of π along exp(tY) at t = 0 is the module action). `hρ` is the equation of `moduleAction` with `weilDerivPlusTrace`. Not expressed: the index types R, C of ε, ε'.
 
-pred theIsDerivedActionDetTwistFactHolds()
+macro theIsDerivedActionDetTwistFactHolds =
+  forall eps, epsPrime: SignFamily; forall f: UnitaryHom;
+    isHomBetween(f, eps, epsPrime) ->
+    forall gamma: Int; forall g: GlModule; forall m: MatrixLinearMap; forall c: Sign;
+      moduleAction(g) = weilDerivPlusTrace(epsPrime, m, gamma) ->
+      (forall y: LieElement;
+         matrixOfUnitary(applyHom(f, expU(y))) =
+           scaleBySign(c, applyMatrixMap(m, matrixExp(scaleBySign(c, matrixOfLie(y)))))) ->
+      isDerivedActionOfModule(detTwist(f, gamma), epsPrime, g)
 
 intheory theIsDerivedActionDetTwistFact
 
 // theorem hasDerivAt_realWeil [DecidableEq ι] {γ : ℝ → USign ε} {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1) (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0) (P : MvPolynomial ι ℂ) : HasDerivAt (fun t : ℝ ↦ realWeil (γ t) (polyVector ε P)) (weilDeriv ε Y P) 0
-// opaque: Matrix, Polynomial, instance [DecidableEq ι]
+// `HasDerivAt … 0` along the real parameter t is the predicates `curveMatrixHasDerivativeAtZero` and `curveActionHasDerivativeAtZero`; the polynomial `weilDeriv ε Y P` stands for its vector. Not expressed: the index type ι, `[DecidableEq ι]`.
 
-pred theHasDerivAtRealWeilFactHolds()
+macro theHasDerivAtRealWeilFactHolds =
+  forall eps: SignFamily; forall c: UnitaryCurve; forall y: ComplexMatrix;
+    curveStartsAtIdentity(c) ->
+    curveMatrixHasDerivativeAtZero(c, y) ->
+    forall p: MvPoly;
+      curveActionHasDerivativeAtZero(c, polyVector(eps, p), polyVector(eps, weilDeriv(eps, y, p)))
 
 intheory theHasDerivAtRealWeilFact
 
@@ -198,9 +983,10 @@ proof
 qed
 
 // `integrable_exp_mul_realVac`: lemma integrable_exp_mul_realVac C : Integrable (fun u ↦ (C * ‖u‖).exp * ‖realVac u‖) (realMeasure ι)
-// opaque: the Bochner integral, integrability, realVac, realMeasure, sup norm on ι → ℂ
+// The function u ↦ (C * ‖u‖).exp * ‖realVac u‖ is written on functions: `pointwiseMulReal` of `expScaledNorm` and `normOfRealVac`. Not expressed: the index type ι.
 
-pred theIntegrableExpMulRealVacFactHolds()
+macro theIntegrableExpMulRealVacFactHolds =
+  forall c: Real; isIntegrable(pointwiseMulReal(expScaledNorm(c), normOfRealVac()))
 
 intheory theIntegrableExpMulRealVacFact
 
@@ -307,9 +1093,15 @@ proof
 qed
 
 // lemma principalMinor_sign_eq_det u : principalMinor u (ε · = -1) = (posProj ε + (1 - posProj ε) * u).det
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε and u.
 
-pred thePrincipalMinorSignEqDetFactHolds()
+macro thePrincipalMinorSignEqDetFactHolds =
+  forall eps: SignFamily; forall u: UnitaryElement;
+    isUnitaryOver(u, eps) ->
+    principalMinorNegative(u) =
+      determinant(
+        matrixAdd(posProj(eps),
+          matrixMul(matrixSub(identityMatrix(eps), posProj(eps)), matrixOfUnitary(u))))
 
 intheory thePrincipalMinorSignEqDetFact
 
@@ -450,16 +1242,27 @@ proof
 qed
 
 // lemma isUnitaryRep_detTwist {a : ℝ} (h_norm : ∀ {g : USign ε}, ‖(f g : Matrix C C ℂ)‖ ≤ a * ‖(g : Matrix R R ℂ)‖) (hf : Continuous f := by rw [continuous_U_iff_matrix] fun_prop [kroneckerMap]) : IsUnitaryRep (card C) (detTwist f γ) fockInner
-// opaque: continuity, Matrix
+// `Continuous f` is the auto-param hypothesis `hf`. Not expressed: the index types of ε and ε', C is the index type of ε'.
 
-pred theIsUnitaryRepDetTwistFactHolds()
+macro theIsUnitaryRepDetTwistFactHolds =
+  forall eps, epsPrime: SignFamily; forall f: UnitaryHom;
+    isHomBetween(f, eps, epsPrime) ->
+    forall gamma: Int; forall a: Real;
+      (forall g: UnitaryElement;
+         isUnitaryOver(g, eps) ->
+         lessEqualReal(unitaryNorm(applyHom(f, g)), mulReal(a, unitaryNorm(g)))) ->
+      isContinuousHom(f) ->
+      isUnitaryRepOfDegree(cardinality(epsPrime), detTwist(f, gamma))
 
 intheory theIsUnitaryRepDetTwistFact
 
 // lemma norm_realMultiplier_le : ‖realMultiplier u‖ ≤ ‖u.1.1‖ ^ Fintype.card ι
-// opaque: Fintype, Fintype.card
+// Not expressed: the index type ι of ε and u. `Fintype.card ι` is `cardinality(eps)`.
 
-pred theNormRealMultiplierLeFactHolds()
+macro theNormRealMultiplierLeFactHolds =
+  forall eps: SignFamily; forall u: UnitaryElement;
+    isUnitaryOver(u, eps) ->
+    lessEqualReal(normComplex(realMultiplier(u)), powerReal(unitaryNorm(u), cardinality(eps)))
 
 intheory theNormRealMultiplierLeFact
 
@@ -549,9 +1352,14 @@ proof
 qed
 
 // lemma norm_pairHom_le (g : USign ε') (h : USign ε) : ‖(pairHom ε ε' (g, h) : Matrix (R × C) (R × C) ℂ)‖ ≤ ‖(g : Matrix C C ℂ)‖ * ‖(h : Matrix R R ℂ)‖
-// opaque: Matrix
+// Not expressed: the index types of ε and ε'.
 
-pred theNormPairHomLeFactHolds()
+macro theNormPairHomLeFactHolds =
+  forall eps, epsPrime: SignFamily; forall g, h: UnitaryElement;
+    isUnitaryOver(g, epsPrime) ->
+    isUnitaryOver(h, eps) ->
+    lessEqualReal(unitaryNorm(pairHom(eps, epsPrime, g, h)),
+      mulReal(unitaryNorm(g), unitaryNorm(h)))
 
 intheory theNormPairHomLeFact
 
@@ -593,16 +1401,47 @@ proof
 qed
 
 // lemma realInner_detTwist_pos {κ} (d : C → κ) {P z} : P ≠ 0 ∧ z.1.1.PosDef ∧ (f z).1.1.PosDef ∧ (∀ i j, d i ≠ d j → (f z).1 i j = 0) ∧ (∀ i j, d i = d j ∧ ε' i ≠ ε' j → pderiv i (pderiv j P) = 0) → 0 < realInner (polyVector _ P) (detTwist f γ z P)
-// opaque: the vocabulary of the quoted Lean statement
+// `0 < realInner …` is the order of ℂ (`ComplexOrder`): `isPositiveComplex`. Not expressed: the index types of ε, ε' and the codomain κ of the labelling d.
 
-pred theRealInnerDetTwistPosFactHolds()
+macro theRealInnerDetTwistPosFactHolds =
+  forall eps, epsPrime: SignFamily; forall f: UnitaryHom;
+    isHomBetween(f, eps, epsPrime) ->
+    forall gamma: Int; forall d: LabelFamily; forall p: MvPoly; forall z: UnitaryElement;
+      (isUnitaryOver(z, eps) and
+       p != ZERO_POLY and
+       isPositiveDefinite(matrixOfUnitary(z)) and
+       isPositiveDefinite(matrixOfUnitary(applyHom(f, z))) and
+       (forall i, j: IndexPoint;
+          (not sameLabel(d, i, j)) ->
+          matrixEntry(matrixOfUnitary(applyHom(f, z)), i, j) = complex.ZERO) and
+       (forall i, j: IndexPoint;
+          (sameLabel(d, i, j) and signsDiffer(epsPrime, i, j)) ->
+          pderiv(i, pderiv(j, p)) = ZERO_POLY)) ->
+      isPositiveComplex(
+        realInner(polyVector(epsPrime, p),
+          applyRepresentation(detTwist(f, gamma), z, polyVector(epsPrime, p))))
 
 intheory theRealInnerDetTwistPosFact
 
 // lemma fockMatrixCoeff_eq_realInner {κ} {d : ι → κ} (hd : ∀ i j, d i ≠ d j → u.1 i j = 0) : let K := {P | ∀ i j, d i = d j ∧ ε i ≠ ε j → pderiv i (pderiv j P) = 0} ; ∀ Q ∈ K, ∀ P ∈ K, fockMatrixCoeff u Q P = (principalMinor u (ε · = -1))⁻¹ * realInner (polyVector ε (linSubst (complexLinearPart u)⁻¹ Q)) P
-// opaque: Matrix, MvPolynomial, pderiv, fockMatrixCoeff, principalMinor, realInner, polyVector, linSubst
+// `fockMatrixCoeff u Q P` is `realInner P (realWeil u Q)` on the vectors of the polynomials; the set K is the two-sided condition on pderiv. `z⁻¹` and `A⁻¹` are Lean's total inverses. Not expressed: the index type ι and the label codomain κ.
 
-pred theFockMatrixCoeffEqRealInnerFactHolds()
+macro theFockMatrixCoeffEqRealInnerFactHolds =
+  forall eps: SignFamily; forall d: LabelFamily; forall u: UnitaryElement;
+    isUnitaryOver(u, eps) ->
+    (forall i, j: IndexPoint;
+       (not sameLabel(d, i, j)) -> matrixEntry(matrixOfUnitary(u), i, j) = complex.ZERO) ->
+    forall q: MvPoly;
+      (forall i, j: IndexPoint;
+         (sameLabel(d, i, j) and signsDiffer(eps, i, j)) -> pderiv(i, pderiv(j, q)) = ZERO_POLY) ->
+      forall p: MvPoly;
+        (forall i, j: IndexPoint;
+           (sameLabel(d, i, j) and signsDiffer(eps, i, j)) ->
+           pderiv(i, pderiv(j, p)) = ZERO_POLY) ->
+        realInner(polyVector(eps, p), realWeil(u, polyVector(eps, q))) =
+          mul(inverseComplex(principalMinorNegative(u)),
+            realInner(polyVector(eps, linSubst(inverseMatrix(complexLinearPart(eps, u)), q)),
+              polyVector(eps, p)))
 
 intheory theFockMatrixCoeffEqRealInnerFact
 
@@ -690,9 +1529,18 @@ proof
 qed
 
 // lemma harmonic_induction {r : Rel ι ι} (S : Submodule ℂ (MvPolynomial ι ℂ)) (h1 : 1 ∈ S) (h : ∀ j, ∀ P ∈ S, (∀ i, r i j → pderiv i P = 0) → X j * P ∈ S) P (hP : ∀ i j, r i j → pderiv i (pderiv j P) = 0) : P ∈ S
-// opaque: Polynomial
+// Not expressed: the index type ι.
 
-pred theHarmonicInductionFactHolds()
+macro theHarmonicInductionFactHolds =
+  forall r: IndexRelation; forall s: PolySubmodule;
+    memberOfSubmodule(s, ONE_POLY) ->
+    (forall j: IndexPoint; forall p: MvPoly;
+       memberOfSubmodule(s, p) ->
+       (forall i: IndexPoint; relates(r, i, j) -> pderiv(i, p) = ZERO_POLY) ->
+       memberOfSubmodule(s, mulPoly(variablePoly(j), p))) ->
+    forall p: MvPoly;
+      (forall i, j: IndexPoint; relates(r, i, j) -> pderiv(i, pderiv(j, p)) = ZERO_POLY) ->
+      memberOfSubmodule(s, p)
 
 intheory theHarmonicInductionFact
 
@@ -718,9 +1566,9 @@ proof
 qed
 
 // @[simp] lemma polyVector_one : polyVector ε 1 = vacVector
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε.
 
-pred thePolyVectorOneFactHolds()
+macro thePolyVectorOneFactHolds = forall eps: SignFamily; polyVector(eps, ONE_POLY) = vacVector(eps)
 
 intheory thePolyVectorOneFact
 
@@ -815,16 +1663,21 @@ proof
 qed
 
 // lemma realInner_polyVector {ι} [Fintype ι] {ε : ι → ℤˣ} (P : MvPolynomial ι ℂ) : ∀ Q, realInner P (polyVector ε Q) = fockPairing ℂ (map conj P) Q
-// opaque: Fintype, Polynomial, instance [Fintype ι]
+// Not expressed: the index type ι of ε. The polynomial P stands for its vector `polyVector ε P`, as the Lean coercion does.
 
-pred theRealInnerPolyVectorFactHolds()
+macro theRealInnerPolyVectorFactHolds =
+  forall eps: SignFamily; forall p, q: MvPoly;
+    realInner(polyVector(eps, p), polyVector(eps, q)) = fockPairing(mapConjPoly(p), q)
 
 intheory theRealInnerPolyVectorFact
 
 // lemma realInner_X_mul i : realInner (polyVector ε (X i * P)) Q = realInner (polyVector ε P) (pderiv i Q)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε. The polynomials stand for their vectors `polyVector ε P`, as the Lean coercion does.
 
-pred theRealInnerXMulFactHolds()
+macro theRealInnerXMulFactHolds =
+  forall eps: SignFamily; forall i: IndexPoint; forall p, q: MvPoly;
+    realInner(polyVector(eps, mulPoly(variablePoly(i), p)), polyVector(eps, q)) =
+      realInner(polyVector(eps, p), polyVector(eps, pderiv(i, q)))
 
 intheory theRealInnerXMulFact
 
@@ -1044,16 +1897,20 @@ proof
 qed
 
 // lemma piTensor_polyVector (P : T → _) : piTensor (polyVector ε <| P ·) = ∏ τ, rename (τ, ·) (P τ)
-// opaque: Finset, finite products over a Finset
+// The right side is the polynomial as a vector of the Fock space of `ε ∘ Prod.snd`. Not expressed: the finite index type T and the index type ι of ε.
 
-pred theFockTensorOfAFamilyOfPolynomialVectorsIsTheProductOfTheirRenamingsHolds()
+macro theFockTensorOfAFamilyOfPolynomialVectorsIsTheProductOfTheirRenamingsHolds =
+  forall eps: SignFamily; forall p: PolyFamily;
+    piTensor(polyVectorFamily(eps, p)) = polyVector(signsOnProduct(eps), productOfRenamedPolys(p))
 
 intheory theFockTensorOfAFamilyOfPolynomialVectorsIsTheProductOfTheirRenamings
 
 // `realWeil_piTensor`: lemma realWeil_piTensor : realWeil (blockU u) (piTensor v) = piTensor fun Ï â¦ realWeil (u Ï) (v Ï)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the finite index type T and the index type ι of ε.
 
-pred theRealWeilPiTensorFactHolds()
+macro theRealWeilPiTensorFactHolds =
+  forall u: UnitaryFamily; forall v: FockFamily;
+    realWeil(blockU(u), piTensor(v)) = piTensor(realWeilFamily(u, v))
 
 intheory theRealWeilPiTensorFact
 
@@ -1082,16 +1939,26 @@ proof
 qed
 
 // lemma denseRange_polyVector : DenseRange (polyVector ε)
-// opaque: the vocabulary of the quoted Lean statement
+// `DenseRange (polyVector ε)` is written as: every Fock vector is within every positive distance of some `polyVector ε P`, the distance being the L¹ norm of the difference. Not expressed: the index type ι of ε.
 
-pred theDenseRangePolyVectorFactHolds()
+macro theDenseRangePolyVectorFactHolds =
+  forall eps: SignFamily; forall v: FockVector; forall r: Real;
+    lessThanReal(ZERO_REAL, r) ->
+    exists p: MvPoly; lessThanReal(fockDistance(v, polyVector(eps, p)), r)
 
 intheory theDenseRangePolyVectorFact
 
 // lemma exists_tendsto_weightedNorm (hv : IsRapidDatum v) : ∃ P : ℕ → _, ∀ N, Tendsto (fun n ↦ weightedNorm N (v - polyVector ε (P n))) atTop (nhds 0)
-// opaque: Tendsto
+// `Tendsto (fun n ↦ weightedNorm N (v - polyVector ε (P n))) atTop (nhds 0)` in ℝ≥0∞ is written as: below every positive real `ofReal r` from some index on. Not expressed: the index type ι of ε.
 
-pred theExistsTendstoWeightedNormFactHolds()
+macro theExistsTendstoWeightedNormFactHolds =
+  forall eps: SignFamily; forall v: FockVector;
+    isRapidDatum(v) ->
+    exists s: PolySeq; forall n: Nat; forall r: Real;
+      lessThanReal(ZERO_REAL, r) ->
+      exists n0: Nat; forall m: Nat;
+        (not lessThanNat(m, n0)) ->
+        lessThanExtended(weightedNorm(n, subVector(v, polyVector(eps, polyAt(s, m)))), ofReal(r))
 
 intheory theExistsTendstoWeightedNormFact
 
@@ -1312,9 +2179,23 @@ proof
 qed
 
 // lemma map_integral_and_map_vacuum [he : IsVacuum H μ e] [he' : IsVacuum H' μ' e'] (_hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β x y) (hφ : ∀ x : W', e (φ x) = e' x) : (∀ f : W → ℂ, σ (integral μ f) = ∫ x : W', σ (f (φ x)) ∂μ') ∧ ∀ x : W', σ (e (φ x)) = e' x
-// opaque: the Bochner integral
+// The conclusion's `∀ f, σ (integral μ f) = ∫ x, σ (f (φ x)) ∂μ'` is stated with `integralOver` and `sigmaComposed`, and `∀ x, σ (e (φ x)) = e' x` with `applyVacuum`. Not expressed: the groups W and W' with their topology, measurable structure and Haar-measure instances, as objects.
 
-pred theMapIntegralAndMapVacuumFactHolds()
+macro theMapIntegralAndMapVacuumFactHolds =
+  forall h, h2: HeisenbergForm; forall mu, mu2: HaarMeasure; forall e, e2: VacuumFunction;
+    isVacuum(h, mu, e) ->
+    isVacuum(h2, mu2, e2) ->
+    forall s: ComplexRingHom;
+      isIsometricRingHom(s) ->
+      forall phi: GroupIso;
+        (forall x, y: GroupPoint;
+           applySigma(s, bicharacter(h, applyIso(phi, x), applyIso(phi, y))) =
+             bicharacter(h2, x, y)) ->
+        (forall x: GroupPoint; applyVacuum(e, applyIso(phi, x)) = applyVacuum(e2, x)) ->
+        ((forall f: GroupFunction;
+            applySigma(s, integralOver(mu, f)) = integralOver(mu2, sigmaComposed(s, f, phi))) and
+         (forall x: GroupPoint;
+            applySigma(s, applyVacuum(e, applyIso(phi, x))) = applyVacuum(e2, x)))
 
 intheory theMapIntegralAndMapVacuumFact
 
@@ -1334,9 +2215,21 @@ proof
 qed
 
 // lemma transport_apply [he : IsVacuum H μ e] [he' : IsVacuum H' μ' e'] (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β x y) (hφ : ∀ x : W', e (φ x) = e' x) (v : Model H) (x : W') : transport hβ hφ v x = σ (v (φ x))
-// opaque: the vocabulary of the quoted Lean statement
+// `transport hβ hφ v x = σ (v (φ x))`, with the hypotheses hβ and hφ and the instances `IsVacuum H μ e`, `IsVacuum H' μ' e'`, `RingHomIsometric σ`. Not expressed: the groups W and W' with their topology, measurable structure and Haar-measure instances, as objects; `Model H` and `Model H'` as the sets of v and of the transported functions.
 
-pred theTransportApplyFactHolds()
+macro theTransportApplyFactHolds =
+  forall h, h2: HeisenbergForm; forall mu, mu2: HaarMeasure; forall e, e2: VacuumFunction;
+    isVacuum(h, mu, e) ->
+    isVacuum(h2, mu2, e2) ->
+    forall s: ComplexRingHom;
+      isIsometricRingHom(s) ->
+      forall phi: GroupIso;
+        (forall x, y: GroupPoint;
+           applySigma(s, bicharacter(h, applyIso(phi, x), applyIso(phi, y))) =
+             bicharacter(h2, x, y)) ->
+        (forall x: GroupPoint; applyVacuum(e, applyIso(phi, x)) = applyVacuum(e2, x)) ->
+        forall v: ModelElement; forall x: GroupPoint;
+          applyTransport(s, phi, v, x) = applySigma(s, applyModel(v, applyIso(phi, x)))
 
 intheory theTransportApplyFact
 
@@ -1352,9 +2245,11 @@ proof
 qed
 
 // lemma realInner_piTensor w : realInner (piTensor v) (piTensor w) = ∏ τ, realInner (v τ) (w τ)
-// opaque: Finset, finite products over a Finset
+// Not expressed: the finite index type T and the index type ι of ε.
 
-pred theRealInnerPiTensorFactHolds()
+macro theRealInnerPiTensorFactHolds =
+  forall v, w: FockFamily;
+    realInner(piTensor(v), piTensor(w)) = productOverFamily(realInnerFamily(v, w))
 
 intheory theRealInnerPiTensorFact
 
@@ -1630,9 +2525,14 @@ proof
 qed
 
 // `realBoxProd_polyVector`: lemma realBoxProd_polyVector P Q : realBoxProd he (polyVector _ P) (polyVector _ Q) = rename (e ∘ inl) P * rename (e ∘ inr) Q
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types ι₁, ι₂, ι. `he : ε ∘ e = ε₁ ⊕ᵥ ε₂` is the hypothesis `splitsSigns`.
 
-pred theRealBoxProdPolyVectorFactHolds()
+macro theRealBoxProdPolyVectorFactHolds =
+  forall e: SumEquiv; forall eps, eps1, eps2: SignFamily;
+    splitsSigns(e, eps, eps1, eps2) ->
+    forall p, q: MvPoly;
+      realBoxProd(e, polyVector(eps1, p), polyVector(eps2, q)) =
+        polyVector(eps, mulPoly(renameLeft(e, p), renameRight(e, q)))
 
 intheory theRealBoxProdPolyVectorFact
 
@@ -1648,9 +2548,13 @@ proof
 qed
 
 // `posProj_mul_self`: @[simp] lemma posProj_mul_self : posProj ε * posProj ε = posProj ε ∧ (posProj ε)ᴴ = posProj ε ∧ (signMatrix ε)ᴴ = signMatrix ε
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε.
 
-pred thePosProjMulSelfFactHolds()
+macro thePosProjMulSelfFactHolds =
+  forall eps: SignFamily;
+    matrixMul(posProj(eps), posProj(eps)) = posProj(eps) and
+    conjugateTranspose(posProj(eps)) = posProj(eps) and
+    conjugateTranspose(signMatrix(eps)) = signMatrix(eps)
 
 intheory thePosProjMulSelfFact
 
@@ -1666,9 +2570,11 @@ proof
 qed
 
 // `signMatrix_eq_posProj_sub`: lemma signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε)
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε.
 
-pred theSignMatrixEqPosProjSubFactHolds()
+macro theSignMatrixEqPosProjSubFactHolds =
+  forall eps: SignFamily;
+    signMatrix(eps) = matrixSub(posProj(eps), matrixSub(identityMatrix(eps), posProj(eps)))
 
 intheory theSignMatrixEqPosProjSubFact
 
@@ -1702,9 +2608,13 @@ proof
 qed
 
 // `weightedNorm_integral_le`: lemma weightedNorm_integral_le : weightedNorm N (integral ν F) ≤ ∫⁻ t, weightedNorm N (F t) ∂ν
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the measurable space Y, and the index type ι of ε.
 
-pred theWeightedNormIntegralLeFactHolds()
+macro theWeightedNormIntegralLeFactHolds =
+  forall n: Nat; forall nu: AbstractMeasure; forall f: FockMap;
+    isSFinite(nu) ->
+    lessEqualExtended(weightedNorm(n, bochnerIntegral(nu, f)),
+      lintegral(nu, weightedNormAlong(n, f)))
 
 intheory theWeightedNormIntegralLeFact
 
@@ -1830,9 +2740,15 @@ proof
 qed
 
 // `lintegral_weightedNorm_smul_le` (`lib/weil/fock.b4m`): `lemma lintegral_weightedNorm_smul_le {κ} [Fintype κ] {η} {F : _ → @fockSpace κ _ η} {N N' C} (h : ∀ y, weightedNorm N' (F y) ≤ C * (1 + ‖y‖ₑ) ^ N) : ∫⁻ y, weightedNorm N' (v y • F y) ∂realMeasure ι ≤ C * weightedNorm N v`
-// opaque: Fintype, Measure, the Bochner integral, instance [Fintype κ]
+// The function y ↦ weightedNorm N' (v y • F y) is `weightedNormOfScaled`. Not expressed: the index types ι, κ and the signs ε, η.
 
-pred theLintegralWeightedNormSmulLeResultHolds()
+macro theLintegralWeightedNormSmulLeResultHolds =
+  forall n, m: Nat; forall c: ExtendedReal; forall v: FockVector; forall f: CoordFockMap;
+    (forall y: CoordVector;
+       lessEqualExtended(weightedNorm(m, applyCoordMap(f, y)),
+         mulExtended(c, powerOnePlusEnorm(y, n)))) ->
+    lessEqualExtended(lintegralReal(weightedNormOfScaled(m, v, f)),
+      mulExtended(c, weightedNorm(n, v)))
 
 hole theLintegralWeightedNormSmulLeResultInternals:
   (forall N: mathlib_g5.Nat; theWeightedNormSmulFactHolds(N)) ->
@@ -1897,9 +2813,12 @@ proof
 qed
 
 // `isRapidDatum_slice` (`lib/weil/fock.b4m`): `lemma MixedModel.isRapidDatum_slice (h : MixedModel ε' ε p) a {v} (_ : IsRapidDatum v) : IsRapidDatum (h.slice a v)`
-// opaque: MixedModel.isRapidDatum_slice, h.slice
+// Not expressed: the finite index type p of the mixed model.
 
-pred theIsRapidDatumSliceResultHolds()
+macro theIsRapidDatumSliceResultHolds =
+  forall epsPrime, eps: SignFamily; forall h: MixedModel;
+    isMixedModelOf(h, epsPrime, eps) ->
+    forall a: CoordVector; forall v: FockVector; isRapidDatum(v) -> isRapidDatum(slice(h, a, v))
 
 hole theIsRapidDatumSliceResultInternals:
   (forall N: mathlib_g5.Nat; forall M: mathlib_g5.Nat;
@@ -1921,9 +2840,13 @@ proof
 qed
 
 // `beta_mul_realVac` (`lib/weil/fock.b4m`): `lemma beta_mul_realVac : (realHeis ε).β y x * realVac (x - y) = realVac x * realVac y * exp (star (holCoord ε y) ⬝ᵥ holCoord ε x)`
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε.
 
-pred theBetaMulRealVacResultHolds()
+macro theBetaMulRealVacResultHolds =
+  forall eps: SignFamily; forall x, y: CoordVector;
+    mul(realHeisBeta(eps, y, x), realVac(subCoord(x, y))) =
+      mul(mul(realVac(x), realVac(y)),
+        expComplex(starDotProduct(holCoord(eps, y), holCoord(eps, x))))
 
 hole theBetaMulRealVacResultInternals: theBetaMulRealVacResultHolds()
 
@@ -1937,9 +2860,10 @@ proof
 qed
 
 // `polyVector_injective` (`Lib/Weil/Fock/FockTensor`): Lean signature: @[simp] lemma polyVector_injective : (⇑(polyVector ε)).Injective
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index type ι of ε. `Function.Injective` is written out.
 
-pred leanPolyVectorInjectiveHolds()
+macro leanPolyVectorInjectiveHolds =
+  forall eps: SignFamily; forall p, q: MvPoly; polyVector(eps, p) = polyVector(eps, q) -> p = q
 
 hole leanPolyVectorInjectiveInternals:
   mathlib_g5.leanHolCoordEqHolds() -> leanPolyVectorInjectiveHolds()
@@ -1957,9 +2881,14 @@ proof
 qed
 
 // `realBoxProd_polyVector`: lemma realBoxProd_polyVector P Q : realBoxProd he (polyVector _ P) (polyVector _ Q) = rename (e ∘ inl) P * rename (e ∘ inr) Q
-// opaque: the vocabulary of the quoted Lean statement
+// Not expressed: the index types ι₁, ι₂, ι. `he : ε ∘ e = ε₁ ⊕ᵥ ε₂` is the hypothesis `splitsSigns`.
 
-pred theRealBoxProdPolyVectorFactNeedHolds()
+macro theRealBoxProdPolyVectorFactNeedHolds =
+  forall e: SumEquiv; forall eps, eps1, eps2: SignFamily;
+    splitsSigns(e, eps, eps1, eps2) ->
+    forall p, q: MvPoly;
+      realBoxProd(e, polyVector(eps1, p), polyVector(eps2, q)) =
+        polyVector(eps, mulPoly(renameLeft(e, p), renameRight(e, q)))
 
 hole theRealBoxProdPolyVectorFactNeedInternals: theRealBoxProdPolyVectorFactNeedHolds()
 
@@ -1973,10 +2902,12 @@ proof
 qed
 
 // `principalMinor_blockDiagonal` (`Lib/General/LinearAlgebra/HuaIntegral`): [Lean: lemma principalMinor_blockDiagonal u p [@DecidablePred (m × n) p] : principalMinor ((blockDiagonal u).submatrix .swap .swap) p = ∏ τ, principalMinor (u τ) (p ⟨τ, ·⟩)]
-// opaque: principalMinor, Matrix.blockDiagonal, Matrix.submatrix, Prod.swap, finite products over a Fintype
 // to relocate to lib/general/linear-algebra.b4m
+// The index types m, n and the decidability instance of p are not expressed; the product over τ is `productOverFamily` of `principalMinorFamily`.
 
-pred thePrincipalMinorBlockDiagonalFactHolds()
+macro thePrincipalMinorBlockDiagonalFactHolds =
+  forall u: MatrixFamily; forall p: PairSelector;
+    principalMinorOf(blockDiagonalSwapped(u), p) = productOverFamily(principalMinorFamily(u, p))
 
 intheory thePrincipalMinorBlockDiagonalFact
 
@@ -2135,9 +3066,17 @@ intheory aVectorWhoseDifferenceFromItsTranslatesIsBoundedByTheBoundHasANormBound
 
 // `exists_enorm_le_mul_weightedNorm_of_sub`.
 // `norm_le_weightedNorm`: [Lean: lemma norm_le_weightedNorm {S} {ℓ : _ →L[ℂ] ℂ} (h : ∀ z, ‖ℓ (realHeisOp z vacVector)‖ / (1 + ‖z‖) ^ N ≤ S) : ‖ℓ v‖ₑ ≤ .ofReal S * weightedNorm N v]
-// opaque: the Fock space, the real Heisenberg operators realHeisOp, the vacuum vector, the weighted norm weightedNorm; instance context: ι, ε, N, S, ℓ : fockSpace →L[ℂ] ℂ, v : fockSpace
+// Not expressed: the index type ι of ε. Division on ℝ is Lean's total division, `divideReal`.
 
-pred leanNormLeWeightedNormHolds()
+macro leanNormLeWeightedNormHolds =
+  forall eps: SignFamily; forall n: Nat; forall s: Real; forall l: FockFunctional;
+  forall v: FockVector;
+    (forall z: CoordVector;
+       lessEqualReal(
+         divideReal(normComplex(applyFunctional(l, realHeisOp(z, vacVector(eps)))),
+           powerReal(addReal(ONE_REAL, normCoord(z)), n)), s)) ->
+    lessEqualExtended(enormComplex(applyFunctional(l, v)),
+      mulExtended(ofReal(s), weightedNorm(n, v)))
 
 intheory leanNormLeWeightedNorm
 

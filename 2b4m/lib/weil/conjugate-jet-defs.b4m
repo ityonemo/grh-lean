@@ -4,10 +4,43 @@
 theory mathlib_f6 <<< "../../mathlib-f6.b4m"
 
 // `repeat_vectors` (`Lib/Weil/Construction/ConjugateJetDefs`): Lean signature: lemma IsTightFrame.repeat_vectors {m : I → ℕ} {M : ℕ} (hw : IsTightFrame w m M) : IsTightFrame (fun x : Σ i : I, Fin (m i) ↦ w x.1) 1 M
-// opaque: the vocabulary of the quoted Lean statement
+// Instance context: W : WeilData (E = cmFieldOf(W)), w : I → E over a finite index type I (so that w_i lies in the lattice E ∩ αÔ). Not expressed: the dependence of the sorts on E and I.
+
+theory number_theory <<< "../general/number-theory.b4m"
+
+sort WeilData = number_theory.WeilData
+sort Nat = number_theory.Nat
+
+// `I`: a finite index type
+
+sort FiniteIndexType
+
+// `w : I → E`: a family of field elements
+
+sort VectorFamily
+
+// `m : I → ℕ`: multiplicities
+
+sort Multiplicity
+
+// `IsTightFrame w m M` (Lib/Weil/Construction/ConjugateJetDefs): (∀ i, finiteImage w i ∈ Ô E) ∧ ∀ σ τ, ∑ i, m i * (Φ σ (w i) * starRingEnd ℂ (Φ τ (w i))) = ite (σ = τ) ↑M 0
+
+pred isTightFrame(W: WeilData, w: VectorFamily, m: Multiplicity, bigM: Nat)
+
+// `fun x : Σ i, Fin (m i) ↦ w x.1`
+
+oper repeatVectors(w: VectorFamily, m: Multiplicity) => VectorFamily
+
+// `1 : (Σ i, Fin (m i)) → ℕ`
+
+oper constantOneMultiplicity(w: VectorFamily, m: Multiplicity) => Multiplicity
 
 pred aSumOverASigmaTypeIsTheIteratedSumHolds = mathlib_f6.aSumOverASigmaTypeIsTheIteratedSumHolds
-pred leanRepeatVectorsHolds()
+
+macro leanRepeatVectorsHolds =
+  forall W: WeilData; forall w: VectorFamily; forall m: Multiplicity; forall bigM: Nat;
+    isTightFrame(W, w, m, bigM) ->
+    isTightFrame(W, repeatVectors(w, m), constantOneMultiplicity(w, m), bigM)
 
 hole leanRepeatVectorsInternals:
   aSumOverASigmaTypeIsTheIteratedSumHolds() -> leanRepeatVectorsHolds()

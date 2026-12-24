@@ -4,9 +4,77 @@ theory schur_module <<< "../gln/schur-module.b4m"
 theory mathlib_k5 <<< "../../mathlib-k5.b4m"
 
 // `schurJet_jetSeries_eq_smul`: [Lean: lemma schurJet_jetSeries_eq_smul : schurJet κ (jetSeries _ c f) = c ^ boxes κ (card n') • schurJet κ (jetSeries _ 1 f)]
-// opaque: the vocabulary of the quoted Lean statement
+// Instance context: W : WeilData, n n' : Fintype, κ : InfinitePlace E → partition data, eb e : InfinitePlace E → ℤ, hκ : IsLiftWeight n n' κ eb e, c : ℂ, f : 𝒮(Hom(I_n, I_n')). Not expressed: the dependence of the sorts on E and on n, n'; the Fintype structure is the rank card.
 
-pred theSchurJetJetSeriesEqSmulFactHolds()
+theory number_theory <<< "../general/number-theory.b4m"
+
+sort WeilData = number_theory.WeilData
+sort Complex = number_theory.Complex
+sort Nat = number_theory.Nat
+
+const ONE = number_theory.ONE
+
+// `n`, `n'`: a finite index type
+
+sort FiniteIndexType
+
+// `κ : InfinitePlace E → Partition`
+
+sort WeightFamily
+
+// `eb e : InfinitePlace E → ℤ`
+
+sort PlaceWeight
+
+// `𝒮 (Hom (I_n, I_n'))`
+
+sort SchwartzDatum
+
+// `jetSeries _ c f`: the Taylor series of f scaled by c
+
+sort JetSeries
+
+// the matrix of jets: the value of `schurJet κ`
+
+sort JetMatrix
+
+// `card n`
+
+oper cardinality(n: FiniteIndexType) => Nat
+
+// `IsLiftWeight n n' κ eb e` (Lib/Weil/CompactLift/BranchingPeriod): FitsRanks n n' κ ∧ card n < card n' ∧ e = fun τ ↦ eb τ + κ τ (card n)
+
+pred isLiftWeight(
+  W: WeilData,
+  n: FiniteIndexType,
+  nPrime: FiniteIndexType,
+  kappa: WeightFamily,
+  eb: PlaceWeight,
+  e: PlaceWeight)
+
+// `jetSeries _ c f`
+
+oper jetSeries(c: Complex, f: SchwartzDatum) => JetSeries
+
+// `schurJet κ`
+
+oper schurJet(kappa: WeightFamily, j: JetSeries) => JetMatrix
+
+// `boxes κ k`
+
+oper boxes(kappa: WeightFamily, k: Nat) => Nat
+
+// `c ^ L • M`
+
+oper scaledByPower(c: Complex, l: Nat, m: JetMatrix) => JetMatrix
+
+macro theSchurJetJetSeriesEqSmulFactHolds =
+  forall W: WeilData; forall n: FiniteIndexType; forall nPrime: FiniteIndexType;
+  forall kappa: WeightFamily; forall eb: PlaceWeight; forall e: PlaceWeight;
+    isLiftWeight(W, n, nPrime, kappa, eb, e) ->
+    forall c: Complex; forall f: SchwartzDatum;
+      schurJet(kappa, jetSeries(c, f)) =
+        scaledByPower(c, boxes(kappa, cardinality(nPrime)), schurJet(kappa, jetSeries(ONE, f)))
 
 // `schurJet_jetSeries_eq_smul`.
 hole theSchurJetJetSeriesEqSmulFactInternals:

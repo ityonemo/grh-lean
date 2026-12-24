@@ -13,6 +13,9 @@ theory mathlib_l4 <<< "../../mathlib-l4.b4m"
 theory mathlib_k6 <<< "../../mathlib-k6.b4m"
 theory linear_algebra <<< "../general/linear-algebra.b4m"
 theory measure <<< "../general/measure.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
 
 pred theDeterminantOfOnePlusAProductOfMatricesIsSymmetricInTheFactorsHolds = mathlib_d1.theDeterminantOfOnePlusAProductOfMatricesIsSymmetricInTheFactorsHolds
 pred aMatrixIsAUnitExactlyWhenItsDeterminantIsAUnitHolds = mathlib_d1.aMatrixIsAUnitExactlyWhenItsDeterminantIsAUnitHolds
@@ -33,10 +36,124 @@ pred theScalarMultiplesOfPureTensorsMultiplyInTheTensorProductHolds = mathlib_d1
 pred theProductOverARangeWithTheLastFactorSplitOffOnTheLeftHolds = mathlib_d1.theProductOverARangeWithTheLastFactorSplitOffOnTheLeftHolds
 pred aFamilyOfPairwiseCoprimeFactorsDividingAnElementHasProductDividingItHolds = mathlib_d7.aFamilyOfPairwiseCoprimeFactorsDividingAnElementHasProductDividingItHolds
 
-// `exists_sum_smul_addChar_trace_eq`: For a primitive additive character ψ of a finite commutative ring R, every complex function f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), u an a × N matrix. [Lean: lemma exists_sum_smul_addChar_trace_eq : ∃ c : Matrix a N R → ℂ, ∑ u, c u • (ψ <| trace <| · * u) = f]
-// opaque: Finset, Matrix, finite sums over a Finset
+sort Nat = peano.Nat
+sort Complex = complex.Complex
 
-pred theLemmaExistsSumSmulAddCharTraceEqHolds()
+const ZERO_COMPLEX = complex.ZERO
+
+pred lessThanNat = peano.lessThan
+
+macro natAsComplex(n) = complex.fromReal(real.toReal(n))
+
+// Vocabulary of the finite-ring statements. An index type `a`, `N` of Lean (`[Fintype a]`) is a FiniteType, a ring `R`
+// (`[CommRing R] [Fintype R]`) a FiniteCommRing. The dependent types `a → R`, `Matrix N a R` and `Matrix N a R → ℂ` are the sorts
+// RingVector, RingMatrix and MatrixFunction; the index types and the ring of an object are read off by `vectorIndex`, `matrixRows`,
+// `matrixColumns`, `matrixRing`, `functionRows`, `functionColumns`, `functionRing`.
+
+sort FiniteType
+sort FiniteCommRing
+sort RingVector
+sort RingMatrix
+sort MatrixFunction
+sort AdditiveCharacter
+
+oper vectorIndex(z: RingVector) => FiniteType
+oper vectorRing(z: RingVector) => FiniteCommRing
+oper matrixRows(M: RingMatrix) => FiniteType
+oper matrixColumns(M: RingMatrix) => FiniteType
+oper matrixRing(M: RingMatrix) => FiniteCommRing
+oper functionRows(f: MatrixFunction) => FiniteType
+oper functionColumns(f: MatrixFunction) => FiniteType
+oper functionRing(f: MatrixFunction) => FiniteCommRing
+oper characterRing(psi: AdditiveCharacter) => FiniteCommRing
+
+// `AddChar.IsPrimitive`
+
+pred isPrimitiveAdditiveCharacter(psi: AdditiveCharacter)
+
+// `0 : a → R`
+
+oper zeroVector(a: FiniteType, R: FiniteCommRing) => RingVector
+
+// `Fintype.card (a → R)`
+
+oper vectorCount(a: FiniteType, R: FiniteCommRing) => Nat
+
+// `Fintype.card (Matrix a N R)`
+
+oper matrixCount(a: FiniteType, N: FiniteType, R: FiniteCommRing) => Nat
+
+// `∑ x : a → R, ψ (z ⬝ᵥ x)`
+
+oper characterSumOverDotProducts(psi: AdditiveCharacter, z: RingVector) => Complex
+
+// `matrixFourier ψ f : Matrix a N R → ℂ`, the function ρ ↦ ∑ v, f v * ψ (ρ * v).trace
+
+oper matrixFourier(psi: AdditiveCharacter, f: MatrixFunction) => MatrixFunction
+
+// `f y`
+
+oper applyMatrixFunction(f: MatrixFunction, y: RingMatrix) => Complex
+
+// `-y`
+
+oper negateMatrix(y: RingMatrix) => RingMatrix
+
+// the function y ↦ ∑ u, c u • ψ (trace (y * u)) on `Matrix N a R`, for c : Matrix a N R → ℂ
+
+oper traceCharacterCombination(psi: AdditiveCharacter, c: MatrixFunction) => MatrixFunction
+
+sort ComplexSeq = complex.Seq
+
+oper sequenceAt = complex.at
+
+// Vocabulary of the tensor chains `TensorChain S j`. A family `S : ℕ → Type` of ℂ-vector spaces is a SpaceFamily, a family of
+// vectors `g : ∀ j, S j` a VectorFamily over it, and a value `g j : S j` a FamilyVector. `TensorChain S m` is the sort ChainTensor.
+
+sort SpaceFamily
+sort VectorFamily
+sort FamilyVector
+sort ChainTensor
+
+oper spacesOfFamily(g: VectorFamily) => SpaceFamily
+
+// `g j`
+
+oper vectorAt(g: VectorFamily, j: Nat) => FamilyVector
+
+// `TensorChain.pure g m`, the pure tensor g (m-1) ⊗ ⋯ ⊗ g 0
+
+oper pureTensor(g: VectorFamily, m: Nat) => ChainTensor
+
+// `c • v` on `S j`
+
+oper scaleFamilyVector(c: Complex, v: FamilyVector) => FamilyVector
+
+// `c • t` on `TensorChain S m`
+
+oper scaleChainTensor(c: Complex, t: ChainTensor) => ChainTensor
+
+// `(range m).prod c`, with `c : ℕ → ℂ`
+
+oper rangeProduct(c: ComplexSeq, m: Nat) => Complex
+
+// `exists_sum_smul_addChar_trace_eq`: For a primitive additive character ψ of a finite commutative ring R, every complex function f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), u an a × N matrix. [Lean: lemma exists_sum_smul_addChar_trace_eq : ∃ c : Matrix a N R → ℂ, ∑ u, c u • (ψ <| trace <| · * u) = f]
+// not expressed: the finite sum over `u` is the operator `traceCharacterCombination`.
+
+macro theLemmaExistsSumSmulAddCharTraceEqHolds =
+  forall R: FiniteCommRing; forall a: FiniteType; forall N: FiniteType;
+  forall psi: AdditiveCharacter;
+    characterRing(psi) = R ->
+    isPrimitiveAdditiveCharacter(psi) ->
+    forall f: MatrixFunction;
+      functionRing(f) = R ->
+      functionRows(f) = N ->
+      functionColumns(f) = a ->
+      exists c: MatrixFunction;
+        functionRing(c) = R and
+        functionRows(c) = a and
+        functionColumns(c) = N and
+        traceCharacterCombination(psi, c) = f
 
 // `matrix_gauss_sum`. Known result: Gauss sums of a character of the determinant over matrix rings:
 // for primitive χ and S with S (g d) = χ (det g) S d, matrixFourier ψ S y = χ⁻¹ (det y)
@@ -49,9 +166,23 @@ pred theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnownStatement()
 intheory theGaussSumOfACharacterOfTheDeterminantOverMatrixRingsIsKnown
 
 // lemma matrixFourier_matrixFourier (hψ : ψ.IsPrimitive) (f : Matrix N a R → ℂ) (y : Matrix N a R) : matrixFourier ψ (matrixFourier ψ f) y = f (-y) * Fintype.card (Matrix a N R)
-// opaque: Fintype, Matrix, Fintype.card
+// not expressed: the finite sum defining `matrixFourier` is the operator `matrixFourier`.
 
-pred theMatrixFourierMatrixFourierFactHolds()
+macro theMatrixFourierMatrixFourierFactHolds =
+  forall R: FiniteCommRing; forall a: FiniteType; forall N: FiniteType;
+  forall psi: AdditiveCharacter;
+    characterRing(psi) = R ->
+    isPrimitiveAdditiveCharacter(psi) ->
+    forall f: MatrixFunction;
+      functionRing(f) = R ->
+      functionRows(f) = N ->
+      functionColumns(f) = a ->
+      forall y: RingMatrix;
+        matrixRing(y) = R ->
+        matrixRows(y) = N ->
+        matrixColumns(y) = a ->
+        applyMatrixFunction(matrixFourier(psi, matrixFourier(psi, f)), y) =
+          complex.mul(applyMatrixFunction(f, negateMatrix(y)), natAsComplex(matrixCount(a, N, R)))
 
 intheory theMatrixFourierMatrixFourierFact
 
@@ -165,9 +296,18 @@ pred theSumOfTheAdditiveCharacterOfATraceProductIsTheCardinalityOrZeroStatement(
 intheory theSumOfTheAdditiveCharacterOfATraceProductIsTheCardinalityOrZero
 
 // lemma sum_addChar_dotProduct (hψ : ψ.IsPrimitive) (z : a → R) : ∑ x : a → R, ψ (z ⬝ᵥ x) = if z = 0 then Fintype.card (a → R) else 0
-// opaque: Finset, Fintype, finite sums over a Finset, Fintype.card
+// not expressed: the finite sum is the operator `characterSumOverDotProducts`; `if z = 0 then _ else _` is a pair of implications.
 
-pred theSumAddCharDotProductFactHolds()
+macro theSumAddCharDotProductFactHolds =
+  forall R: FiniteCommRing; forall a: FiniteType; forall psi: AdditiveCharacter;
+    characterRing(psi) = R ->
+    isPrimitiveAdditiveCharacter(psi) ->
+    forall z: RingVector;
+      vectorRing(z) = R ->
+      vectorIndex(z) = a ->
+      ((z = zeroVector(a, R) ->
+        characterSumOverDotProducts(psi, z) = natAsComplex(vectorCount(a, R))) and
+       (z != zeroVector(a, R) -> characterSumOverDotProducts(psi, z) = ZERO_COMPLEX))
 
 intheory theSumAddCharDotProductFact
 
@@ -232,16 +372,26 @@ proof
 qed
 
 // `TensorChain.pure_congr`: lemma pure_congr {g h : ∀ j : ℕ, S j} {m : ℕ} (hgh : ∀ j : ℕ, j < m → g j = h j) : pure g m = pure h m
-// opaque: TensorChain.pure_congr
 
-pred theTensorChainPureOfAgreeingFamiliesAgreesHolds()
+macro theTensorChainPureOfAgreeingFamiliesAgreesHolds =
+  forall g: VectorFamily; forall h: VectorFamily;
+    spacesOfFamily(g) = spacesOfFamily(h) ->
+    forall m: Nat;
+      (forall j: Nat; lessThanNat(j, m) -> vectorAt(g, j) = vectorAt(h, j)) ->
+      pureTensor(g, m) = pureTensor(h, m)
 
 intheory theTensorChainPureOfAgreeingFamiliesAgrees
 
 // lemma TensorChain.pure_smul (c : ℕ → ℂ) m : (∀ j < m, g j = c j • f j) → pure g m = (range m).prod c • pure f m
-// opaque: TensorChain.pure_smul
 
-pred thePureSmulFactHolds()
+macro thePureSmulFactHolds =
+  forall f: VectorFamily; forall g: VectorFamily;
+    spacesOfFamily(f) = spacesOfFamily(g) ->
+    forall c: ComplexSeq; forall m: Nat;
+      (forall j: Nat;
+         lessThanNat(j, m) ->
+         vectorAt(g, j) = scaleFamilyVector(sequenceAt(c, j), vectorAt(f, j))) ->
+      pureTensor(g, m) = scaleChainTensor(rangeProduct(c, m), pureTensor(f, m))
 
 intheory thePureSmulFact
 
@@ -312,10 +462,81 @@ proof
       the-matrix-fourier-matrix-fourier-fact]
 qed
 
-// `of_support_primitive`: lemma schwartzBruhat.of_support_primitive (h : IsLocallyConstant Ψ) (hs : ∀ y, Ψ y ≠ 0 → IsPrimitiveMatrix O y) : Ψ ∈ schwartzBruhat HasLeftInv
-// opaque: the vocabulary of the quoted Lean statement
+// Vocabulary of the matrices over a semilocal field F. `Matrix b n F` is a LocalMatrix whose index types and field are read off by
+// `localRows`, `localColumns`, `localField`; `Matrix b n F → ℂ` is a LocalMatrixFunction read off the same way. The subring O is
+// the integers `SemilocalField.O` of the field.
 
-pred theOfSupportPrimitiveFactHolds()
+sort SemilocalField
+sort FieldElement
+sort LocalMatrix
+sort LocalMatrixFunction
+sort MultiplicativeCharacter
+
+oper elementField(x: FieldElement) => SemilocalField
+oper localRows(M: LocalMatrix) => FiniteType
+oper localColumns(M: LocalMatrix) => FiniteType
+oper localField(M: LocalMatrix) => SemilocalField
+oper localFunctionRows(f: LocalMatrixFunction) => FiniteType
+oper localFunctionColumns(f: LocalMatrixFunction) => FiniteType
+oper localFunctionField(f: LocalMatrixFunction) => SemilocalField
+oper multiplicativeCharacterField(chi: MultiplicativeCharacter) => SemilocalField
+
+// `M * N`
+
+oper mulLocalMatrix(M: LocalMatrix, N: LocalMatrix) => LocalMatrix
+
+// `1 : Matrix n n F` and `0 : Matrix b n F`
+
+oper identityLocalMatrix(n: FiniteType, F: SemilocalField) => LocalMatrix
+oper zeroLocalMatrix(b: FiniteType, n: FiniteType, F: SemilocalField) => LocalMatrix
+
+// `x * t` in F, `χ t`, `invOnUnits χ x`
+
+oper mulFieldElement(x: FieldElement, t: FieldElement) => FieldElement
+oper characterValue(chi: MultiplicativeCharacter, t: FieldElement) => Complex
+oper invOnUnits(chi: MultiplicativeCharacter, x: FieldElement) => Complex
+
+// `IsIntegralUnit t`, `IsIntMatrix O M`, `IsPrimitiveMatrix O M`
+
+pred isIntegralUnit(t: FieldElement)
+pred isIntMatrix(M: LocalMatrix)
+pred isPrimitiveMatrix(M: LocalMatrix)
+
+// `TameLocalChar χ`
+
+pred isTameLocalChar(chi: MultiplicativeCharacter)
+
+// `Ψ y`, and `stdColDatum χ s`
+
+oper applyLocalFunction(f: LocalMatrixFunction, y: LocalMatrix) => Complex
+oper stdColDatum(chi: MultiplicativeCharacter, s: LocalMatrix) => LocalMatrixFunction
+
+// `IsLocallyConstant Ψ`
+
+pred isLocallyConstantLocalFunction(f: LocalMatrixFunction)
+
+// `Ψ ∈ schwartzBruhat HasLeftInv` and `Ψ ∈ schwartzBruhat (HasLeftInv ·ᵀ)`, the Schwartz-Bruhat functions on the matrices with a
+// left inverse and on the matrices with a right inverse
+
+pred isSchwartzBruhatOnLeftInvertible(f: LocalMatrixFunction)
+pred isSchwartzBruhatOnRightInvertible(f: LocalMatrixFunction)
+
+// `(Ψ ·ᵀ)`
+
+oper transposeLocalFunction(f: LocalMatrixFunction) => LocalMatrixFunction
+
+// `of_support_primitive`: lemma schwartzBruhat.of_support_primitive (h : IsLocallyConstant Ψ) (hs : ∀ y, Ψ y ≠ 0 → IsPrimitiveMatrix O y) : Ψ ∈ schwartzBruhat HasLeftInv
+
+macro theOfSupportPrimitiveFactHolds =
+  forall Psi: LocalMatrixFunction;
+    isLocallyConstantLocalFunction(Psi) ->
+    (forall y: LocalMatrix;
+       localRows(y) = localFunctionRows(Psi) ->
+       localColumns(y) = localFunctionColumns(Psi) ->
+       localField(y) = localFunctionField(Psi) ->
+       applyLocalFunction(Psi, y) != ZERO_COMPLEX ->
+       isPrimitiveMatrix(y)) ->
+    isSchwartzBruhatOnLeftInvertible(Psi)
 
 intheory theOfSupportPrimitiveFact
 
@@ -330,10 +551,51 @@ proof
     [by cite theOfSupportPrimitiveFactInternals]
 qed
 
-// `blocks_spec`: lemma IntegralFrame.blocks_spec : IsIntMatrix O A.L' ∧ IsIntMatrix O A.I' ∧ IsIntMatrix O A.K ∧ IsIntMatrix O A.L ∧ IsIntMatrix O A.K' ∧ IsIntMatrix O A.I ∧ A.K' * A.K = 1 ∧ A.I' * A.K = 0 ∧ A.L' * A.K = 0 ∧ A.K' * A.I = 0 ∧ A.I' * A.I = 1 ∧ A.L' * A.I = 0 ∧ A.K' * A.L = 0 ∧ A.I' * A.L = 0 ∧ A.L' * A.L = 1
-// opaque: the vocabulary of the quoted Lean statement
+// `IntegralFrame F m n p`: an integral invertible matrix over F cut into column blocks (K I L) with integral inverse cut into row
+// blocks K', I', L'. The index types m, n, p and the field F are read off by `frameSize`, `frameMiddle`, `frameOuter`, `frameField`;
+// `A.K`, `A.I`, `A.L` have m rows and p, n, p columns, `A.K'`, `A.I'`, `A.L'` have p, n, p rows and m columns.
 
-pred theBlocksSpecFactHolds()
+sort IntegralFrame
+
+oper frameSize(A: IntegralFrame) => FiniteType
+oper frameMiddle(A: IntegralFrame) => FiniteType
+oper frameOuter(A: IntegralFrame) => FiniteType
+oper frameField(A: IntegralFrame) => SemilocalField
+oper frameK(A: IntegralFrame) => LocalMatrix
+oper frameI(A: IntegralFrame) => LocalMatrix
+oper frameL(A: IntegralFrame) => LocalMatrix
+oper frameKInverse(A: IntegralFrame) => LocalMatrix
+oper frameIInverse(A: IntegralFrame) => LocalMatrix
+oper frameLInverse(A: IntegralFrame) => LocalMatrix
+
+// `blocks_spec`: lemma IntegralFrame.blocks_spec : IsIntMatrix O A.L' ∧ IsIntMatrix O A.I' ∧ IsIntMatrix O A.K ∧ IsIntMatrix O A.L ∧ IsIntMatrix O A.K' ∧ IsIntMatrix O A.I ∧ A.K' * A.K = 1 ∧ A.I' * A.K = 0 ∧ A.L' * A.K = 0 ∧ A.K' * A.I = 0 ∧ A.I' * A.I = 1 ∧ A.L' * A.I = 0 ∧ A.K' * A.L = 0 ∧ A.I' * A.L = 0 ∧ A.L' * A.L = 1
+
+macro theBlocksSpecFactHolds =
+  forall A: IntegralFrame;
+    (isIntMatrix(frameLInverse(A)) and
+     isIntMatrix(frameIInverse(A)) and
+     isIntMatrix(frameK(A)) and
+     isIntMatrix(frameL(A)) and
+     isIntMatrix(frameKInverse(A)) and
+     isIntMatrix(frameI(A)) and
+     mulLocalMatrix(frameKInverse(A), frameK(A)) =
+       identityLocalMatrix(frameOuter(A), frameField(A)) and
+     mulLocalMatrix(frameIInverse(A), frameK(A)) =
+       zeroLocalMatrix(frameMiddle(A), frameOuter(A), frameField(A)) and
+     mulLocalMatrix(frameLInverse(A), frameK(A)) =
+       zeroLocalMatrix(frameOuter(A), frameOuter(A), frameField(A)) and
+     mulLocalMatrix(frameKInverse(A), frameI(A)) =
+       zeroLocalMatrix(frameOuter(A), frameMiddle(A), frameField(A)) and
+     mulLocalMatrix(frameIInverse(A), frameI(A)) =
+       identityLocalMatrix(frameMiddle(A), frameField(A)) and
+     mulLocalMatrix(frameLInverse(A), frameI(A)) =
+       zeroLocalMatrix(frameOuter(A), frameMiddle(A), frameField(A)) and
+     mulLocalMatrix(frameKInverse(A), frameL(A)) =
+       zeroLocalMatrix(frameOuter(A), frameOuter(A), frameField(A)) and
+     mulLocalMatrix(frameIInverse(A), frameL(A)) =
+       zeroLocalMatrix(frameMiddle(A), frameOuter(A), frameField(A)) and
+     mulLocalMatrix(frameLInverse(A), frameL(A)) =
+       identityLocalMatrix(frameOuter(A), frameField(A)))
 
 intheory theBlocksSpecFact
 
@@ -348,10 +610,38 @@ proof
     [by cite theBlocksSpecFactInternals]
 qed
 
-// lemma stdRowDatum_mem : the standard row datum lies in the lattice of rapid data
-// opaque: the vocabulary of the quoted Lean statement
+// `e : b ⊕ a ≃ n`, an equivalence of a sum of two index types with a third, and the data built from it.
 
-pred theStandardRowDatumLiesInTheStandardLatticeHolds()
+sort SplitEquivalence
+
+oper splitRows(e: SplitEquivalence) => FiniteType
+oper splitColumns(e: SplitEquivalence) => FiniteType
+
+// `stdRowDatum e χ s`, the function x ↦ χ⁻¹(det of the square matrix with rows those of s and x, ordered by e) on `Matrix a n F`
+
+oper stdRowDatum(
+  e: SplitEquivalence,
+  chi: MultiplicativeCharacter,
+  s: LocalMatrix) => LocalMatrixFunction
+
+// `IsPartner O e χ Φ Ψ`
+
+pred isPartner(
+  e: SplitEquivalence,
+  chi: MultiplicativeCharacter,
+  rowFunction: LocalMatrixFunction,
+  columnFunction: LocalMatrixFunction)
+
+// Lean: `lemma stdRowDatum_mem : stdRowDatum e χ s ∈ schwartzBruhat (HasLeftInv ·ᵀ)`, under `[TameLocalChar χ]`.
+
+macro theStandardRowDatumLiesInTheStandardLatticeHolds =
+  forall e: SplitEquivalence; forall chi: MultiplicativeCharacter;
+    isTameLocalChar(chi) ->
+    forall s: LocalMatrix;
+      multiplicativeCharacterField(chi) = localField(s) ->
+      localRows(s) = splitRows(e) ->
+      localColumns(s) = splitColumns(e) ->
+      isSchwartzBruhatOnRightInvertible(stdRowDatum(e, chi, s))
 
 hole theStandardRowDatumLiesInTheStandardLatticeInternals:
   theStdColDatumMemSchwartzBruhatResultHolds() ->
@@ -376,9 +666,14 @@ proof
 qed
 
 // lemma isPartner_stdRowDatum_stdColDatum : the standard row datum and the standard column datum are partners
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theStandardRowAndColumnDataArePartnersHolds()
+macro theStandardRowAndColumnDataArePartnersHolds =
+  forall e: SplitEquivalence; forall chi: MultiplicativeCharacter; forall s: LocalMatrix;
+    multiplicativeCharacterField(chi) = localField(s) ->
+    localRows(s) = splitRows(e) ->
+    localColumns(s) = splitColumns(e) ->
+    isIntMatrix(s) ->
+    isPartner(e, chi, stdRowDatum(e, chi, s), stdColDatum(chi, s))
 
 hole theStandardRowAndColumnDataArePartnersInternals:
   theIsIntMatrixOfStdColDatumNeZeroResultHolds() ->
@@ -426,9 +721,17 @@ proof
 qed
 
 // `isPrimitiveMatrix_of_stdColDatum_ne_zero` (`lib/weil/gauss-sum.b4m`): `lemma isPrimitiveMatrix_of_stdColDatum_ne_zero (hs : IsIntMatrix O s) y : stdColDatum χ s y ≠ 0 → IsPrimitiveMatrix O y`
-// opaque: Matrix
 
-pred theIsPrimitiveMatrixOfStdColDatumNeZeroResultHolds()
+macro theIsPrimitiveMatrixOfStdColDatumNeZeroResultHolds =
+  forall chi: MultiplicativeCharacter; forall s: LocalMatrix;
+    multiplicativeCharacterField(chi) = localField(s) ->
+    isIntMatrix(s) ->
+    forall y: LocalMatrix;
+      localRows(y) = localColumns(s) ->
+      localColumns(y) = localRows(s) ->
+      localField(y) = localField(s) ->
+      applyLocalFunction(stdColDatum(chi, s), y) != ZERO_COMPLEX ->
+      isPrimitiveMatrix(y)
 
 hole theIsPrimitiveMatrixOfStdColDatumNeZeroResultInternals:
   theIsIntMatrixOfStdColDatumNeZeroResultHolds() ->
@@ -449,9 +752,14 @@ proof
 qed
 
 // `stdColDatum_mem_schwartzBruhat` (`lib/weil/gauss-sum.b4m`): `lemma stdColDatum_mem_schwartzBruhat (hs : IsIntMatrix O s) : stdColDatum χ s ∈ schwartzBruhat HasLeftInv`
-// opaque: Matrix
 
-pred theStdColDatumMemSchwartzBruhatResultHolds()
+macro theStdColDatumMemSchwartzBruhatResultHolds =
+  forall chi: MultiplicativeCharacter;
+    isTameLocalChar(chi) ->
+    forall s: LocalMatrix;
+      multiplicativeCharacterField(chi) = localField(s) ->
+      isIntMatrix(s) ->
+      isSchwartzBruhatOnLeftInvertible(stdColDatum(chi, s))
 
 hole theStdColDatumMemSchwartzBruhatResultInternals:
   theOfSupportPrimitiveFactHolds() ->
@@ -501,9 +809,11 @@ proof
 qed
 
 // `transpose_mem_schwartzBruhat` (`lib/weil/gauss-sum.b4m`): `lemma Membership.mem.transpose_mem_schwartzBruhat : Ψ ∈ schwartzBruhat HasLeftInv → (Ψ ·ᵀ) ∈ schwartzBruhat (HasLeftInv ·ᵀ)`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theTransposeMemSchwartzBruhatResultHolds()
+macro theTransposeMemSchwartzBruhatResultHolds =
+  forall Psi: LocalMatrixFunction;
+    isSchwartzBruhatOnLeftInvertible(Psi) ->
+    isSchwartzBruhatOnRightInvertible(transposeLocalFunction(Psi))
 
 hole theTransposeMemSchwartzBruhatResultInternals:
   mathlib_g5.leanSchwartzBruhatCompHolds() -> theTransposeMemSchwartzBruhatResultHolds()
@@ -571,9 +881,13 @@ proof
 qed
 
 // `invOnUnits_eq_mul_of_unit` (`lib/weil/gauss-sum.b4m`): `lemma invOnUnits_eq_mul_of_unit {t x} (h : IsIntegralUnit t) : invOnUnits χ x = χ t * invOnUnits χ (x * t)`
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theInvOnUnitsEqMulOfUnitResultHolds()
+macro theInvOnUnitsEqMulOfUnitResultHolds =
+  forall chi: MultiplicativeCharacter; forall t: FieldElement; forall x: FieldElement;
+    elementField(t) = multiplicativeCharacterField(chi) ->
+    elementField(x) = multiplicativeCharacterField(chi) ->
+    isIntegralUnit(t) ->
+    invOnUnits(chi, x) = complex.mul(characterValue(chi, t), invOnUnits(chi, mulFieldElement(x, t)))
 
 hole theInvOnUnitsEqMulOfUnitResultInternals:
   theInvOnUnitsMulResultHolds() -> theInvOnUnitsEqMulOfUnitResultHolds()
@@ -613,9 +927,17 @@ proof
 qed
 
 // `isIntMatrix_of_stdColDatum_ne_zero` (`lib/weil/gauss-sum.b4m`): `lemma isIntMatrix_of_stdColDatum_ne_zero (hs : IsIntMatrix O s) {y} : stdColDatum χ s y ≠ 0 → IsIntMatrix O y ∧ IsPrimitiveMatrix O (s * y)`
-// opaque: Matrix
 
-pred theIsIntMatrixOfStdColDatumNeZeroResultHolds()
+macro theIsIntMatrixOfStdColDatumNeZeroResultHolds =
+  forall chi: MultiplicativeCharacter; forall s: LocalMatrix;
+    multiplicativeCharacterField(chi) = localField(s) ->
+    isIntMatrix(s) ->
+    forall y: LocalMatrix;
+      localRows(y) = localColumns(s) ->
+      localColumns(y) = localRows(s) ->
+      localField(y) = localField(s) ->
+      applyLocalFunction(stdColDatum(chi, s), y) != ZERO_COMPLEX ->
+      (isIntMatrix(y) and isPrimitiveMatrix(mulLocalMatrix(s, y)))
 
 hole theIsIntMatrixOfStdColDatumNeZeroResultInternals:
   (forall n: mathlib_g5.Nat; theIsPrimitiveMatrixIffIsIntegralUnitDetResultHolds(n)) ->

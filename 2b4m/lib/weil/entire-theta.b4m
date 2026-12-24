@@ -24,10 +24,77 @@ pred theEventuallyDifferentiableAtIntegralFactHolds = fock.theEventuallyDifferen
 pred theIntegrableExpMulRealVacFactHolds = fock.theIntegrableExpMulRealVacFactHolds
 pred theNormOfTheExponentialOfASumOfCoordinateProductsIsBoundedByTheExponentialOfTheNormsHolds = mathlib_m4.theNormOfTheExponentialOfASumOfCoordinateProductsIsBoundedByTheExponentialOfTheNormsHolds
 
-// `Lib/Weil/Fock/EntireTheta`: Lean signature: lemma Space.eq_zero_of_realVec (h : ∀ y, f (realVec y) = 0) : f = 0
-// opaque: the vocabulary of the quoted Lean statement
+theory complex <<< "std/complex.b4m"
 
-pred leanEqZeroOfRealVecHolds()
+sort CMField = construction.CMField
+sort Complex = fock.Complex
+sort Space = fock.Space
+
+pred isSpaceOver = fock.isSpaceOver
+
+sort SchwartzFunction = fock.SchwartzFunction
+
+pred isSchwartzOn = fock.isSchwartzOn
+
+oper projReal = fock.projReal
+
+sort CoordVector = fock.CoordVector
+sort ComplexFunction = fock.ComplexFunction
+
+oper pointwiseProduct = fock.pointwiseProduct
+oper composeRealVec = fock.composeRealVec
+oper realIntegral = fock.realIntegral
+
+// `n → 𝔸 E`: the adelic vectors of a space
+
+sort AdelicVector
+
+// `realVec y`: the real vector y in Fock coordinates, placed in the adelic vectors with finite part zero
+
+oper realVec(y: CoordVector) => AdelicVector
+
+// `f x` for f in 𝒮 V
+
+oper applySchwartz(f: SchwartzFunction, x: AdelicVector) => Complex
+
+// `0 : 𝒮 V`
+
+oper zeroSchwartz(v: Space) => SchwartzFunction
+
+// `s = 1`: all signs of V are positive
+
+pred hasAllPositiveSigns(v: Space)
+
+// `Space.entireTheta f y`
+
+oper entireTheta(f: SchwartzFunction, y: CoordVector) => Complex
+
+// `Space.entireTheta f` as a function on ι → ℂ
+
+oper entireThetaFunction(f: SchwartzFunction) => ComplexFunction
+
+// `fun w ↦ exp (∑ p, y p * conj (w p))`
+
+oper exponentialKernel(y: CoordVector) => ComplexFunction
+
+// `fun w ↦ realVac w`
+
+oper realVacFunction => ComplexFunction
+
+// `Differentiable ℂ g`
+
+pred isDifferentiableEverywhere(g: ComplexFunction)
+
+// `Lib/Weil/Fock/EntireTheta`: Lean signature: lemma Space.eq_zero_of_realVec (h : ∀ y, f (realVec y) = 0) : f = 0
+// Not expressed: the index data n, s of the space V.
+
+macro leanEqZeroOfRealVecHolds =
+  forall e: CMField; forall v: Space;
+    isSpaceOver(v, e) ->
+    forall f: SchwartzFunction;
+      isSchwartzOn(v, f) ->
+      (forall y: CoordVector; applySchwartz(f, realVec(y)) = complex.ZERO) ->
+      f = zeroSchwartz(v)
 
 hole leanEqZeroOfRealVecInternals:
   (forall E: construction.CMField; leanDataExtHolds(E)) ->
@@ -69,9 +136,20 @@ proof
 qed
 
 // `Lib/Weil/Fock/EntireTheta`: Lean signature: lemma Space.entireTheta_eq_integral (hs : s = 1) (h : V.projReal f = f) y : entireTheta f y = ∫ w, (∑ p, y p * conj (w p)).exp * (realVac w * f (realVec w)) ∂realMeasure _
-// opaque: the vocabulary of the quoted Lean statement
+// The integral ∫ w, exp(∑ p, y p * conj (w p)) * (realVac w * f (realVec w)) ∂realMeasure is written on functions: `pointwiseProduct` of `exponentialKernel y` with the product of `realVacFunction` and `f ∘ realVec`, integrated by `realIntegral`. Not expressed: the index data n, s of V and the index type ι of the coordinates.
 
-pred leanEntireThetaEqIntegralHolds()
+macro leanEntireThetaEqIntegralHolds =
+  forall e: CMField; forall v: Space;
+    isSpaceOver(v, e) ->
+    hasAllPositiveSigns(v) ->
+    forall f: SchwartzFunction;
+      isSchwartzOn(v, f) ->
+      projReal(v, f) = f ->
+      forall y: CoordVector;
+        entireTheta(f, y) =
+          realIntegral(
+            pointwiseProduct(exponentialKernel(y),
+              pointwiseProduct(realVacFunction(), composeRealVec(f))))
 
 hole leanEntireThetaEqIntegralInternals:
   (forall E: construction.CMField; leanThetaRhoHolds(E)) ->
@@ -113,9 +191,14 @@ proof
 qed
 
 // `Space.differentiable_entireTheta`: [Lean: lemma Space.differentiable_entireTheta (hs : s = 1) (h : V.projReal f = f) : Differentiable ℂ (entireTheta f)]
-// opaque: the theta function entireTheta of a real vacuum datum, the real projection projReal; instance context: V : Space E n s, f, hs : s = 1
+// Not expressed: the index data n, s of the space V.
 
-pred leanDifferentiableEntireThetaHolds()
+macro leanDifferentiableEntireThetaHolds =
+  forall e: CMField; forall v: Space;
+    isSpaceOver(v, e) ->
+    hasAllPositiveSigns(v) ->
+    forall f: SchwartzFunction;
+      isSchwartzOn(v, f) -> projReal(v, f) = f -> isDifferentiableEverywhere(entireThetaFunction(f))
 
 intheory leanDifferentiableEntireTheta
 

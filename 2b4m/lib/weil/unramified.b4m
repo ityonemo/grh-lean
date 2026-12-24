@@ -28,41 +28,572 @@ theory mathlib_p2 <<< "../../mathlib-p2.b4m"
 theory valuation_pair <<< "../general/valuation-pair.b4m"
 theory mathlib_d2 <<< "../../mathlib-d2.b4m"
 theory hecke_l <<< "../class-field/hecke-l.b4m"
+theory peano <<< "std/peano.b4m"
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory integer <<< "std/integer.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = complex.Complex
+sort Int = integer.Int
+
+const ZERO_NAT = peano.ZERO
+const ONE_NAT = peano.ONE
+const ONE = complex.ONE
+
+oper addNat = peano.add
+oper mulNat = peano.mul
+oper powerNat = peano.power
+oper monusNat = peano.monus
+
+pred lessThanNat = peano.lessThan
+
+oper mul = complex.mul
+oper powerAtNatural = complex.powerAtNatural
+oper fromReal = complex.fromReal
+oper abs = complex.abs
+oper mulReal = real.mul
+
+pred lessThanReal = real.lessThan
+
+macro lessEqualNat(a, b) = lessThanNat(a, b) or a = b
+macro lessEqualReal(a, b) = lessThanReal(a, b) or a = b
+
+// -- the vocabulary of the spherical Hecke statements ---------------------------------------------
+// Groups and representations are carried by opaque sorts: `Representation` is a ℂ-linear
+// representation π of some group G on a space W, `GroupElement` an element of G_f, `LocalMatrix` an
+// element of GL_n(E_w), `Vector` an element of W.
+// to relocate to lib/adelic/unitary.b4m (the sorts and symbols of this block that mirror `Lib/Adelic/Unitary/SpaceDefs` and `Lib/General/LinearAlgebra`: representations, Hecke operators, `basicDoubleCoset`, `Kw`, `maxCompactAt`, `residueKer`, levels), mathlib.b4m (matrix rank, polynomials, finite sums, the maximum-principle carrier), lib/weil/dual-pair.b4m (the Weil-space and `pairWeil` vocabulary)
+
+sort FinitePlace = adele_topology.FinitePlace
+
+// `Representation ℂ G W`
+
+sort Representation
+
+// `v : W`
+
+sort Vector
+
+// `g : Gf E n`
+
+sort GroupElement
+
+// `g : GL n (LocField w)`
+
+sort LocalMatrix
+
+// `Module.End ℂ W`
+
+sort Operator
+
+// `Submodule ℂ (Module.End ℂ W)`
+
+sort OperatorSubmodule
+
+// `Submodule ℂ W`
+
+sort VectorSubspace
+
+// `W →ₛₗ[σ] W'`
+
+sort SemilinearMap
+
+// `B : W →ₛₗ[σ] W' →ₗ[ℂ] Z`, with a value in the space `Z`
+
+sort Pairing
+sort PairingValue
+
+// `p : FinPlace E → Prop`
+
+sort PlaceSet
+
+// `S : Finset (FinPlace E)`
+
+sort PlaceFinset
+
+// a function `Subtype p × ℕ → ℂ`
+
+sort EigenvalueFamily
+
+// a finite list of vectors
+
+sort VectorFamily
+
+// `Submodule (ResField w) (n → ResField w)`
+
+sort ResidueSubspace
+
+// `v` valuation data: `(LocField w)ˣ`, `LocInt w`, matrices over `LocField w` and over `ResField w`
+
+sort LocalUnit
+sort IntegralElement
+sort LocalFieldElement
+sort ResidueElement
+sort FieldMatrix
+sort ResidueMatrix
+
+// `FinPlace.IsSplit`
+
+pred isSplit(w: FinitePlace)
+
+// `star w`
+
+oper star(w: FinitePlace) => FinitePlace
+
+// `w.q`, the norm of w
+
+oper qOf(w: FinitePlace) => Nat
+
+// `π g v`
+
+oper act(pi: Representation, g: GroupElement, v: Vector) => Vector
+
+// `π g v` for a representation of GL_n(E_w)
+
+oper actLocal(pi: Representation, g: LocalMatrix, v: Vector) => Vector
+
+// `Fintype.card n` for a representation of `Gf E n` or `GL n (LocField w)`
+
+oper rank(pi: Representation) => Nat
+
+// `π.comp (atSplit hw)`
+
+oper restrictToSplit(pi: Representation, w: FinitePlace) => Representation
+
+// `c • v`
+
+oper smul(c: Complex, v: Vector) => Vector
+
+// `v ∈ sphericalAt π w`, that is `v ∈ levelSpace π (maxCompactAt n w)`
+
+pred isSphericalAt(pi: Representation, w: FinitePlace, v: Vector)
+
+// `v ∈ levelSpace π (Kw n w)`, for a representation of GL_n(E_w)
+
+pred isFixedByKw(pi: Representation, w: FinitePlace, v: Vector)
+
+// `heckeSplit π hw j`, as an endomorphism
+
+oper heckeSplitOperator(pi: Representation, w: FinitePlace, j: Nat) => Operator
+
+// `heckePolyOp π hw X`, as an endomorphism
+
+oper heckePolyOperator(pi: Representation, w: FinitePlace, X: Complex) => Operator
+
+// `heckeGL π j`, as an endomorphism of a representation of GL_n(E_w)
+
+oper heckeGLOperator(pi: Representation, w: FinitePlace, j: Nat) => Operator
+
+// `T v`
+
+oper applyOperator(T: Operator, v: Vector) => Vector
+
+macro heckeSplit(pi, w, j, v) = applyOperator(heckeSplitOperator(pi, w, j), v)
+macro heckePolyOp(pi, w, X, v) = applyOperator(heckePolyOperator(pi, w, X), v)
+macro heckeGL(pi, w, j, v) = applyOperator(heckeGLOperator(pi, w, j), v)
+
+// `T ∈ N`
+
+pred inOperatorSubmodule(T: Operator, N: OperatorSubmodule)
+
+// `x ∈ U`
+
+pred inSubspace(x: Vector, U: VectorSubspace)
+
+// `Module.Finite ℂ U`
+
+pred isFiniteDimensional(U: VectorSubspace)
+
+// `IsUnitary π B`
+
+pred isUnitary(pi: Representation, B: Pairing)
+
+// `B x y`
+
+oper pairing(B: Pairing, x: Vector, y: Vector) => PairingValue
+
+// the ring endomorphism σ of ℂ carried by `B`
+
+oper sigma(B: Pairing, X: Complex) => Complex
+
+// `w ∈ p`
+
+pred inPlaceSet(w: FinitePlace, p: PlaceSet)
+
+// `w ∈ S`
+
+pred inPlaceFinset(w: FinitePlace, S: PlaceFinset)
+
+// `c i` for `i : Subtype p × ℕ`
+
+oper eigenvalueAt(c: EigenvalueFamily, w: FinitePlace, j: Nat) => Complex
+
+// the length, the i-th member and the sum of a finite list of vectors
+
+oper familyLength(f: VectorFamily) => Nat
+oper familyAt(f: VectorFamily, i: Nat) => Vector
+oper sumOfFamily(f: VectorFamily) => Vector
+
+// `ϖ : (LocField w)ˣ` with `Valued.v ϖ.1 = exp (-1)`
+
+pred isUniformiser(w: FinitePlace, varpi: LocalUnit)
+
+// `atSplit hw (.scalar n ϖ)`, and `.scalar n ϖ` in GL_n(E_w)
+
+oper scalarAtSplit(n: Nat, w: FinitePlace, varpi: LocalUnit) => GroupElement
+oper scalarLocal(n: Nat, varpi: LocalUnit) => LocalMatrix
+
+// `heckeFun π (Kw ..) ((basicDoubleCoset n w j).indicator 1 ·⁻¹) v`
+
+oper heckeFunInverseBasicDoubleCoset(
+  pi: Representation,
+  w: FinitePlace,
+  j: Nat,
+  v: Vector) => Vector
+
+// `L v`
+
+oper applyMap(L: SemilinearMap, v: Vector) => Vector
+
+// `g ∈ supportedOn n {w}`
+
+pred supportedOnPlace(w: FinitePlace, g: GroupElement)
+
+// `g ∈ basicDoubleCoset n w j`
+
+pred inBasicDoubleCoset(n: Nat, w: FinitePlace, j: Nat, g: LocalMatrix)
+
+// `g ∈ Kw n w`
+
+pred inKw(w: FinitePlace, g: LocalMatrix)
+
+// `g * h` and `g⁻¹` in GL_n(E_w)
+
+oper mulLocal(g: LocalMatrix, h: LocalMatrix) => LocalMatrix
+oper inverseLocal(g: LocalMatrix) => LocalMatrix
+
+// `g.val`
+
+oper matrixOf(g: LocalMatrix) => FieldMatrix
+
+// `residueKer z`, and its `finrank`
+
+oper residueKer(w: FinitePlace, z: FieldMatrix) => ResidueSubspace
+oper dimension(U: ResidueSubspace) => Nat
+
+// `U ≤ V`
+
+pred subspaceLe(U: ResidueSubspace, V: ResidueSubspace)
+
+// `∀ a b, v (z a b) ≤ 1`
+
+pred isIntegralMatrix(w: FinitePlace, z: FieldMatrix)
+
+// `z * y`, matrices over `LocField w`
+
+oper mulFieldMatrix(z: FieldMatrix, y: FieldMatrix) => FieldMatrix
+
+// `z.map residueOrZero`, and `x * y` of matrices over `ResField w`
+
+oper residueMatrix(w: FinitePlace, z: FieldMatrix) => ResidueMatrix
+oper mulResidueMatrix(x: ResidueMatrix, y: ResidueMatrix) => ResidueMatrix
+
+// `residueOrZero x`, the reduction of an integral x and 0 otherwise
+
+oper residueOrZero(w: FinitePlace, x: LocalFieldElement) => ResidueElement
+
+// `y.1` for `y : LocInt w`, and `residue (LocInt w) y`
+
+oper asLocalField(y: IntegralElement) => LocalFieldElement
+oper residueOfIntegral(w: FinitePlace, y: IntegralElement) => ResidueElement
+
+// `transposeGL g`
+
+oper transposeGL(g: LocalMatrix) => LocalMatrix
+
+// `g ^ N` in GL_n(E_w)
+
+oper powerLocal(g: LocalMatrix, N: Nat) => LocalMatrix
+
+// `g ∈ localCongruence n w m`
+
+pred inLocalCongruence(n: Nat, w: FinitePlace, m: Nat, g: LocalMatrix)
+
+// `↑q ∈ w.1`
+
+pred natInPrimeIdeal(q: Nat, w: FinitePlace)
+
+// a subset of GL_n(E_w) that is a neighbourhood of 1
+
+sort LocalMatrixSet
+
+pred isNeighbourhoodOfOne(s: LocalMatrixSet)
+pred inLocalMatrixSet(g: LocalMatrix, s: LocalMatrixSet)
+
+// `HasFiniteCosets (Kw ..) ((basicDoubleCoset n w j).indicator 1)`: the indicator is nonzero at the chosen representatives of only finitely many cosets g Kw
+
+pred hasFiniteCosetsBasicDoubleCosetIndicator(n: Nat, w: FinitePlace, j: Nat)
+
+// `basicCosetRep U` and the ambient dimension n of `U : Submodule (ResField w) (n → ResField w)`
+
+oper basicCosetRep(U: ResidueSubspace) => LocalMatrix
+
+pred isSubspaceOf(U: ResidueSubspace, w: FinitePlace, n: Nat)
+
+// a matrix over an arbitrary field k, its number of columns, its rank and `finrank k x.mulVecLin.ker`
+
+sort FieldKMatrix
+
+oper columns(x: FieldKMatrix) => Nat
+oper matrixRank(x: FieldKMatrix) => Nat
+oper kernelDimension(x: FieldKMatrix) => Nat
+
+// a family `U ↦ vector` over the subspaces U of `ResField w ^ n`, with the sums over all subspaces
+// and over those of dimension j, the family `U ↦ π (transposeGL (basicCosetRep U)) v`, the family
+// `U ↦ π (basicCosetRep U)⁻¹ v`, and the weighting `U ↦ heckePolyCoeff X U • F U`
+
+sort SubspaceVectorFamily
+
+oper sumOverAllSubspaces(pi: Representation, w: FinitePlace, F: SubspaceVectorFamily) => Vector
+oper sumOverSubspacesOfDimension(
+  pi: Representation,
+  w: FinitePlace,
+  j: Nat,
+  F: SubspaceVectorFamily) => Vector
+oper transposeSummand(pi: Representation, w: FinitePlace, v: Vector) => SubspaceVectorFamily
+oper inverseSummand(pi: Representation, w: FinitePlace, v: Vector) => SubspaceVectorFamily
+oper weightedByHeckePolyCoeff(X: Complex, F: SubspaceVectorFamily) => SubspaceVectorFamily
+
+// `v ∈ levelSpace π (Kf .. ⊓ trivialOn n S)`
+
+pred isFixedByTrivialOn(pi: Representation, S: PlaceFinset, v: Vector)
+
+// `Subtype`-free Lean objects of the characters: an idele class character χ, its unramified-ness at w,
+// the value χ.1 (locFullIdele w x), `χ.atUnif w`, `(v x.1).log`, and the integer power in ℂ
+
+sort IdeleCharacter
+sort Idele
+
+pred isUnramifiedCharacterAt(chi: IdeleCharacter, w: FinitePlace)
+
+oper characterAtLocalIdele(chi: IdeleCharacter, w: FinitePlace, x: LocalUnit) => Complex
+oper characterAtUniformiser(chi: IdeleCharacter, w: FinitePlace) => Complex
+oper valuationLog(w: FinitePlace, x: LocalUnit) => Int
+oper negInt = integer.neg
+oper powerInteger(a: Complex, n: Int) => Complex
+
+// the Weil representation vocabulary of the Hecke transfer
+
+sort AutChar
+sort WeilSpace
+sort SchwartzFunction
+sort SchwartzMap
+sort SchwartzFamily
+sort SignVector
+
+oper spaceRank(S: WeilSpace) => Nat
+oper pairWeilAction(
+  S: WeilSpace,
+  T: WeilSpace,
+  a: AutChar,
+  b: AutChar,
+  g: GroupElement,
+  h: GroupElement,
+  f: SchwartzFunction) => SchwartzFunction
+oper applySchwartzMap(L: SchwartzMap, f: SchwartzFunction) => Vector
+
+pred isProjectedOn(S: WeilSpace, T: WeilSpace, w: FinitePlace, f: SchwartzFunction)
+pred isUnramifiedAutChar(a: AutChar, w: FinitePlace)
+
+oper frobValue(a: AutChar, n: Nat, w: FinitePlace) => Complex
+oper trivialHecke(q: Nat, k: Nat, X: Complex) => Complex
+oper natToComplex(n: Nat) => Complex
+oper natToReal(n: Nat) => Real
+oper sqrtOfNatural(n: Nat) => Real
+oper divideTotal(a: Complex, b: Complex) => Complex
+
+pred inMaxCompactAt(n: Nat, w: FinitePlace, g: GroupElement)
+
+oper detCharacterValue(a: AutChar, n: Nat, s: SignVector, g: GroupElement) => Complex
+oper pairWeilTransposeSummand(
+  S: WeilSpace,
+  T: WeilSpace,
+  a: AutChar,
+  b: AutChar,
+  w: FinitePlace,
+  f: SchwartzFunction) => SchwartzFamily
+oper pairWeilInverseSummand(
+  S: WeilSpace,
+  T: WeilSpace,
+  a: AutChar,
+  b: AutChar,
+  w: FinitePlace,
+  f: SchwartzFunction) => SchwartzFamily
+oper sumOverAllSubspacesSchwartz(w: FinitePlace, n: Nat, F: SchwartzFamily) => SchwartzFunction
+oper weightedSchwartzByHeckePolyCoeff(X: Complex, F: SchwartzFamily) => SchwartzFamily
+oper segmentDatum(
+  S: WeilSpace,
+  T: WeilSpace,
+  w: FinitePlace,
+  f: SchwartzFunction,
+  X: Complex,
+  d: Nat,
+  c: Complex) => SchwartzFunction
+
+// the maximum principle vocabulary
+
+sort Carrier
+sort Index
+sort IndexFamily
+sort RealFunction
+sort ComplexCoefficients
+sort StepMap
+
+pred isBoundedAbove(v: RealFunction)
+
+oper valueAt(v: RealFunction, g: Carrier) => Real
+oper sumIndex(F: IndexFamily) => Real
+oper normFamily(a: ComplexCoefficients) => IndexFamily
+oper weightedFamily(a: ComplexCoefficients, v: RealFunction, r: StepMap, g: Carrier) => IndexFamily
+
+// the vocabulary of the inverse-series combination
+
+sort Polynomial
+sort NatFinset
+sort VectorSequence
+
+oper coefficient(Q: Polynomial, i: Nat) => Complex
+oper evalPolynomial(Q: Polynomial, U: Complex) => Complex
+
+pred inNatFinset(i: Nat, s: NatFinset)
+
+oper seqAt(a: VectorSequence, i: Nat) => Vector
+oper powerSeriesSum(t: NatFinset, b: VectorSequence, U: Complex) => Vector
+oper inverseSeriesCombination(Q: Polynomial, r: Nat, t: NatFinset, b: VectorSequence) => Vector
+
+// the vocabulary of the level space of a finite family of places
+
+sort PlaceFamily
+sort LevelSubgroup
+sort LevelCharacter
+sort ResidueGroupElement
+
+pred isInMaximalCompact(k: GroupElement)
+pred inLevelSpaceOfCharacter(
+  pi: Representation,
+  ws: PlaceFamily,
+  H: LevelSubgroup,
+  chi: LevelCharacter,
+  v: Vector)
+
+oper reduceFamily(ws: PlaceFamily, k: GroupElement) => ResidueGroupElement
+
+pred inLevelSubgroup(x: ResidueGroupElement, H: LevelSubgroup)
+
+oper characterValue(chi: LevelCharacter, x: ResidueGroupElement) => Complex
 
 // `heckePolyOp_adjoint`: Let w be split and B a G_f-invariant pairing of π and π', σ-semilinear in the first variable. On vectors spherical at w, the adjoint of the Hecke polynomial H_w(X) is H_{w̄}(σX): B(H_w(X)y, z) = B(y, H_{w̄}(σX)z). [Lean: lemma heckePolyOp_adjoint (hw : w.IsSplit) {Z} [AddCommGroup Z] [Module ℂ Z] {z} (B : W →ₛₗ[σ] W' →ₗ[ℂ] Z) (hy : y ∈ sphericalAt π w) (hz : z ∈ sphericalAt π' w) (hB : ∀ g x y, B (π g x) (π' g y) = B x y) X : B (heckePolyOp π hw X y) z = B y (heckePolyOp π' hw.star (σ X) z)]
-// opaque: Module, LinearMap, hw.star, w.IsSplit, instance [AddCommGroup Z], instance [Module ℂ Z]
-// opaque: LinearMap, Module, hw.star, w.IsSplit, instance [AddCommGroup Z], instance [Module ℂ Z]
+// not expressed: the types W, W', Z and the instances [AddCommGroup Z], [Module ℂ Z]; that B is σ-semilinear in the first variable and ℂ-linear in the second (B is an opaque pairing); that star w is split (`hw.star` is `star w` with its splitness implicit)
 
-pred theLemmaHeckePolyOpAdjointHolds()
+macro theLemmaHeckePolyOpAdjointHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall pi2: Representation; forall B: Pairing; forall y: Vector;
+    forall z: Vector;
+      isSphericalAt(pi, w, y) ->
+      isSphericalAt(pi2, w, z) ->
+      (forall g: GroupElement; forall x: Vector; forall y2: Vector;
+         pairing(B, act(pi, g, x), act(pi2, g, y2)) = pairing(B, x, y2)) ->
+      forall X: Complex;
+        pairing(B, heckePolyOp(pi, w, X, y), z) =
+          pairing(B, y, heckePolyOp(pi2, star(w), sigma(B, X), z))
 
 // `IsUnitary.le_span_hecke_eigenvectors`: Spectral theorem for Hecke operators: in a unitary representation of G_f, a finite-dimensional subspace U that is spherical at a conjugation-stable set of split places w and stable under all T_{w,j} there is spanned by joint eigenvectors of these operators. [Lean: lemma IsUnitary.le_span_hecke_eigenvectors [Module ℂ W] {π B} (hB : IsUnitary π B) {p} (hp : ∀ w, p w → w.IsSplit ∧ p (star w)) {U : Submodule ℂ W} [Module.Finite ℂ U] (hU : ∀ w : FinPlace E, p w → U ≤ levelSpace π (maxCompactAt n w)) (h : ∀ w h j, ∀ x ∈ U, heckeSplit π (hp w h).1 j x ∈ U) : U ≤ .span ℂ {x ∈ U | ∃ c : Subtype p × ℕ → ℂ, ∀ i, heckeSplit π (hp _ i.1.2).1 i.2 x = c i • x}]
-// opaque: Module, IsUnitary.le_span_hecke_eigenvectors, Module.Finite, w.IsSplit, instance [Module ℂ W], instance [Module.Finite ℂ U]
+// the span of the joint eigenvectors in U is stated as: every x in U is a finite sum of joint eigenvectors in U (the set of joint eigenvectors is closed under scaling)
+// not expressed: the type W, the instance [Module ℂ W], that p is a predicate on all finite places of E, the finite place set as a subtype
 
-pred theLemmaIsUnitaryLeSpanHeckeEigenvectorsHolds()
+macro theLemmaIsUnitaryLeSpanHeckeEigenvectorsHolds =
+  forall pi: Representation; forall B: Pairing;
+    isUnitary(pi, B) ->
+    forall p: PlaceSet;
+      (forall w: FinitePlace; inPlaceSet(w, p) -> (isSplit(w) and inPlaceSet(star(w), p))) ->
+      forall U: VectorSubspace;
+        isFiniteDimensional(U) ->
+        (forall w: FinitePlace;
+           inPlaceSet(w, p) -> forall x: Vector; inSubspace(x, U) -> isSphericalAt(pi, w, x)) ->
+        (forall w: FinitePlace;
+           inPlaceSet(w, p) ->
+           forall j: Nat; forall x: Vector;
+             inSubspace(x, U) -> inSubspace(heckeSplit(pi, w, j, x), U)) ->
+        forall x: Vector;
+          inSubspace(x, U) ->
+          exists f: VectorFamily;
+            (sumOfFamily(f) = x and
+             (forall i: Nat;
+                lessThanNat(i, familyLength(f)) ->
+                (inSubspace(familyAt(f, i), U) and
+                 (exists c: EigenvalueFamily; forall w: FinitePlace;
+                    inPlaceSet(w, p) ->
+                    forall j: Nat;
+                      heckeSplit(pi, w, j, familyAt(f, i)) =
+                        smul(eigenvalueAt(c, w, j), familyAt(f, i))))))
 
 // `heckeSplit_dual`: [Lean: lemma heckeSplit_dual {ϖ} : Valued.v ϖ.1 = .exp (-1) → Fintype.card n = i + j → π (atSplit hw (.scalar n ϖ)) (heckeSplit π hw.star i v) = heckeSplit π hw j v]
-// opaque: Fintype, Fintype.card, Valued.v, hw.star
+// not expressed: the types W and E, [Fintype n] (n is the rank of π)
 
-pred theLemmaHeckeSplitDualHolds()
+macro theLemmaHeckeSplitDualHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall v: Vector;
+      isSphericalAt(pi, w, v) ->
+      forall i: Nat; forall j: Nat; forall varpi: LocalUnit;
+        isUniformiser(w, varpi) ->
+        rank(pi) = addNat(i, j) ->
+        act(pi, scalarAtSplit(rank(pi), w, varpi), heckeSplit(pi, star(w), i, v)) =
+          heckeSplit(pi, w, j, v)
+
 pred theRepresentationInvApplyEqIffMathlibFactHolds = mathlib_e1.theRepresentationInvApplyEqIffMathlibFactHolds
 
 // `heckeGL_zero`: [Lean: lemma heckeGL_zero : heckeGL π 0 v = v]
-// opaque: the vocabulary of the quoted Lean statement
+// not expressed: the types W and A, [Fintype n]; the representation is of GL_n(E_w)
 
-pred theLemmaHeckeGLZeroHolds()
+macro theLemmaHeckeGLZeroHolds =
+  forall w: FinitePlace; forall pi: Representation; forall v: Vector;
+    isFixedByKw(pi, w, v) -> heckeGL(pi, w, ZERO_NAT, v) = v
+
 pred theFinsetFilterEqPrimeMathlibFactHolds = mathlib_e1.theFinsetFilterEqPrimeMathlibFactHolds
 
 // `isBiInvariant_basicDoubleCoset`: the indicator function of the double coset of diag(ϖ 1_j, 1) is bi-invariant under the maximal compact
-// opaque: the vocabulary of the quoted Lean statement
+// `isBiInvariant_basicDoubleCoset`: [Lean: lemma isBiInvariant_basicDoubleCoset j : IsBiInvariant (A := A) (Kw ..) ((basicDoubleCoset n w j).indicator 1)]
+// `IsBiInvariant K f` is `HasFiniteCosets K f` and, for all g and k in K, f (g * k) = f g and f (k * g) = f g; the indicator of the double coset takes the values 1 and 0, so each equation is a biconditional on membership
+// not expressed: `HasFiniteCosets` is the vocabulary predicate `hasFiniteCosetsBasicDoubleCosetIndicator`; A is ℂ
 
-pred theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds()
+macro theBasicDoubleCosetIsBiInvariantUnderTheMaximalCompactHolds =
+  forall n: Nat; forall w: FinitePlace; forall j: Nat;
+    hasFiniteCosetsBasicDoubleCosetIndicator(n, w, j) and
+    (forall g: LocalMatrix; forall k: LocalMatrix;
+       inKw(w, k) ->
+       ((inBasicDoubleCoset(n, w, j, mulLocal(g, k)) iff inBasicDoubleCoset(n, w, j, g)) and
+        (inBasicDoubleCoset(n, w, j, mulLocal(k, g)) iff inBasicDoubleCoset(n, w, j, g))))
+
 pred theFinsetExistsSubsetCardEqMathlibFactHolds = mathlib_e1.theFinsetExistsSubsetCardEqMathlibFactHolds
 pred theSubmoduleEqOfLeOfFinrankEqSubmoduleExistsLinearEquivRestrictEqMathlibFactHolds = mathlib_e1.theSubmoduleEqOfLeOfFinrankEqSubmoduleExistsLinearEquivRestrictEqMathlibFactHolds
 
 // `map_heckeSplit`: a semilinear map intertwining the group action on the elements supported at w commutes with the split Hecke operator T_{w,j}
-// opaque: the vocabulary of the quoted Lean statement
+// `map_heckeSplit`: [Lean: lemma map_heckeSplit (L : W →ₛₗ[σ] W') (hL : ∀ g ∈ supportedOn n {w}, L (π g v) = π' g (L v) := by tauto) : L (heckeSplit π hw j v) = heckeSplit (A := A) π' hw j (L v)]
+// not expressed: σ and the types W, W', A (L is an opaque semilinear map)
 
-pred theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds()
+macro theHeckeOperatorCommutesWithALinearMapIntertwiningTheSplitPlaceActionHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall pi2: Representation; forall L: SemilinearMap;
+    forall v: Vector; forall j: Nat;
+      (forall g: GroupElement;
+         supportedOnPlace(w, g) -> applyMap(L, act(pi, g, v)) = act(pi2, g, applyMap(L, v))) ->
+      applyMap(L, heckeSplit(pi, w, j, v)) = heckeSplit(pi2, w, j, applyMap(L, v))
+
 pred theMapIndicatorMathlibFactHolds = mathlib_e1.theMapIndicatorMathlibFactHolds
 pred twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds = adele_topology.twoElementsOfTheValuationRingHaveTheSameResidueExactlyWhenTheValuationOfTheirDifferenceIsBelowOneHolds
 pred theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds = mathlib_l1.theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds
@@ -79,15 +610,18 @@ pred aMatrixIsInTheIntegralLinearGroupExactlyWhenItAndItsInverseHaveIntegralEntr
 pred aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnitHolds = linear_algebra.aMatrixIsInTheIntegralLinearGroupOfAValuationRingExactlyWhenItsEntriesAreIntegralAndItsDeterminantIsAUnitHolds
 pred theLemmaApplyLocIdeleEqZpowHolds = mathlib_d7.theLemmaApplyLocIdeleEqZpowHolds
 
-sort FinitePlace = adele_topology.FinitePlace
-
 oper residueFieldSize = adele_topology.residueFieldSize
 oper placeNorm = adele_topology.placeNorm
 
 // `mem_sphericalAt_iff`: a vector is spherical at the split place w exactly when it lies in the level space of the representation composed with the inclusion at w for the maximal compact at w
-// opaque: the vocabulary of the quoted Lean statement
+// [Lean: lemma mem_sphericalAt_iff : v ∈ sphericalAt π w ↔ v ∈ levelSpace (π.comp (atSplit hw)) (Kw ..)]
 
-pred aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds()
+macro aVectorIsSphericalAtASplitPlaceExactlyWhenItIsFixedByTheMaximalCompactOfTheLocalRepresentationHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall v: Vector;
+      isSphericalAt(pi, w, v) iff isFixedByKw(restrictToSplit(pi, w), w, v)
+
 pred thePairWeilEqSmulOfProjOnEqFactHolds = dual_pair.thePairWeilEqSmulOfProjOnEqFactHolds
 pred theSmulNameFactHolds = mixed_model.theSmulNameFactHolds
 pred theSupremumOfABoundedFamilyIsAtMostAnyUpperBoundAndAtLeastEveryValueHolds = mathlib_d1.theSupremumOfABoundedFamilyIsAtMostAnyUpperBoundAndAtLeastEveryValueHolds
@@ -103,9 +637,16 @@ pred theNormOfALocalFieldElementIsThePowerOfTheResidueCardinalityByItsValuationS
 pred thePairWeilNameOnFactHolds = dual_pair.thePairWeilNameOnFactHolds
 
 // `heckeGL_dual`: [Lean: lemma heckeGL_dual (h : Valued.v ϖ.1 = exp (-1)) (e : Fintype.card n = i + j) : π (.scalar n ϖ) (heckeFun π (Kw ..) ((basicDoubleCoset n w i).indicator 1 ·⁻¹) v) = heckeGL π j v]
-// opaque: the vocabulary of the quoted Lean statement
+// not expressed: the types W and A, [Fintype n]; `.scalar n ϖ` has n the rank of π
 
-pred theHeckeOperatorOfTheGeneralLinearGroupIsSelfDualUpToTheStarActionHolds()
+macro theHeckeOperatorOfTheGeneralLinearGroupIsSelfDualUpToTheStarActionHolds =
+  forall w: FinitePlace; forall pi: Representation; forall v: Vector;
+    isFixedByKw(pi, w, v) ->
+    forall i: Nat; forall j: Nat; forall varpi: LocalUnit;
+      isUniformiser(w, varpi) ->
+      rank(pi) = addNat(i, j) ->
+      actLocal(pi, scalarLocal(rank(pi), varpi), heckeFunInverseBasicDoubleCoset(pi, w, i, v)) =
+        heckeGL(pi, w, j, v)
 
 // What this file proves:
 
@@ -133,9 +674,19 @@ proof
 qed
 
 // for v in the level space of π for the character χ ∘ levelOf.reduction and k with Kf.reduceFamily w k = x ∈ H, π k v = χ x • v
-// opaque: Kf.reduceFamily, levelOf.reduction
+// [Lean: lemma levelSpace_levelOf_apply {v} (hv : v ∈ levelSpace π _ (χ.comp (levelOf.reduction ..))) k (x : H) (e : Kf.reduceFamily w k = x.1) : π k v = χ x • v]
+// not expressed: A is ℂ; k is an element of K₀ (`isInMaximalCompact`); H a subgroup of ∏ GL_n(k_{w_i}), χ : H →* ℂ and the index type ι are opaque
 
-pred aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds()
+macro aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionHolds =
+  forall ws: PlaceFamily; forall pi: Representation; forall H: LevelSubgroup;
+  forall chi: LevelCharacter; forall v: Vector;
+    inLevelSpaceOfCharacter(pi, ws, H, chi, v) ->
+    forall k: GroupElement;
+      isInMaximalCompact(k) ->
+      forall x: ResidueGroupElement;
+        inLevelSubgroup(x, H) ->
+        reduceFamily(ws, k) = x ->
+        act(pi, k, v) = smul(characterValue(chi, x), v)
 
 // `levelSpace_levelOf_apply`.
 hole aVectorOfTheLevelSpaceIsActedOnByAnElementOfTheLevelThroughTheCharacterOfItsReductionInternals:
@@ -156,14 +707,17 @@ proof
 qed
 
 // for g in the basic double coset of index j at w, j ≤ Fintype.card n
-// opaque: Fintype, Fintype.card
+// [Lean: lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) : j ≤ Fintype.card n], with n the size of the matrices
 
-pred theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds()
+macro theIndexOfABasicDoubleCosetIsAtMostTheDimensionHolds =
+  forall n: Nat; forall w: FinitePlace; forall j: Nat; forall g: LocalMatrix;
+    inBasicDoubleCoset(n, w, j, g) -> lessEqualNat(j, n)
 
 // lemma card_sub_rank {k} [Field k] (x : Matrix m n k) : Fintype.card n - x.rank = finrank k x.mulVecLin.ker
-// opaque: Fintype, Matrix, Fintype.card, x.mulVecLin.ker, x.rank, instance [Field k]
+// not expressed: the field k is arbitrary and the matrix x : Matrix m n k has its row and column index types; they are carried by the opaque matrix
 
-pred theCardSubRankFactHolds()
+macro theCardSubRankFactHolds =
+  forall x: FieldKMatrix; monusNat(columns(x), matrixRank(x)) = kernelDimension(x)
 
 intheory theCardSubRankFact
 
@@ -185,23 +739,35 @@ proof
 qed
 
 // lemma finrank_residueKer (hg : g ∈ basicDoubleCoset n w j) : finrank (ResField w) (residueKer g.val) = j
-// opaque: g.val
+// [Lean: lemma finrank_residueKer (hg : g ∈ basicDoubleCoset n w j) : finrank (ResField w) (residueKer g.val) = j]
 
-pred theFinrankResidueKerFactHolds()
+macro theFinrankResidueKerFactHolds =
+  forall n: Nat; forall w: FinitePlace; forall j: Nat; forall g: LocalMatrix;
+    inBasicDoubleCoset(n, w, j, g) -> dimension(residueKer(w, matrixOf(g))) = j
 
 intheory theFinrankResidueKerFact
 
 // lemma mul_inv_mem_Kw_iff (hg' : g' ∈ basicDoubleCoset n w i) : g * g'⁻¹ ∈ Kw .. ↔ residueKer g.1 = residueKer g'.1
-// opaque: the vocabulary of the quoted Lean statement
+// the hypothesis hg : g ∈ basicDoubleCoset n w j is in scope from `include hg`
 
-pred theMulInvMemKwIffFactHolds()
+macro theMulInvMemKwIffFactHolds =
+  forall n: Nat; forall w: FinitePlace; forall i: Nat; forall j: Nat; forall g: LocalMatrix;
+  forall g2: LocalMatrix;
+    inBasicDoubleCoset(n, w, j, g) ->
+    inBasicDoubleCoset(n, w, i, g2) ->
+    (inKw(w, mulLocal(g, inverseLocal(g2))) iff
+     residueKer(w, matrixOf(g)) = residueKer(w, matrixOf(g2)))
 
 intheory theMulInvMemKwIffFact
 
 // lemma v_mul_inv_le_one_iff (hg : g ∈ basicDoubleCoset n w j) : (∀ (a : m) (b : n), v ((z * g⁻¹.val) a b) ≤ 1) ↔ (∀ (a : m) (b : n), v (z a b) ≤ 1) ∧ residueKer g.val ≤ residueKer z
-// opaque: g.val
+// not expressed: the row index type m of z (z is an opaque matrix over LocField w); `∀ a b, v (z a b) ≤ 1` is `isIntegralMatrix`
 
-pred theVMulInvLeOneIffFactHolds()
+macro theVMulInvLeOneIffFactHolds =
+  forall n: Nat; forall w: FinitePlace; forall j: Nat; forall g: LocalMatrix; forall z: FieldMatrix;
+    inBasicDoubleCoset(n, w, j, g) ->
+    (isIntegralMatrix(w, mulFieldMatrix(z, matrixOf(inverseLocal(g)))) iff
+     (isIntegralMatrix(w, z) and subspaceLe(residueKer(w, matrixOf(g)), residueKer(w, z))))
 
 intheory theVMulInvLeOneIffFact
 
@@ -347,10 +913,17 @@ proof
 qed
 
 // if ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i for every U ∈ ℂ, Q.coeff 0 = 1 and r ∈ s, then ∑ i ∈ t, algebraMap R ℂ (coeff r (invOfUnit Q 1 * X ^ i)) • b i = a r
-// opaque: finite sums over a Finset, Q.aeval, Q.coeff
-// opaque: Finset, finite sums over a Finset, Q.aeval, Q.coeff
+// [Lean: lemma sum_coeff_invOfUnit_smul_eq {R V} [CommRing R] [Algebra R ℂ] [AddCommGroup V] [Module ℂ V] {a b : ℕ → V} {s t r} {Q : R[X]} (hQ : Q.coeff 0 = 1) (h : r ∈ s) (H : ∀ U : ℂ, ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i) : ∑ i ∈ t, algebraMap R ℂ (coeff r (invOfUnit Q 1 * .X ^ i)) • b i = a r]
+// not expressed: the ring R (coefficients are read in ℂ through algebraMap, so `Q.coeff 0 = 1` is `coefficient(Q, 0) = ONE`); the sums over finsets with their summands are the opaque `powerSeriesSum` and `inverseSeriesCombination`
 
-pred aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds()
+macro aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesHolds =
+  forall a: VectorSequence; forall b: VectorSequence; forall s: NatFinset; forall t: NatFinset;
+  forall r: Nat; forall Q: Polynomial;
+    coefficient(Q, ZERO_NAT) = ONE ->
+    inNatFinset(r, s) ->
+    (forall U: Complex;
+       powerSeriesSum(t, b, U) = smul(evalPolynomial(Q, U), powerSeriesSum(s, a, U))) ->
+    inverseSeriesCombination(Q, r, t, b) = seqAt(a, r)
 
 // `sum_coeff_invOfUnit_smul_eq`.
 hole aLinearCombinationRelationBetweenTwoFamiliesOfVectorsGivesTheCoefficientOfTheInverseSeriesInternals:
@@ -376,9 +949,14 @@ proof
 qed
 
 // for a submodule N of the space with heckePolyOp π hw T ∈ N for every T, heckeSplit π hw i ∈ N for every i
-// opaque: the vocabulary of the quoted Lean statement
+// [Lean: lemma heckeSplit_mem_of_heckePolyOp (N : Submodule ℂ _) (h : ∀ T, heckePolyOp π hw T ∈ N) i : heckeSplit π hw i ∈ N], N a submodule of the endomorphisms
 
-pred aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds()
+macro aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall N: OperatorSubmodule;
+      (forall X: Complex; inOperatorSubmodule(heckePolyOperator(pi, w, X), N)) ->
+      forall i: Nat; inOperatorSubmodule(heckeSplitOperator(pi, w, i), N)
 
 // `heckeSplit_mem_of_heckePolyOp`.
 hole aComponentOfTheHeckeOperatorLiesInASubmoduleContainingAllValuesOfTheHeckePolynomialOperatorInternals:
@@ -410,9 +988,13 @@ qed
 
 // `levelSpace_le_sphericalAt` (`Lib/Weil/Unramified/SphericalHecke`): forms in the level space of a
 // group trivial at an unramified split place are spherical at that place.
-// opaque: the vocabulary of the quoted Lean statement
+// [Lean: lemma levelSpace_le_sphericalAt {S : Finset _} : w ∉ S → star w ∉ S → levelSpace π (Kf .. ⊓ trivialOn n S) ≤ sphericalAt π w]
 
-pred aFormOfLevelTrivialAtASplitPlaceIsSphericalThereHolds()
+macro aFormOfLevelTrivialAtASplitPlaceIsSphericalThereHolds =
+  forall pi: Representation; forall S: PlaceFinset; forall w: FinitePlace;
+    (not inPlaceFinset(w, S)) ->
+    (not inPlaceFinset(star(w), S)) ->
+    forall v: Vector; isFixedByTrivialOn(pi, S, v) -> isSphericalAt(pi, w, v)
 
 intheory aFormOfLevelTrivialAtASplitPlaceIsSphericalThere
 
@@ -430,9 +1012,14 @@ proof
 qed
 
 // lemma CharUnramifiedAt.apply_locFullIdele {χ} (h : CharUnramifiedAt (finPart χ) w) x : χ.1 (locFullIdele w x) = χ.atUnif w ^ (-(v x.1).log)
-// opaque: CharUnramifiedAt.apply_locFullIdele
+// not expressed: the character is an idele class character with its finite part; `x` is a unit of LocField w; the integer power is the total ℤ-power of ℂ (`powerInteger`)
 
-pred theApplyLocFullIdeleFactHolds()
+macro theApplyLocFullIdeleFactHolds =
+  forall chi: IdeleCharacter; forall w: FinitePlace;
+    isUnramifiedCharacterAt(chi, w) ->
+    forall x: LocalUnit;
+      characterAtLocalIdele(chi, w, x) =
+        powerInteger(characterAtUniformiser(chi, w), negInt(valuationLog(w, x)))
 
 intheory theApplyLocFullIdeleFact
 
@@ -455,18 +1042,32 @@ proof
 qed
 
 // lemma heckePolyOp_eq_sum (hw : w.IsSplit) {v : W} (hv : v ∈ sphericalAt π w) (X : ℂ) : heckePolyOp π hw X v = ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff X U • π (ofSplitPlace hw (transposeGL (basicCosetRep U))) v ∧ heckePolyOp π hw.star X v = ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff X U • π (ofSplitPlace hw (basicCosetRep U)⁻¹) v
-// opaque: finite sums over a Finset, hw.star, w.IsSplit
-// opaque: Finset, finite sums over a Finset, hw.star, w.IsSplit
+// not expressed: the sums over all subspaces U and their summands are the opaque `sumOverAllSubspaces` over the families `transposeSummand`, `inverseSummand`, weighted by `heckePolyCoeff X U`
 
-pred theHeckePolyOpEqSumFactHolds()
+macro theHeckePolyOpEqSumFactHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall v: Vector;
+      isSphericalAt(pi, w, v) ->
+      forall X: Complex;
+        (heckePolyOp(pi, w, X, v) =
+           sumOverAllSubspaces(restrictToSplit(pi, w), w,
+             weightedByHeckePolyCoeff(X, transposeSummand(restrictToSplit(pi, w), w, v))) and
+         heckePolyOp(pi, star(w), X, v) =
+           sumOverAllSubspaces(restrictToSplit(pi, w), w,
+             weightedByHeckePolyCoeff(X, inverseSummand(restrictToSplit(pi, w), w, v))))
 
 intheory theHeckePolyOpEqSumFact
 
 // lemma heckeFun_basicDoubleCoset_inv : heckeFun π (Kw ..) ((basicDoubleCoset n w j).indicator 1 ·⁻¹) v = ∑ U with finrank (ResField w) (SubmoduleElem U) = j, π (basicCosetRep U)⁻¹ v
-// opaque: finite sums over a Finset
-// opaque: Finset, finite sums over a Finset
+// not expressed: the sum over the subspaces U of dimension j and its summand π (basicCosetRep U)⁻¹ v are the opaque `sumOverSubspacesOfDimension` over `inverseSummand`
 
-pred theHeckeFunBasicDoubleCosetInvFactHolds()
+macro theHeckeFunBasicDoubleCosetInvFactHolds =
+  forall w: FinitePlace; forall pi: Representation; forall v: Vector;
+    isFixedByKw(pi, w, v) ->
+    forall j: Nat;
+      heckeFunInverseBasicDoubleCoset(pi, w, j, v) =
+        sumOverSubspacesOfDimension(pi, w, j, inverseSummand(pi, w, v))
 
 intheory theHeckeFunBasicDoubleCosetInvFact
 
@@ -512,10 +1113,13 @@ proof
 qed
 
 // lemma heckeGL_eq_sum : heckeGL π j v = ∑ U with finrank (ResField w) (SubmoduleElem U) = j, π (transposeGL (basicCosetRep U)) v
-// opaque: finite sums over a Finset
-// opaque: Finset, finite sums over a Finset
+// not expressed: the sum over the subspaces U of dimension j and its summand π (transposeGL (basicCosetRep U)) v are the opaque `sumOverSubspacesOfDimension` over `transposeSummand`
 
-pred theHeckeGLEqSumFactHolds()
+macro theHeckeGLEqSumFactHolds =
+  forall w: FinitePlace; forall pi: Representation; forall v: Vector;
+    isFixedByKw(pi, w, v) ->
+    forall j: Nat;
+      heckeGL(pi, w, j, v) = sumOverSubspacesOfDimension(pi, w, j, transposeSummand(pi, w, v))
 
 intheory theHeckeGLEqSumFact
 
@@ -541,9 +1145,15 @@ proof
 qed
 
 // lemma heckeSplit_star (hw : w.IsSplit) (j : ℕ) (hv : v ∈ sphericalAt π w) : heckeSplit π hw.star j v = heckeFun (π.comp (ofSplitPlace hw)) (localIntGL n w) (fun g : GL n (LocField w) ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹) v
-// opaque: hw.star, w.IsSplit
 
-pred theHeckeSplitStarFactHolds()
+macro theHeckeSplitStarFactHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall v: Vector;
+      isSphericalAt(pi, w, v) ->
+      forall j: Nat;
+        heckeSplit(pi, star(w), j, v) =
+          heckeFunInverseBasicDoubleCoset(restrictToSplit(pi, w), w, j, v)
 
 intheory theHeckeSplitStarFact
 
@@ -675,16 +1285,44 @@ proof
 qed
 
 // lemma hecke_transfer_of_equivariant (hk : card m = card n + k) (ha : CharUnramifiedAt a.baseChange.finPart w) (hb : CharUnramifiedAt b.baseChange.finPart w) (hw : w.IsSplit) (hf : (S.hom T).projOn {w} f = f) (Λ : 𝒮 (S.hom T) →ₗ[ℂ] W) (π : Representation ℂ (Gf E n) W) (ρ : Representation ℂ (Gf E m) W) (hΛ : ∀ (g : Gf E n) (h : Gf E m), Λ (pairWeil S T a b ((1, g), 1, h) f) = π g (ρ h (Λ f))) : Λ f ∈ sphericalAt π w ∧ Λ f ∈ sphericalAt ρ w ∧ ∀ X : ℂ, heckePolyOp ρ hw X (Λ f) = qPochhammer w.q k (a.frobValue n w * X) • heckePolyOp π hw.star (w.q ^ k * a.frobValue n w / b.frobValue m w * X) (Λ f)
-// opaque: LinearMap, S.hom, a.frobValue, w.q, a.baseChange.finPart, b.baseChange.finPart
+// not expressed: the types E (CM field), n, m, s, t, W, Z, [Fintype n], [Fintype m], the vector spaces behind S, T and Λ; Λ is an opaque linear map and `pairWeilAction S T a b g h f` is `pairWeil S T a b ((1, g), 1, h) f`; `w.q` is read in ℂ through `natToComplex`, the division is the total division of ℂ (`divideTotal`), `trivialHecke` is the opaque `∏_{l<k}(1 − q^l X)`
 
-pred theHeckeTransferOfEquivariantFactHolds()
+macro theHeckeTransferOfEquivariantFactHolds =
+  forall S: WeilSpace; forall T: WeilSpace; forall a: AutChar; forall b: AutChar;
+  forall w: FinitePlace; forall k: Nat; forall f: SchwartzFunction; forall Lam: SchwartzMap;
+  forall pi: Representation; forall rho: Representation;
+    rank(pi) = spaceRank(S) ->
+    rank(rho) = spaceRank(T) ->
+    spaceRank(T) = addNat(spaceRank(S), k) ->
+    isUnramifiedAutChar(a, w) ->
+    isUnramifiedAutChar(b, w) ->
+    isSplit(w) ->
+    isProjectedOn(S, T, w, f) ->
+    (forall g: GroupElement; forall h: GroupElement;
+       applySchwartzMap(Lam, pairWeilAction(S, T, a, b, g, h, f)) =
+         act(pi, g, act(rho, h, applySchwartzMap(Lam, f)))) ->
+    (isSphericalAt(pi, w, applySchwartzMap(Lam, f)) and
+     (isSphericalAt(rho, w, applySchwartzMap(Lam, f)) and
+      (forall X: Complex;
+         heckePolyOp(rho, w, X, applySchwartzMap(Lam, f)) =
+           smul(trivialHecke(qOf(w), k, mul(frobValue(a, spaceRank(S), w), X)),
+             heckePolyOp(pi, star(w),
+               mul(
+                 divideTotal(
+                   mul(powerAtNatural(natToComplex(qOf(w)), k), frobValue(a, spaceRank(S), w)),
+                   frobValue(b, spaceRank(T), w)), X), applySchwartzMap(Lam, f))))))
 
 intheory theHeckeTransferOfEquivariantFact
 
 // lemma CharUnramifiedAt.det_maxCompactAt_eq_one (ha : CharUnramifiedAt a.baseChange.finPart w) (hw : w.IsSplit) {g : Gf E n} {s : n → ℤˣ} (hg : g ∈ maxCompactAt n w) : a.val (detFin s g) = 1
-// opaque: Fin n, a.baseChange.finPart, a.val, w.IsSplit
+// not expressed: the types E and n, the sign vector s : n → ℤˣ is opaque; `a.val` is the opaque `detCharacterValue`
 
-pred theDetMaxCompactAtEqOneFactHolds()
+macro theDetMaxCompactAtEqOneFactHolds =
+  forall a: AutChar; forall w: FinitePlace;
+    isUnramifiedAutChar(a, w) ->
+    isSplit(w) ->
+    forall n: Nat; forall s: SignVector; forall g: GroupElement;
+      inMaxCompactAt(n, w, g) -> detCharacterValue(a, n, s, g) = ONE
 
 intheory theDetMaxCompactAtEqOneFact
 
@@ -714,10 +1352,22 @@ proof
 qed
 
 // lemma sum_heckePolyCoeff_smul_pairWeil (ha : CharUnramifiedAt a.baseChange.finPart w) (hb : CharUnramifiedAt b.baseChange.finPart w) (hw : w.IsSplit) (hf : (S.hom T).projOn {w} f = f) (X : ℂ) : let segmentDatum (d : ℕ) (c : ℂ) : 𝒮 (S.hom T) := schrodingerOp (S.hom T) {w} (residueDatum (fun () ↦ w) fun x : Unit → Matrix m n (ResField w) ↦ qPochhammer w.q (d - (x ()).rank) (X * c)) f ; ∑ U : Submodule (ResField w) (m → ResField w), heckePolyCoeff X U • pairWeil S T a b ((1, 1), 1, ofSplitPlace hw (transposeGL (basicCosetRep U))) f = segmentDatum (card m) (a.frobValue n w) ∧ ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff X U • pairWeil S T a b ((1, ofSplitPlace hw (basicCosetRep U)⁻¹), 1, 1) f = segmentDatum (card n) (b.frobValue m w)
-// opaque: Matrix, finite sums over a Finset, S.hom, a.baseChange.finPart, a.frobValue, b.baseChange.finPart, b.frobValue
-// opaque: Finset, Matrix, finite sums over a Finset, S.hom, a.baseChange.finPart, a.frobValue, b.baseChange.finPart, b.frobValue
+// not expressed: the let-bound `segmentDatum` (the Schrödinger operator of the residue datum built from `qPochhammer w.q (d - rank x) (X * c)`) is the opaque `segmentDatum`; the sums over all subspaces U of k_w^m, k_w^n and their summands are the opaque `sumOverAllSubspacesSchwartz` over `pairWeilTransposeSummand`, `pairWeilInverseSummand`, weighted by `heckePolyCoeff X U`; the types E, n, m, s, t
 
-pred theSumHeckePolyCoeffSmulPairWeilFactHolds()
+macro theSumHeckePolyCoeffSmulPairWeilFactHolds =
+  forall S: WeilSpace; forall T: WeilSpace; forall a: AutChar; forall b: AutChar;
+  forall w: FinitePlace; forall f: SchwartzFunction;
+    isUnramifiedAutChar(a, w) ->
+    isUnramifiedAutChar(b, w) ->
+    isSplit(w) ->
+    isProjectedOn(S, T, w, f) ->
+    forall X: Complex;
+      (sumOverAllSubspacesSchwartz(w, spaceRank(T),
+         weightedSchwartzByHeckePolyCoeff(X, pairWeilTransposeSummand(S, T, a, b, w, f))) =
+         segmentDatum(S, T, w, f, X, spaceRank(T), frobValue(a, spaceRank(S), w)) and
+       sumOverAllSubspacesSchwartz(w, spaceRank(S),
+         weightedSchwartzByHeckePolyCoeff(X, pairWeilInverseSummand(S, T, a, b, w, f))) =
+         segmentDatum(S, T, w, f, X, spaceRank(S), frobValue(b, spaceRank(T), w)))
 
 intheory theSumHeckePolyCoeffSmulPairWeilFact
 
@@ -873,9 +1523,15 @@ proof
 qed
 
 // lemma isSphericalWith_trivialHecke {v} (hv : ∀ g, π g v = v) : IsSphericalWith π hw (trivialHecke w.q (card n)) v
-// opaque: w.q
+// [Lean: IsSphericalWith π hw p y := y ∈ sphericalAt π w ∧ ∀ T, heckePolyOp π hw T y = p T • y]
 
-pred theIsSphericalWithTrivialHeckeFactHolds()
+macro theIsSphericalWithTrivialHeckeFactHolds =
+  forall w: FinitePlace;
+    isSplit(w) ->
+    forall pi: Representation; forall v: Vector;
+      (forall g: GroupElement; act(pi, g, v) = v) ->
+      (isSphericalAt(pi, w, v) and
+       (forall X: Complex; heckePolyOp(pi, w, X, v) = smul(trivialHecke(qOf(w), rank(pi), X), v)))
 
 intheory theIsSphericalWithTrivialHeckeFact
 
@@ -924,10 +1580,16 @@ proof
 qed
 
 // lemma maximum_principle {G ι : Type*} [Fintype ι] {v : G → ℝ} (hv_bdd : BddAbove (Set.range v)) {l : ℝ} (a : ι → ℂ) (r : G → ι → G) (h_sum_lt : ∑ i : ι, ‖a i‖ < l) (h_le : ∀ g : G, l * v g ≤ ∑ i : ι, ‖a i‖ * v (r g i)) (g : G) : v g ≤ 0
-// opaque: Fintype, Set, finite sums over a Finset, Set.range, instance [Fintype ι]
-// opaque: Finset, Fintype, Set, finite sums over a Finset, Set.range, instance [Fintype ι]
+// not expressed: the types G and ι are the single opaque sorts `Carrier` and `Index`; the finite sums over ι are `sumIndex` of the families `normFamily a` (i ↦ ‖a i‖) and `weightedFamily a v r g` (i ↦ ‖a i‖ * v (r g i)); `BddAbove (Set.range v)` is `isBoundedAbove`; the instance [Fintype ι]
 
-pred theMaximumPrincipleFactHolds()
+macro theMaximumPrincipleFactHolds =
+  forall v: RealFunction;
+    isBoundedAbove(v) ->
+    forall l: Real; forall a: ComplexCoefficients; forall r: StepMap;
+      lessThanReal(sumIndex(normFamily(a)), l) ->
+      (forall g: Carrier;
+         lessEqualReal(mulReal(l, valueAt(v, g)), sumIndex(weightedFamily(a, v, r, g)))) ->
+      forall g: Carrier; lessEqualReal(valueAt(v, g), real.ZERO)
 
 intheory theMaximumPrincipleFact
 
@@ -954,9 +1616,11 @@ proof
 qed
 
 // lemma FinPlace.q_eq_sqrt_sq : (w.q : ℂ) = √w.q ^ 2
-// opaque: w.q, FinPlace.q_eq_sqrt_sq
+// [Lean: lemma FinPlace.q_eq_sqrt_sq : (w.q : ℂ) = √w.q ^ 2], the square root taken in ℝ and cast to ℂ (`sqrtOfNatural` is total)
 
-pred theQEqSqrtSqFactHolds()
+macro theQEqSqrtSqFactHolds =
+  forall w: FinitePlace;
+    natToComplex(qOf(w)) = powerAtNatural(fromReal(sqrtOfNatural(qOf(w))), addNat(ONE_NAT, ONE_NAT))
 
 intheory theQEqSqrtSqFact
 
@@ -972,9 +1636,13 @@ proof
 qed
 
 // omit hg in lemma basicCosetRep_spec : basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) ∧ residueKer (basicCosetRep U).1 = U
-// opaque: the vocabulary of the quoted Lean statement
+// [Lean: omit hg in lemma basicCosetRep_spec : basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) ∧ residueKer (basicCosetRep U).1 = U]
 
-pred theBasicCosetRepSpecFactHolds()
+macro theBasicCosetRepSpecFactHolds =
+  forall n: Nat; forall w: FinitePlace; forall U: ResidueSubspace;
+    isSubspaceOf(U, w, n) ->
+    (inBasicDoubleCoset(n, w, dimension(U), basicCosetRep(U)) and
+     residueKer(w, matrixOf(basicCosetRep(U))) = U)
 
 intheory theBasicCosetRepSpecFact
 
@@ -1441,7 +2109,15 @@ qed
 
 pred leanEventuallyCongruenceGLSubsetHolds = unitary.theEventuallyCongruenceGLSubsetLemmaStatement
 pred aBasisOfAFilterGivesABasisOfTheFilterOfSmallSetsHolds = mathlib_g5.aBasisOfAFilterGivesABasisOfTheFilterOfSmallSetsHolds
-pred leanEventuallyLocalCongruenceSubsetHolds()
+
+// not expressed: "eventually in m" is `exists threshold`; the subgroup `localCongruence n w m` is the predicate `inLocalCongruence`, its containment in the set s is stated pointwise
+
+macro leanEventuallyLocalCongruenceSubsetHolds =
+  forall n: Nat; forall w: FinitePlace; forall s: LocalMatrixSet;
+    isNeighbourhoodOfOne(s) ->
+    exists threshold: Nat; forall m: Nat;
+      lessEqualNat(threshold, m) ->
+      forall g: LocalMatrix; inLocalCongruence(n, w, m, g) -> inLocalMatrixSet(g, s)
 
 hole leanEventuallyLocalCongruenceSubsetInternals:
   leanEventuallyCongruenceGLSubsetHolds() ->
@@ -1470,7 +2146,14 @@ qed
 
 pred theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds = mathlib_g5.theProductOfAFactorMinusOneWithTheGeometricSumIsThePowerMinusOneHolds
 pred leanVAlgebraMapEqIntValuationHolds = coprime_valuation.leanVAlgebraMapEqIntValuationHolds
-pred leanPowPowMemLocalCongruenceHolds()
+
+// not expressed: `↑q ∈ w.1` (the natural number q lies in the prime ideal of w) is the opaque `natInPrimeIdeal`
+
+macro leanPowPowMemLocalCongruenceHolds =
+  forall n: Nat; forall w: FinitePlace; forall g: LocalMatrix; forall q: Nat;
+    natInPrimeIdeal(q, w) ->
+    inLocalCongruence(n, w, ZERO_NAT, g) ->
+    forall k: Nat; inLocalCongruence(n, w, k, powerLocal(g, powerNat(q, k)))
 
 hole leanPowPowMemLocalCongruenceInternals:
   (forall n: mathlib_g5.Nat;
@@ -1707,9 +2390,10 @@ proof
 qed
 
 // `residueOrZero_coe` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma residueOrZero_coe y : residueOrZero y.1 = residue (LocInt w) y]
-// opaque: residueOrZero, residue, LocInt
 
-pred leanResidueOrZeroCoeHolds()
+macro leanResidueOrZeroCoeHolds =
+  forall w: FinitePlace; forall y: IntegralElement;
+    residueOrZero(w, asLocalField(y)) = residueOfIntegral(w, y)
 
 intheory leanResidueOrZeroCoe
 
@@ -1723,9 +2407,14 @@ proof
 qed
 
 // `map_residueOrZero_mul` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ i j, v (z i j) ≤ 1) (hy : ∀ i j, v (y i j) ≤ 1) : (z * y).map residueOrZero = z.map residueOrZero * y.map residueOrZero]
-// opaque: residueOrZero, LocField, Matrix.map
+// not expressed: the index types m and n of the matrices; `∀ i j, v (z i j) ≤ 1` is `isIntegralMatrix`
 
-pred leanMapResidueOrZeroMulHolds()
+macro leanMapResidueOrZeroMulHolds =
+  forall w: FinitePlace; forall z: FieldMatrix; forall y: FieldMatrix;
+    isIntegralMatrix(w, z) ->
+    isIntegralMatrix(w, y) ->
+    residueMatrix(w, mulFieldMatrix(z, y)) =
+      mulResidueMatrix(residueMatrix(w, z), residueMatrix(w, y))
 
 intheory leanMapResidueOrZeroMul
 
@@ -1742,9 +2431,10 @@ proof
 qed
 
 // `transposeGL_mem_basicDoubleCoset` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma transposeGL_mem_basicDoubleCoset : transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j]
-// opaque: transposeGL, basicDoubleCoset
 
-pred leanTransposeGLMemBasicDoubleCosetHolds()
+macro leanTransposeGLMemBasicDoubleCosetHolds =
+  forall n: Nat; forall w: FinitePlace; forall j: Nat; forall g: LocalMatrix;
+    (inBasicDoubleCoset(n, w, j, transposeGL(g)) iff inBasicDoubleCoset(n, w, j, g))
 
 intheory leanTransposeGLMemBasicDoubleCoset
 
@@ -1758,9 +2448,12 @@ proof
 qed
 
 // `mul_mul_mem_basicDoubleCoset` (`Lib/Weil/Unramified/HeckeGL.lean`): [Lean: lemma mul_mul_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) {k k'} (hk : k ∈ Kw ..) (hk' : k' ∈ Kw ..) : k * g * k' ∈ basicDoubleCoset n w j]
-// opaque: basicDoubleCoset, Kw
 
-pred leanMulMulMemBasicDoubleCosetHolds()
+macro leanMulMulMemBasicDoubleCosetHolds =
+  forall n: Nat; forall w: FinitePlace; forall j: Nat; forall g: LocalMatrix;
+    inBasicDoubleCoset(n, w, j, g) ->
+    forall k: LocalMatrix; forall k2: LocalMatrix;
+      inKw(w, k) -> inKw(w, k2) -> inBasicDoubleCoset(n, w, j, mulLocal(mulLocal(k, g), k2))
 
 intheory leanMulMulMemBasicDoubleCoset
 

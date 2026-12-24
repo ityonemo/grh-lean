@@ -27,6 +27,8 @@ theory bruhat <<< "../discrete-series/bruhat.b4m"
 theory mathlib_g5 <<< "../../mathlib-g5.b4m"
 theory mathlib_k6 <<< "../../mathlib-k6.b4m"
 theory peano <<< "std/peano.b4m"
+theory integer <<< "std/integer.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
 theory reduction <<< "../adelic/reduction.b4m"
 theory number_theory <<< "../general/number-theory.b4m"
 theory mathlib_l1 <<< "../../mathlib-l1.b4m"
@@ -49,6 +51,7 @@ pred theZeroTermApplyFactHolds = mixed_model.theZeroTermApplyFactHolds
 sort CMField = dual_pair.CMField
 sort WeilData = number_theory.WeilData
 sort Nat = peano.Nat
+sort Int = integer.Int
 
 // Parameters of the predicates below: E the CM field, W the Weil datum (the binder `[Field E] [CMType E] [WeilData E]`), n and n2 the cardinalities of the index types ι and ι', k and k2 those of X and X', s and s2 the lengths of the strings.
 
@@ -144,6 +147,160 @@ pred theUnfoldingStepOfAGenericSeriesAtAnEqualScaleIsGenericHolds(
 
 intheory theUnfoldingStepOfAGenericSeriesAtAnEqualScaleIsGeneric
 
+// Vocabulary of the graded spaces `Grading V N X s` (a presentation of the hermitian space V over the CM field E with basis indexed by
+// `X ⊕ Fin s`). The parameters of the predicates below are read off a grading by `gradingField` (E), `gradingRank` (the cardinality
+// n of the index type ι of V), `gradingExtraRank` (that of X), `gradingStringLength` (s) and `gradingScalar` (N).
+
+sort Grading
+sort BasisIndex
+sort ExtraIndex
+sort WeightFunction
+sort UnitaryPoint
+sort AdeleMatrix
+sort Adele
+sort CMScalar
+
+oper gradingField(Y: Grading) => CMField
+oper gradingRank(Y: Grading) => Nat
+oper gradingExtraRank(Y: Grading) => Nat
+oper gradingStringLength(Y: Grading) => Nat
+oper gradingScalar(Y: Grading) => CMScalar
+
+// `i : ι` is an index of the space of Y, `a : X` is an index of the extra part of Y
+
+pred isIndexOf(i: BasisIndex, Y: Grading)
+pred isExtraIndexOf(a: ExtraIndex, Y: Grading)
+
+// `g : G E ε` is a point of the unitary group of the space of Y
+
+pred isPointOf(g: UnitaryPoint, Y: Grading)
+
+// `Y.indexEquiv (.inl a)` and `Y.indexEquiv (.inr a)`, for `a : X` and `a : Fin s`
+
+oper indexOfExtra(Y: Grading, a: ExtraIndex) => BasisIndex
+oper indexOfString(Y: Grading, a: Nat) => BasisIndex
+
+// `(Y.indexEquiv.symm i).isRight`
+
+pred isStringIndex(Y: Grading, i: BasisIndex)
+
+// `Y.gradeOf i`, `Y.stringReversal i`
+
+oper gradeOf(Y: Grading, i: BasisIndex) => Int
+oper stringReversal(Y: Grading, i: BasisIndex) => BasisIndex
+
+// `Y.gradeOf` as a weight function `ι → ℤ`, and `w i`
+
+oper gradeWeights(Y: Grading) => WeightFunction
+oper weightAt(w: WeightFunction, i: BasisIndex) => Int
+
+// `g ∈ Y.unipotent`, `g ∈ Y.besselGroup`, `g ∈ Y.ratBessel`
+
+pred isUnipotent(Y: Grading, g: UnitaryPoint)
+pred isInBesselGroup(Y: Grading, g: UnitaryPoint)
+pred isInRatBessel(Y: Grading, g: UnitaryPoint)
+
+// the matrix `V.ratCoordMatrix g` of g in rational coordinates, its entry `M i k`, `M - 1`, and `(1 : Matrix ..) i k`
+
+oper ratCoordMatrix(Y: Grading, g: UnitaryPoint) => AdeleMatrix
+oper entryAt(M: AdeleMatrix, i: BasisIndex, k: BasisIndex) => Adele
+oper subtractIdentity(M: AdeleMatrix) => AdeleMatrix
+oper identityEntry(i: BasisIndex, k: BasisIndex) => Adele
+
+const ZERO_ADELE: Adele
+
+// `i` and `k` are a row and a column index of M
+
+pred isRowIndexOf(i: BasisIndex, M: AdeleMatrix)
+pred isColumnIndexOf(k: BasisIndex, M: AdeleMatrix)
+
+// `Y.stringMap Y'`, the rational matrix 𝖳 : V → V'
+
+oper stringMap(Y: Grading, Yprime: Grading) => AdeleMatrix
+
+// `g ∈ stdSpace.Γ`, the adelic points of the unitary group of the standard definite space on X that are rational
+
+sort StandardPoint
+
+pred isRationalStandardPoint(a: StandardPoint)
+
+// `Y.inclX a` and `n * g` in the unitary group of V
+
+oper inclX(Y: Grading, a: StandardPoint) => UnitaryPoint
+oper mulPoints(g: UnitaryPoint, h: UnitaryPoint) => UnitaryPoint
+oper subInt = integer.sub
+oper mulInt = integer.mul
+oper negInt = integer.neg
+
+pred lessThanInt = integer.lessThan
+pred lessOrEqualInt = integer.lessOrEqual
+
+oper toInt = embedding.toInt
+
+const ZERO_INT = integer.ZERO
+const ONE_INT = integer.ONE
+
+oper addInt = integer.add
+
+pred lessThanNat = peano.lessThan
+
+oper monusNat = peano.monus
+
+const ONE_NAT = peano.ONE
+
+pred isOdd(n: Nat)
+
+// `Y` has the shape `Grading V N X s` over `E` with the given cardinalities
+
+macro hasShape(Y, E, n, k, s) =
+  (gradingField(Y) = E and
+   gradingRank(Y) = n and
+   gradingExtraRank(Y) = k and
+   gradingStringLength(Y) = s)
+
+// `HasDegreeGe w' w d x`: x raises weights by at least d, x b a = 0 whenever w' b < w a + d
+
+macro hasDegreeGe(wTarget, wSource, d, x) =
+  forall b: BasisIndex; forall a: BasisIndex;
+    isRowIndexOf(b, x) ->
+    isColumnIndexOf(a, x) ->
+    lessThanInt(weightAt(wTarget, b), addInt(weightAt(wSource, a), d)) ->
+    entryAt(x, b, a) = ZERO_ADELE
+
+// Vocabulary of the hermitian spaces `Space E ι ε` and their unitary groups.
+// to relocate to lib/adelic/space-basic.b4m
+
+sort Space = dual_pair.Space
+
+// the field, the rank n (the cardinality of ι) of a space, and `g : G E ε` a point of its unitary group
+// to relocate to lib/adelic/space-basic.b4m
+
+oper spaceField(V: Space) => CMField
+oper spaceRank(V: Space) => Nat
+
+pred isPointOfSpace(g: UnitaryPoint, V: Space)
+
+// an adelic matrix `y : Matrix ι' ι (𝔸 E)` from the space V to the space W
+// to relocate to lib/adelic/space-basic.b4m
+
+pred isMatrixFromTo(y: AdeleMatrix, V: Space, W: Space)
+
+// `V.ratCoordMatrix g`, `g⁻¹`, `y * z`
+// to relocate to lib/adelic/space-basic.b4m
+
+oper spaceRatCoordMatrix(V: Space, g: UnitaryPoint) => AdeleMatrix
+oper inversePoint(g: UnitaryPoint) => UnitaryPoint
+oper mulAdeleMatrix(y: AdeleMatrix, z: AdeleMatrix) => AdeleMatrix
+
+// `V₁.formAdjoint V'' y`, the adjoint J⁻¹ yᴴ J' of y
+
+oper formAdjoint(V1: Space, V2: Space, y: AdeleMatrix) => AdeleMatrix
+
+// `g ∈ V.Γ`, and `a ∈ toAdele.range`
+
+pred isRationalPoint(V: Space, g: UnitaryPoint)
+pred isRationalAdele(a: Adele)
+
 // @[simp] lemma Grading.J_inv_eq_gradedGram : V.J⁻¹ = gradedGram Y.indexEquiv N⁻¹
 // opaque: Grading.J_inv_eq_gradedGram, V.J, Y.indexEquiv
 
@@ -209,9 +366,12 @@ proof
 qed
 
 // @[simp] lemma Grading.gradeOf_stringReversal : ∀ i, Y₁.gradeOf (Y₁.stringReversal i) = -Y₁.gradeOf i
-// opaque: Grading.gradeOf_stringReversal
 
-pred theGradeOfStringReversalFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theGradeOfStringReversalFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall i: BasisIndex;
+      isIndexOf(i, Y) -> gradeOf(Y, stringReversal(Y, i)) = negInt(gradeOf(Y, i))
 
 intheory theGradeOfStringReversalFact
 
@@ -233,9 +393,18 @@ proof
 qed
 
 // lemma Grading.hasDegreeGe_neg_one_stringMap : HasDegreeGe Y'.gradeOf Y.gradeOf (-1) (Y.stringMap Y')
-// opaque: Grading.hasDegreeGe_neg_one_stringMap, Y'.gradeOf, Y.gradeOf, Y.stringMap
+// Lean: `Y : Grading V N X s` and `Y' : Grading V' N X' (s - 1)`, the two gradings sharing the scalar N.
 
-pred theHasDegreeGeNegOneStringMapFactHolds(E: CMField, n: Nat, n2: Nat, k: Nat, k2: Nat, s: Nat)
+macro theHasDegreeGeNegOneStringMapFactHolds(E, n, n2, k, k2, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall Yprime: Grading;
+      (gradingField(Yprime) = E and
+       gradingRank(Yprime) = n2 and
+       gradingExtraRank(Yprime) = k2 and
+       gradingStringLength(Yprime) = monusNat(s, ONE_NAT) and
+       gradingScalar(Yprime) = gradingScalar(Y)) ->
+      hasDegreeGe(gradeWeights(Yprime), gradeWeights(Y), negInt(ONE_INT), stringMap(Y, Yprime))
 
 intheory theHasDegreeGeNegOneStringMapFact
 
@@ -293,23 +462,45 @@ proof
 qed
 
 // lemma Grading.hasDegreeGe_zero_of_mem_besselGroup {g : G E ε} (hg : g ∈ Y.besselGroup) : HasDegreeGe Y.gradeOf Y.gradeOf 0 (V.ratCoordMatrix g)
-// opaque: Matrix, Y.gradeOf, V.ratCoordMatrix, Y.besselGroup
 
-pred theHasDegreeGeZeroOfMemBesselGroupFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theHasDegreeGeZeroOfMemBesselGroupFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall g: UnitaryPoint;
+      isPointOf(g, Y) ->
+      isInBesselGroup(Y, g) ->
+      hasDegreeGe(gradeWeights(Y), gradeWeights(Y), ZERO_INT, ratCoordMatrix(Y, g))
 
 intheory theHasDegreeGeZeroOfMemBesselGroupFact
 
 // lemma Grading.mem_besselGroup_iff : g ∈ Y₁.besselGroup ↔ ∀ i k, Y₁.gradeOf i ≤ Y₁.gradeOf k → (Y₁.indexEquiv.symm i).isRight ∨ (Y₁.indexEquiv.symm k).isRight → V.ratCoordMatrix g i k = (1 : Matrix ..) i k
-// opaque: Matrix, indexEquiv.symm, Grading.mem_besselGroup_iff, V.ratCoordMatrix
 
-pred theMemBesselGroupIffFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theMemBesselGroupIffFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall g: UnitaryPoint;
+      isPointOf(g, Y) ->
+      (isInBesselGroup(Y, g) iff
+       (forall i: BasisIndex; forall j: BasisIndex;
+          isIndexOf(i, Y) ->
+          isIndexOf(j, Y) ->
+          lessOrEqualInt(gradeOf(Y, i), gradeOf(Y, j)) ->
+          (isStringIndex(Y, i) or isStringIndex(Y, j)) ->
+          entryAt(ratCoordMatrix(Y, g), i, j) = identityEntry(i, j)))
 
 intheory theMemBesselGroupIffFact
 
 // lemma Space.formAdjoint_ratCoordMatrix_mul g y : V''.formAdjoint V₁ (V₁.ratCoordMatrix g * y) = V''.formAdjoint V₁ y * V₁.ratCoordMatrix g⁻¹
-// opaque: Matrix, V''.formAdjoint, Space.formAdjoint_ratCoordMatrix_mul
 
-pred theFormAdjointRatCoordMatrixMulFactHolds(E: CMField, n: Nat, n2: Nat)
+macro theFormAdjointRatCoordMatrixMulFactHolds(E, n, n2) =
+  forall V1: Space; forall V2: Space;
+    (spaceField(V1) = E and spaceRank(V1) = n and spaceField(V2) = E and spaceRank(V2) = n2) ->
+    forall g: UnitaryPoint;
+      isPointOfSpace(g, V1) ->
+      forall y: AdeleMatrix;
+        isMatrixFromTo(y, V2, V1) ->
+        formAdjoint(V2, V1, mulAdeleMatrix(spaceRatCoordMatrix(V1, g), y)) =
+          mulAdeleMatrix(formAdjoint(V2, V1, y), spaceRatCoordMatrix(V1, inversePoint(g)))
 
 intheory theFormAdjointRatCoordMatrixMulFact
 
@@ -332,9 +523,20 @@ proof
 qed
 
 // @[local simp] lemma mem_besselGroup_iff_sub_one : g ∈ Y.besselGroup ↔ ∀ i k, ite (Y.indexEquiv.symm k).isRight 0 1 ≤ Y.gradeOf k → Y.gradeOf i ≤ Y.gradeOf k → (V.ratCoordMatrix g - 1) i k = 0
-// opaque: Matrix, Y.gradeOf, V.ratCoordMatrix, Y.besselGroup, Y.indexEquiv.symm
 
-pred theMemBesselGroupIffSubOneFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theMemBesselGroupIffSubOneFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall g: UnitaryPoint;
+      isPointOf(g, Y) ->
+      (isInBesselGroup(Y, g) iff
+       (forall i: BasisIndex; forall j: BasisIndex;
+          isIndexOf(i, Y) ->
+          isIndexOf(j, Y) ->
+          (isStringIndex(Y, j) -> lessOrEqualInt(ZERO_INT, gradeOf(Y, j))) ->
+          ((not isStringIndex(Y, j)) -> lessOrEqualInt(ONE_INT, gradeOf(Y, j))) ->
+          lessOrEqualInt(gradeOf(Y, i), gradeOf(Y, j)) ->
+          entryAt(subtractIdentity(ratCoordMatrix(Y, g)), i, j) = ZERO_ADELE))
 
 intheory theMemBesselGroupIffSubOneFact
 
@@ -490,9 +692,17 @@ pred theExistsBesselGroupProjFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
 intheory theExistsBesselGroupProjFact
 
 // lemma Space.mem_Gamma_iff_ratCoordMatrix : g ∈ V.Γ ↔ ∀ i k, V.ratCoordMatrix g i k ∈ toAdele.range
-// opaque: Matrix, Space.mem_Gamma_iff_ratCoordMatrix, V.ratCoordMatrix, toAdele.range
 
-pred theMemGammaIffRatCoordMatrixFactHolds(E: CMField, n: Nat)
+macro theMemGammaIffRatCoordMatrixFactHolds(E, n) =
+  forall V: Space;
+    (spaceField(V) = E and spaceRank(V) = n) ->
+    forall g: UnitaryPoint;
+      isPointOfSpace(g, V) ->
+      (isRationalPoint(V, g) iff
+       (forall i: BasisIndex; forall k: BasisIndex;
+          isRowIndexOf(i, spaceRatCoordMatrix(V, g)) ->
+          isColumnIndexOf(k, spaceRatCoordMatrix(V, g)) ->
+          isRationalAdele(entryAt(spaceRatCoordMatrix(V, g), i, k))))
 
 intheory theMemGammaIffRatCoordMatrixFact
 
@@ -594,9 +804,11 @@ proof
 qed
 
 // @[simp] lemma gradeOf_inl a (Y : Grading V N X s) : Y.gradeOf (Y.indexEquiv (.inl a)) = 0
-// opaque: Y.gradeOf, Y.indexEquiv
 
-pred theGradeOfInlFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theGradeOfInlFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall a: ExtraIndex; isExtraIndexOf(a, Y) -> gradeOf(Y, indexOfExtra(Y, a)) = ZERO_INT
 
 intheory theGradeOfInlFact
 
@@ -614,9 +826,11 @@ proof
 qed
 
 // lemma inclX_mem_ratBessel {a} : a ∈ (stdSpace ..).Γ → Y.inclX a ∈ Y.ratBessel
-// opaque: Y.inclX, Y.ratBessel
 
-pred theInclXMemRatBesselFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theInclXMemRatBesselFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall a: StandardPoint; isRationalStandardPoint(a) -> isInRatBessel(Y, inclX(Y, a))
 
 intheory theInclXMemRatBesselFact
 
@@ -1599,9 +1813,12 @@ proof
 qed
 
 // lemma Space.formAdjoint_formAdjoint x : V''.formAdjoint V₁ (V₁.formAdjoint V'' x) = x
-// opaque: Space.formAdjoint_formAdjoint, V''.formAdjoint
 
-pred theFormAdjointFormAdjointFactHolds(E: CMField, n: Nat, n2: Nat)
+macro theFormAdjointFormAdjointFactHolds(E, n, n2) =
+  forall V1: Space; forall V2: Space;
+    (spaceField(V1) = E and spaceRank(V1) = n and spaceField(V2) = E and spaceRank(V2) = n2) ->
+    forall x: AdeleMatrix;
+      isMatrixFromTo(x, V1, V2) -> formAdjoint(V2, V1, formAdjoint(V1, V2, x)) = x
 
 intheory theFormAdjointFormAdjointFact
 
@@ -1673,9 +1890,11 @@ proof
 qed
 
 // lemma unipotent_le_besselGroup : Y.unipotent ≤ Y.besselGroup
-// opaque: Y.besselGroup, Y.unipotent
 
-pred theUnipotentLeBesselGroupFactHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro theUnipotentLeBesselGroupFactHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall g: UnitaryPoint; isPointOf(g, Y) -> isUnipotent(Y, g) -> isInBesselGroup(Y, g)
 
 intheory theUnipotentLeBesselGroupFact
 
@@ -3026,9 +3245,14 @@ proof
 qed
 
 // `gradeOf_inr`: Lean signature: omit [Fintype X] in @[simp] lemma gradeOf_inr a (Y : Grading V N X s) : Y.gradeOf (Y.indexEquiv (.inr a)) = s - 1 - 2 * a
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanGradeOfInrHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro leanGradeOfInrHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall a: Nat;
+      lessThanNat(a, s) ->
+      gradeOf(Y, indexOfString(Y, a)) =
+        subInt(subInt(toInt(s), ONE_INT), mulInt(addInt(ONE_INT, ONE_INT), toInt(a)))
 
 hole leanGradeOfInrInternals:
   forall E: CMField; forall n, k, s: Nat; leanGradeOfInrHolds(E, n, k, s)
@@ -3109,9 +3333,17 @@ proof
 qed
 
 // `exists_unipotent_mul_inclX`: Lean signature: lemma Grading.exists_unipotent_mul_inclX : g ∈ Y.besselGroup → ∃ n ∈ Y.unipotent, ∃ a, g = n * Y.inclX a
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanExistsUnipotentMulInclXHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro leanExistsUnipotentMulInclXHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    forall g: UnitaryPoint;
+      isPointOf(g, Y) ->
+      isInBesselGroup(Y, g) ->
+      exists u: UnitaryPoint;
+        (isPointOf(u, Y) and
+         isUnipotent(Y, u) and
+         (exists a: StandardPoint; g = mulPoints(u, inclX(Y, a))))
 
 hole leanExistsUnipotentMulInclXInternals:
   (forall E: CMField; forall n, k, s: Nat; theExistsBesselGroupProjFactHolds(E, n, k, s)) ->
@@ -3131,9 +3363,16 @@ proof
 qed
 
 // `hasDegreeGe_two_of_odd`: Lean signature: omit [Fintype X] in lemma hasDegreeGe_two_of_odd : Odd s → g ∈ Y.unipotent → HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix g - 1)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred leanHasDegreeGeTwoOfOddHolds(E: CMField, n: Nat, k: Nat, s: Nat)
+macro leanHasDegreeGeTwoOfOddHolds(E, n, k, s) =
+  forall Y: Grading;
+    hasShape(Y, E, n, k, s) ->
+    isOdd(s) ->
+    forall g: UnitaryPoint;
+      isPointOf(g, Y) ->
+      isUnipotent(Y, g) ->
+      hasDegreeGe(gradeWeights(Y), gradeWeights(Y), addInt(ONE_INT, ONE_INT),
+        subtractIdentity(ratCoordMatrix(Y, g)))
 
 hole leanHasDegreeGeTwoOfOddInternals:
   forall E: CMField; forall n, k, s: Nat; leanHasDegreeGeTwoOfOddHolds(E, n, k, s)

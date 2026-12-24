@@ -43,6 +43,117 @@ theory first_minimum <<< "../adelic/first-minimum.b4m"
 theory mathlib_e2 <<< "../../mathlib-e2.b4m"
 theory mathlib_g4 <<< "../../mathlib-g4.b4m"
 theory mathlib_j4 <<< "../../mathlib-j4.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort Complex = complex.Complex
+
+oper mul = complex.mul
+oper div = complex.div
+
+pred nonzero = complex.nonzero
+
+// Vocabulary of `Lib/Weil/DualPair/TwoLineTerms.lean` and `Lib/Weil/DualPair/PairSplitting.lean`.
+// Space S, T over E, with the index data of the reference not tracked.
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort Space
+
+// to relocate to lib/weil/two-line-terms.b4m
+
+pred isSpaceOver(S: Space, E: CMField)
+
+// A character of U(1) (the `a`, `b`, `μ`, `μ'` of the reference).
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort PairCharacter
+
+// A modulus (the ideal `𝔪`).
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort Modulus
+
+// A point (g, h) or (p, q) of the adelic points of a pair of unitary groups.
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort PairPoint
+
+// A datum Ψ modulo 𝔪.
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort ModulusDatum
+
+// A polynomial P of the theta kernel.
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort ThetaPolynomial
+
+// An element of 𝒮(Hom(S, T)).
+// to relocate to lib/weil/two-line-terms.b4m
+
+sort PairDatum
+
+// to relocate to lib/weil/two-line-terms.b4m
+
+oper modKernel(
+  S: Space,
+  T: Space,
+  a: PairCharacter,
+  b: PairCharacter,
+  m: Modulus,
+  Psi: ModulusDatum,
+  P: ThetaPolynomial,
+  g: PairPoint,
+  h: PairPoint) => Complex
+
+// to relocate to lib/weil/two-line-terms.b4m
+
+oper modKernelBilin(
+  S: Space,
+  T: Space,
+  a: PairCharacter,
+  b: PairCharacter,
+  m: Modulus,
+  g: PairPoint,
+  h: PairPoint,
+  Psi: ModulusDatum,
+  P: ThetaPolynomial) => Complex
+
+// to relocate to lib/weil/two-line-terms.b4m
+
+oper characterMul(a: PairCharacter, b: PairCharacter) => PairCharacter
+
+// to relocate to lib/weil/two-line-terms.b4m
+
+oper characterValue(a: PairCharacter, z: Complex) => Complex
+
+// The determinant of a point of a unitary group, in U(1).
+// to relocate to lib/weil/two-line-terms.b4m
+
+oper pairDet(g: PairPoint) => Complex
+
+// to relocate to lib/weil/pair-splitting.b4m
+
+oper pairTheta(
+  S: Space,
+  T: Space,
+  a: PairCharacter,
+  b: PairCharacter,
+  f: PairDatum,
+  p: PairPoint) => Complex
+
+// to relocate to lib/weil/pair-splitting.b4m
+
+oper pairWeil(
+  S: Space,
+  T: Space,
+  a: PairCharacter,
+  b: PairCharacter,
+  q: PairPoint,
+  f: PairDatum) => PairDatum
+
+// to relocate to lib/weil/pair-splitting.b4m
+
+oper pairPointMul(p: PairPoint, q: PairPoint) => PairPoint
 
 pred theMapEqIntegralFactHolds = construction.theMapEqIntegralFactHolds
 pred isStablyUnramified = coprime_valuation.isStablyUnramified
@@ -136,19 +247,42 @@ pred theLemmaOnHomSndInvMulVecHolds(E: CMField)
 pred theLemmaVecToMatMatToVecHolds(E: CMField)
 
 // `modKernelBilin_apply`: [Lean: @[simp] lemma modKernelBilin_apply g h Ψ P : modKernelBilin S T a b 𝔪 g h Ψ P = modKernel S T a b 𝔪 Ψ P g h]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient `variable`s `n`, `s`, `n'`, `s'` (the index types and sign vectors of the spaces) are not tracked;
+// a space is a single sort and `isSpaceOver(S, E)` records that it is over E.
 
-pred theLemmaModKernelBilinApplyHolds(E: CMField)
+macro theLemmaModKernelBilinApplyHolds(E) =
+  forall S: Space; forall T: Space; forall a: PairCharacter; forall b: PairCharacter;
+  forall m: Modulus; forall g: PairPoint; forall h: PairPoint; forall Psi: ModulusDatum;
+  forall P: ThetaPolynomial;
+    isSpaceOver(S, E) ->
+    isSpaceOver(T, E) ->
+    modKernelBilin(S, T, a, b, m, g, h, Psi, P) = modKernel(S, T, a, b, m, Psi, P, g, h)
 
 // `modKernel_twist`: Twisting the characters: for characters μ, μ′ of [U(1)], θ_{aμ,bμ′}[Ψ,P](g,h) = μ(det h) μ′(det g)⁻¹ θ_{a,b}[Ψ,P](g,h), for all Ψ modulo 𝔪, polynomials P, and g, h. [Lean: lemma modKernel_twist μ μ' Ψ P g h : modKernel S T (a * μ) (b * μ') 𝔪 Ψ P g h = μ.1 h.det / μ'.1 g.det * modKernel S T a b 𝔪 Ψ P g h]
-// opaque: g.det, h.det
+// Lost: the ambient `variable`s `n`, `s`, `n'`, `s'` are not tracked. Division by the character value is guarded in the macro by
+// the hypothesis that the value is nonzero, which holds of every character of U(1).
 
-pred theLemmaModKernelTwistHolds(E: CMField)
+macro theLemmaModKernelTwistHolds(E) =
+  forall S: Space; forall T: Space; forall a: PairCharacter; forall b: PairCharacter;
+  forall m: Modulus; forall mu: PairCharacter; forall mu2: PairCharacter; forall Psi: ModulusDatum;
+  forall P: ThetaPolynomial; forall g: PairPoint; forall h: PairPoint;
+    isSpaceOver(S, E) ->
+    isSpaceOver(T, E) ->
+    nonzero(characterValue(mu2, pairDet(g))) ->
+    modKernel(S, T, characterMul(a, mu), characterMul(b, mu2), m, Psi, P, g, h) =
+      mul(div(characterValue(mu, pairDet(h)), characterValue(mu2, pairDet(g))),
+        modKernel(S, T, a, b, m, Psi, P, g, h))
 
 // `pairTheta_mul`: [Lean: lemma pairTheta_mul f p q : pairTheta S T a b f (p * q) = pairTheta S T a b (pairWeil S T a b q f) p]
-// opaque: the vocabulary of the quoted Lean statement
+// Lost: the ambient `variable`s `n`, `s`, `n'`, `s'` are not tracked.
 
-pred theLemmaPairThetaMulHolds(E: CMField)
+macro theLemmaPairThetaMulHolds(E) =
+  forall S: Space; forall T: Space; forall a: PairCharacter; forall b: PairCharacter;
+  forall f: PairDatum; forall p: PairPoint; forall q: PairPoint;
+    isSpaceOver(S, E) ->
+    isSpaceOver(T, E) ->
+    pairTheta(S, T, a, b, f, pairPointMul(p, q)) =
+      pairTheta(S, T, a, b, pairWeil(S, T, a, b, q, f), p)
 
 // `pairWeil_integrated_right`: [Lean: lemma pairWeil_integrated_right {f} [ha : HasWeight a γ ψ] h v : pairWeil S T a b (1, h, 1) (integrated _ v f) = integrated _ (realPairWeil γ 0 (1, h) v) f]
 // opaque: the vocabulary of the quoted Lean statement

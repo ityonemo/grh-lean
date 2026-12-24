@@ -7,11 +7,109 @@ theory construction <<< "construction.b4m"
 theory dual_pair <<< "dual-pair.b4m"
 theory sharp_data <<< "../siegel-weil/sharp-data.b4m"
 theory mathlib_q3 <<< "../../mathlib-q3.b4m"
+theory fock <<< "fock.b4m"
+theory complex <<< "std/complex.b4m"
+
+sort CMField = fock.CMField
+sort Space = fock.Space
+
+pred isSpaceOver = fock.isSpaceOver
+
+sort Complex = fock.Complex
+sort Nat = fock.Nat
+sort SignFamily = fock.SignFamily
+
+oper mul = fock.mul
+oper conj = fock.conj
+oper inverseComplex = fock.inverseComplex
+oper cardinality = fock.cardinality
+
+// `GInf E s`: the elements of the real group G_∞
+
+sort InfiniteGroupElement
+
+// `G E s`: the elements of the adelic unitary group of a space
+
+sort AdelicUnitaryElement
+
+// a function on the adelic group, `F : G → ℂ`
+
+sort AdelicFunction
+
+// a function on G_∞, `e : GInf E s → ℂ`
+
+sort InfiniteFunction
+
+const ONE_INFINITE: InfiniteGroupElement
+const ONE_UNITARY: AdelicUnitaryElement
+
+// `V.IsForm e F`
+
+pred isForm(v: Space, e: InfiniteFunction, f: AdelicFunction)
+
+// `IsCuspKernel B e`
+
+pred isCuspKernel(order: Nat, e: InfiniteFunction)
+
+// `⟪y, y'⟫_ℂ` on `V.Form e`
+
+oper formInner(v: Space, y: AdelicFunction, z: AdelicFunction) => Complex
+
+// `V.petersson F F'`
+
+oper petersson(v: Space, f: AdelicFunction, g: AdelicFunction) => Complex
+
+// `e x`
+
+oper applyInfinite(e: InfiniteFunction, x: InfiniteGroupElement) => Complex
+
+// `F g`
+
+oper applyAdelic(f: AdelicFunction, g: AdelicUnitaryElement) => Complex
+
+// `fun g ↦ F (g * (x, 1))`
+
+oper translateRight(f: AdelicFunction, x: InfiniteGroupElement) => AdelicFunction
+
+// `fun z ↦ F (g * (z, 1) * (x, 1))`
+
+oper shiftedForm(
+  f: AdelicFunction,
+  g: AdelicUnitaryElement,
+  x: InfiniteGroupElement) => InfiniteFunction
+
+// `fun z ↦ a z * b z`
+
+oper pointwiseProductInfinite(a: InfiniteFunction, b: InfiniteFunction) => InfiniteFunction
+
+// `∫ z, h z` over G_∞
+
+oper integralInfinite(h: InfiniteFunction) => Complex
+
+// `finMultiplier g.2`
+
+oper finiteMultiplier(g: AdelicUnitaryElement) => Complex
+
+// `onHom (s' := s') (g, h)`
+
+oper onHom(
+  sPrime: SignFamily,
+  g: AdelicUnitaryElement,
+  h: AdelicUnitaryElement) => AdelicUnitaryElement
+
+// `g⁻¹`
+
+oper inverseElement(g: AdelicUnitaryElement) => AdelicUnitaryElement
+oper powerAtNatural = complex.powerAtNatural
 
 // `inner_eq_petersson` (`Lib/Adelic/CuspForms/Petersson.lean`): [Lean: lemma inner_eq_petersson (y y' : V.Form e) : ⟪y, y'⟫_ℂ = V.petersson y y']
-// opaque: Space.Form, Space.petersson
+// Not expressed: the index data n, s of the space V.
 
-pred leanInnerEqPeterssonHolds()
+macro leanInnerEqPeterssonHolds =
+  forall e: CMField; forall v: Space;
+    isSpaceOver(v, e) ->
+    forall k: InfiniteFunction; forall y, z: AdelicFunction;
+      isForm(v, k, y) -> isForm(v, k, z) -> formInner(v, y, z) = petersson(v, y, z)
 
 intheory leanInnerEqPetersson
 
@@ -25,9 +123,19 @@ proof
 qed
 
 // `IsForm.realConv_translate` (`Lib/Adelic/CuspForms/Petersson.lean`): [Lean: lemma IsForm.realConv_translate (he : IsCuspKernel B e) (h : V.IsForm e F) x g : ∫ z, e z * F (g * (z, 1) * (x, 1)) = conj (e x) / e 1 * F g]
-// opaque: Space.IsForm, IsCuspKernel
+// `∫ z, e z * F (g * (z, 1) * (x, 1))` is `integralInfinite` of the `pointwiseProductInfinite` of e with `shiftedForm`. Not expressed: the index data n, s of the space V.
 
-pred leanIsFormRealConvTranslateHolds()
+macro leanIsFormRealConvTranslateHolds =
+  forall e: CMField; forall v: Space;
+    isSpaceOver(v, e) ->
+    forall order: Nat; forall k: InfiniteFunction;
+      isCuspKernel(order, k) ->
+      forall f: AdelicFunction;
+        isForm(v, k, f) ->
+        forall x: InfiniteGroupElement; forall g: AdelicUnitaryElement;
+          integralInfinite(pointwiseProductInfinite(k, shiftedForm(f, g, x))) =
+            mul(mul(conj(applyInfinite(k, x)), inverseComplex(applyInfinite(k, ONE_INFINITE))),
+              applyAdelic(f, g))
 
 intheory leanIsFormRealConvTranslate
 
@@ -54,9 +162,20 @@ proof
 qed
 
 // `IsForm.petersson_real_translate` (`Lib/Adelic/CuspForms/Petersson.lean`): [Lean: lemma IsForm.petersson_real_translate (he : IsCuspKernel B e) (h : V.IsForm e F) (h' : V.IsForm e F') x : V.petersson F (F' <| · * (x, 1)) = conj (e x) / e 1 * V.petersson F F']
-// opaque: Space.IsForm, Space.petersson, IsCuspKernel
+// Not expressed: the index data n, s of the space V.
 
-pred leanIsFormPeterssonRealTranslateHolds()
+macro leanIsFormPeterssonRealTranslateHolds =
+  forall e: CMField; forall v: Space;
+    isSpaceOver(v, e) ->
+    forall order: Nat; forall k: InfiniteFunction;
+      isCuspKernel(order, k) ->
+      forall f, f2: AdelicFunction;
+        isForm(v, k, f) ->
+        isForm(v, k, f2) ->
+        forall x: InfiniteGroupElement;
+          petersson(v, f, translateRight(f2, x)) =
+            mul(mul(conj(applyInfinite(k, x)), inverseComplex(applyInfinite(k, ONE_INFINITE))),
+              petersson(v, f, f2))
 
 intheory leanIsFormPeterssonRealTranslate
 
@@ -113,9 +232,12 @@ proof
 qed
 
 // `finMultiplier_onHom_left` (`Lib/Weil/DualPair/PairSumNegation.lean`): [Lean: lemma finMultiplier_onHom_left {g : G E s} : finMultiplier (onHom (s' := s') (g, 1)).2 = finMultiplier g.2⁻¹ ^ card n']
-// opaque: finMultiplier, onHom
+// Not expressed: the index types n, n' of the signs s, s' (only `card n'` is used, as `cardinality(sPrime)`).
 
-pred leanFinMultiplierOnHomLeftHolds()
+macro leanFinMultiplierOnHomLeftHolds =
+  forall sPrime: SignFamily; forall g: AdelicUnitaryElement;
+    finiteMultiplier(onHom(sPrime, g, ONE_UNITARY)) =
+      powerAtNatural(finiteMultiplier(inverseElement(g)), cardinality(sPrime))
 
 intheory leanFinMultiplierOnHomLeft
 
