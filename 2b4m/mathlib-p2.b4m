@@ -1,10 +1,22 @@
 // examples/grh-lean/2b4m/mathlib-p2.b4m — the Mathlib results that the proofs of `lib/galois-rep/{attached-determinant,avatar-compatibility,spherical-all-ranks}`
-// use, each stated as an opaque nullary predicate whose comment quotes the statement.
+// use, each stated as a macro over std's vocabulary where std has it, and otherwise as an opaque nullary predicate whose comment quotes the statement and names what std lacks.
+
+theory peano <<< "std/peano.b4m"
+theory integer <<< "std/integer.b4m"
+theory ring <<< "std/ring.b4m"
+theory mathlib <<< "mathlib.b4m"
+
+sort Nat = peano.Nat
 
 // `Nat.exists_eq_two_pow_mul_odd`: every positive natural number is a power of two times an odd natural number
-// opaque: the vocabulary of the quoted Mathlib statement
+// `Odd m` is `exists j; m = 2 * j + 1`.
 
-pred everyPositiveNaturalNumberIsAPowerOfTwoTimesAnOddNaturalNumberHolds()
+macro everyPositiveNaturalNumberIsAPowerOfTwoTimesAnOddNaturalNumberHolds =
+  forall n: Nat;
+    n != peano.ZERO ->
+    exists k: Nat; exists m: Nat;
+      (exists j: Nat; m = peano.add(peano.mul(peano.TWO, j), peano.ONE)) and
+      n = peano.mul(peano.power(peano.TWO, k), m)
 
 hole everyPositiveNaturalNumberIsAPowerOfTwoTimesAnOddNaturalNumber cites "std/peano/parity.b4m:everyPositiveNaturalNumberIsAPowerOfTwoTimesAnOddNaturalNumber":
   everyPositiveNaturalNumberIsAPowerOfTwoTimesAnOddNaturalNumberHolds()
@@ -26,7 +38,7 @@ hole aPrimeNotCongruentToThreeModuloFourIsASumOfTwoSquares cites "std/primes/two
   aPrimeNotCongruentToThreeModuloFourIsASumOfTwoSquaresHolds()
 
 // `ZMod.natCast_eq_zero_iff`: the residue of a natural number a modulo b is zero exactly when b divides a
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the integers modulo a variable n (std/integer/mod-n.b4m fixes one modulus N)
 
 pred theResidueOfANaturalNumberModuloAModulusIsZeroExactlyWhenTheModulusDividesItHolds()
 
@@ -34,9 +46,19 @@ hole theResidueOfANaturalNumberModuloAModulusIsZeroExactlyWhenTheModulusDividesI
   theResidueOfANaturalNumberModuloAModulusIsZeroExactlyWhenTheModulusDividesItHolds()
 
 // `Nat.eq_zero_of_dvd_of_lt`, `Nat.lt_pow_self`, `Int.natAbs_le_of_dvd_ne_zero`: a natural number divisible by a larger one is zero; n < b ^ n for b > 1; a nonzero integer divisible by a has absolute value at least that of a
-// opaque: the vocabulary of the quoted Mathlib statement
+// Not expressed: `natAbs` is written by cases on the sign of the multiple, as the two bounds `a <= |b|` and `-a <= |b|`.
 
-pred aDivisorIsAtMostANonzeroMultipleAndAPowerExceedsItsExponentHolds()
+macro aDivisorIsAtMostANonzeroMultipleAndAPowerExceedsItsExponentHolds =
+  (forall a, b: Nat; peano.divides(a, b) -> peano.lessThan(b, a) -> b = peano.ZERO) and
+  (forall b, n: Nat; peano.lessThan(peano.ONE, b) -> peano.lessThan(n, peano.power(b, n))) and
+  (forall a, b: integer.Int;
+     integer.divides(a, b) ->
+     b != integer.ZERO ->
+     ((integer.nonneg(b) ->
+       (integer.lessOrEqual(a, b) and integer.lessOrEqual(integer.neg(a), b))) and
+      ((not integer.nonneg(b)) ->
+       (integer.lessOrEqual(a, integer.neg(b)) and
+        integer.lessOrEqual(integer.neg(a), integer.neg(b))))))
 
 hole aDivisorIsAtMostANonzeroMultipleAndAPowerExceedsItsExponent cites "std/peano/divides.b4m:aDivisorIsAtMostANonzeroMultipleAndAPowerExceedsItsExponent":
   aDivisorIsAtMostANonzeroMultipleAndAPowerExceedsItsExponentHolds()
@@ -66,9 +88,12 @@ hole theAbsoluteNormOfAnIdealDividesTheNormOfEveryElementOfIt cites "std/field/n
   theAbsoluteNormOfAnIdealDividesTheNormOfEveryElementOfItHolds()
 
 // `eq_or_eq_neg_of_sq_eq_sq`: in a commutative ring without zero divisors, a ^ 2 = b ^ 2 gives a = b or a = -b
-// opaque: the vocabulary of the quoted Mathlib statement
+// The commutative ring without zero divisors R is std's ring sort `ring.Ring`, with commutativity and the absence of zero divisors as hypotheses.
 
-pred twoElementsWithEqualSquaresAreEqualOrNegativesHolds()
+macro twoElementsWithEqualSquaresAreEqualOrNegativesHolds =
+  (forall a, b: ring.Ring; ring.mul(a, b) = ring.mul(b, a)) ->
+  (forall a, b: ring.Ring; ring.mul(a, b) = ring.ZERO -> (a = ring.ZERO or b = ring.ZERO)) ->
+  forall a, b: ring.Ring; ring.mul(a, a) = ring.mul(b, b) -> (a = b or a = ring.neg(b))
 
 hole twoElementsWithEqualSquaresAreEqualOrNegatives cites "std/field/commutative.b4m:twoElementsWithEqualSquaresAreEqualOrNegatives":
   twoElementsWithEqualSquaresAreEqualOrNegativesHolds()
@@ -90,7 +115,7 @@ hole theIntegralValuationOfANonzeroElementIsExpOfMinusTheMultiplicityOfThePrime 
   theIntegralValuationOfANonzeroElementIsExpOfMinusTheMultiplicityOfThePrimeHolds()
 
 // `pow_eq_one_iff_of_coprime`: if a ^ m = 1 and a ^ n = 1 for coprime m and n then a = 1, and conversely 1 has all powers equal to 1
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std's abstract power has an exponent sort of its own that cannot be the natural numbers with gcd, and the group power takes integer exponents
 
 pred anElementWhosePowersByTwoCoprimeExponentsAreOneIsOneHolds()
 
@@ -98,9 +123,11 @@ hole anElementWhosePowersByTwoCoprimeExponentsAreOneIsOne cites "std/power.b4m:a
   anElementWhosePowersByTwoCoprimeExponentsAreOneIsOneHolds()
 
 // `Nat.prime_mul_iff`: a product a * b of naturals is prime exactly when one factor is prime and the other is 1
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOneHolds()
+macro aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOneHolds =
+  forall a, b: Nat;
+    mathlib.isPrime(peano.mul(a, b)) iff
+    ((mathlib.isPrime(a) and b = peano.ONE) or (mathlib.isPrime(b) and a = peano.ONE))
 
 hole aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOne cites "std/primes.b4m:aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOne":
   aProductOfNaturalNumbersIsPrimeExactlyWhenOneFactorIsPrimeAndTheOtherIsOneHolds()
@@ -130,7 +157,7 @@ hole aPrimeDoesNotDivideTheDifferentExactlyWhenItsRamificationIndexIsOne cites "
   aPrimeDoesNotDivideTheDifferentExactlyWhenItsRamificationIndexIsOneHolds()
 
 // `Subgroup.index_eq_one`, `Subgroup.card_dvd_of_le`, `ZMod.card`, `card_range_dvd`, `Nat.Prime.dvd_iff_eq`: a subgroup of index one is the whole group; the order of a subgroup divides the order of a larger one; the order of the integers modulo n is n; the order of the range of a homomorphism divides the order of the domain; a divisor of a prime that is not 1 equals the prime
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks a subgroup as an object, the index of a subgroup, the integers modulo a variable n and the range of a homomorphism as a subgroup
 
 pred theOrderOfASubgroupDividesTheOrderOfALargerOneAndTheIndexOneSubgroupIsTheWholeGroupHolds()
 
@@ -138,7 +165,7 @@ hole theOrderOfASubgroupDividesTheOrderOfALargerOneAndTheIndexOneSubgroupIsTheWh
   theOrderOfASubgroupDividesTheOrderOfALargerOneAndTheIndexOneSubgroupIsTheWholeGroupHolds()
 
 // `Complex.exp_eq_one_iff`, `AddCircle.coe_eq_zero_iff`: exp z = 1 exactly when z is an integer multiple of 2πi; the class of x in the circle group of real numbers modulo a period is zero exactly when x is an integer multiple of the period
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the circle group of the reals modulo a period (a quotient by a subgroup as a type)
 
 pred theExponentialIsOneExactlyAtIntegerMultiplesOfTwoPiIHolds()
 
@@ -154,9 +181,10 @@ hole theDeterminantOfAMatrixIsMinusOneToTheNTimesTheConstantCoefficientOfItsChar
   theDeterminantOfAMatrixIsMinusOneToTheNTimesTheConstantCoefficientOfItsCharacteristicPolynomialHolds()
 
 // `Nat.dvd_factorial`: a positive natural number at most n divides n!
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aPositiveNaturalNumberAtMostNDividesTheFactorialOfNHolds()
+macro aPositiveNaturalNumberAtMostNDividesTheFactorialOfNHolds =
+  forall m, n: Nat;
+    peano.lessThan(peano.ZERO, m) -> peano.lessOrEqual(m, n) -> peano.divides(m, peano.factorial(n))
 
 hole aPositiveNaturalNumberAtMostNDividesTheFactorialOfN cites "std/peano/factorial.b4m:aPositiveNaturalNumberAtMostNDividesTheFactorialOfN":
   aPositiveNaturalNumberAtMostNDividesTheFactorialOfNHolds()
@@ -170,7 +198,7 @@ hole everyEigenspaceLiesInTheMaximalGeneralisedEigenspace cites "std/field/vecto
   everyEigenspaceLiesInTheMaximalGeneralisedEigenspaceHolds()
 
 // `Subgroup.normalCore`, `Subgroup.normalCore_le`: the normal core of a subgroup is a normal subgroup contained in it
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks a subgroup as an object and the normal core
 
 pred theNormalCoreOfASubgroupIsANormalSubgroupContainedInItHolds()
 
@@ -194,7 +222,7 @@ hole theCoefficientsOfAMonicPolynomialOverAnAlgebraicallyClosedFieldAreTheSigned
   theCoefficientsOfAMonicPolynomialOverAnAlgebraicallyClosedFieldAreTheSignedElementarySymmetricFunctionsOfItsRootsHolds()
 
 // `IsCoprime.prod_left`, `IsCoprime.prod_right`: a finite product of elements each coprime to y is coprime to y, on either side
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks a finite product of a family of ring elements and a coprimality predicate on a commutative ring
 
 pred aFiniteProductOfElementsCoprimeToAnElementIsCoprimeToItHolds()
 
@@ -202,7 +230,7 @@ hole aFiniteProductOfElementsCoprimeToAnElementIsCoprimeToIt cites "std/ring/div
   aFiniteProductOfElementsCoprimeToAnElementIsCoprimeToItHolds()
 
 // `Polynomial.prod_X_sub_C_nextCoeff`, `Polynomial.nextCoeff_mul`, `Polynomial.monic_prod_X_sub_C`: the product of monic linear polynomials is monic with next coefficient minus the sum of the roots, and the next coefficient of a product of monic polynomials is the sum of the next coefficients
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the next coefficient, products of a family of polynomials and monic-ness over a commutative ring
 
 pred theNextCoefficientOfAProductOfMonicPolynomialsIsTheSumOfTheNextCoefficientsHolds()
 
@@ -210,7 +238,7 @@ hole theNextCoefficientOfAProductOfMonicPolynomialsIsTheSumOfTheNextCoefficients
   theNextCoefficientOfAProductOfMonicPolynomialsIsTheSumOfTheNextCoefficientsHolds()
 
 // `Polynomial.scaleRoots_eval₂_mul`, `Polynomial.map_dvd`, `Polynomial.dvd_iff_isRoot`, `Polynomial.eval₂_finsetProd`: scaling the roots of a polynomial scales its evaluation; a ring homomorphism preserves divisibility of polynomials; X - C a divides p exactly when a is a root; evaluation of a finite product is the product of the evaluations
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the total evaluation of a polynomial, root scaling, the coefficient map along a ring homomorphism and finite products of polynomials
 
 pred aLinearFactorDividesAPolynomialExactlyWhenTheBasePointIsARootAndRingHomomorphismsPreserveDivisibilityHolds()
 
@@ -250,7 +278,7 @@ hole aTotallyComplexNumberFieldHasNoRealEmbedding cites "std/field/number-field.
   aTotallyComplexNumberFieldHasNoRealEmbeddingHolds()
 
 // `pow_mem_range_pow_of_coprime`, `Units.ofPow`: in a finite group an element is an n-th power when n is coprime to the order of the group; an element whose n-th power is a unit, for n nonzero, is a unit
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the cardinality of a whole group as a number and the group of units of a monoid
 
 pred inAFiniteGroupEveryElementIsAnNthPowerWhenNIsCoprimeToTheOrderHolds()
 
@@ -298,7 +326,7 @@ hole theValuationRingOfAValuedFieldIsOpenAndStrictInequalitiesAgainstAnExponenti
   theValuationRingOfAValuedFieldIsOpenAndStrictInequalitiesAgainstAnExponentialAreNonStrictOnesOneStepLowerHolds()
 
 // `Polynomial.roots_multiset_prod_X_sub_C`, `Polynomial.funext`, `Polynomial.eval_multiset_prod`: the roots of a product of linear factors are the multiset of the points; two polynomials over an infinite integral domain that agree at every point are equal; evaluation of a multiset product is the product of the evaluations
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks multisets, the roots of a polynomial, products over a multiset and the total evaluation of a polynomial
 
 pred aPolynomialOverAnInfiniteDomainIsDeterminedByItsValuesAndTheRootsOfAProductOfLinearFactorsAreTheirPointsHolds()
 

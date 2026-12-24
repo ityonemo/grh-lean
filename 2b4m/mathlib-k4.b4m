@@ -1,8 +1,12 @@
 // examples/grh-lean/2b4m/mathlib-k4.b4m — the Mathlib results the proofs of the closing-wave lemmas use,
 // each stated as an opaque nullary predicate whose comment quotes the statement.
 
+theory sqrt <<< "std/real/sqrt.b4m"
+theory field_power <<< "std/field/power.b4m"
+theory peano <<< "std/peano.b4m"
+
 // `Polynomial.coeff_eq_sum (Lagrange)`: for distinct nodes x_k and a polynomial P of degree below their number M, the coefficient of X^(M-1) is the sum of P(x_k) / ∏_{j ≠ k} (x_k - x_j)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: polynomial coefficients and degree, and finite families of distinct nodes with products over j != k (std has no Lagrange interpolation)
 
 pred aLagrangeInterpolationGivesTheTopCoefficientOfAPolynomialOfLowDegreeAsASumOverDistinctNodesHolds()
 
@@ -18,15 +22,20 @@ hole aProductOverAFiniteSetSplitsAcrossADisjointUnion cites "std/monoid/product.
   aProductOverAFiniteSetSplitsAcrossADisjointUnionHolds()
 
 // `Real.one_le_sqrt, Real.sq_sqrt`: for a real x with 1 ≤ x, 1 ≤ √x; for 0 ≤ x, (√x)² = x
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: `(√x)²` is written `√x * √x`
 
-pred theSquareRootOfARealAtLeastOneIsAtLeastOneAndSquaresBackForNonnegativesHolds()
+macro theSquareRootOfARealAtLeastOneIsAtLeastOneAndSquaresBackForNonnegativesHolds =
+  (forall x: sqrt.Real;
+     sqrt.lessOrEqual(sqrt.ZERO, x) ->
+     sqrt.lessOrEqual(sqrt.ONE, x) ->
+     sqrt.lessOrEqual(sqrt.ONE, sqrt.sqrt(x))) and
+  (forall x: sqrt.Real; sqrt.lessOrEqual(sqrt.ZERO, x) -> sqrt.mul(sqrt.sqrt(x), sqrt.sqrt(x)) = x)
 
 hole theSquareRootOfARealAtLeastOneIsAtLeastOneAndSquaresBackForNonnegatives cites "std/real/sqrt.b4m:theSquareRootOfARealAtLeastOneIsAtLeastOneAndSquaresBackForNonnegatives":
   theSquareRootOfARealAtLeastOneIsAtLeastOneAndSquaresBackForNonnegativesHolds()
 
 // `commute_iff_eq`: two elements a, b of a monoid satisfy Commute a b exactly when a * b = b * a
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the Commute relation of a monoid (std has no Commute predicate)
 
 pred twoElementsOfAMonoidCommuteExactlyWhenTheirProductsAgreeHolds()
 
@@ -146,7 +155,7 @@ hole aPushforwardComposesAndCommutesWithScalarsAndTheHaarScalarFactorRelatesTwoH
   aPushforwardComposesAndCommutesWithScalarsAndTheHaarScalarFactorRelatesTwoHaarMeasuresHolds()
 
 // `Nat.card_unique`: for a type with exactly one element, Nat.card is 1
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: Nat.card of a type, a totalizing cardinality, and a type with a unique element
 
 pred theCardinalityOfATypeWithOneElementIsOneHolds()
 
@@ -162,7 +171,7 @@ hole aBlockTriangularMatrixHasTheProductOfTheDiagonalBlockDeterminantsAsDetermin
   aBlockTriangularMatrixHasTheProductOfTheDiagonalBlockDeterminantsAsDeterminantHolds()
 
 // `map_pow`: a ring homomorphism φ satisfies φ (x ^ n) = (φ x) ^ n
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a ring homomorphism with powers on both sides (the std ring homomorphism theory has no power operation)
 
 pred aRingHomomorphismPreservesPowersHolds()
 
@@ -178,15 +187,24 @@ hole aLocallyConstantFunctionComposedWithAContinuousMapIsLocallyConstant cites "
   aLocallyConstantFunctionComposedWithAContinuousMapIsLocallyConstantHolds()
 
 // `pow_sub₀, zero_pow`: for a nonzero x and m ≤ n, x ^ (n - m) = x ^ n / x ^ m, and 0 ^ n = 0 for n ≠ 0
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the exponent `n - m` is written as the cofactor d with n = m + d, which is the same statement for m ≤ n; the group with zero is the std field
 
-pred aNonzeroPowerIdentityForAPowerOfAnElementAndZeroToANonzeroPowerIsZeroHolds()
+macro aNonzeroPowerIdentityForAPowerOfAnElementAndZeroToANonzeroPowerIsZeroHolds =
+  (forall x: field_power.Field;
+     field_power.nonzero(x) ->
+     forall m, d: field_power.Nat;
+       field_power.powerAtNatural(x, d) =
+         field_power.mul(field_power.powerAtNatural(x, peano.add(m, d)),
+           field_power.recip(field_power.powerAtNatural(x, m)))) and
+  (forall n: field_power.Nat;
+     n != field_power.ZERO_NAT ->
+     field_power.powerAtNatural(field_power.ZERO, n) = field_power.ZERO)
 
 hole aNonzeroPowerIdentityForAPowerOfAnElementAndZeroToANonzeroPowerIsZero cites "std/field/power.b4m:aNonzeroPowerIdentityForAPowerOfAnElementAndZeroToANonzeroPowerIsZero":
   aNonzeroPowerIdentityForAPowerOfAnElementAndZeroToANonzeroPowerIsZeroHolds()
 
 // `card_units, pow_card_eq_one`: for a finite field k, the group of units has |k| - 1 elements and a ^ (|k| - 1) = 1 for every unit a
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the cardinality of a finite field and of its group of units as a Fintype count
 
 pred theUnitsOfAFiniteFieldNumberOneFewerThanTheFieldAndEachUnitHasThatPowerOneHolds()
 
@@ -194,7 +212,7 @@ hole theUnitsOfAFiniteFieldNumberOneFewerThanTheFieldAndEachUnitHasThatPowerOne 
   theUnitsOfAFiniteFieldNumberOneFewerThanTheFieldAndEachUnitHasThatPowerOneHolds()
 
 // `Complex.isPrimitiveRoot_exp, IsPrimitiveRoot.eq_pow_of_pow_eq_one`: exp (2 π i / N) is a primitive N-th root of unity in ℂ for N ≠ 0, and every z with z ^ N = 1 is a power of it
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: IsPrimitiveRoot and roots of unity of a given order in a field (std has no primitive root of unity)
 
 pred aPrimitiveRootOfUnityOfAGivenOrderHasEveryRootOfUnityOfThatOrderAsAPowerHolds()
 
@@ -202,7 +220,7 @@ hole aPrimitiveRootOfUnityOfAGivenOrderHasEveryRootOfUnityOfThatOrderAsAPower ci
   aPrimitiveRootOfUnityOfAGivenOrderHasEveryRootOfUnityOfThatOrderAsAPowerHolds()
 
 // `IsUnit.of_pow_eq_one, MulChar.apply_ne_zero_iff, MulChar.pow_apply_coe, Complex.exp_nsmul`: x ^ n = 1 for n ≠ 0 makes x a unit, a multiplicative character is nonzero exactly on units, the power χ ^ a at a unit is the power of the value, and exp (n • z) = exp z ^ n
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: units of a monoid, multiplicative characters MulChar and their powers, and the complex exponential at a natural multiple
 
 pred anElementWithAPowerOneIsAUnitAndANonzeroValueOfAMultiplicativeCharacterIsAUnitAndExponentialOfAMultipleIsAPowerHolds()
 
@@ -210,7 +228,7 @@ hole anElementWithAPowerOneIsAUnitAndANonzeroValueOfAMultiplicativeCharacterIsAU
   anElementWithAPowerOneIsAUnitAndANonzeroValueOfAMultiplicativeCharacterIsAUnitAndExponentialOfAMultipleIsAPowerHolds()
 
 // `mul_pow, map_mul, map_pow, pow_mul, pow_right_comm, geom_sum_mul_of_one_le, one_pow`: powers of a product are the products of the powers, a multiplicative homomorphism respects products and powers, exponents multiply, and (∑ i < r, Q ^ i) * (Q - 1) = Q ^ r - 1
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: multiplicative characters MulChar and powers of a character (a bundle of power laws whose character part std lacks)
 
 pred aPowerOfAProductAndAMultiplicativeCharacterRespectProductsAndPowersHolds()
 
@@ -218,7 +236,7 @@ hole aPowerOfAProductAndAMultiplicativeCharacterRespectProductsAndPowers cites "
   aPowerOfAProductAndAMultiplicativeCharacterRespectProductsAndPowersHolds()
 
 // `Finsupp.sum_fintype, Finset.mul_sum, mul_mul_mul_comm`: the sum of a finitely supported function over a finite type is the full sum, a constant factor moves through a finite sum, and (a * b) * (c * d) = (a * c) * (b * d) in a commutative monoid
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: finitely supported functions on a finite type and sums over a Fintype (std sums run over sequences)
 
 pred aFiniteSumOverAFintypeIsTheFullSumAndAConstantFactorMovesThroughItHolds()
 
@@ -234,7 +252,7 @@ hole similarMatricesHaveTheSameCharacteristicPolynomialAndCharpolyOfAMapIsTheMap
   similarMatricesHaveTheSameCharacteristicPolynomialAndCharpolyOfAMapIsTheMapOfTheCharpolyHolds()
 
 // `Polynomial.exists_monic_irreducible_factor, Polynomial.squarefree_mul_iff, Polynomial.natDegree_mul, IsAlgClosed.exists_aeval_eq_zero, Irreducible.natDegree_pos`: a nonunit polynomial over a field has a monic irreducible factor, a product is squarefree exactly when the factors are squarefree and coprime, degrees add for nonzero factors, and an irreducible polynomial over an algebraically closed field has a root in it
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: squarefree polynomials, algebraic closure of a field and the root of an irreducible polynomial in it (std has no IsAlgClosed or Squarefree)
 
 pred aPolynomialOverAFieldHasAMonicIrreducibleFactorAndFactorizationRespectsSquarefreenessAndDegreeHolds()
 

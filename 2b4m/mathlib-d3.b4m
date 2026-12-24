@@ -7,6 +7,12 @@ theory hecke_basic <<< "lib/adelic/hecke-basic.b4m"
 theory unramified <<< "lib/weil/unramified.b4m"
 theory global <<< "lib/class-field/global.b4m"
 theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+theory exp <<< "std/complex/exp.b4m"
+theory scaling <<< "std/real/scaling.b4m"
+theory complex_series <<< "std/complex/sequence/series.b4m"
+theory real_series <<< "std/real/sequence/series.b4m"
 
 // `InfiniteGalois.fixingSubgroup_fixedField`: for a Galois extension of fields, a closed subgroup of the Galois group is the subgroup fixing its fixed field
 // opaque: Subgroup
@@ -169,7 +175,7 @@ hole theValuationOfADifferenceWithTheLargerTermIsTheLargerValue cites "std/field
   theValuationOfADifferenceWithTheLargerTermIsTheLargerValueHolds()
 
 // `zmultiplesHom_ker_eq, Int.mem_zmultiples_iff, addOrderOf`: the kernel of the map n to n times r is the integer multiples of the additive order of r
-// opaque: Int, Int.mem_zmultiples_iff
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; additive order of an element of an arbitrary additive group
 
 pred theKernelOfTheMapFromTheIntegersByAnElementIsTheMultiplesOfItsOrderHolds()
 
@@ -241,7 +247,7 @@ hole aMaximalIdealPulledBackToTheBaseIsTheMaximalIdealOverItsPrimeIdeal cites "s
   aMaximalIdealPulledBackToTheBaseIsTheMaximalIdealOverItsPrimeIdealHolds()
 
 // `squeeze_zero_norm, tendsto_norm_zero.rpow_const_nhds_zero`: a function whose norm is at most a function tending to zero tends to zero in norm, and a positive power of a function tending to zero tends to zero
-// opaque: tendsto_norm_zero.rpow_const_nhds_zero
+// opaque: std has no general topological-space, compactness or filter vocabulary; the statement ranges over arbitrary spaces and filters; Tendsto along an arbitrary filter into a normed group
 
 pred aFunctionBoundedByAFunctionTendingToZeroTendsToZeroHolds()
 
@@ -257,7 +263,7 @@ hole aClassGroupElementRaisedToTheClassNumberIsTrivial cites "std/field/number-f
   aClassGroupElementRaisedToTheClassNumberIsTrivialHolds()
 
 // `QuotientGroup.eq_one_iff, QuotientGroup.mk', MonoidHom.comap_ker`: the image of an element in the quotient by a subgroup is trivial exactly when the element lies in the subgroup, and the kernel of a composite with a homomorphism is the preimage of the kernel
-// opaque: MonoidHom, MonoidHom.comap_ker, QuotientGroup.eq_one_iff, QuotientGroup.mk
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; quotient by a subgroup of an arbitrary group, comap of a kernel
 
 pred aClassIsTrivialInAQuotientGroupExactlyWhenTheElementLiesInTheSubgroupHolds()
 
@@ -273,7 +279,7 @@ hole aTotallyComplexFieldHasNoRealComplexEmbedding cites "std/field/number-field
   aTotallyComplexFieldHasNoRealComplexEmbeddingHolds()
 
 // `QuotientGroup.lift`: a homomorphism trivial on a normal subgroup induces a homomorphism of the quotient with the same values
-// opaque: QuotientGroup.lift
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps
 
 pred aHomomorphismTrivialOnASubgroupFactorsThroughTheQuotientHolds()
 
@@ -281,7 +287,7 @@ hole aHomomorphismTrivialOnASubgroupFactorsThroughTheQuotient cites "std/group/f
   aHomomorphismTrivialOnASubgroupFactorsThroughTheQuotientHolds()
 
 // `isOfFinOrder_of_finite`: an element of a finite group has finite order
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; finiteness of a group
 
 pred everyElementOfAFiniteGroupHasFiniteOrderHolds()
 
@@ -305,7 +311,7 @@ hole aFiniteProductEqualsTheProductOverAnySetContainingTheSupport cites "std/mon
   aFiniteProductEqualsTheProductOverAnySetContainingTheSupportHolds()
 
 // `MulChar.one_apply`: the trivial multiplicative character takes the value one at a unit
-// opaque: MulChar.one_apply
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; multiplicative characters of an arbitrary ring
 
 pred theTrivialMultiplicativeCharacterTakesTheValueOneHolds()
 
@@ -339,9 +345,25 @@ hole theDedekindZetaFunctionHasASimplePoleAtOneWithNonzeroResidue cites "std/fie
   theDedekindZetaFunctionHasASimplePoleAtOneWithNonzeroResidueHolds()
 
 // `LSeriesSummable.of_re_le_re`: a Dirichlet series that is summable at s is summable at every point of real part at least that of s
-// opaque: LSeriesSummable.of_re_le_re
+// The Dirichlet series of a coefficient sequence f at s is the complex series whose i-th term is f (i + 1) / (i + 1)^s; the n = 0 term of Mathlib's `LSeries.term` is 0 and does not affect summability. Summable in ℂ is unconditional, so it is stated as summability of the series of moduli (`ma`, `mb`).
 
-pred aDirichletSeriesSummableAtAPointIsSummableAtEveryPointOfLargerRealPartHolds()
+macro aDirichletSeriesSummableAtAPointIsSummableAtEveryPointOfLargerRealPartHolds =
+  forall f: complex.Seq; forall s: complex.Complex; forall t: complex.Complex;
+  forall a: complex_series.Series; forall b: complex_series.Series; forall ma: real_series.Series;
+  forall mb: real_series.Series;
+    (forall i: peano.Nat;
+       complex_series.term(a, i) =
+         complex.div(complex.at(f, peano.succ(i)),
+           exp.pow(complex.fromReal(scaling.toReal(peano.succ(i))), s))) ->
+    (forall i: peano.Nat;
+       complex_series.term(b, i) =
+         complex.div(complex.at(f, peano.succ(i)),
+           exp.pow(complex.fromReal(scaling.toReal(peano.succ(i))), t))) ->
+    (forall i: peano.Nat; real_series.term(ma, i) = complex.abs(complex_series.term(a, i))) ->
+    (forall i: peano.Nat; real_series.term(mb, i) = complex.abs(complex_series.term(b, i))) ->
+    real_series.summable(ma) ->
+    real.lessOrEqual(complex.re(s), complex.re(t)) ->
+    real_series.summable(mb)
 
 hole aDirichletSeriesSummableAtAPointIsSummableAtEveryPointOfLargerRealPart cites "std/theories/dirichlet/lseries.b4m:aDirichletSeriesSummableAtAPointIsSummableAtEveryPointOfLargerRealPart":
   aDirichletSeriesSummableAtAPointIsSummableAtEveryPointOfLargerRealPartHolds()
@@ -355,7 +377,7 @@ hole theSumOverThePrimesAboveAPrimeOfRamificationIndexTimesInertiaDegreeIsTheDeg
   theSumOverThePrimesAboveAPrimeOfRamificationIndexTimesInertiaDegreeIsTheDegreeHolds()
 
 // `summable_of_sum_le, summable_partition`: a series of nonnegative terms whose finite partial sums are bounded is summable, and summability can be checked on the fibres of a partition
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: std sets, finite sums and sequences are over one ambient element sort or the naturals; the statement ranges over arbitrary finite index types; summability over the fibres of a partition of an arbitrary index type (only the natural-indexed first half exists)
 
 pred aSumOfNonnegativeTermsWithBoundedPartialSumsIsSummableHolds()
 
@@ -387,7 +409,7 @@ hole theComplexLogarithmOfOnePlusASmallNumberIsBounded cites "std/complex/exp.b4
   theComplexLogarithmOfOnePlusASmallNumberIsBoundedHolds()
 
 // `sum_Ioo_inv_sq_le`: the sum over an interval of the reciprocals of the squares of the integers is at most one
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: std sets, finite sums and sequences are over one ambient element sort or the naturals; the statement ranges over arbitrary finite index types; sums over an interval Ioo k n; the quoted bound is not the Mathlib one and needs the exact Lean statement
 
 pred aSumOfInverseSquaresOverAnIntervalIsBoundedByOneHolds()
 
@@ -526,7 +548,7 @@ hole theUnitCoefficientOfANonzeroPadicIntegerDividesItsValuationPart cites "std/
   theUnitCoefficientOfANonzeroPadicIntegerDividesItsValuationPartHolds()
 
 // `sub_dvd_pow_sub_pow`: x - y divides x^n - y^n in a commutative ring
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; arbitrary commutative ring
 
 pred aDifferenceDividesTheDifferenceOfPowersHolds()
 
@@ -534,47 +556,64 @@ hole aDifferenceDividesTheDifferenceOfPowers cites "std/ring/commutative.b4m:aDi
   aDifferenceDividesTheDifferenceOfPowersHolds()
 
 // `Nat.ModEq.gcd_eq`: if a is congruent to b modulo n then gcd a n = gcd b n
-// opaque: Nat, Nat.ModEq.gcd_eq
+// not expressed: n = 0 (then a ≡ b means a = b and the conclusion is trivial)
 
-pred congruentNaturalNumbersHaveTheSameGreatestCommonDivisorWithTheModulusHolds()
+macro congruentNaturalNumbersHaveTheSameGreatestCommonDivisorWithTheModulusHolds =
+  forall n: peano.Nat; forall a: peano.Nat; forall b: peano.Nat;
+    n != peano.ZERO -> peano.mod(a, n) = peano.mod(b, n) -> peano.gcd(a, n) = peano.gcd(b, n)
 
 hole congruentNaturalNumbersHaveTheSameGreatestCommonDivisorWithTheModulus cites "std/integer/mod-n.b4m:congruentNaturalNumbersHaveTheSameGreatestCommonDivisorWithTheModulus":
   congruentNaturalNumbersHaveTheSameGreatestCommonDivisorWithTheModulusHolds()
 
 // `Real.add_one_le_exp, Real.exp_add`: exp (a + b) = exp a * exp b, and x + 1 <= exp x
-// opaque: Real, Real.add_one_le_exp, Real.exp_add
 
-pred theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgumentHolds()
+macro theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgumentHolds =
+  (forall a: real.Real; forall b: real.Real;
+     real.exp(real.add(a, b)) = real.mul(real.exp(a), real.exp(b))) and
+  (forall x: real.Real; real.lessOrEqual(real.add(x, real.ONE), real.exp(x)))
 
 hole theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgument cites "std/real/exp.b4m:theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgument":
   theExponentialOfASumIsTheProductAndTheExponentialDominatesOnePlusTheArgumentHolds()
 
 // `Real.exp_one_lt_three`: exp 1 < 3
-// opaque: Real, Real.exp_one_lt_three
 
-pred theBaseOfTheNaturalLogarithmIsLessThanThreeHolds()
+macro theBaseOfTheNaturalLogarithmIsLessThanThreeHolds =
+  real.lessThan(real.exp(real.ONE), real.add(real.TWO, real.ONE))
 
 hole theBaseOfTheNaturalLogarithmIsLessThanThree cites "std/real/exp.b4m:theBaseOfTheNaturalLogarithmIsLessThanThree":
   theBaseOfTheNaturalLogarithmIsLessThanThreeHolds()
 
 // `Real.pi_gt_three`: 3 < π
-// opaque: Real, Real.pi_gt_three
 
-pred piIsGreaterThanThreeHolds()
+macro piIsGreaterThanThreeHolds = real.lessThan(real.add(real.TWO, real.ONE), real.pi())
 
 hole piIsGreaterThanThree cites "std/real/trig.b4m:piIsGreaterThanThree":
   piIsGreaterThanThreeHolds()
 
 // `hasSum_geometric_of_abs_lt_one, HasSum.mul_left`: a geometric series of ratio of absolute value below one sums to the closed form, and a constant multiple of a summable series sums to the multiple
-// opaque: HasSum, HasSum.mul_left
+// `HasSum` over ℝ is unconditional summation, stated as `sumsTo` together with summability of the series of moduli; `HasSum.mul_left` is stated over ℝ.
 
-pred aSubUnitGeometricSeriesSumsToTheClosedFormHolds()
+macro aSubUnitGeometricSeriesSumsToTheClosedFormHolds =
+  (forall s: real_series.Series; forall r: real.Real;
+     real.lessThan(real.abs(r), real.ONE) ->
+     (forall i: peano.Nat; real_series.term(s, i) = real.power(r, i)) ->
+     (real_series.sumsTo(s, real.recip(real.sub(real.ONE, r))) and
+      (forall m: real_series.Series;
+         (forall i: peano.Nat; real_series.term(m, i) = real.abs(real_series.term(s, i))) ->
+         real_series.summable(m)))) and
+  (forall s: real_series.Series; forall u: real_series.Series; forall c: real.Real;
+   forall total: real.Real; forall ms: real_series.Series;
+     real_series.sumsTo(s, total) ->
+     (forall i: peano.Nat; real_series.term(ms, i) = real.abs(real_series.term(s, i))) ->
+     real_series.summable(ms) ->
+     (forall i: peano.Nat; real_series.term(u, i) = real.mul(c, real_series.term(s, i))) ->
+     real_series.sumsTo(u, real.mul(c, total)))
 
 hole aSubUnitGeometricSeriesSumsToTheClosedForm cites "std/real/sequence/series/geometric.b4m:aSubUnitGeometricSeriesSumsToTheClosedForm":
   aSubUnitGeometricSeriesSumsToTheClosedFormHolds()
 
 // `hasSum_pnat_iff_hasSum_succ, hasSum_nat_add_iff'`: a series indexed by the positive integers has the sum of the series indexed by the naturals shifted by one, and dropping finitely many initial terms shifts the sum
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: std sets, finite sums and sequences are over one ambient element sort or the naturals; the statement ranges over arbitrary finite index types; sums indexed by the positive integers
 
 pred aSeriesOverThePositiveIntegersIsASeriesOverTheNaturalsShiftedByOneHolds()
 
@@ -622,7 +661,7 @@ hole theMellinTransformOfASumOfGaussiansIsTheGammaFactorTimesTheSum cites "std/c
   theMellinTransformOfASumOfGaussiansIsTheGammaFactorTimesTheSumHolds()
 
 // `summable_nat_rpow_inv, summable_pnat_iff_summable_nat, tsum_pnat_eq_tsum_of_eq_zero`: the series of n^(-s) converges for s above one, and a series over the positive integers with zero term at zero is the series over the naturals
-// opaque: tsum
+// opaque: std sets, finite sums and sequences are over one ambient element sort or the naturals; the statement ranges over arbitrary finite index types; sums indexed by the positive integers (only the natural-indexed series exists), tsum
 
 pred aPSeriesOverThePositiveIntegersConvergesAboveOneHolds()
 
@@ -630,7 +669,7 @@ hole aPSeriesOverThePositiveIntegersConvergesAboveOne cites "std/real/sequence/s
   aPSeriesOverThePositiveIntegersConvergesAboveOneHolds()
 
 // `IsCompact.exists_forall_le'`: a continuous real function on a nonempty compact set attains its minimum
-// opaque: IsCompact.exists_forall_le
+// opaque: std has no general topological-space, compactness or filter vocabulary; the statement ranges over arbitrary spaces and filters
 
 pred aContinuousFunctionOnACompactSetAttainsItsMinimumHolds()
 
@@ -638,7 +677,7 @@ hole aContinuousFunctionOnACompactSetAttainsItsMinimum cites "std/topology/compa
   aContinuousFunctionOnACompactSetAttainsItsMinimumHolds()
 
 // `hasSum_int_evenKernel, hasSum_int_cosKernel, hasSum_int_oddKernel, hasSum_int_sinKernel, evenKernel_functional_equation, oddKernel_functional_equation`: the even, odd, cosine and sine Jacobi theta kernels have their sums over the integers and satisfy the functional equation t -> 1/t
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the Jacobi theta kernels (even, odd, cosine, sine) are not defined in std
 
 pred theJacobiThetaKernelsSatisfyTheirFunctionalEquationsHolds()
 
@@ -662,7 +701,7 @@ hole theDiscreteFourierTransformOfAReflectedOrScaledFunctionIsTheReflectedOrScal
   theDiscreteFourierTransformOfAReflectedOrScaledFunctionIsTheReflectedOrScaledTransformHolds()
 
 // `MulChar.sum_eq_zero_of_ne_one`: the sum of a nontrivial multiplicative character over the finite group is zero
-// opaque: MulChar.sum_eq_zero_of_ne_one
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; multiplicative characters of an arbitrary finite group
 
 pred theSumOfANontrivialCharacterOverTheUnitsIsZeroHolds()
 
@@ -757,7 +796,7 @@ hole aSurjectiveContinuousHomomorphismFromASigmaCompactGroupIsAQuotientMapAndFac
   aSurjectiveContinuousHomomorphismFromASigmaCompactGroupIsAQuotientMapAndFactorsContinuousMapsThroughItHolds()
 
 // `Normal.quotient_commutative_iff_commutator_le, MonoidHom.isMulCommutative_of_isCyclic_of_ker_le_center, Subgroup.commutator_le`: a quotient is commutative exactly when its kernel contains the commutator subgroup, and a group that is cyclic modulo a central subgroup is commutative
-// opaque: MonoidHom, Subgroup, Subgroup.commutator_le
+// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; commutator subgroup, quotients, cyclicity modulo a central subgroup
 
 pred aGroupWhoseQuotientByAnElementOfTheCenterChainIsCyclicIsCommutativeAndCommutativeQuotientsContainTheCommutatorHolds()
 

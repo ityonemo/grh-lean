@@ -1,8 +1,19 @@
 // examples/grh-lean/2b4m/mathlib-p1.b4m — the Mathlib results the proofs of the theta lift to larger rank, the cyclic base change at an inert place and the local-global compatibility at tame level use,
-// each stated as an opaque nullary predicate whose comment quotes the statement.
+// each stated as a macro over std's vocabulary where std has it, and otherwise as an opaque nullary predicate whose comment quotes the statement and names what std lacks.
+
+theory peano <<< "std/peano.b4m"
+theory integer <<< "std/integer.b4m"
+theory primes <<< "std/primes.b4m"
+theory real <<< "std/real.b4m"
+theory real_power <<< "std/real/power.b4m"
+theory set <<< "std/set.b4m"
+theory group <<< "std/group.b4m"
+theory module <<< "std/ring/module.b4m"
+theory linear <<< "std/ring/module/linear.b4m"
+theory mathlib <<< "mathlib.b4m"
 
 // `Polynomial.eq_of_infinite_eval_eq`: two polynomials over an integral domain whose evaluations agree on an infinite set of points are equal
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the total evaluation of a polynomial and an infinite set of ring elements (sets are over the element sort)
 
 pred twoPolynomialsOverAnIntegralDomainThatAgreeAtInfinitelyManyPointsAreEqualHolds()
 
@@ -10,9 +21,11 @@ hole twoPolynomialsOverAnIntegralDomainThatAgreeAtInfinitelyManyPointsAreEqual c
   twoPolynomialsOverAnIntegralDomainThatAgreeAtInfinitelyManyPointsAreEqualHolds()
 
 // `Set.infinite_of_finite_compl`: in an infinite type a set with finite complement is infinite
-// opaque: the vocabulary of the quoted Mathlib statement
+// The type is std's element sort `set.Element`; the whole type is `complement(EMPTY_SET)`.
 
-pred aSetWithFiniteComplementInAnInfiniteTypeIsInfiniteHolds()
+macro aSetWithFiniteComplementInAnInfiniteTypeIsInfiniteHolds =
+  (not set.isFinite(set.complement(set.EMPTY_SET))) ->
+  forall s: set.Set; set.isFinite(set.complement(s)) -> (not set.isFinite(s))
 
 hole aSetWithFiniteComplementInAnInfiniteTypeIsInfinite cites "std/set/finite.b4m:aSetWithFiniteComplementInAnInfiniteTypeIsInfinite":
   aSetWithFiniteComplementInAnInfiniteTypeIsInfiniteHolds()
@@ -26,15 +39,20 @@ hole allButFinitelyManyPointsOfATypeDifferFromAGivenPoint cites "std/set/finite.
   allButFinitelyManyPointsOfATypeDifferFromAGivenPointHolds()
 
 // `LinearEquiv.eq_symm_apply`: for a linear equivalence e, x = e.symm y exactly when e x = y
-// opaque: the vocabulary of the quoted Mathlib statement
+// The linear equivalence e is the linear map `linear.phi` together with its inverse `inverseOfPhi`, given by the hypotheses that the two compose to the identity both ways.
 
-pred aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfYHolds()
+oper inverseOfPhi(y: linear.N) => linear.M
+
+macro aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfYHolds =
+  (forall y: linear.N; linear.phi(inverseOfPhi(y)) = y) ->
+  (forall x: linear.M; inverseOfPhi(linear.phi(x)) = x) ->
+  forall x: linear.M; forall y: linear.N; x = inverseOfPhi(y) iff linear.phi(x) = y
 
 hole aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfY cites "std/ring/module/equiv.b4m:aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfY":
   aLinearEquivalenceSendsXToYExactlyWhenXIsTheInverseImageOfYHolds()
 
 // `Polynomial.isMonicOfDegree_iff`: a polynomial is monic of degree n exactly when its degree is at most n and its coefficient at n is one
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the total natural degree and a monic-of-degree predicate over a commutative ring
 
 pred aPolynomialIsMonicOfDegreeNExactlyWhenItHasDegreeAtMostNAndLeadingCoefficientOneHolds()
 
@@ -42,7 +60,7 @@ hole aPolynomialIsMonicOfDegreeNExactlyWhenItHasDegreeAtMostNAndLeadingCoefficie
   aPolynomialIsMonicOfDegreeNExactlyWhenItHasDegreeAtMostNAndLeadingCoefficientOneHolds()
 
 // `Polynomial.natDegree_le_iff_coeff_eq_zero`: a polynomial has natural degree at most n exactly when every coefficient above n vanishes
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the total natural degree (std degree is junk at the zero polynomial) and hasDegreeAtMost is the right side by definition
 
 pred aPolynomialHasNaturalDegreeAtMostNExactlyWhenEveryHigherCoefficientVanishesHolds()
 
@@ -50,9 +68,13 @@ hole aPolynomialHasNaturalDegreeAtMostNExactlyWhenEveryHigherCoefficientVanishes
   aPolynomialHasNaturalDegreeAtMostNExactlyWhenEveryHigherCoefficientVanishesHolds()
 
 // `smul_left_inj`: for a nonzero vector x in a module without zero divisors, a • x = b • x exactly when a = b
-// opaque: the vocabulary of the quoted Mathlib statement
+// The module has no zero divisors: `NoZeroSMulDivisors R M` is the first hypothesis.
 
-pred scalarsActingOnANonzeroVectorAgreeExactlyWhenTheScalarsAreEqualHolds()
+macro scalarsActingOnANonzeroVectorAgreeExactlyWhenTheScalarsAreEqualHolds =
+  (forall c: module.Scalar; forall v: module.Module;
+     module.scale(c, v) = module.ZERO -> (c = module.ZERO_SCALAR or v = module.ZERO)) ->
+  forall a, b: module.Scalar; forall x: module.Module;
+    x != module.ZERO -> (module.scale(a, x) = module.scale(b, x) iff a = b)
 
 hole scalarsActingOnANonzeroVectorAgreeExactlyWhenTheScalarsAreEqual cites "std/ring/module/basic.b4m:scalarsActingOnANonzeroVectorAgreeExactlyWhenTheScalarsAreEqual":
   scalarsActingOnANonzeroVectorAgreeExactlyWhenTheScalarsAreEqualHolds()
@@ -90,7 +112,7 @@ hole theSetWhereTwoContinuousFunctionsIntoAHausdorffSpaceDifferIsOpen cites "std
   theSetWhereTwoContinuousFunctionsIntoAHausdorffSpaceDifferIsOpenHolds()
 
 // `LinearMap.exists_extend`: a linear map out of a submodule of a vector space over a field extends to a linear map on the whole space
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks a submodule as an object and a linear map as a quantifiable object
 
 pred aLinearMapOutOfASubmoduleOfAVectorSpaceExtendsToTheWholeSpaceHolds()
 
@@ -106,7 +128,7 @@ hole theProductOfLinearFactorsIsTheAlternatingSumOfTheElementarySymmetricFunctio
   theProductOfLinearFactorsIsTheAlternatingSumOfTheElementarySymmetricFunctionsOfTheRootsHolds()
 
 // `exists_prime_addOrderOf_dvd_card`: a prime dividing the order of a finite additive group is the order of some element (Cauchy)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks the cardinality of a whole group as a number (its group order is a listing relation on subgroups)
 
 pred aPrimeDividingTheOrderOfAFiniteAdditiveGroupIsTheOrderOfSomeElementHolds()
 
@@ -114,23 +136,26 @@ hole aPrimeDividingTheOrderOfAFiniteAdditiveGroupIsTheOrderOfSomeElement cites "
   aPrimeDividingTheOrderOfAFiniteAdditiveGroupIsTheOrderOfSomeElementHolds()
 
 // `Nat.exists_prime_and_dvd`: a natural number other than one has a prime divisor
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aNaturalNumberOtherThanOneHasAPrimeDivisorHolds()
+macro aNaturalNumberOtherThanOneHasAPrimeDivisorHolds =
+  forall n: peano.Nat;
+    n != peano.ONE -> exists p: peano.Nat; mathlib.isPrime(p) and peano.divides(p, n)
 
 hole aNaturalNumberOtherThanOneHasAPrimeDivisor cites "std/primes.b4m:aNaturalNumberOtherThanOneHasAPrimeDivisor":
   aNaturalNumberOtherThanOneHasAPrimeDivisorHolds()
 
 // `addOrderOf_eq_prime_iff`: an element of an additive group has prime order p exactly when p times it is zero and it is nonzero
-// opaque: the vocabulary of the quoted Mathlib statement
+// The additive group is std's group `group.Group`, written multiplicatively, so `p • x = 0` is `power(g, p) = E` and `x != 0` is `g != E`. The prime p is the integer prime `primes.isPrime(p)`, and `addOrderOf x = p` is the relation `hasOrder(g, p)`.
 
-pred anElementHasPrimeAdditiveOrderExactlyWhenItsMultipleByThePrimeVanishesAndItIsNonzeroHolds()
+macro anElementHasPrimeAdditiveOrderExactlyWhenItsMultipleByThePrimeVanishesAndItIsNonzeroHolds =
+  forall g: group.Group; forall p: integer.Int;
+    primes.isPrime(p) -> (group.hasOrder(g, p) iff (group.power(g, p) = group.E and g != group.E))
 
 hole anElementHasPrimeAdditiveOrderExactlyWhenItsMultipleByThePrimeVanishesAndItIsNonzero cites "std/group/order.b4m:anElementHasPrimeAdditiveOrderExactlyWhenItsMultipleByThePrimeVanishesAndItIsNonzero":
   anElementHasPrimeAdditiveOrderExactlyWhenItsMultipleByThePrimeVanishesAndItIsNonzeroHolds()
 
 // `Subgroup.finiteIndex_of_le`: a subgroup containing a finite index subgroup has finite index
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: std lacks a subgroup as an object and the index of a subgroup
 
 pred aSubgroupContainingAFiniteIndexSubgroupHasFiniteIndexHolds()
 
@@ -138,17 +163,20 @@ hole aSubgroupContainingAFiniteIndexSubgroupHasFiniteIndex cites "std/group/subg
   aSubgroupContainingAFiniteIndexSubgroupHasFiniteIndexHolds()
 
 // `zpow_right_strictMono₀`: for a real base above one the integer power map is strictly increasing
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred theIntegerPowerMapOfARealBaseAboveOneIsStrictlyIncreasingHolds()
+macro theIntegerPowerMapOfARealBaseAboveOneIsStrictlyIncreasingHolds =
+  forall a: real.Real;
+    real.lessThan(real.ONE, a) ->
+    forall m, n: integer.Int;
+      integer.lessThan(m, n) -> real.lessThan(real_power.power(a, m), real_power.power(a, n))
 
 hole theIntegerPowerMapOfARealBaseAboveOneIsStrictlyIncreasing cites "std/real/power.b4m:theIntegerPowerMapOfARealBaseAboveOneIsStrictlyIncreasing":
   theIntegerPowerMapOfARealBaseAboveOneIsStrictlyIncreasingHolds()
 
 // `Int.eq_one_of_dvd_one`: a nonnegative integer dividing one is one
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aNonnegativeIntegerDividingOneIsOneHolds()
+macro aNonnegativeIntegerDividingOneIsOneHolds =
+  forall a: integer.Int; integer.nonneg(a) -> integer.divides(a, integer.ONE) -> a = integer.ONE
 
 hole aNonnegativeIntegerDividingOneIsOne cites "std/integer/divisibility.b4m:aNonnegativeIntegerDividingOneIsOne":
   aNonnegativeIntegerDividingOneIsOneHolds()
@@ -162,25 +190,38 @@ hole theExponentialOfTheLogarithmOfANonzeroValueIsTheValue cites "std/field/valu
   theExponentialOfTheLogarithmOfANonzeroValueIsTheValueHolds()
 
 // `le_of_pow_le_pow_left₀`: for nonnegative reals a, b and a positive exponent n, a^n at most b^n gives a at most b
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aPowerInequalityForNonnegativeRealsGivesTheInequalityOfTheBasesHolds()
+macro aPowerInequalityForNonnegativeRealsGivesTheInequalityOfTheBasesHolds =
+  forall a, b: real.Real; forall n: peano.Nat;
+    real.lessOrEqual(real.ZERO, a) ->
+    real.lessOrEqual(real.ZERO, b) ->
+    n != peano.ZERO ->
+    real.lessOrEqual(real.power(a, n), real.power(b, n)) ->
+    real.lessOrEqual(a, b)
 
 hole aPowerInequalityForNonnegativeRealsGivesTheInequalityOfTheBases cites "std/real/power.b4m:aPowerInequalityForNonnegativeRealsGivesTheInequalityOfTheBases":
   aPowerInequalityForNonnegativeRealsGivesTheInequalityOfTheBasesHolds()
 
 // `pow_le_pow_left₀`: for nonnegative reals a at most b, a^n is at most b^n
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aNaturalPowerIsMonotoneOnTheNonnegativeRealsHolds()
+macro aNaturalPowerIsMonotoneOnTheNonnegativeRealsHolds =
+  forall a, b: real.Real; forall n: peano.Nat;
+    real.lessOrEqual(real.ZERO, a) ->
+    real.lessOrEqual(a, b) ->
+    real.lessOrEqual(real.power(a, n), real.power(b, n))
 
 hole aNaturalPowerIsMonotoneOnTheNonnegativeReals cites "std/real/power.b4m:aNaturalPowerIsMonotoneOnTheNonnegativeReals":
   aNaturalPowerIsMonotoneOnTheNonnegativeRealsHolds()
 
 // `Finite.card_subtype_lt`: a proper subset of a finite type has fewer elements
-// opaque: the vocabulary of the quoted Mathlib statement
+// The type is std's element sort `set.Element`; the whole type is `complement(EMPTY_SET)`, the subset is `s` and the missing point is `x`. `Nat.card` is the size in the sense of `set.hasSize`.
 
-pred aProperSubsetOfAFiniteTypeHasFewerElementsHolds()
+macro aProperSubsetOfAFiniteTypeHasFewerElementsHolds =
+  forall s: set.Set; forall n, m: peano.Nat;
+    set.hasSize(set.complement(set.EMPTY_SET), n) ->
+    set.hasSize(s, m) ->
+    (exists x: set.Element; (not set.member(x, s))) ->
+    peano.lessThan(m, n)
 
 hole aProperSubsetOfAFiniteTypeHasFewerElements cites "std/set/finite.b4m:aProperSubsetOfAFiniteTypeHasFewerElements":
   aProperSubsetOfAFiniteTypeHasFewerElementsHolds()

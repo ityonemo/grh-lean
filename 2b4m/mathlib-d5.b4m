@@ -1,5 +1,23 @@
 // examples/grh-lean/2b4m/mathlib-d5.b4m — the Mathlib results and Lib lemmas the proofs of the exchange, filling and trace leaves use, each stated as an opaque nullary predicate whose comment quotes the statement.
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory integer <<< "std/integer.b4m"
+theory group_order <<< "std/group/order.b4m"
+theory primes <<< "std/primes.b4m"
+theory ring_power <<< "std/ring/power.b4m"
+theory commutative <<< "std/ring/commutative.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Int = integer.Int
+sort Group = group_order.Group
+sort Ring = ring_power.Ring
+
+oper factorial = peano.factorial
+
+macro lessOrEqual(a, b) = peano.lessOrEqual(a, b)
+
 // `Matrix.nonsing_inv_mul_cancel_left`: for a matrix A with unit determinant, A⁻¹ * (A * B) = B
 // opaque: Matrix, Matrix.nonsing_inv_mul_cancel_left
 
@@ -10,6 +28,8 @@ hole aNonsingularMatrixCancelsOnTheLeftOfAProduct cites "std/matrix.b4m:aNonsing
 
 // `MulChar.inv_apply_eq_inv'`: for a multiplicative character χ of a ring into a field, χ⁻¹ a = (χ a)⁻¹
 // opaque: MulChar.inv_apply_eq_inv
+
+// opaque: std lacks MulChar of an arbitrary ring into a field (std/theories/dirichlet/character.b4m fixes one character mod a fixed modulus into ℂˣ)
 
 pred theInverseOfAMultiplicativeCharacterTakesTheInverseValueHolds()
 
@@ -51,6 +71,8 @@ hole theProductOfAProductOfTwoFamiliesIsTheProductOfTheProducts cites "std/monoi
 // `Subring.sum_mem`: a subring contains the sum over a finset of any family of its elements
 // opaque: Subring.sum_mem
 
+// opaque: std lacks a subring as an object (std/ring/subring.b4m does not exist) and a finite sum over a Finset of an arbitrary index type in a ring
+
 pred aSubringIsClosedUnderFiniteSumsHolds()
 
 hole aSubringIsClosedUnderFiniteSums cites "std/ring/subring.b4m:aSubringIsClosedUnderFiniteSums":
@@ -75,7 +97,12 @@ hole aSumOverASubsetIsTheSumOverTheSupersetWhenTheRestVanishes cites "std/ring/s
 // `Int.units_eq_one_or`: a unit u of ℤ equals 1 or -1
 // opaque: Int, Int.units_eq_one_or
 
-pred aUnitOfTheIntegersIsOneOrMinusOneHolds()
+// std states it as `divides(e, 1)` in std/integer/divides.b4m:dividesOneImpliesUnit
+
+macro aUnitOfTheIntegersIsOneOrMinusOneHolds =
+  forall u: Int;
+    (exists v: Int; integer.mul(u, v) = integer.ONE) ->
+    (u = integer.ONE or u = integer.neg(integer.ONE))
 
 hole aUnitOfTheIntegersIsOneOrMinusOne cites "std/integer.b4m:aUnitOfTheIntegersIsOneOrMinusOne":
   aUnitOfTheIntegersIsOneOrMinusOneHolds()
@@ -105,8 +132,7 @@ hole theNormOfAUnitaryElementOfACStarRingIsOne cites "std/matrix/positive.b4m:th
   theNormOfAUnitaryElementOfACStarRingIsOneHolds()
 
 // `abs_prod`: |∏ i ∈ s, f i| = ∏ i ∈ s, |f i|
-// opaque: finite products over a Finset
-// opaque: Finset, finite products over a Finset
+// opaque: std has no finite product over a Finset of an arbitrary index type for ℝ (only sums over an initial range of a sequence)
 
 pred theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValuesHolds()
 
@@ -116,7 +142,11 @@ hole theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValues cites "std/
 // `abs_div`: |a / b| = |a| / |b|
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAbsoluteValueOfAQuotientIsTheQuotientOfTheAbsoluteValuesHolds()
+// lost: the carrier is ℝ rather than a linearly ordered field; the case b = 0 is not stated, where both sides are 0 by Lean's total division
+
+macro theAbsoluteValueOfAQuotientIsTheQuotientOfTheAbsoluteValuesHolds =
+  forall a, b: Real;
+    real.nonzero(b) -> real.abs(real.div(a, b)) = real.div(real.abs(a), real.abs(b))
 
 hole theAbsoluteValueOfAQuotientIsTheQuotientOfTheAbsoluteValues cites "std/real/abs.b4m:theAbsoluteValueOfAQuotientIsTheQuotientOfTheAbsoluteValues":
   theAbsoluteValueOfAQuotientIsTheQuotientOfTheAbsoluteValuesHolds()
@@ -124,7 +154,10 @@ hole theAbsoluteValueOfAQuotientIsTheQuotientOfTheAbsoluteValues cites "std/real
 // `abs_sub`: |a - b| ≤ |a| + |b|
 // opaque: the vocabulary of the quoted Lean statement
 
-pred theAbsoluteValueOfADifferenceIsAtMostTheSumOfTheAbsoluteValuesHolds()
+// lost: the carrier is ℝ rather than a linearly ordered additive group
+
+macro theAbsoluteValueOfADifferenceIsAtMostTheSumOfTheAbsoluteValuesHolds =
+  forall a, b: Real; real.lessOrEqual(real.abs(real.sub(a, b)), real.add(real.abs(a), real.abs(b)))
 
 hole theAbsoluteValueOfADifferenceIsAtMostTheSumOfTheAbsoluteValues cites "std/real/abs.b4m:theAbsoluteValueOfADifferenceIsAtMostTheSumOfTheAbsoluteValues":
   theAbsoluteValueOfADifferenceIsAtMostTheSumOfTheAbsoluteValuesHolds()
@@ -132,7 +165,8 @@ hole theAbsoluteValueOfADifferenceIsAtMostTheSumOfTheAbsoluteValues cites "std/r
 // `Nat.factorial_le`: for m ≤ n, m! ≤ n!
 // opaque: Nat, Nat.factorial_le
 
-pred aFactorialIsMonotoneInItsArgumentHolds()
+macro aFactorialIsMonotoneInItsArgumentHolds =
+  forall m, n: Nat; lessOrEqual(m, n) -> lessOrEqual(factorial(m), factorial(n))
 
 hole aFactorialIsMonotoneInItsArgument cites "std/peano/factorial.b4m:aFactorialIsMonotoneInItsArgument":
   aFactorialIsMonotoneInItsArgumentHolds()
@@ -140,7 +174,15 @@ hole aFactorialIsMonotoneInItsArgument cites "std/peano/factorial.b4m:aFactorial
 // `le_self_pow₀`: for 1 ≤ a and n ≠ 0, a ≤ a ^ n
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds()
+// lost: the generality of an ordered semiring; the statement is given for the instances ℕ and ℝ, with a natural exponent
+
+macro aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds =
+  (forall a: Nat;
+     lessOrEqual(peano.ONE, a) ->
+     forall n: Nat; n != peano.ZERO -> lessOrEqual(a, peano.power(a, n))) and
+  (forall a: Real;
+     real.lessOrEqual(real.ONE, a) ->
+     forall n: Nat; n != peano.ZERO -> real.lessOrEqual(a, real.power(a, n)))
 
 hole aPowerWithBaseAtLeastOneIsAtLeastTheBase cites "std/monoid/ordering.b4m:aPowerWithBaseAtLeastOneIsAtLeastTheBase":
   aPowerWithBaseAtLeastOneIsAtLeastTheBaseHolds()
@@ -172,13 +214,32 @@ hole thePolynomialWithScaledRootsHasTheScaledRootsAsRoots cites "std/ring/polyno
 // `Commute.orderOf_mul_eq_right_of_forall_prime_mul_dvd`: for commuting x and y with x of finite order and for every prime p dividing orderOf y, p * orderOf x dividing orderOf y, the order of x * y is the order of y
 // opaque: the vocabulary of the quoted Lean statement
 
-pred aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds()
+// orderOf is std's relation `hasOrder(g, n)` (n is the least positive exponent killing g) together with `hasFiniteOrder(g)`;
+// orderOf y = 0 is the case "y has no finite order", where the hypothesis on primes holds vacuously and the conclusion says x * y has no finite order
+
+macro aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds =
+  forall x, y: Group;
+    group_order.op(x, y) = group_order.op(y, x) ->
+    group_order.hasFiniteOrder(x) ->
+    forall m: Int;
+      group_order.hasOrder(x, m) ->
+      ((forall n: Int;
+          group_order.hasOrder(y, n) ->
+          (forall p: Int;
+             primes.isPrime(p) ->
+             group_order.divides(p, n) ->
+             group_order.divides(group_order.mul(p, m), n)) ->
+          group_order.hasOrder(group_order.op(x, y), n)) and
+       ((not group_order.hasFiniteOrder(y)) ->
+        (not group_order.hasFiniteOrder(group_order.op(x, y)))))
 
 hole aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrder cites "std/group/order.b4m:aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrder":
   aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrderHolds()
 
 // `IsPrimitiveRoot.iff_orderOf, IsPrimitiveRoot.eq_orderOf, IsPrimitiveRoot.isOfFinOrder`: ξ is a primitive n-th root iff orderOf ξ = n, a primitive root has order n, and has finite order for n ≠ 0
 // opaque: IsPrimitiveRoot.eq_orderOf, IsPrimitiveRoot.iff_orderOf, IsPrimitiveRoot.isOfFinOrder
+
+// opaque: std lacks IsPrimitiveRoot over a monoid and a total orderOf (infinite order is 0); group/order.b4m has only the relation hasOrder over Int exponents, so the n = 0 case of iff_orderOf and the monoid generality are not expressible
 
 pred aPrimitiveRootHasTheOrderOfItsOrderFormulationHolds()
 
@@ -188,7 +249,12 @@ hole aPrimitiveRootHasTheOrderOfItsOrderFormulation cites "std/group/order.b4m:a
 // `sub_one_dvd_pow_sub_one`: x - 1 divides x ^ n - 1 in a commutative ring
 // opaque: the vocabulary of the quoted Lean statement
 
-pred oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds()
+// x - 1 ∣ x ^ n - 1 is `∃ c, x ^ n - 1 = (x - 1) * c`
+
+macro oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds =
+  forall x: Ring; forall n: Nat; exists c: Ring;
+    commutative.sub(ring_power.power(x, n), ring_power.ONE) =
+      ring_power.mul(commutative.sub(x, ring_power.ONE), c)
 
 hole oneLessThanAnIntegerDividesTheDifferenceOfItsPowers cites "std/divisibility.b4m:oneLessThanAnIntegerDividesTheDifferenceOfItsPowers":
   oneLessThanAnIntegerDividesTheDifferenceOfItsPowersHolds()

@@ -1,7 +1,25 @@
 // examples/grh-lean/2b4m/mathlib-e1.b4m — the Mathlib results the proofs of lib/weil use, each stated as an opaque nullary predicate whose comment quotes the statement.
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory exponential <<< "std/real/exp.b4m"
+theory series <<< "std/real/sequence/series.b4m"
+theory complex <<< "std/complex.b4m"
+theory modulus <<< "std/complex/modulus.b4m"
+theory finite <<< "std/set/finite.b4m"
+theory submodule <<< "std/ring/module/submodule.b4m"
+
+sort Nat = peano.Nat
+sort Real = real.Real
+sort Complex = modulus.Complex
+sort Series = series.Series
+sort Element = finite.Element
+sort Set = finite.Set
+
 // `map_indicator`: for an additive map L and a set s, L (Set.indicator s g x) = Set.indicator s (L ∘ g) x
 // opaque: Set.indicator, linear map applied to an indicator
+
+// opaque: std lacks Set.indicator and an additive map between types with a zero (std functions are single-sorted Fn on Element with no zero)
 
 pred theMapIndicatorMathlibFactHolds()
 
@@ -11,23 +29,33 @@ hole aLinearMapAppliedToAnIndicatorFunctionIsTheIndicatorOfTheMappedFunction cit
 // `Submodule.eq_of_le_of_finrank_eq,Submodule.exists_linearEquiv_restrict_eq`: for subspaces U ≤ U' of a finite-dimensional space with finrank U = finrank U', U = U'; and for subspaces U, U' of equal finite dimension there is a linear automorphism of the ambient space carrying U onto U'
 // opaque: Submodule, finrank, LinearEquiv, linear automorphism of the ambient space
 
+// opaque: std lacks subspaces as objects (std/ring/module/submodule.b4m has one fixed predicate inSubmodule), finrank of a subspace, and a linear automorphism of the ambient space
+
 pred theSubmoduleEqOfLeOfFinrankEqSubmoduleExistsLinearEquivRestrictEqMathlibFactHolds()
 
 hole aSubspaceOfTheSameFiniteDimensionAsASubspaceIsEqualToItAndEqualDimensionalSubspacesAreRelatedByAnAutomorphism cites "std/field/vector/dimension.b4m:aSubspaceOfTheSameFiniteDimensionAsASubspaceIsEqualToItAndEqualDimensionalSubspacesAreRelatedByAnAutomorphism":
   theSubmoduleEqOfLeOfFinrankEqSubmoduleExistsLinearEquivRestrictEqMathlibFactHolds()
 
 // `Finset.exists_subset_card_eq`: a finite set s with k ≤ s.card has a subset t ⊆ s with t.card = k
-// opaque: Finset
+// lost: the index type is std's one universe `Element`; a Finset is a finite Set and its card is the n with `hasSize`
 
-pred theFinsetExistsSubsetCardEqMathlibFactHolds()
+macro theFinsetExistsSubsetCardEqMathlibFactHolds =
+  forall s: Set; forall n, k: Nat;
+    finite.hasSize(s, n) ->
+    peano.lessOrEqual(k, n) ->
+    exists t: Set; finite.subset(t, s) and finite.hasSize(t, k)
 
 hole aFiniteSetOfCardinalityAtLeastKHasASubsetOfCardinalityK cites "std/set/finite.b4m:aFiniteSetOfCardinalityAtLeastKHasASubsetOfCardinalityK":
   theFinsetExistsSubsetCardEqMathlibFactHolds()
 
 // `Finset.filter_eq'`: for a finite set s and b, the elements of s equal to b form {b} if b ∈ s and ∅ otherwise
-// opaque: Finset.filter
+// lost: the index type is std's one universe `Element`; the filtered finset is any Set t whose members are the members of s equal to b
 
-pred theFinsetFilterEqPrimeMathlibFactHolds()
+macro theFinsetFilterEqPrimeMathlibFactHolds =
+  forall s, t: Set; forall b: Element;
+    (forall x: Element; finite.member(x, t) iff (finite.member(x, s) and x = b)) ->
+    ((finite.member(b, s) -> t = finite.singleton(b)) and
+     ((not finite.member(b, s)) -> t = finite.EMPTY_SET))
 
 hole aFilterByEqualityToAnElementIsTheSingletonWhenTheElementIsInTheSetAndEmptyOtherwise cites "std/set/finite.b4m:aFilterByEqualityToAnElementIsTheSingletonWhenTheElementIsInTheSetAndEmptyOtherwise":
   theFinsetFilterEqPrimeMathlibFactHolds()
@@ -49,9 +77,13 @@ hole aMonomialOfAMultivariatePolynomialHasExponentAtMostItsDegreeInTheVariableAn
   theMvPolynomialMonomialLeDegreeOfMvPolynomialEvalEqPrimeMathlibFactHolds()
 
 // `Real.add_one_le_exp,Real.log_le_self,Real.exp_nat_mul`: x + 1 ≤ exp x, log x ≤ x for x ≥ 0 and exp (n * x) = exp x ^ n
-// opaque: Real.exp, Real.log
+// lost: the case x = 0 of log x ≤ x, where Lean's total log gives log 0 = 0; std's log is guarded by 0 < x
 
-pred theRealAddOneLeExpRealLogLeSelfRealExpNatMulMathlibFactHolds()
+macro theRealAddOneLeExpRealLogLeSelfRealExpNatMulMathlibFactHolds =
+  (forall x: Real; real.lessOrEqual(real.add(x, real.ONE), real.exp(x))) and
+  (forall x: Real; real.lessThan(real.ZERO, x) -> real.lessOrEqual(real.log(x), x)) and
+  (forall n: Nat; forall x: Real;
+     real.exp(real.mul(real.toReal(n), x)) = real.power(real.exp(x), n))
 
 hole theExponentialOfARealIsAtLeastOnePlusItAndTheLogarithmIsAtMostTheArgument cites "std/real/exp.b4m:theExponentialOfARealIsAtLeastOnePlusItAndTheLogarithmIsAtMostTheArgument":
   theRealAddOneLeExpRealLogLeSelfRealExpNatMulMathlibFactHolds()
@@ -73,9 +105,13 @@ hole aMultivariatePolynomialIsTheSumOfItsHomogeneousComponentsAndEulerIdentityHo
   theMvPolynomialSumHomogeneousComponentMvPolynomialIsHomogeneousSumXMulPderivMathlibFactHolds()
 
 // `NormedSpace.expSeries_div_hasSum_exp,sum_le_exp_of_nonneg`: the exponential series ∑ x^n / n! has sum exp x, and for nonnegative terms a_i, ∑ a_i ≤ exp (∑ a_i)
-// opaque: NormedSpace.expSeries, Real.exp
+// lost: the normed space is ℝ; the finite sum over a Finset of nonnegative terms is the sum over the initial range of a series, which every finite family can be enumerated into
 
-pred theNormedSpaceExpSeriesDivHasSumExpsumLeExpOfNonnegMathlibFactHolds()
+macro theNormedSpaceExpSeriesDivHasSumExpsumLeExpOfNonnegMathlibFactHolds =
+  (forall x: Real; series.sumsTo(exponential.expSeries(x), real.exp(x))) and
+  (forall a: Series; forall k: Nat;
+     (forall i: Nat; real.lessOrEqual(real.ZERO, series.term(a, i))) ->
+     real.lessOrEqual(series.sumUpTo(a, k), real.exp(series.sumUpTo(a, k))))
 
 hole theExponentialSeriesOfAComplexNumberSumsToItsExponentialAndASumOfNonnegativeTermsIsAtMostItsExponential cites "std/real/exp.b4m:theExponentialSeriesOfAComplexNumberSumsToItsExponentialAndASumOfNonnegativeTermsIsAtMostItsExponential":
   theNormedSpaceExpSeriesDivHasSumExpsumLeExpOfNonnegMathlibFactHolds()
@@ -115,6 +151,8 @@ hole aFiniteIntegralBoundsTheLowerIntegralAndAConstantMultipleOfAnIntegrableFunc
 // `Submodule.exists_le_ker_of_notMem,Finsupp.mem_span_range_iff_exists_finsupp`: a vector outside a submodule is killed by no functional that vanishes on the submodule, and a member of a span of a family is a finite linear combination of the family
 // opaque: Submodule.span, Finsupp
 
+// opaque: std lacks subspaces as objects and linear functionals into the scalar field as objects (std/field/vector/linear.b4m has one fixed map phi into a second space N)
+
 pred theSubmoduleExistsLeKerOfNotMemFinsuppMemSpanRangeIffExistsFinsuppMathlibFactHolds()
 
 hole aVectorNotInASubspaceIsSeparatedByAFunctionalVanishingOnTheSubspaceAndSpanMembershipIsAFiniteCombination cites "std/field/vector/subspace.b4m:aVectorNotInASubspaceIsSeparatedByAFunctionalVanishingOnTheSubspaceAndSpanMembershipIsAFiniteCombination":
@@ -129,9 +167,13 @@ hole theComplexConjugateOfAnIntegrableFunctionIsIntegrable cites "std/real/integ
   theMeasureTheoryIntegrableConjMathlibFactHolds()
 
 // `Submodule.sum_smul_mem`: a submodule contains every finite combination ∑ c_i • x_i of its elements x_i
-// opaque: Submodule
+// std/ring/module/submodule.b4m:aSubmoduleHoldsEveryCombinationOfItsElements; lost: std's theory has one submodule predicate `inSubmodule` of one module, and the finite family is the first k entries of a sequence
 
-pred theSubmoduleSumSmulMemMathlibFactHolds()
+macro theSubmoduleSumSmulMemMathlibFactHolds =
+  forall c: submodule.ScalarSeq; forall s: submodule.ModuleSeq; forall k: Nat;
+    (forall i: Nat;
+       submodule.lessThanNat(i, k) -> submodule.inSubmodule(submodule.atModuleSeq(s, i))) ->
+    submodule.inSubmodule(submodule.combination(c, s, k))
 
 hole aSubmoduleIsClosedUnderFiniteScalarCombinations cites "std/ring/module.b4m:aSubmoduleIsClosedUnderFiniteScalarCombinations":
   theSubmoduleSumSmulMemMathlibFactHolds()
@@ -201,9 +243,13 @@ hole theIntegralOfAFunctionIsUnchangedByAMeasurePreservingChangeOfVariable cites
   theMeasureTheoryMeasurePreservingIntegralCompPrimeMathlibFactHolds()
 
 // `Units.coe_inv,RCLike.conj_mul'`: for a complex number z of norm one, z⁻¹ = conj z, and conj z * z = ‖z‖^2
-// opaque: Complex.conj, Complex.abs
+// lost: the field is ℂ rather than an RCLike field; `z⁻¹ = conj z` is stated with the hypothesis z ≠ 0, which a norm one number satisfies
 
-pred theUnitsCoeInvRCLikeConjMulPrimeMathlibFactHolds()
+macro theUnitsCoeInvRCLikeConjMulPrimeMathlibFactHolds =
+  forall z: Complex;
+    modulus.abs(z) = real.ONE ->
+    ((complex.nonzero(z) -> modulus.recip(z) = modulus.conj(z)) and
+     modulus.mul(modulus.conj(z), z) = modulus.fromReal(real.mul(modulus.abs(z), modulus.abs(z))))
 
 hole theInverseOfAUnitModulusComplexNumberIsItsConjugate cites "std/complex/modulus.b4m:theInverseOfAUnitModulusComplexNumberIsItsConjugate":
   theUnitsCoeInvRCLikeConjMulPrimeMathlibFactHolds()

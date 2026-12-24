@@ -1,5 +1,29 @@
 // examples/grh-lean/2b4m/mathlib-p3.b4m — the Mathlib results the proofs of `Lib/CM/{LocalHeight,MainTheorem,Sigma}` and the theta-function API use. Each is an opaque nullary predicate quoting the Mathlib statement, and a hole citing its std target.
 
+theory complex <<< "std/complex.b4m"
+theory complex_exp <<< "std/complex/exp.b4m"
+theory complex_power <<< "std/complex/power.b4m"
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+
+sort Complex = complex.Complex
+sort Real = real.Real
+sort Nat = peano.Nat
+sort Fn = complex.Fn
+
+const ZERO_REAL = real.ZERO
+
+oper apply = complex.apply
+oper sub = complex.sub
+oper mul = complex.mul
+oper abs = complex.abs
+oper exp = complex_exp.exp
+oper scaleNat = complex_exp.scaleNat
+oper powerAtNatural = complex_power.powerAtNatural
+
+pred isContinuousAt = complex.isContinuousAt
+pred lessThanReal = real.lessThan
+
 // `AnalyticOnNhd.eq_of_eventuallyEq`: two analytic functions on a connected open set that agree on a neighbourhood of a point agree everywhere
 // opaque: the vocabulary of the quoted Mathlib statement
 
@@ -17,15 +41,20 @@ hole mDifferentiableNearAPointIsAnalyticThere cites "std/complex/analytic.b4m:mD
   mDifferentiableNearAPointIsAnalyticThereHolds()
 
 // `ContinuousAt.eventually_ne`: a function continuous at z whose value at z differs from c is different from c at every point near z
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred mContinuousFunctionIsEventuallyDifferentFromAValueItAvoidsHolds()
+macro mContinuousFunctionIsEventuallyDifferentFromAValueItAvoidsHolds =
+  forall f: Fn; forall z: Complex; forall c: Complex;
+    isContinuousAt(f, z) ->
+    apply(f, z) != c ->
+    exists delta: Real;
+      lessThanReal(ZERO_REAL, delta) and
+      (forall w: Complex; lessThanReal(abs(sub(w, z)), delta) -> apply(f, w) != c)
 
 hole mContinuousFunctionIsEventuallyDifferentFromAValueItAvoids cites "std/topology/neighbourhood.b4m:mContinuousFunctionIsEventuallyDifferentFromAValueItAvoids":
   mContinuousFunctionIsEventuallyDifferentFromAValueItAvoidsHolds()
 
 // `deriv_comp_add_const`, `deriv_comp_mul_left`, `deriv_comp_const_sub`: the derivative of z ↦ f (a + z), f (c * z) and f (c - z) is the derivative of f at the image times the linear factor
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the total derivative `deriv` (value 0 where not differentiable); std has only the relation isDerivativeAt
 
 pred mDerivativeOfAFunctionComposedWithAnAffineMapHolds()
 
@@ -33,7 +62,7 @@ hole mDerivativeOfAFunctionComposedWithAnAffineMap cites "std/complex/continuity
   mDerivativeOfAFunctionComposedWithAnAffineMapHolds()
 
 // `Set.EqOn.deriv`, `Set.EqOn.iteratedDeriv_of_isOpen`: two functions equal on an open set have equal derivatives and equal iterated derivatives at each point of it
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: iterated derivatives and the total derivative; std has no iteratedDeriv
 
 pred mFunctionsEqualOnAnOpenSetHaveEqualDerivativesHolds()
 
@@ -41,7 +70,7 @@ hole mFunctionsEqualOnAnOpenSetHaveEqualDerivatives cites "std/complex/continuit
   mFunctionsEqualOnAnOpenSetHaveEqualDerivativesHolds()
 
 // `iteratedDeriv_fun_add`, `iteratedDeriv_fun_mul`, `iteratedDeriv_succ'`: the n-th derivative of a sum is the sum of the n-th derivatives, of a product is the Leibniz sum, and iteratedDeriv (n+1) f is iteratedDeriv n of deriv f
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: iterated derivatives and their Leibniz rule; std has no iteratedDeriv
 
 pred mIteratedDerivativeOfASumAndAProductHolds()
 
@@ -121,7 +150,7 @@ hole mModularFormsOfLevelOneAndNegativeWeightVanish cites "std/complex/modular/l
   mModularFormsOfLevelOneAndNegativeWeightVanishHolds()
 
 // `IsSepClosed.exists_pow_nat_eq`, `Complex.cpow_ofNat_inv_pow`: every complex number has an n-th root for n > 0 and (z^(1/n))^n = z
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: complex powers with a complex exponent (cpow); std has only natural and integer exponents
 
 pred mNthRootsInTheComplexNumbersHolds()
 
@@ -169,15 +198,16 @@ hole mHenselianLocalRingRootLifting cites "std/padic/henselian.b4m:mHenselianLoc
   mHenselianLocalRingRootLiftingHolds()
 
 // `Complex.exp_nsmul`: exp (n * z) = exp z ^ n
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the natural n acts through `scaleNat`, multiplication by its embedding in ℂ
 
-pred mExponentialOfAMultipleHolds()
+macro mExponentialOfAMultipleHolds =
+  forall n: Nat; forall z: Complex; exp(scaleNat(n, z)) = powerAtNatural(exp(z), n)
 
 hole mExponentialOfAMultiple cites "std/complex/exp.b4m:mExponentialOfAMultiple":
   mExponentialOfAMultipleHolds()
 
 // `Submodule.span_induction`, `closure_induction`, `Submodule.eq_span_singleton_of_mem_of_finrank_eq_one`, `Submodule.span_eq_top_of_card_eq_finrank`, `LinearIndependent.pair_iff'`, `Submodule.map_span_le`: induction over a span, a one-dimensional space is spanned by any nonzero member, and a linearly independent family of the size of the dimension spans
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: submodules as objects, closure induction and finrank; std's span is the set of linear combinations
 
 pred mSpanAndClosureInductionHolds()
 

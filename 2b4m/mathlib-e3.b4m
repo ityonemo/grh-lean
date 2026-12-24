@@ -1,15 +1,26 @@
 // examples/grh-lean/2b4m/mathlib-e3.b4m — the Mathlib results the proofs of the exchange leaves use, each stated as an opaque nullary predicate whose comment quotes the statement.
 
-// `Nat.card_Ico`: the number of naturals in the half-open interval [a, b) is b - a
-// opaque: Finset.Ico, Nat.card_Ico
+theory peano <<< "std/peano.b4m"
+theory peano_monus <<< "std/peano/monus.b4m"
+theory integer <<< "std/integer.b4m"
+theory finite <<< "std/set/finite.b4m"
 
-pred theNumberOfNaturalsInAHalfOpenIntervalIsTheDifferenceOfItsEndsHolds()
+// `Nat.card_Ico`: the number of naturals in the half-open interval [a, b) is b - a
+// The finset `Finset.Ico a b` is a set A whose elements are the numerals `finite.numeral(k)` with a ≤ k < b; its size is the truncated difference b - a.
+
+macro theNumberOfNaturalsInAHalfOpenIntervalIsTheDifferenceOfItsEndsHolds =
+  forall a: peano.Nat; forall b: peano.Nat; forall A: finite.Set;
+    (forall x: finite.Element;
+       finite.member(x, A) iff
+       (exists k: peano.Nat;
+          peano.lessOrEqual(a, k) and peano.lessThan(k, b) and x = finite.numeral(k))) ->
+    finite.size(A) = peano_monus.monus(b, a)
 
 hole theNumberOfNaturalsInAHalfOpenIntervalIsTheDifferenceOfItsEnds cites "std/set/cardinality.b4m:theNumberOfNaturalsInAHalfOpenIntervalIsTheDifferenceOfItsEnds":
   theNumberOfNaturalsInAHalfOpenIntervalIsTheDifferenceOfItsEndsHolds()
 
 // `Finset.card_equiv`: for a bijection e from a finset s onto a finset t, s and t have the same number of elements
-// opaque: Finset, Finset.card_equiv
+// opaque: std lacks a Finset of an arbitrary type; set size quantifies over bijections only through the sets of one Element sort (finite.bijectsOnto), and the statement is not given for finsets of arbitrary types
 
 pred aBijectionBetweenFiniteSetsPreservesTheNumberOfElementsHolds()
 
@@ -17,7 +28,7 @@ hole aBijectionBetweenFiniteSetsPreservesTheNumberOfElements cites "std/set/card
   aBijectionBetweenFiniteSetsPreservesTheNumberOfElementsHolds()
 
 // `Finset.card_attachFin`, `Finset.mem_attachFin`: the finset of a finset s of naturals below n, read as elements of Fin n, has as many elements as s, and contains exactly the indices that lie in s
-// opaque: Finset, Finset.attachFin, Fin, Finset.card_attachFin, Finset.mem_attachFin
+// opaque: std lacks Fin n as a type distinct from the set segment(n), and attachFin
 
 pred aFiniteSetOfNaturalsBelowABoundReadAsIndicesKeepsItsMembersAndItsSizeHolds()
 
@@ -41,15 +52,16 @@ hole theNumberOfElementsOfADisjointSumOfTypesIsTheSumOfTheNumbers cites "std/set
   theNumberOfElementsOfADisjointSumOfTypesIsTheSumOfTheNumbersHolds()
 
 // `Fintype.card_fin`: the number of elements of Fin n is n
-// opaque: Fin, Fintype.card, Fintype.card_fin
+// `Fin n` is the set `finite.segment(n)` of std; the number of its elements is `finite.size`.
 
-pred theNumberOfElementsOfTheStandardFiniteTypeIsItsBoundHolds()
+macro theNumberOfElementsOfTheStandardFiniteTypeIsItsBoundHolds =
+  forall n: peano.Nat; finite.size(finite.segment(n)) = n
 
 hole theNumberOfElementsOfTheStandardFiniteTypeIsItsBound cites "std/set/finite.b4m:theNumberOfElementsOfTheStandardFiniteTypeIsItsBound":
   theNumberOfElementsOfTheStandardFiniteTypeIsItsBoundHolds()
 
 // `Fin.exists_iff`: there is an element of Fin n satisfying p exactly when there are a natural i and a proof of i < n with p ⟨i, h⟩
-// opaque: Fin, Fin.exists_iff
+// opaque: std lacks quantification over a predicate on Fin n
 
 pred aStatementAboutSomeIndexOfAStandardFiniteTypeIsAStatementAboutSomeNaturalBelowItsBoundHolds()
 
@@ -57,9 +69,11 @@ hole aStatementAboutSomeIndexOfAStandardFiniteTypeIsAStatementAboutSomeNaturalBe
   aStatementAboutSomeIndexOfAStandardFiniteTypeIsAStatementAboutSomeNaturalBelowItsBoundHolds()
 
 // `units_ne_neg_self`: a unit of ℤ is not equal to its own negative
-// opaque: Int, units of Int, units_ne_neg_self
+// A unit of ℤ is an integer with a multiplicative inverse.
 
-pred aUnitOfTheIntegersIsNotItsOwnNegativeHolds()
+macro aUnitOfTheIntegersIsNotItsOwnNegativeHolds =
+  forall u: integer.Int;
+    (exists v: integer.Int; integer.mul(u, v) = integer.ONE) -> u != integer.neg(u)
 
 hole aUnitOfTheIntegersIsNotItsOwnNegative cites "std/integer.b4m:aUnitOfTheIntegersIsNotItsOwnNegative":
   aUnitOfTheIntegersIsNotItsOwnNegativeHolds()
@@ -73,7 +87,7 @@ hole aSumOverASubsetEqualsTheSumOverTheSupersetOfAgreeingTermsWhenTheRestVanishe
   aSumOverASubsetEqualsTheSumOverTheSupersetOfAgreeingTermsWhenTheRestVanishesHolds()
 
 // `Finset.sum_Ico_reflect`: for m ≤ n + 1, the sum of f (n - j) over j in [k, m) is the sum of f j over j in [n + 1 - m, n + 1 - k)
-// opaque: Finset.Ico, Finset.sum_Ico_reflect
+// opaque: std lacks a sum over an interval [k, m) of a function into an arbitrary additive commutative monoid
 
 pred aSumOverAnIntervalIsTheSumOverTheReflectedIntervalHolds()
 
@@ -81,9 +95,10 @@ hole aSumOverAnIntervalIsTheSumOverTheReflectedInterval cites "std/ring/sum.b4m:
   aSumOverAnIntervalIsTheSumOverTheReflectedIntervalHolds()
 
 // `tsub_tsub`: for naturals, a - b - c = a - (b + c)
-// opaque: truncated subtraction, tsub_tsub
 
-pred aDoubleTruncatedDifferenceIsTheTruncatedDifferenceOfTheSumHolds()
+macro aDoubleTruncatedDifferenceIsTheTruncatedDifferenceOfTheSumHolds =
+  forall a: peano.Nat; forall b: peano.Nat; forall c: peano.Nat;
+    peano_monus.monus(peano_monus.monus(a, b), c) = peano_monus.monus(a, peano.add(b, c))
 
 hole aDoubleTruncatedDifferenceIsTheTruncatedDifferenceOfTheSum cites "std/peano/monus.b4m:aDoubleTruncatedDifferenceIsTheTruncatedDifferenceOfTheSum":
   aDoubleTruncatedDifferenceIsTheTruncatedDifferenceOfTheSumHolds()
@@ -97,7 +112,7 @@ hole anElementLiesInAPrincipalIdealExactlyWhenTheGeneratorDividesIt cites "std/r
   anElementLiesInAPrincipalIdealExactlyWhenTheGeneratorDividesItHolds()
 
 // `Set.forall_mem_range`: a statement for every member of the range of f is a statement for f x at every x
-// opaque: Set.range, Set.forall_mem_range
+// opaque: std lacks quantification over a predicate and over functions of arbitrary type
 
 pred aStatementAboutTheRangeOfAFunctionIsAStatementAboutItsValuesHolds()
 

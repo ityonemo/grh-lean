@@ -20,6 +20,10 @@ theory reciprocity <<< "lib/cm/reciprocity.b4m"
 theory admissible_data <<< "new/data/admissible-data.b4m"
 theory mathlib_lib <<< "mathlib-lib.b4m"
 theory number_theory <<< "lib/general/number-theory.b4m"
+theory std_monoid_commutative <<< "std/monoid/commutative.b4m"
+theory std_peano <<< "std/peano.b4m"
+theory std_real <<< "std/real.b4m"
+theory std_series <<< "std/real/sequence/series.b4m"
 
 sort CMField = mathlib_lib.CMField
 sort Nat = mathlib_lib.Nat
@@ -381,7 +385,7 @@ proof
 qed
 
 // `mul_mem_cancel_right, Equiv.exists_congr`: for a member h of a subgroup, g h lies in the subgroup exactly when g does; and an existential statement over a type is unchanged by reindexing along a bijection
-// opaque: Subgroup, Equiv
+// opaque: a subgroup as an object, and a reindexing schema over a bijection of types (the statement bundles two lemmas)
 
 pred aSubgroupIsUnchangedByCancellingAMemberOnTheRightAndAnExistentialOverAGroupIsUnchangedByReindexingAlongABijectionHolds()
 
@@ -495,9 +499,15 @@ proof
 qed
 
 // `tsum_two_zpow_neg_add_one`: in [0, ∞] the sum over n of 2^(-(n+1)) equals 1
-// opaque: ENNReal, tsum, zpow
+// The term `2^(-(n+1))` is the real `t` with `t * 2^(n+1) = 1`, and the sum is the real series sum; a real series that sums to 1 has the extended-real tsum 1.
+// lost: the carrier [0, ∞]; the statement asserts convergence of the real series, which is stronger than the extended-real sum
 
-pred theSumOfTwoToTheMinusIndexPlusOneOverTheNaturalNumbersIsOneHolds()
+macro theSumOfTwoToTheMinusIndexPlusOneOverTheNaturalNumbersIsOneHolds =
+  forall s: std_series.Series;
+    (forall i: std_peano.Nat;
+       std_real.mul(std_series.term(s, i), std_real.power(std_real.TWO, std_peano.succ(i))) =
+         std_real.ONE) ->
+    std_series.sumsTo(s, std_real.ONE)
 
 hole theSumOfTwoToTheMinusIndexPlusOneOverTheNaturalNumbersIsOne cites "std/real/sequence/series.b4m:theSumOfTwoToTheMinusIndexPlusOneOverTheNaturalNumbersIsOne":
   theSumOfTwoToTheMinusIndexPlusOneOverTheNaturalNumbersIsOneHolds()
@@ -673,9 +683,15 @@ proof
 qed
 
 // `isUnit_iff_exists_inv'`: an element a of a commutative monoid is a unit exactly when some b has a b = 1
-// opaque: IsUnit
+// `IsUnit a` is written as the existence of a two-sided inverse.
 
-pred anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverseHolds()
+macro anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverseHolds =
+  forall a: std_monoid_commutative.Monoid;
+    (exists b: std_monoid_commutative.Monoid;
+       std_monoid_commutative.op(a, b) = std_monoid_commutative.E and
+       std_monoid_commutative.op(b, a) = std_monoid_commutative.E) iff
+    (exists b: std_monoid_commutative.Monoid;
+       std_monoid_commutative.op(a, b) = std_monoid_commutative.E)
 
 hole anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverse cites "std/monoid/unit.b4m:anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverse":
   anElementOfAMonoidIsAUnitExactlyWhenItHasATwoSidedInverseHolds()

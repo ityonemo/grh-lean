@@ -1,3 +1,11 @@
+// examples/grh-lean/2b4m/mathlib-e5.b4m — the Mathlib results the proofs use, each stated as a predicate whose comment quotes the statement.
+
+theory peano <<< "std/peano.b4m"
+theory peano_monus <<< "std/peano/monus.b4m"
+theory real <<< "std/real.b4m"
+theory real_exp <<< "std/real/exp.b4m"
+theory scaling <<< "std/real/scaling.b4m"
+
 // `MeasureTheory.Measure.mconv_assoc`, `mconv_dirac`, `dirac_mconv`, `mconv_dirac_one`, `dirac_mconv_dirac`, `mconv_zero`, `mconv_apply_eq_lintegral`, `Measure.map_map`: the convolution of s-finite measures on a group is associative, the unit mass at 1 is a two-sided unit, the unit mass at s convolves into translation, convolution with the zero measure is zero, and the convolution applied to a set is the lower integral of the translated measures
 // opaque: Measure, MeasureTheory.Measure.mconv, mconv_assoc, mconv_dirac, dirac_mconv
 
@@ -39,7 +47,7 @@ hole aClosedOrCompactSetIsBorelMeasurableAndMeasurableSetsAreClosedUnderIntersec
   aClosedOrCompactSetIsBorelMeasurableAndMeasurableSetsAreClosedUnderIntersectionPreimageAndIndexedProductHolds()
 
 // `Subgroup.mul_mem_cancel_right`, `Equiv.mulRight`, `inv_surjective`, `Subgroup.inv_mem`, `inv_mul_eq_iff_eq_mul`: in a group a subgroup contains a product with one of its elements exactly when it contains the other factor, inversion is a bijection, and a⁻¹ * b = c exactly when b = a * c
-// opaque: Subgroup, Subgroup.mul_mem_cancel_right, inv_surjective
+// opaque: std lacks subgroups as quantified objects of an arbitrary group
 
 pred theCosetsOfASubgroupCancelAProductAndInversionIsASurjectionOfAGroupHolds()
 
@@ -55,7 +63,7 @@ hole aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheF
   aMeasureOfASubsetOfANullSetIsNullAndALowerIntegralOverASetOnlyDependsOnTheFunctionOnItsSupportHolds()
 
 // `Finset.filter_gt_eq_Iio`, `Finset.prod_Iio_mul_eq_prod_Iic`, `Finset.filter_ge_eq_Iic`: over the naturals below a bound n, the product over indices a < n + 1 is the product over a < n times the factor at n
-// opaque: Finset, finite products over a Finset, Finset.prod_Iio_mul_eq_prod_Iic
+// opaque: std lacks a finite product of a function into an arbitrary commutative monoid over an index range
 
 pred theProductOverTheIndicesBelowANumberTimesTheFactorAtTheNumberIsTheProductOverTheIndicesUpToItHolds()
 
@@ -127,23 +135,30 @@ hole theExtendedNonnegativeRealsHaveInversesOfProductsAndPowersAndTheInverseCanc
   theExtendedNonnegativeRealsHaveInversesOfProductsAndPowersAndTheInverseCancelsAFiniteNonzeroFactorHolds()
 
 // `Real.exp_lt_exp`, `Real.exp_le_exp`: the real exponential is strictly monotone: exp x < exp y exactly when x < y, and exp x ≤ exp y exactly when x ≤ y
-// opaque: Real.exp, Real.exp_lt_exp
 
-pred theExponentialIsStrictlyMonotoneOnTheRealsHolds()
+macro theExponentialIsStrictlyMonotoneOnTheRealsHolds =
+  forall x: real.Real; forall y: real.Real;
+    (real.lessThan(real_exp.exp(x), real_exp.exp(y)) iff real.lessThan(x, y)) and
+    (real.lessOrEqual(real_exp.exp(x), real_exp.exp(y)) iff real.lessOrEqual(x, y))
 
 hole theExponentialIsStrictlyMonotoneOnTheReals cites "std/real/exp.b4m:theExponentialIsStrictlyMonotoneOnTheReals":
   theExponentialIsStrictlyMonotoneOnTheRealsHolds()
 
 // `Nat.cast_lt`, `Nat.cast_le`, `Nat.sub_add_cancel`: the cast of natural numbers into the reals preserves and reflects < and ≤, and n - m + m = n for m ≤ n
-// opaque: Nat.cast_lt, Nat.cast_le
+// The cast ℕ → ℝ is `scaling.toReal`; the truncated difference n - m is `peano_monus.monus`.
 
-pred theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTermHolds()
+macro theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTermHolds =
+  (forall m: peano.Nat; forall n: peano.Nat;
+     (real.lessThan(scaling.toReal(m), scaling.toReal(n)) iff peano.lessThan(m, n)) and
+     (real.lessOrEqual(scaling.toReal(m), scaling.toReal(n)) iff peano.lessOrEqual(m, n))) and
+  (forall m: peano.Nat; forall n: peano.Nat;
+     peano.lessOrEqual(m, n) -> peano.add(peano_monus.monus(n, m), m) = n)
 
 hole theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTerm cites "std/peano.b4m:theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTerm":
   theNaturalNumberCastIsStrictlyMonotoneAndNaturalSubtractionCancelsAnAddedTermHolds()
 
 // `orderOf_dvd_iff_zpow_eq_one`, `Int.natCast_dvd`, `Nat.not_dvd_of_pos_of_lt`: in a group the order of x divides n exactly when x ^ n = 1, divisibility of a natural number by an integer is divisibility of the integers, and a positive number below d is not divisible by d
-// opaque: orderOf, orderOf_dvd_iff_zpow_eq_one
+// opaque: std lacks the order of an element of an arbitrary group as a quantified object; the Int cast of a natural divisor and the bound are expressible
 
 pred theOrderOfAGroupElementDividesAnIntegerExactlyWhenThePowerIsTrivialAndANonzeroSmallNumberIsNotDivisibleHolds()
 
@@ -159,7 +174,7 @@ hole aMultipleOfAnElementOfAnIdealIsInTheIdeal cites "std/ring/ideal.b4m:aMultip
   aMultipleOfAnElementOfAnIdealIsInTheIdealHolds()
 
 // `map_pow`, `map_zpow`: a monoid homomorphism carries powers to powers of the image
-// opaque: MonoidHom, map_pow
+// opaque: std lacks monoid homomorphisms as quantified objects
 
 pred aMonoidHomomorphismCommutesWithIntegerPowersHolds()
 

@@ -31,6 +31,10 @@ theory shintani <<< "lib/local-gl/shintani.b4m"
 theory iwahori <<< "lib/local-gl/iwahori.b4m"
 theory compact_lift <<< "lib/weil/compact-lift.b4m"
 theory mathlib_lib <<< "mathlib-lib.b4m"
+theory std_monoid_commutative <<< "std/monoid/commutative.b4m"
+theory std_complex <<< "std/complex.b4m"
+theory std_real <<< "std/real.b4m"
+theory std_field_polynomial <<< "std/field/polynomial.b4m"
 theory number_theory <<< "lib/general/number-theory.b4m"
 
 sort CMField = mathlib_lib.CMField
@@ -87,7 +91,7 @@ hole aFunctionThatFactorsThroughASurjectionIsDeterminedByItsExtension cites "std
   aFunctionThatFactorsThroughASurjectionIsDeterminedByItsExtensionHolds()
 
 // `mem_span_of_iInf_ker_le_ker`: a linear functional whose kernel contains the common kernel of finitely many functionals lies in their span.
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: linear functionals and their span as objects (std/field/vector/linear.b4m fixes one map phi; it has no dual space)
 
 pred aFunctionalVanishingOnTheCommonKernelOfFinitelyManyFunctionalsIsTheirLinearCombinationHolds()
 
@@ -95,7 +99,7 @@ hole aFunctionalVanishingOnTheCommonKernelOfFinitelyManyFunctionalsIsTheirLinear
   aFunctionalVanishingOnTheCommonKernelOfFinitelyManyFunctionalsIsTheirLinearCombinationHolds()
 
 // `LinearMap.exists_extend`: a linear map out of a subspace of a vector space over a field extends to a linear map on the whole space.
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: subspaces and linear maps as objects (std fixes one map phi and has no subspace sort)
 
 pred aLinearMapOnASubspaceExtendsToTheWholeSpaceHolds()
 
@@ -111,17 +115,34 @@ hole aNumberFieldHasOnlyFinitelyManyPlacesOfBoundedNorm cites "std/field/number-
   forall K: NumberField; aNumberFieldHasOnlyFinitelyManyPlacesOfBoundedNormHolds(K)
 
 // `Circle.norm_coe`: a point of the unit circle, viewed in the complex numbers, has norm one.
-// opaque: the vocabulary of the quoted Mathlib statement
+// A point of `Circle` is a value of the opaque sort `UnitCircle`, read in the complex numbers by `unitCircleToComplex`; the modulus is std's `abs`.
+// lost: the subtype structure of `Circle` (its membership proof is the opaque sort)
 
-pred aPointOfTheUnitCircleHasNormOneHolds()
+// `Circle`, the unit circle in ℂ (to relocate to mathlib.b4m)
+
+sort UnitCircle
+
+// the coercion `Circle → ℂ` (to relocate to mathlib.b4m)
+
+oper unitCircleToComplex(c: UnitCircle) => std_complex.Complex
+
+macro aPointOfTheUnitCircleHasNormOneHolds =
+  forall c: UnitCircle; std_complex.abs(unitCircleToComplex(c)) = std_real.ONE
 
 hole aPointOfTheUnitCircleHasNormOne cites "std/complex/circle.b4m:aPointOfTheUnitCircleHasNormOne":
   aPointOfTheUnitCircleHasNormOneHolds()
 
 // `IsUnit.mul_iff`: in a commutative monoid a product is a unit exactly when both factors are units.
-// opaque: the vocabulary of the quoted Mathlib statement
+// `IsUnit a` is written as the existence of a two-sided inverse.
 
-pred aProductInACommutativeMonoidIsAUnitExactlyWhenBothFactorsAreHolds()
+macro isAUnitOfACommutativeMonoid(a) =
+  exists b: std_monoid_commutative.Monoid;
+    std_monoid_commutative.op(a, b) = std_monoid_commutative.E and
+    std_monoid_commutative.op(b, a) = std_monoid_commutative.E
+macro aProductInACommutativeMonoidIsAUnitExactlyWhenBothFactorsAreHolds =
+  forall a, b: std_monoid_commutative.Monoid;
+    isAUnitOfACommutativeMonoid(std_monoid_commutative.op(a, b)) iff
+    (isAUnitOfACommutativeMonoid(a) and isAUnitOfACommutativeMonoid(b))
 
 hole aProductInACommutativeMonoidIsAUnitExactlyWhenBothFactorsAre cites "std/monoid/unit.b4m:aProductInACommutativeMonoidIsAUnitExactlyWhenBothFactorsAre":
   aProductInACommutativeMonoidIsAUnitExactlyWhenBothFactorsAreHolds()
@@ -135,7 +156,7 @@ hole aProductOfLinearFactorsIsSeparableExactlyWhenTheRootsAreDistinct cites "std
   aProductOfLinearFactorsIsSeparableExactlyWhenTheRootsAreDistinctHolds()
 
 // `induction_on_primes`: a property of the natural numbers that holds at 0 and 1 and passes from p and a to p * a for a prime p holds everywhere.
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: quantification over a property of the natural numbers (a schema, not a macro)
 
 pred aPropertyThatPassesFromAnyNaturalNumberToItsProductWithAPrimeHoldsForAllNaturalNumbersHolds()
 
@@ -159,15 +180,19 @@ hole anElementCongruentToAUnitModuloTheIdealOfAnAdicallyCompleteRingIsAUnit cite
   anElementCongruentToAUnitModuloTheIdealOfAnAdicallyCompleteRingIsAUnitHolds()
 
 // `isUnit_of_dvd_unit`: an element dividing a unit is a unit.
-// opaque: the vocabulary of the quoted Mathlib statement
+// `a ∣ b` is `exists c; b = a * c`, in a commutative monoid.
 
-pred anElementDividingAUnitIsAUnitHolds()
+macro anElementDividingAUnitIsAUnitHolds =
+  forall a, b: std_monoid_commutative.Monoid;
+    (exists c: std_monoid_commutative.Monoid; b = std_monoid_commutative.op(a, c)) ->
+    isAUnitOfACommutativeMonoid(b) ->
+    isAUnitOfACommutativeMonoid(a)
 
 hole anElementDividingAUnitIsAUnit cites "std/monoid/unit.b4m:anElementDividingAUnitIsAUnit":
   anElementDividingAUnitIsAUnitHolds()
 
 // `IsPrimitiveRoot.eq_pow_of_pow_eq_one`: if z is a primitive n-th root of unity and w^n = 1 then w is a power of z.
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a primitive n-th root of unity predicate over a general domain (std has roots of unity only as cis(2 pi k / n) in the complex numbers)
 
 pred anElementOfOrderDividingNIsAPowerOfAPrimitiveNthRootHolds(n: Nat)
 
@@ -274,9 +299,16 @@ hole theInverseFourierTransformOfTheFourierTransformOfAnIntegrableFunctionIsTheF
   theInverseFourierTransformOfTheFourierTransformOfAnIntegrableFunctionIsTheFunctionHolds()
 
 // `pairwise_coprime_X_sub_C`: the polynomials X − c_i with pairwise distinct c_i are pairwise coprime.
-// opaque: the vocabulary of the quoted Mathlib statement
+// The injective family `s : ι → K` is read through its values `a`, `b` at two indices: pairwise coprime is the Bezout identity `u * (X − a) + v * (X − b) = 1` for each pair of distinct values.
+// lost: the index type ι (pairs of indices with distinct values are pairs of distinct field elements)
 
-pred theLinearFactorsAtDistinctPointsArePairwiseCoprimeHolds()
+macro theLinearFactorsAtDistinctPointsArePairwiseCoprimeHolds =
+  forall a, b: std_field_polynomial.Field;
+    a != b ->
+    exists u, v: std_field_polynomial.Poly;
+      std_field_polynomial.add(std_field_polynomial.mul(u, std_field_polynomial.linear(a)),
+        std_field_polynomial.mul(v, std_field_polynomial.linear(b))) =
+        std_field_polynomial.monomialOne
 
 hole theLinearFactorsAtDistinctPointsArePairwiseCoprime cites "std/field/polynomial/coprime.b4m:theLinearFactorsAtDistinctPointsArePairwiseCoprime":
   theLinearFactorsAtDistinctPointsArePairwiseCoprimeHolds()

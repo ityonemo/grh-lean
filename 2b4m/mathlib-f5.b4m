@@ -1,5 +1,9 @@
 // Mathlib needs of the f5 mirrors (new/{realplace,seesaw,forms,data,endgame}): each hole states one Mathlib lemma group and cites its std row.
 
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory complex <<< "std/complex.b4m"
+
 // `MeasureTheory.integral_mconv`: the Bochner integral of a function integrable against a convolution of measures is the iterated integral
 // opaque: MeasureTheory.integral_mconv
 
@@ -49,15 +53,16 @@ hole aCompositionOfDifferentiableMapsIsDifferentiableAndTheRealRestrictionOfACom
   aCompositionOfDifferentiableMapsIsDifferentiableAndTheRealRestrictionOfAComplexDifferentiableMapIsRealDifferentiableHolds()
 
 // `Complex.inv_eq_conj`: the inverse of a complex number of norm one is its conjugate
-// opaque: Complex.inv_eq_conj
+// the norm is complex.abs.
 
-pred theInverseOfAComplexNumberOfNormOneIsItsConjugateHolds()
+macro theInverseOfAComplexNumberOfNormOneIsItsConjugateHolds =
+  forall z: complex.Complex; complex.abs(z) = real.ONE -> complex.recip(z) = complex.conj(z)
 
 hole theInverseOfAComplexNumberOfNormOneIsItsConjugate cites "std/complex/modulus.b4m:theInverseOfAComplexNumberOfNormOneIsItsConjugate":
   theInverseOfAComplexNumberOfNormOneIsItsConjugateHolds()
 
 // `div_le_one₀`, `inv_mul_le_one₀`, `mul_le_one'`: a quotient by a positive real is at most one exactly when the numerator is at most the denominator and a product of factors each at most one is at most one
-// opaque: div_le_one₀, inv_mul_le_one₀, mul_le_one'
+// opaque: the quoted statement does not fix the shape of mul_le_one' (an ordered-monoid lemma) or the product (binary or over a family); not expressible faithfully from the quote
 
 pred aQuotientByAPositiveRealIsAtMostOneExactlyWhenTheNumeratorIsAtMostTheDenominatorAndAProductOfFactorsAtMostOneIsAtMostOneHolds()
 
@@ -73,7 +78,7 @@ hole aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAny
   aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds()
 
 // `orderOf_pow`, `orderOf_dvd_iff_pow_eq_one`: the order of a power of an element and the order divisibility criterion
-// opaque: orderOf_pow, orderOf_dvd_iff_pow_eq_one
+// opaque: orderOf as a total function (0 for an element of infinite order); std has the relation hasOrder and no totalizing function
 
 pred anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds()
 
@@ -81,15 +86,25 @@ hole anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThe
   anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds()
 
 // `Complex.isPrimitiveRoot_exp`: exp(2πi/n) is a primitive n-th root of unity for n nonzero
-// opaque: Complex.isPrimitiveRoot_exp
+// IsPrimitiveRoot ζ n is ζ^n = 1 and ζ^l = 1 implies n ∣ l, for natural l; 2πi/n is fullTurn / n; n != ZERO is the hypothesis n ≠ 0.
 
-pred theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds()
+macro theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds =
+  forall n: peano.Nat;
+    n != peano.ZERO ->
+    (complex.powerAtNatural(
+       complex.exp(complex.div(complex.fullTurn(), complex.fromReal(real.toReal(n)))), n) =
+       complex.ONE and
+     (forall l: peano.Nat;
+        complex.powerAtNatural(
+          complex.exp(complex.div(complex.fullTurn(), complex.fromReal(real.toReal(n)))), l) =
+          complex.ONE ->
+        peano.divides(n, l)))
 
 hole theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnity cites "std/complex/exp.b4m:theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnity":
   theComplexExponentialOfTwoPiITimesTheInverseOfNIsAPrimitiveRootOfUnityHolds()
 
 // `Nat.pow_right_inj`, `Nat.dvd_right_iff_eq`: powers of a prime with equal values have equal exponents
-// opaque: Nat.pow_right_inj, Nat.dvd_right_iff_eq
+// opaque: the quoted statement names two lemmas but states only injectivity of exponents; the divisibility half is not given, so the statement is not fixed
 
 pred aPowerOfAPrimeDeterminesItsExponentAndDividesAnotherExactlyWhenTheExponentsDivideHolds()
 
@@ -121,7 +136,7 @@ hole aMatrixIntegralAtAPlaceHasEntriesOfValuationAtMostOneAndAProductOfIntegralM
   aMatrixIntegralAtAPlaceHasEntriesOfValuationAtMostOneAndAProductOfIntegralMatricesIsIntegralHolds()
 
 // `Subgroup.map_mono`: the image of a subgroup under a group homomorphism is monotone in the subgroup
-// opaque: Subgroup.map_mono
+// opaque: Subgroup.map and quantification over subgroups and homomorphisms
 
 pred theImageOfAnInclusionOfSubgroupsUnderAHomomorphismIsAnInclusionOfImagesHolds()
 
@@ -129,7 +144,7 @@ hole theImageOfAnInclusionOfSubgroupsUnderAHomomorphismIsAnInclusionOfImages cit
   theImageOfAnInclusionOfSubgroupsUnderAHomomorphismIsAnInclusionOfImagesHolds()
 
 // `Ideal.mul_mem_right`: an ideal contains every multiple of each of its elements
-// opaque: Ideal.mul_mem_right
+// opaque: an ideal as a quantified object; std/ring/factor.b4m has one fixed predicate inIdeal with this as an axiom
 
 pred anIdealIsClosedUnderMultiplicationByAnyElementHolds()
 
@@ -145,7 +160,7 @@ hole aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesIn
   aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds()
 
 // `Submodule.sum_mem`, `Submodule.smul_mem`: a submodule is closed under finite sums and under scalar multiplication by ring elements
-// opaque: Submodule.sum_mem, Submodule.smul_mem
+// opaque: a submodule as a quantified object; std/ring/module/submodule.b4m has one fixed predicate inSubmodule with closure as axioms
 
 pred aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
 
@@ -169,7 +184,7 @@ hole theConjugateTransposeOfAProductIsTheReversedProductOfConjugateTransposesAnd
   theConjugateTransposeOfAProductIsTheReversedProductOfConjugateTransposesAndAMatrixWithAMultiplicativeInverseIsInvertibleHolds()
 
 // `Subgroup.index_ker`, `MonoidHom.range_eq_top`: the index of the kernel of a group homomorphism is the cardinality of its range, and a surjective homomorphism has full range
-// opaque: Subgroup.index_ker, MonoidHom.range_eq_top
+// opaque: Subgroup.index, ker and the cardinality of a range; std has no index of a subgroup and no homomorphism as an object
 
 pred theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds()
 
@@ -193,7 +208,7 @@ hole aCyclotomicFieldIsGeneratedByAPrimitiveRootAndTheCyclotomicPolynomialIsTheM
   aCyclotomicFieldIsGeneratedByAPrimitiveRootAndTheCyclotomicPolynomialIsTheMinimalPolynomialOfItsPrimitiveRootsHolds()
 
 // `map_one`, `map_div`: a group homomorphism sends the identity to the identity and a quotient to the quotient of the images
-// opaque: map_one, map_div
+// opaque: a group homomorphism as a quantified object; std/group/homomorphism.b4m fixes one phi between two fixed groups
 
 pred aHomomorphismSendsOneToOneAndAQuotientToTheQuotientOfTheImagesHolds()
 

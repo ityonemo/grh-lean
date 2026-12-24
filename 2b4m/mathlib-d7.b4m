@@ -58,12 +58,17 @@ theory character_lift_norm <<< "new/exchange/character-lift-norm.b4m"
 theory crude_modular_data <<< "new/exchange/crude-modular-data.b4m"
 theory grid_moduli <<< "new/exchange/grid-moduli.b4m"
 theory peano <<< "std/peano.b4m"
+theory finite <<< "std/set/finite.b4m"
+theory ring_homomorphism <<< "std/ring/homomorphism.b4m"
 theory mathlib <<< "mathlib.b4m"
 theory mathlib_lib <<< "mathlib-lib.b4m"
 
 sort FinitePlace = adele_topology.FinitePlace
 sort CMField = dual_pair.CMField
 sort Nat = peano.Nat
+sort Element = finite.Element
+sort Set = finite.Set
+sort Fn = finite.Fn
 
 macro isPrime(n) = mathlib.isPrime(n)
 
@@ -90,7 +95,13 @@ qed
 // `RingHom.map_dvd`: a ring homomorphism f satisfies f a ∣ f b whenever a ∣ b.
 // opaque: RingHom, RingHom.map_dvd
 
-pred aRingHomomorphismPreservesDivisibilityHolds()
+// lost: std's homomorphism theory fixes one map `phi` between two fixed rings A and B (no sort of homomorphisms), so the statement is about that map; a ∣ b is `∃ c, b = a * c`
+
+macro aRingHomomorphismPreservesDivisibilityHolds =
+  forall a, b: ring_homomorphism.A;
+    (exists c: ring_homomorphism.A; b = ring_homomorphism.mulA(a, c)) ->
+    exists d: ring_homomorphism.B;
+      ring_homomorphism.phi(b) = ring_homomorphism.mulB(ring_homomorphism.phi(a), d)
 
 hole aRingHomomorphismPreservesDivisibility cites "std/ring/homomorphism.b4m:aRingHomomorphismPreservesDivisibility":
   aRingHomomorphismPreservesDivisibilityHolds()
@@ -107,15 +118,18 @@ hole aNaturalNumberPrimeToThePrimeHasNormOneInThePadicIntegers cites "std/padic.
 // `IsPrimitiveRoot.map_of_injective`: if ζ is a primitive n-th root of unity and f is an injective ring homomorphism, then f ζ is a primitive n-th root of unity.
 // opaque: IsPrimitiveRoot.map_of_injective
 
+// opaque: std lacks IsPrimitiveRoot over a monoid and ring homomorphisms as objects (std/ring/homomorphism.b4m fixes one primitive map phi)
+
 pred aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphismHolds()
 
 hole aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphism cites "std/ring/root-of-unity.b4m:aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphism":
   aPrimitiveRootMapsToAPrimitiveRootUnderAnInjectiveRingHomomorphismHolds()
 
 // `Nat.Prime.eq_two_or_odd'`: a prime number is 2 or is odd.
-// opaque: Nat, Nat.Prime.eq_two_or_odd
+// the hypothesis that p is prime is carried by the citing hole; odd is `∃ m, p = 2 * m + 1`
 
-pred aPrimeIsTwoOrOddHolds(p: Nat)
+macro aPrimeIsTwoOrOddHolds(p) =
+  (p = peano.TWO) or (exists m: Nat; p = peano.succ(peano.mul(peano.TWO, m)))
 
 hole aPrimeIsTwoOrOdd cites "std/primes.b4m:aPrimeIsTwoOrOdd":
   forall p: Nat; isPrime(p) -> aPrimeIsTwoOrOddHolds(p)
@@ -159,9 +173,13 @@ hole aSumOverADisjointUnionOfFinitelyManyFinitePiecesIsTheSumOfTheSumsOfThePiece
   aSumOverADisjointUnionOfFinitelyManyFinitePiecesIsTheSumOfTheSumsOfThePiecesHolds()
 
 // `Function.Injective.exists_ne`: an injective function f on a type with more than one element has, for every value c, a point x with f x ≠ c.
-// opaque: Function.Injective.exists_ne
+// lost: the domain and codomain types are collapsed to std's one universe `Element`; the domain is the set A, the map f is injective on A, and "more than one element" is two distinct members of A
 
-pred anInjectiveFunctionFromAnInfiniteTypeMissesAnyGivenValueAtSomePointHolds()
+macro anInjectiveFunctionFromAnInfiniteTypeMissesAnyGivenValueAtSomePointHolds =
+  forall A: Set; forall f: Fn;
+    (exists a, b: Element; finite.member(a, A) and finite.member(b, A) and a != b) ->
+    finite.injectiveOn(f, A) ->
+    forall c: Element; exists x: Element; finite.member(x, A) and finite.apply(f, x) != c
 
 hole anInjectiveFunctionFromAnInfiniteTypeMissesAnyGivenValueAtSomePoint cites "std/function.b4m:anInjectiveFunctionFromAnInfiniteTypeMissesAnyGivenValueAtSomePoint":
   anInjectiveFunctionFromAnInfiniteTypeMissesAnyGivenValueAtSomePointHolds()
@@ -284,6 +302,8 @@ hole theDeterminantOfABlockMatrixWithAZeroBlockIsTheProductOfTheDeterminantsOfTh
 // `Finset.prod_add_ordered`, `Fintype.prod_sum`, `Finset.prod_fiberwise_eq_prod_filter`, `Finset.dvd_prod_of_mem`: a product over a finite set of sums expands as an ordered sum of products, a product may be taken over the fibres of a map, and each factor divides the product.
 // opaque: Finset, Fintype, Finset.dvd_prod_of_mem, Finset.prod_add_ordered, Finset.prod_fiberwise_eq_prod_filter, Fintype.prod_sum
 
+// opaque: std lacks a finite product and sum over a Finset or Fintype of an arbitrary index type in a commutative semiring (no std/ring/product.b4m)
+
 pred theProductOverASetOfPairwiseOrderedFactorsOfSumsExpandsAsTheOrderedSumOfProductsHolds()
 
 hole theProductOverASetOfPairwiseOrderedFactorsOfSumsExpandsAsTheOrderedSumOfProducts cites "std/monoid/product.b4m:theProductOverASetOfPairwiseOrderedFactorsOfSumsExpandsAsTheOrderedSumOfProducts":
@@ -339,6 +359,8 @@ hole aCoefficientRingOfThePadicIntegersIsAlgebraicAndFaithfulInTheTowerToTheComp
 // `Nat.card_congr`, `Setoid.quotientKerEquivRange`, `QuotientGroup.leftRel_eq`: a quotient of a group by a subgroup is in bijection with the range of any map whose fibres are the cosets, so the index of the subgroup is the cardinality of that range.
 // opaque: Nat, Nat.card_congr, QuotientGroup.leftRel_eq, Setoid.quotientKerEquivRange
 
+// opaque: std lacks the quotient of a group by a subgroup as an object and the index as a number; std/group/coset.b4m fixes one subgroup inSubgroup and has no map whose fibres are the cosets
+
 pred theIndexOfASubgroupIsTheCardinalityOfTheRangeOfAnyMapWhoseFibresAreItsCosetsHolds()
 
 hole theIndexOfASubgroupIsTheCardinalityOfTheRangeOfAnyMapWhoseFibresAreItsCosets cites "std/group/subgroup.b4m:theIndexOfASubgroupIsTheCardinalityOfTheRangeOfAnyMapWhoseFibresAreItsCosets":
@@ -362,6 +384,8 @@ hole theLinearFactorProductOfAnXPowerMinusAConstantAtARootOfUnityAndItsDerivativ
 
 // `tendsto_sum_range_one_div_nat_succ_atTop`, `Filter.Tendsto.atTop_mul_const_of_neg`, `exists_pow_lt_of_lt_one`, `exists_pow_btwn`: the partial sums of 1/(n+1) tend to infinity, multiplication of such a sequence by a negative constant tends to minus infinity, and for 0 < x < 1 some power of x is below any positive bound and between any two positive bounds one of its powers lies.
 // opaque: Filter, Tendsto, Filter.Tendsto.atTop_mul_const_of_neg
+
+// opaque: std lacks limits tending to ±infinity (Filter.Tendsto atTop/atBot) and the harmonic partial sums diverging (no std/real/sequence/series/harmonic.b4m)
 
 pred theLimitOfTheSumOfReciprocalsMultipliedByANegativeConstantIsMinusInfinityAndPowersOfANumberBelowOneCanBeSqueezedBetweenGivenBoundsHolds()
 
@@ -419,6 +443,8 @@ qed
 
 // `Finset.prod_dvd_of_coprime`, `Polynomial.pairwise_coprime_X_sub_C`, `Polynomial.map_prod`, `dvd_iff_isRoot`: if pairwise coprime elements each divide a, their product divides a; the linear factors X - c over an injective family of distinct constants are pairwise coprime; a polynomial map commutes with finite products; X - c divides a polynomial exactly when c is a root.
 // opaque: Finset, Polynomial, Finset.prod_dvd_of_coprime, Polynomial.map_prod, Polynomial.pairwise_coprime_X_sub_C
+
+// opaque: std lacks a finite product over a Finset of an arbitrary index type, polynomial rings over an arbitrary commutative ring with the map of a polynomial along a ring homomorphism, and ring homomorphisms as objects
 
 pred aFamilyOfPairwiseCoprimeFactorsDividingAnElementHasProductDividingItHolds()
 
@@ -1048,6 +1074,8 @@ qed
 // `normal_of_index_eq_two`, `mul_mem_iff_of_index_two`, `Nat.card_le_card_of_injective`, `IsAddCyclic.card_nsmulAddMonoidHom_ker`: a subgroup of index two is normal, a product g h lies in it exactly when g and h lie in it or both lie outside, an injection of finite sets does not increase the cardinality, and the kernel of multiplication by n on a finite cyclic group has at most n elements.
 // opaque: MonoidHom, Nat, IsAddCyclic.card_nsmulAddMonoidHom_ker, Nat.card_le_card_of_injective
 
+// opaque: std lacks the index of a subgroup as a number (std/group/lagrange.b4m has listings and a fixed inSubgroup), the kernel of multiplication by n on a cyclic group as a counted object, and a cardinality of a finite type under an injection
+
 pred aSubgroupOfIndexTwoIsNormalAndAnElementOutsideItMultipliesIntoItExactlyWhenTheOtherFactorIsOutsideHolds()
 
 hole aSubgroupOfIndexTwoIsNormalAndAnElementOutsideItMultipliesIntoItExactlyWhenTheOtherFactorIsOutside cites "std/group/subgroup.b4m:aSubgroupOfIndexTwoIsNormalAndAnElementOutsideItMultipliesIntoItExactlyWhenTheOtherFactorIsOutside":
@@ -1203,6 +1231,8 @@ hole theNormOnTheAlgebraicClosureOfThePadicsExtendsThePadicNormOfTheRationals ci
 
 // `Nat.prod_pow_prime_padicValNat`, `Real.log_prod`, `Real.log_div`, `padicValRat`: a nonzero rational whose numerator and denominator are below M is, up to sign, the product over the primes below M of p to its p-adic valuation, and the logarithm of a finite product of positive numbers is the sum of the logarithms.
 // opaque: Nat, Real, Nat.prod_pow_prime_padicValNat, Real.log_div, Real.log_prod
+
+// opaque: std lacks the p-adic valuation of a rational, a finite product over the primes below a bound, and the logarithm of a finite product (std/real has log of one argument and no finite product over a Finset)
 
 pred aNaturalNumberBelowTheBoundIsTheProductOfTheSuitablePowersOfItsPrimesAndTheLogarithmOfAProductIsTheSumOfLogarithmsHolds()
 
@@ -1401,6 +1431,8 @@ qed
 // `Nat.factorial_le`, `Nat.factorial_mul_ascFactorial`, `Nat.ascFactorial_le_pow_add`, `Real.log_mul`, `Real.log_nonneg`: n! ≤ m! for n ≤ m, n! times the ascending factorial of n of length k is (n+k)!, the ascending factorial of n of length k is at most (n+k)^k, the logarithm of a product of nonzero reals is the sum of the logarithms, and the logarithm of a number at least one is nonnegative.
 // opaque: Nat, Real, Nat.ascFactorial_le_pow_add, Nat.factorial_le, Nat.factorial_mul_ascFactorial, Real.log_mul, Real.log_nonneg
 
+// opaque: std lacks the ascending factorial Nat.ascFactorial (the factorial is std/peano/factorial.b4m, ℝ log is std/real/exp/analytic.b4m); the statement bundles five lemmas and three need ascFactorial
+
 pred theFactorialIsMonotoneAndTheProductOfAFactorialAndAnAscendingFactorialIsTheLargerFactorialHolds()
 
 hole theFactorialIsMonotoneAndTheProductOfAFactorialAndAnAscendingFactorialIsTheLargerFactorial cites "std/peano/factorial.b4m:theFactorialIsMonotoneAndTheProductOfAFactorialAndAnAscendingFactorialIsTheLargerFactorial":
@@ -1475,6 +1507,8 @@ qed
 // `tsum_of_norm_bounded`, `hasSum_geometric_two'`, `Function.Injective.tsum_eq`, `le_norm_self`: a series whose terms are bounded in norm by those of a convergent series has norm at most that sum, the geometric series with ratio one half has the stated sum, a series is unchanged by reindexing along an injective shift whose range contains the support, and a real is at most its norm.
 // opaque: tsum, Function.Injective.tsum_eq
 
+// opaque: std lacks tsum over a normed space with a norm bound (std/real/sequence/series has no comparison file) and the reindexing of a sum along an injective map of the index
+
 pred aSeriesWithTermsBoundedByAGeometricSeriesIsBoundedByItsSumAndASeriesIsUnchangedByAnInjectiveShiftOfTheIndexHolds()
 
 hole aSeriesWithTermsBoundedByAGeometricSeriesIsBoundedByItsSumAndASeriesIsUnchangedByAnInjectiveShiftOfTheIndex cites "std/real/sequence/series.b4m:aSeriesWithTermsBoundedByAGeometricSeriesIsBoundedByItsSumAndASeriesIsUnchangedByAnInjectiveShiftOfTheIndex":
@@ -1482,6 +1516,8 @@ hole aSeriesWithTermsBoundedByAGeometricSeriesIsBoundedByItsSumAndASeriesIsUncha
 
 // `Odd.of_dvd_nat`, `orderOfDvdIffPowEqOne`, `Nat.le_pow_clog`: a divisor of an odd natural number is odd, g^n = 1 exactly when orderOf g divides n, and b is at most the base to the power of its ceiling logarithm.
 // opaque: Nat, Nat.le_pow_clog, Odd.of_dvd_nat
+
+// opaque: std lacks the ceiling logarithm Nat.clog and a total orderOf (std/group/order.b4m has the relation hasOrder only, with no value for an element of infinite order)
 
 pred anOddNumberHasOnlyOddDivisorsAndAPowerOfAnOrderIsOneExactlyWhenTheOrderDividesTheExponentHolds()
 
@@ -2683,6 +2719,10 @@ qed
 // `Real.rpow_nonneg`, `Real.rpow_sum_of_pos`, `nsmul_eq_mul`, `one_nsmul`: a nonnegative base to a real power is nonnegative, a positive base to a finite sum of exponents is the product of the powers, and the natural multiple n times x is the cast of n times x, with 1 times x equal to x.
 // opaque: Real, Real.rpow_nonneg, Real.rpow_sum_of_pos
 
+// opaque: std lacks a finite sum over a Finset of exponents and the natural multiple nsmul as a separate operation; the statement bundles rpow_nonneg, rpow_sum_of_pos and nsmul_eq_mul
+
+// opaque: std's real power `pow` is guarded by 0 < base, so rpow_nonneg at base 0 (Lean's total rpow) is not expressible; std also lacks the natural multiple nsmul as an operation distinct from multiplication by the cast
+
 pred theRealPowerOfAProductOfPositivesIsTheSumOfThePowersHolds()
 
 hole theRealPowerOfAProductOfPositivesIsTheSumOfThePowers cites "std/real/power.b4m:theRealPowerOfAProductOfPositivesIsTheSumOfThePowers":
@@ -2690,6 +2730,8 @@ hole theRealPowerOfAProductOfPositivesIsTheSumOfThePowers cites "std/real/power.
 
 // `Finset.sum_range_sub'`, `Finset.sum_congr`, `Finset.sum_range`: the sum over range n of f i minus f (i+1) is f 0 minus f n, sums of termwise equal functions are equal, and a sum over Fin n is the sum over range n.
 // opaque: Fin n, Finset, Finset.sum_congr, Finset.sum_range, Finset.sum_range_sub
+
+// opaque: std lacks the sum over Fin n and Finset.sum_range (std/real/sequence/series.b4m has sumUpTo over a Series only, and no Fin n type)
 
 pred theSumOfTheRangeIncrementsTelescopesHolds()
 

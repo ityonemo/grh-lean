@@ -2,6 +2,12 @@
 // each stated as an opaque nullary predicate whose comment quotes the statement.
 
 theory local_duality <<< "lib/class-field/local-duality.b4m"
+theory peano <<< "std/peano.b4m"
+theory real <<< "std/real.b4m"
+theory integer <<< "std/integer.b4m"
+theory group <<< "std/group.b4m"
+theory analytic <<< "std/real/exp/analytic.b4m"
+theory polynomial <<< "std/ring/polynomial.b4m"
 
 // `aComplexConjugationSquaresToTheIdentity`: [Lean: lemma IsComplexConj.mul_self (h : IsComplexConj c) : c * c = 1]
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -42,7 +48,7 @@ hole theModularCyclotomicCharacterIsTheExponentOfTheGaloisActionOnRootsOfUnity c
   theModularCyclotomicCharacterIsTheExponentOfTheGaloisActionOnRootsOfUnityHolds()
 
 // `aPrimitiveRootHasInjectivePowersModuloItsOrder`: for a primitive N-th root ζ, ζ^i = ζ^j implies i ≡ j modulo N (`IsPrimitiveRoot.pow_inj`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: IsPrimitiveRoot in a general commutative ring; std has no primitive-root notion for an arbitrary ring, and a ℂ-only form would be weaker
 
 pred aPrimitiveRootHasInjectivePowersModuloItsOrderHolds()
 
@@ -50,9 +56,13 @@ hole aPrimitiveRootHasInjectivePowersModuloItsOrder cites "std/field/cyclotomic.
   aPrimitiveRootHasInjectivePowersModuloItsOrderHolds()
 
 // `aPowerOfAnElementOfFiniteOrderDependsOnlyOnTheExponentModuloTheOrder`: for x with x^N = 1, x^a = x^(a mod N) (`pow_eq_pow_mod`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the case N = 0, where Lean's a % 0 = a makes the conclusion trivial; N != ZERO is assumed because peano.mod is guarded.
 
-pred aPowerOfAnElementOfFiniteOrderDependsOnlyOnTheExponentModuloTheOrderHolds()
+macro aPowerOfAnElementOfFiniteOrderDependsOnlyOnTheExponentModuloTheOrderHolds =
+  forall x: group.Group; forall N: peano.Nat; forall a: peano.Nat;
+    N != peano.ZERO ->
+    group.power(x, integer.toInt(N)) = group.E ->
+    group.power(x, integer.toInt(a)) = group.power(x, integer.toInt(peano.mod(a, N)))
 
 hole aPowerOfAnElementOfFiniteOrderDependsOnlyOnTheExponentModuloTheOrder cites "std/group/power.b4m:aPowerOfAnElementOfFiniteOrderDependsOnlyOnTheExponentModuloTheOrder":
   aPowerOfAnElementOfFiniteOrderDependsOnlyOnTheExponentModuloTheOrderHolds()
@@ -66,7 +76,7 @@ hole anAlgebraicallyClosedFieldOfCharacteristicZeroHasAPrimitiveRootOfEveryOrder
   anAlgebraicallyClosedFieldOfCharacteristicZeroHasAPrimitiveRootOfEveryOrderHolds()
 
 // `aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTerm`: in a commutative ring x^2 divides (x + y)^n − y^n − n y^(n−1) x (`sq_dvd_add_pow_sub_sub`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the natural-number cast into an arbitrary commutative ring (n • y^(n-1)); std/ring has no cast of ℕ
 
 pred aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTermHolds()
 
@@ -122,7 +132,7 @@ hole anElementOfTheRationalsModuloTheIntegersKilledByNIsTheImageOfTheCyclicGroup
   anElementOfTheRationalsModuloTheIntegersKilledByNIsTheImageOfTheCyclicGroupOfOrderNHolds()
 
 // `aMapOutOfAQuotientIsInjectiveWhenItsKernelIsTrivialOnTheQuotient`: the map induced on a quotient by a homomorphism whose kernel is the subgroup is injective (`QuotientAddGroup.lift_injective`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: QuotientAddGroup.lift: a quotient group and the map induced by a homomorphism, as objects
 
 pred aMapOutOfAQuotientIsInjectiveWhenItsKernelIsTrivialOnTheQuotientHolds()
 
@@ -130,7 +140,7 @@ hole aMapOutOfAQuotientIsInjectiveWhenItsKernelIsTrivialOnTheQuotient cites "std
   aMapOutOfAQuotientIsInjectiveWhenItsKernelIsTrivialOnTheQuotientHolds()
 
 // `theOrderOfAnElementDividesAnIntegerExactlyWhenTheIntegerMultipleIsZero`: the additive order of an element divides n exactly when n times the element is zero (`addOrderOf_dvd_iff_zsmul_eq_zero`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: addOrderOf as a total function (0 for an element of infinite order); std has the relation hasOrder and no totalizing function
 
 pred theOrderOfAnElementDividesAnIntegerExactlyWhenTheIntegerMultipleIsZeroHolds()
 
@@ -146,15 +156,22 @@ hole theClassOfOneOverNHasOrderN cites "std/rational/modulo-integer.b4m:theClass
   theClassOfOneOverNHasOrderNHolds()
 
 // `aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowIt`: for b > 1 and y > 0, x ≤ logb b y exactly when b^x ≤ y (`Real.le_logb_iff_rpow_le`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// logb b y is log y / log b; the real power is analytic.pow.
 
-pred aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowItHolds()
+macro aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowItHolds =
+  forall b: real.Real; forall y: real.Real; forall x: real.Real;
+    real.lessThan(real.ONE, b) ->
+    real.lessThan(real.ZERO, y) ->
+    ((real.lessOrEqual(x, real.div(analytic.log(y), analytic.log(b))) ->
+      real.lessOrEqual(analytic.pow(b, x), y)) and
+     (real.lessOrEqual(analytic.pow(b, x), y) ->
+      real.lessOrEqual(x, real.div(analytic.log(y), analytic.log(b)))))
 
 hole aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowIt cites "std/real/logarithm.b4m:aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowIt":
   aRealNumberIsBelowALogarithmExactlyWhenThePowerOfTheBaseIsBelowItHolds()
 
 // `theLogarithmOfAQuotientIsTheDifferenceOfTheLogarithms`: for nonzero x, y, logb b (x / y) = logb b x − logb b y (`Real.logb_div`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: Real.logb for every base b (Lean's total division and log of a negative number's absolute value); std's log is guarded to positive arguments and a base with log b = 0 has no quotient
 
 pred theLogarithmOfAQuotientIsTheDifferenceOfTheLogarithmsHolds()
 
@@ -186,7 +203,7 @@ hole theBlockEliminationIdentitiesForMatricesOverACommutativeRingHold cites "std
   theBlockEliminationIdentitiesForMatricesOverACommutativeRingHoldHolds()
 
 // `thePiNormIsBoundedExactlyWhenEveryCoordinateIsBounded`: the sup norm of a finite family is at most c ≥ 0 exactly when every coordinate norm is (`pi_norm_le_iff_of_nonneg`, `norm_le_pi_norm`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the sup norm on a finite product of normed spaces; std/real/vector has no sup norm on a product
 
 pred thePiNormIsBoundedExactlyWhenEveryCoordinateIsBoundedHolds()
 
@@ -194,9 +211,15 @@ hole thePiNormIsBoundedExactlyWhenEveryCoordinateIsBounded cites "std/real/vecto
   thePiNormIsBoundedExactlyWhenEveryCoordinateIsBoundedHolds()
 
 // `aDifferenceDividesTheDifferenceOfTheValuesOfAPolynomial`: in a commutative ring a − b divides p(a) − p(b) (`Polynomial.sub_dvd_eval_sub`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// a polynomial is evaluated by polynomial.evalUpTo at one more than any degree bound n; divisibility d ∣ e is exists c, e = d * c.
 
-pred aDifferenceDividesTheDifferenceOfTheValuesOfAPolynomialHolds()
+macro aDifferenceDividesTheDifferenceOfTheValuesOfAPolynomialHolds =
+  forall p: polynomial.Poly; forall n: peano.Nat;
+    polynomial.hasDegreeAtMost(p, n) ->
+    forall a: polynomial.Ring; forall b: polynomial.Ring; exists c: polynomial.Ring;
+      polynomial.addRing(polynomial.evalUpTo(p, a, peano.succ(n)),
+        polynomial.negRing(polynomial.evalUpTo(p, b, peano.succ(n)))) =
+        polynomial.mulRing(polynomial.addRing(a, polynomial.negRing(b)), c)
 
 hole aDifferenceDividesTheDifferenceOfTheValuesOfAPolynomial cites "std/polynomial/division.b4m:aDifferenceDividesTheDifferenceOfTheValuesOfAPolynomial":
   aDifferenceDividesTheDifferenceOfTheValuesOfAPolynomialHolds()
@@ -218,7 +241,7 @@ hole theDeterminantMapPreservesDivisibility cites "std/matrix.b4m:theDeterminant
   theDeterminantMapPreservesDivisibilityHolds()
 
 // `aLinearMapOutOfABasisTakesTheValuesOfItsConstructionData`: the linear map constructed from values on a basis agrees with the linear combination of those values (`Basis.constr_apply`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: Basis.constr: a basis as an object and the linear map it constructs from a function of the basis index
 
 pred aLinearMapOutOfABasisTakesTheValuesOfItsConstructionDataHolds()
 
@@ -242,7 +265,7 @@ hole aSumOverASigmaTypeIsTheIteratedSum cites "std/ring/sum.b4m:aSumOverASigmaTy
   aSumOverASigmaTypeIsTheIteratedSumHolds()
 
 // `aSumOverTheRangeIsTheSumOverTheFinsetOfIndices`: the sum over `Finset.range n` of f is the sum over `Fin n` of f (`Finset.sum_range`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: Finset.sum over Fin n and range n for a function into an additive commutative monoid; std has no Fin and no monoid-generic sum
 
 pred aSumOverTheRangeIsTheSumOverTheFinsetOfIndicesHolds()
 
@@ -250,7 +273,7 @@ hole aSumOverTheRangeIsTheSumOverTheFinsetOfIndices cites "std/ring/sum.b4m:aSum
   aSumOverTheRangeIsTheSumOverTheFinsetOfIndicesHolds()
 
 // `aRingHomomorphismCommutesWithTheEvaluationOfAPolynomial`: a ring homomorphism maps the evaluation of a polynomial at a point to the evaluation of the mapped polynomial at the mapped point (`MvPolynomial.map_eval`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a ring homomorphism as a quantified object and MvPolynomial evaluation over several variables
 
 pred aRingHomomorphismCommutesWithTheEvaluationOfAPolynomialHolds()
 
@@ -282,7 +305,7 @@ hole aFiniteProductEqualsTheProductOverAFiniteSetContainingTheSupport cites "std
   aFiniteProductEqualsTheProductOverAFiniteSetContainingTheSupportHolds()
 
 // `theTrivialCharacterTakesTheValueOneOnEveryUnit`: the trivial multiplicative character is one at every unit (`MulChar.one_apply`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: MulChar as an object with a trivial element; std/theories/dirichlet has one fixed character chi
 
 pred theTrivialCharacterTakesTheValueOneOnEveryUnitHolds()
 
@@ -290,15 +313,19 @@ hole theTrivialCharacterTakesTheValueOneOnEveryUnit cites "std/theories/dirichle
   theTrivialCharacterTakesTheValueOneOnEveryUnitHolds()
 
 // `aDifferenceEqualsAnElementExactlyWhenTheMinuendIsTheSumOfTheSubtrahendAndTheElement`: in an additive commutative group a − b = c exactly when a = b + c (`sub_eq_iff_eq_add'`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// the additive commutative group is std/group.b4m's group written multiplicatively, commutativity a hypothesis: a - b is op(a, inverse(b)), b + c is op(b, c).
 
-pred aDifferenceEqualsAnElementExactlyWhenTheMinuendIsTheSumOfTheSubtrahendAndTheElementHolds()
+macro aDifferenceEqualsAnElementExactlyWhenTheMinuendIsTheSumOfTheSubtrahendAndTheElementHolds =
+  (forall x: group.Group; forall y: group.Group; group.op(x, y) = group.op(y, x)) ->
+  forall a: group.Group; forall b: group.Group; forall c: group.Group;
+    ((group.op(a, group.inverse(b)) = c -> a = group.op(b, c)) and
+     (a = group.op(b, c) -> group.op(a, group.inverse(b)) = c))
 
 hole aDifferenceEqualsAnElementExactlyWhenTheMinuendIsTheSumOfTheSubtrahendAndTheElement cites "std/ring/group.b4m:aDifferenceEqualsAnElementExactlyWhenTheMinuendIsTheSumOfTheSubtrahendAndTheElement":
   aDifferenceEqualsAnElementExactlyWhenTheMinuendIsTheSumOfTheSubtrahendAndTheElementHolds()
 
 // `anInfimumOverAUnionOfIndexSetsIsTheInfimumOfTheInfima`: the infimum over a union of index sets is the meet of the infima over the pieces (`iInf_union`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: iInf over index sets in a complete lattice; std has no order-generic infimum
 
 pred anInfimumOverAUnionOfIndexSetsIsTheInfimumOfTheInfimaHolds()
 

@@ -1,4 +1,7 @@
-// examples/grh-lean/2b4m/mathlib-m1.b4m — the Mathlib results the proofs of the closing-wave `lib/adelic`, `lib/class-field` and `lib/cm` holes use, each stated as an opaque nullary predicate whose comment quotes the statement.
+// examples/grh-lean/2b4m/mathlib-m1.b4m — the Mathlib results the proofs of the closing-wave `lib/adelic`, `lib/class-field` and `lib/cm` holes use, each stated as a macro over std's vocabulary where std has it, and otherwise as an opaque nullary predicate whose comment quotes the statement and names what std lacks.
+
+theory peano <<< "std/peano.b4m"
+theory mathlib <<< "mathlib.b4m"
 
 // `NumberField.InfinitePlace.nrRealPlaces_eq_zero`, `Fintype.card_eq_zero_iff`: a totally complex number field has no real infinite places
 // opaque: Fintype, Fintype.card_eq_zero_iff, IsTotallyComplex, NumberField.InfinitePlace.nrRealPlaces_eq_zero
@@ -81,9 +84,24 @@ hole theSpanOfAProductIsTheProductOfTheSpansAndCoprimeFactorsOfAPowerArePowersAn
   theSpanOfAProductIsTheProductOfTheSpansAndCoprimeFactorsOfAPowerArePowersAndTheAbsoluteNormPreservesDivisibilityHolds()
 
 // `Nat.sq_mul_squarefree_of_pos`, `Nat.coprime_of_squarefree_mul`, `Nat.pow_dvd_pow_iff`, `Nat.prime_dvd_prime_iff_eq`, `eq_prime_pow_of_unique_prime_dvd`: a positive natural number is a square times a squarefree number, the factors of a squarefree product are coprime, powers divide exactly when the bases do, two primes dividing each other are equal, and a number with a unique prime divisor is a power of it
-// opaque: Squarefree, Nat.sq_mul_squarefree_of_pos, eq_prime_pow_of_unique_prime_dvd
+// `Squarefree n` for a natural number n: every x whose square divides n is a unit, that is x = 1. `Nat.Coprime m n` is `gcd m n = 1`.
+// `n.factorization p` in the last conjunct is written as an existential exponent, `n = p ^ k` for some k, which is equivalent under the hypothesis.
 
-pred aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfItHolds()
+macro isSquarefree(n) = (forall x: peano.Nat; peano.divides(peano.mul(x, x), n) -> x = peano.ONE)
+macro aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfItHolds =
+  (forall n: peano.Nat;
+     peano.lessThan(peano.ZERO, n) ->
+     exists a, b: peano.Nat; isSquarefree(b) and n = peano.mul(peano.mul(a, a), b)) and
+  (forall m, n: peano.Nat; isSquarefree(peano.mul(m, n)) -> peano.gcd(m, n) = peano.ONE) and
+  (forall a, b, n: peano.Nat;
+     n != peano.ZERO ->
+     (peano.divides(peano.power(a, n), peano.power(b, n)) iff peano.divides(a, b))) and
+  (forall p, q: peano.Nat;
+     mathlib.isPrime(p) -> mathlib.isPrime(q) -> (peano.divides(p, q) iff p = q)) and
+  (forall n, p: peano.Nat;
+     n != peano.ZERO ->
+     (forall d: peano.Nat; mathlib.isPrime(d) -> peano.divides(d, n) -> d = p) ->
+     exists k: peano.Nat; n = peano.power(p, k))
 
 hole aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfIt cites "std/primes/squarefree.b4m:aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfIt":
   aPositiveNaturalNumberIsASquareTimesASquarefreeNumberAndANumberWithAUniquePrimeDivisorIsAPowerOfItHolds()

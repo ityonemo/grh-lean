@@ -1,14 +1,22 @@
 // examples/grh-lean/2b4m/mathlib-l5.b4m — the Mathlib results and Lib lemmas the proofs of the seesaw, data and
-// endgame leaves use, each stated as an opaque nullary predicate whose comment quotes the statement.
+// endgame leaves use, each stated as a macro over std vocabulary where std has it and as an opaque predicate otherwise, with a comment that quotes the statement.
 
 theory mathlib_lib <<< "mathlib-lib.b4m"
 theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory integer <<< "std/integer.b4m"
+theory embedding <<< "std/integer/embedding.b4m"
+theory group <<< "std/group.b4m"
+theory finite <<< "std/set/finite.b4m"
+theory complex <<< "std/complex.b4m"
+theory series <<< "std/complex/sequence/series.b4m"
+theory mathlib <<< "mathlib.b4m"
 
 sort Nat = mathlib_lib.Nat
 sort Real = mathlib_lib.Real
 
 // `Finsupp.linearCombination_apply`, `Finsupp.sum_smul_index'`, `Finsupp.smul_sum`: the combination of a family with finitely supported coefficients r is the finite sum, over the support of r, of r x times the member at x, and a scalar passes inside
-// opaque: Finsupp, Finsupp.linearCombination_apply, Finsupp.smul_sum, Finsupp.sum_smul_index
+// opaque: Finsupp over an arbitrary index type and its support; std has coefficient sequences over the first k members
 
 pred aSumOverAFinitelySupportedFamilyIsTheCombinationOfItsTermsHolds()
 
@@ -16,7 +24,7 @@ hole aSumOverAFinitelySupportedFamilyIsTheCombinationOfItsTerms cites "std/ring/
   aSumOverAFinitelySupportedFamilyIsTheCombinationOfItsTermsHolds()
 
 // `Finsupp.single_apply`, `Finsupp.sum_single_index`: a coefficient family supported at one index x with value c has combination c times the member at x
-// opaque: Finsupp, Finsupp.single_apply, Finsupp.sum_single_index
+// opaque: Finsupp over an arbitrary index type; std has coefficient sequences over the first k members
 
 pred aSingleTermFamilyHasThatTermAsItsSumHolds()
 
@@ -24,7 +32,7 @@ hole aSingleTermFamilyHasThatTermAsItsSum cites "std/ring/module/combination.b4m
   aSingleTermFamilyHasThatTermAsItsSumHolds()
 
 // `Finsupp.sum_indicator_index`: the combination of the indicator of a finite set of a coefficient function is the sum over the set
-// opaque: Finsupp, Finsupp.sum_indicator_index
+// opaque: Finsupp.indicator and sums over a Finset; std has coefficient sequences over the first k members
 
 pred theSumOfAnIndicatorFamilyIsTheSumOverTheSetHolds()
 
@@ -32,7 +40,7 @@ hole theSumOfAnIndicatorFamilyIsTheSumOverTheSet cites "std/ring/module/combinat
   theSumOfAnIndicatorFamilyIsTheSumOverTheSetHolds()
 
 // `map_sum`, `LinearMap.map_smul`: a linear map of a finite sum is the sum of the images, and of a scalar multiple is the scalar multiple of the image
-// opaque: LinearMap, LinearMap.map_smul
+// opaque: quantification over linear maps and a sum over a Finset of members; std fixes one linear map phi per theory and states sums as combinations
 
 pred aLinearMapCommutesWithFiniteSumsHolds()
 
@@ -40,7 +48,7 @@ hole aLinearMapCommutesWithFiniteSums cites "std/ring/module.b4m:aLinearMapCommu
   aLinearMapCommutesWithFiniteSumsHolds()
 
 // `IsOfFinOrder.norm_eq_one`: a complex number of finite multiplicative order has absolute value one in every normed field it maps to
-// opaque: IsOfFinOrder.norm_eq_one
+// opaque: a normed field the complex number maps into (every normed field it maps to); std has no abstract norm
 
 pred aComplexNumberOfFiniteOrderHasAbsoluteValueOneHolds()
 
@@ -48,7 +56,7 @@ hole aComplexNumberOfFiniteOrderHasAbsoluteValueOne cites "std/complex/modulus.b
   aComplexNumberOfFiniteOrderHasAbsoluteValueOneHolds()
 
 // `MonoidHom.isOfFinOrder`: a monoid homomorphism sends an element of finite order to an element of finite order
-// opaque: MonoidHom, MonoidHom.isOfFinOrder
+// opaque: monoid homomorphisms and finite order in a monoid; std has group homomorphisms and the finite order of group elements only
 
 pred aMonoidMapCarriesAnElementOfFiniteOrderToOneOfFiniteOrderHolds()
 
@@ -56,17 +64,20 @@ hole aMonoidMapCarriesAnElementOfFiniteOrderToOneOfFiniteOrder cites "std/group/
   aMonoidMapCarriesAnElementOfFiniteOrderToOneOfFiniteOrderHolds()
 
 // `norm_sum_le`: the absolute value of a finite sum of complex numbers is at most the sum of the absolute values
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the finite index set is the first k terms of a series
 
-pred theNormOfAFiniteSumIsAtMostTheSumOfTheNormsHolds()
+macro theNormOfAFiniteSumIsAtMostTheSumOfTheNormsHolds =
+  forall s: series.Series; forall k: peano.Nat;
+    real.lessOrEqual(complex.abs(series.sumUpTo(s, k)), series.magnitudeSumUpTo(s, k))
 
 hole theNormOfAFiniteSumIsAtMostTheSumOfTheNorms cites "std/complex/modulus.b4m:theNormOfAFiniteSumIsAtMostTheSumOfTheNorms":
   theNormOfAFiniteSumIsAtMostTheSumOfTheNormsHolds()
 
 // `norm_mul_le`: the absolute value of a product of two complex numbers is at most the product of the absolute values
-// opaque: the vocabulary of the quoted Lean statement
 
-pred theNormOfAProductIsAtMostTheProductOfTheNormsHolds()
+macro theNormOfAProductIsAtMostTheProductOfTheNormsHolds =
+  forall z: complex.Complex; forall w: complex.Complex;
+    real.lessOrEqual(complex.abs(complex.mul(z, w)), real.mul(complex.abs(z), complex.abs(w)))
 
 hole theNormOfAProductIsAtMostTheProductOfTheNorms cites "std/complex/modulus.b4m:theNormOfAProductIsAtMostTheProductOfTheNorms":
   theNormOfAProductIsAtMostTheProductOfTheNormsHolds()
@@ -96,7 +107,7 @@ hole aSumOverASetIsTheSumOverItsNonzeroTerms cites "std/ring/sum.b4m:aSumOverASe
   aSumOverASetIsTheSumOverItsNonzeroTermsHolds()
 
 // `AddSubgroup.sum_mem`: a subgroup is closed under finite sums of its members
-// opaque: Subgroup, AddSubgroup.sum_mem
+// opaque: a subgroup as an object and a sum over a Finset of its members; std states subgroups as predicates and has no Finset sum
 
 pred aSubgroupIsClosedUnderFiniteSumsHolds()
 
@@ -120,9 +131,20 @@ hole aFiniteSumOfNonnegativeRealsIsNonnegative cites "std/real/sequence/finite-s
   aFiniteSumOfNonnegativeRealsIsNonnegativeHolds()
 
 // `Fintype.exists_ne_map_eq_of_card_lt`: a map from a finite set to a strictly smaller finite set identifies two distinct elements
-// opaque: Fintype, Fintype.exists_ne_map_eq_of_card_lt
+// lost: Fintype types are sets with a size (`hasSize`); the map is a function on elements
 
-pred aMapFromAFiniteSetToAStrictlySmallerFiniteSetIdentifiesTwoElementsHolds()
+macro aMapFromAFiniteSetToAStrictlySmallerFiniteSetIdentifiesTwoElementsHolds =
+  forall f: finite.Fn; forall a: finite.Set; forall b: finite.Set; forall n: finite.Nat;
+  forall m: finite.Nat;
+    finite.hasSize(a, n) ->
+    finite.hasSize(b, m) ->
+    finite.lessThan(m, n) ->
+    finite.mapsInto(f, a, b) ->
+    exists x: finite.Element; exists y: finite.Element;
+      finite.member(x, a) and
+      finite.member(y, a) and
+      x != y and
+      finite.apply(f, x) = finite.apply(f, y)
 
 hole aMapFromAFiniteSetToAStrictlySmallerFiniteSetIdentifiesTwoElements cites "std/set/finite.b4m:aMapFromAFiniteSetToAStrictlySmallerFiniteSetIdentifiesTwoElements":
   aMapFromAFiniteSetToAStrictlySmallerFiniteSetIdentifiesTwoElementsHolds()
@@ -152,9 +174,19 @@ hole aLargeSetOfIntegersWithNoThreeTermProgressionExists cites "std/integer/prog
   forall n: Nat; forall M: Nat; aLargeSetOfIntegersWithNoThreeTermProgressionExistsHolds(n, M)
 
 // `pow_injOn_Iio_orderOf`: the powers g^e with e below the order of g are pairwise distinct
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `orderOf g` is a total function (0 for infinite order, where the set of exponents below it is empty); the order
+// is the value n with `hasOrder(g, n)`
 
-pred theFirstPowersBelowTheOrderAreDistinctHolds()
+macro theFirstPowersBelowTheOrderAreDistinctHolds =
+  forall g: group.Group; forall n: integer.Int;
+    group.hasOrder(g, n) ->
+    forall i: integer.Int; forall j: integer.Int;
+      integer.nonneg(i) ->
+      integer.nonneg(j) ->
+      integer.lessThan(i, n) ->
+      integer.lessThan(j, n) ->
+      group.power(g, i) = group.power(g, j) ->
+      i = j
 
 hole theFirstPowersBelowTheOrderAreDistinct cites "std/group/order.b4m:theFirstPowersBelowTheOrderAreDistinct":
   theFirstPowersBelowTheOrderAreDistinctHolds()
@@ -169,24 +201,35 @@ hole thePositionalExpansionIsABijectionFromDigitStringsToTheIntegersBelowAPower 
     thePositionalExpansionIsABijectionFromDigitStringsToTheIntegersBelowAPowerHolds(n, M)
 
 // `Finset.card_image_iff`: the image of a finite set under a map has as many elements as the set exactly when the map is injective on it
-// opaque: Finset, Finset.card_image_iff
+// lost: the image Finset is the set b whose members are exactly the images of members of a
 
-pred anImageHasTheCardinalityOfItsSourceExactlyWhenTheMapIsInjectiveOnItHolds()
+macro anImageHasTheCardinalityOfItsSourceExactlyWhenTheMapIsInjectiveOnItHolds =
+  forall f: finite.Fn; forall a: finite.Set; forall b: finite.Set; forall n: finite.Nat;
+  forall m: finite.Nat;
+    finite.hasSize(a, n) ->
+    finite.hasSize(b, m) ->
+    (forall y: finite.Element;
+       finite.member(y, b) iff
+       (exists x: finite.Element; finite.member(x, a) and finite.apply(f, x) = y)) ->
+    (m = n iff finite.injectiveOn(f, a))
 
 hole anImageHasTheCardinalityOfItsSourceExactlyWhenTheMapIsInjectiveOnIt cites "std/set/finite.b4m:anImageHasTheCardinalityOfItsSourceExactlyWhenTheMapIsInjectiveOnIt":
   anImageHasTheCardinalityOfItsSourceExactlyWhenTheMapIsInjectiveOnItHolds()
 
 // `Nat.Prime.dvd_mul`, `Nat.Prime.dvd_of_dvd_pow`: a prime dividing a product divides a factor, and a prime dividing a power divides the base
-// opaque: Nat, Nat.Prime.dvd_mul, Nat.Prime.dvd_of_dvd_pow
 
-pred aPrimeDividingAProductDividesAFactorHolds(p: Nat, a: Nat, b: Nat, n: Nat)
+macro aPrimeDividingAProductDividesAFactorHolds(p, a, b, n) =
+  (mathlib.isPrime(p) ->
+   peano.divides(p, peano.mul(a, b)) ->
+   (peano.divides(p, a) or peano.divides(p, b))) and
+  (mathlib.isPrime(p) -> peano.divides(p, peano.power(a, n)) -> peano.divides(p, a))
 
 hole aPrimeDividingAProductDividesAFactor cites "std/primes.b4m:aPrimeDividingAProductDividesAFactor":
   forall p: Nat; forall a: Nat; forall b: Nat; forall n: Nat;
     mathlib_lib.isPrime(p) -> aPrimeDividingAProductDividesAFactorHolds(p, a, b, n)
 
 // `Nat.log_le_self`: the integer logarithm of a natural number is at most the number
-// opaque: Nat, Nat.log_le_self
+// opaque: Nat.log (the integer logarithm in base b); std has no such function
 
 pred theLogarithmOfANaturalNumberIsAtMostItHolds(b: Nat, n: Nat)
 
@@ -219,7 +262,7 @@ hole aFieldOverATotallyComplexFieldIsTotallyComplex cites "std/field/number-fiel
   aFieldOverATotallyComplexFieldIsTotallyComplexHolds()
 
 // `Nat.ceil_lt_add_one`, `Nat.le_ceil`: the ceiling of x lies in [x, x + 1)
-// opaque: Nat, Nat.ceil_lt_add_one, Nat.le_ceil
+// opaque: Nat.ceil (a total function ℝ → ℕ); std has no ceiling
 
 pred theCeilingOfARealLiesBetweenItAndItPlusOneHolds(x: Real)
 
@@ -227,16 +270,19 @@ hole theCeilingOfARealLiesBetweenItAndItPlusOne cites "std/real/integer-cut.b4m:
   forall x: Real; theCeilingOfARealLiesBetweenItAndItPlusOneHolds(x)
 
 // `Nat.ModEq.of_mul_left`: a congruence modulo a product of two naturals holds modulo each factor
-// opaque: Nat, Nat.ModEq.of_mul_left
+// `a ≡ b [MOD n]` is stated as n ∣ b − a over ℤ, which agrees with Nat.ModEq including n = 0
 
-pred aCongruenceModuloAProductHoldsModuloEachFactorHolds(a: Nat, b: Nat, m: Nat, n: Nat)
+macro aCongruenceModuloAProductHoldsModuloEachFactorHolds(a, b, m, n) =
+  integer.divides(embedding.toInt(peano.mul(m, n)),
+    integer.sub(embedding.toInt(b), embedding.toInt(a))) ->
+  integer.divides(embedding.toInt(n), integer.sub(embedding.toInt(b), embedding.toInt(a)))
 
 hole aCongruenceModuloAProductHoldsModuloEachFactor cites "std/integer/mod-n.b4m:aCongruenceModuloAProductHoldsModuloEachFactor":
   forall a: Nat; forall b: Nat; forall m: Nat; forall n: Nat;
     aCongruenceModuloAProductHoldsModuloEachFactorHolds(a, b, m, n)
 
 // `ZMod.natCast_eq_natCast_iff'`: two natural numbers have equal residues modulo n exactly when they are congruent modulo n
-// opaque: ZMod, ZMod.natCast_eq_natCast_iff
+// opaque: ZMod n with a varying modulus; std's Z/n has a fixed modulus
 
 pred twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds(a: Nat, b: Nat, n: Nat)
 
@@ -261,23 +307,26 @@ hole sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideIt 
   sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds()
 
 // `ArithmeticFunction.vonMangoldt_nonneg`, `vonMangoldt_le_log`: Lambda(n) is nonnegative and at most log n
-// opaque: ArithmeticFunction.vonMangoldt_nonneg
+// lost: Lean's log is total (log 0 = 0); the bound by the logarithm is stated for 0 < n
 
-pred theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds(n: Nat)
+macro theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds(n) =
+  real.lessOrEqual(real.ZERO, mathlib.vonMangoldt(n)) and
+  (real.lessThan(real.ZERO, real.toReal(n)) ->
+   real.lessOrEqual(mathlib.vonMangoldt(n), real.log(real.toReal(n))))
 
 hole theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithm cites "std/primes/von-mangoldt.b4m:theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithm":
   forall n: Nat; theVonMangoldtFunctionIsNonnegativeAndAtMostTheLogarithmHolds(n)
 
 // `Real.log_le_self`: log x is at most x for x positive
-// opaque: Real, Real.log_le_self
 
-pred theLogarithmIsAtMostItsArgumentHolds(x: Real)
+macro theLogarithmIsAtMostItsArgumentHolds(x) =
+  real.lessThan(real.ZERO, x) -> real.lessOrEqual(real.log(x), x)
 
 hole theLogarithmIsAtMostItsArgument cites "std/real/exp.b4m:theLogarithmIsAtMostItsArgument":
   forall x: Real; real.lessThan(real.ZERO, x) -> theLogarithmIsAtMostItsArgumentHolds(x)
 
 // `Real.log_prod`: the logarithm of a finite product of positive reals is the sum of the logarithms
-// opaque: Real, Real.log_prod
+// opaque: a product and a sum of reals over a Finset; std has neither a real finite product nor a finite sum over an arbitrary index
 
 pred theLogarithmOfAFiniteProductIsTheSumOfTheLogarithmsHolds()
 
@@ -285,9 +334,10 @@ hole theLogarithmOfAFiniteProductIsTheSumOfTheLogarithms cites "std/real/exp.b4m
   theLogarithmOfAFiniteProductIsTheSumOfTheLogarithmsHolds()
 
 // `Nat.coprime_primes`: two primes are coprime exactly when they are distinct
-// opaque: Nat, Nat.coprime_primes
+// lost: `Nat.Coprime p q` is stated as gcd(p, q) = 1
 
-pred distinctPrimesAreCoprimeHolds(p: Nat, q: Nat)
+macro distinctPrimesAreCoprimeHolds(p, q) =
+  mathlib.isPrime(p) -> mathlib.isPrime(q) -> (peano.gcd(p, q) = peano.ONE iff p != q)
 
 hole distinctPrimesAreCoprime cites "std/primes.b4m:distinctPrimesAreCoprime":
   forall p: Nat; forall q: Nat;
@@ -327,7 +377,7 @@ hole aSeriesIsUnchangedByReindexingByABijection cites "std/complex/sequence/seri
   aSeriesIsUnchangedByReindexingByABijectionHolds()
 
 // `AddChar.map_add_eq_mul`: an additive character takes a sum to the product of the values
-// opaque: AddChar.map_add_eq_mul
+// opaque: AddChar from an additive group into a monoid; std has no character sort
 
 pred anAdditiveCharacterSendsSumsToProductsHolds()
 
@@ -343,7 +393,7 @@ hole aBlockUpperTriangularMatrixIsInvertibleExactlyWhenItsDiagonalBlocksAre cite
   aBlockUpperTriangularMatrixIsInvertibleExactlyWhenItsDiagonalBlocksAreHolds()
 
 // `Nat.card_pi`, `Fintype.card_eq_nat_card`, `Nat.card_congr`: the cardinality of a product of finite sets is the product of the cardinalities, and a bijection preserves cardinality
-// opaque: Fintype, Nat, Fintype.card_eq_nat_card, Nat.card_congr, Nat.card_pi
+// opaque: the product over an indexed family of finite sets (Nat.card_pi); std has no dependent product of sets
 
 pred theCardinalityOfAProductOfFiniteSetsIsTheProductOfTheCardinalitiesHolds()
 
@@ -359,7 +409,7 @@ hole theAbsoluteNormOfAProductOfIdealsIsTheProductOfTheNorms cites "std/field/nu
   theAbsoluteNormOfAProductOfIdealsIsTheProductOfTheNormsHolds()
 
 // `ZMod.unitsMap_surjective`, `ZMod.unitsMap_val`: the reduction of the units modulo n onto the units modulo a divisor m is surjective and agrees with the reduction of the representatives
-// opaque: divisibility of n by m (a hypothesis), ZMod, ZMod.unitsMap_surjective, ZMod.unitsMap_val
+// opaque: ZMod n with a varying modulus and its unit group; std's Z/n has a fixed modulus
 
 pred theReductionOfUnitsModuloADivisorIsSurjectiveHolds(m: Nat, n: Nat)
 
@@ -367,7 +417,7 @@ hole theReductionOfUnitsModuloADivisorIsSurjective cites "std/integer/mod-n-unit
   forall m: Nat; forall n: Nat; theReductionOfUnitsModuloADivisorIsSurjectiveHolds(m, n)
 
 // `ZMod.coe_int_isUnit_iff_isCoprime`: the residue of an integer is a unit modulo n exactly when the integer is coprime to n
-// opaque: ZMod, ZMod.coe_int_isUnit_iff_isCoprime
+// opaque: ZMod n for a varying modulus n; std's Z/n has a fixed modulus
 
 pred anIntegerIsAUnitModuloNExactlyWhenItIsCoprimeToNHolds(n: Nat)
 
@@ -375,7 +425,7 @@ hole anIntegerIsAUnitModuloNExactlyWhenItIsCoprimeToN cites "std/integer/mod-n-u
   forall n: Nat; anIntegerIsAUnitModuloNExactlyWhenItIsCoprimeToNHolds(n)
 
 // `Subgroup.card_mul_index`: the cardinality of a finite group is the cardinality of a subgroup times its index
-// opaque: Subgroup, Subgroup.card_mul_index
+// opaque: a subgroup and its index as objects; std states the count through coset listings and a subgroup predicate schema
 
 pred theCardinalityOfAGroupIsTheCardinalityOfASubgroupTimesItsIndexHolds()
 

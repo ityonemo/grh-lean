@@ -1,9 +1,19 @@
 // examples/grh-lean/2b4m/mathlib-f3.b4m — the Mathlib results the proofs of lib/siegel-weil, lib/shimura and new/exchange use, each stated as an opaque nullary predicate whose comment quotes the statement.
 
-// `liouville_theorem_aux`, `Differentiable.apply_eq_apply_of_bounded`: a complex function differentiable everywhere whose values are bounded takes the same value at every point
-// opaque: Differentiable ℂ, the bounded range of f, liouville_theorem_aux
+theory complex <<< "std/complex.b4m"
+theory real <<< "std/real.b4m"
+theory module <<< "std/ring/module.b4m"
+theory peano <<< "std/peano.b4m"
 
-pred aBoundedEntireFunctionIsConstantHolds()
+// `liouville_theorem_aux`, `Differentiable.apply_eq_apply_of_bounded`: a complex function differentiable everywhere whose values are bounded takes the same value at every point
+// differentiable at every point is complex.isDifferentiableAt, bounded values is a real bound on the modulus.
+
+macro aBoundedEntireFunctionIsConstantHolds =
+  forall f: complex.Fn;
+    (forall z: complex.Complex; complex.isDifferentiableAt(f, z)) ->
+    (exists bound: real.Real; forall z: complex.Complex;
+       real.lessOrEqual(complex.abs(complex.apply(f, z)), bound)) ->
+    forall z: complex.Complex; forall w: complex.Complex; complex.apply(f, z) = complex.apply(f, w)
 
 hole aBoundedEntireFunctionIsConstant cites "std/complex/liouville.b4m:aBoundedEntireFunctionIsConstant":
   aBoundedEntireFunctionIsConstantHolds()
@@ -17,9 +27,14 @@ hole aContinuousFunctionPeriodicUnderALatticeHasCompactRange cites "std/real/vec
   aContinuousFunctionPeriodicUnderALatticeHasCompactRangeHolds()
 
 // `IsUnit.smul_left_cancel`: if u is a unit of a ring acting on a module and u • x = u • y then x = y
-// opaque: IsUnit, SMul, IsUnit.smul_left_cancel
+// std/ring/module.b4m's scalars are a ring with 1; a unit is an element with a two-sided inverse.
 
-pred aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiplesHolds()
+macro aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiplesHolds =
+  forall u: module.Scalar;
+    (exists v: module.Scalar;
+       module.mulScalar(u, v) = module.ONE_SCALAR and module.mulScalar(v, u) = module.ONE_SCALAR) ->
+    forall x: module.Module; forall y: module.Module;
+      module.scale(u, x) = module.scale(u, y) -> x = y
 
 hole aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiples cites "std/ring/module.b4m:aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiples":
   aUnitScalarCanBeCancelledFromAnEquationOfScalarMultiplesHolds()
@@ -41,7 +56,7 @@ hole aSeriesOfAnalyticTermsWithLocallyUniformBoundsIsAnalyticInTheParameters cit
   aSeriesOfAnalyticTermsWithLocallyUniformBoundsIsAnalyticInTheParametersHolds()
 
 // `LinearIndependent.fintype_card_le_finrank`, `LinearIndependent.span_eq_top_of_card_eq_finrank`, `finrank_le_iff_exists_linearMap`: a linearly independent finite family has at most dim many members, one with exactly dim many spans, and a space of dimension at most n admits an injective linear map into a power of the scalars
-// opaque: Module.finrank, LinearIndependent
+// opaque: Module.finrank as a total function, LinearIndependent families and an injective linear map into a power of the scalars (a function space); std/field/vector has dimension only as the common length of bases
 
 pred aLinearlyIndependentFamilyWhoseSizeIsTheDimensionSpansAndNoLargerFamilyIsIndependentHolds()
 
@@ -73,9 +88,21 @@ hole aLatticeIsTheDualOfItsDualForANondegenerateForm cites "std/real/vector/latt
   aLatticeIsTheDualOfItsDualForANondegenerateFormHolds()
 
 // `Complex.exp_eq_exp_iff_exists_int`: exp z = exp w exactly when z = w + n · (2πi) for some integer n
-// opaque: Complex.exp, Complex.exp_eq_exp_iff_exists_int
+// the integer n is a natural k with either sign, since std has no Int-to-ℂ cast: z = w + n(2πi) with n ≥ 0 is z = w + k·fullTurn, with n < 0 it is w = z + k·fullTurn.
 
-pred theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiIHolds()
+macro theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiIHolds =
+  forall z: complex.Complex; forall w: complex.Complex;
+    (complex.exp(z) = complex.exp(w) ->
+     ((exists k: peano.Nat;
+         z = complex.add(w, complex.mul(complex.fromReal(real.toReal(k)), complex.fullTurn()))) or
+      (exists k: peano.Nat;
+         w =
+           complex.add(z, complex.mul(complex.fromReal(real.toReal(k)), complex.fullTurn()))))) and
+    (((exists k: peano.Nat;
+         z = complex.add(w, complex.mul(complex.fromReal(real.toReal(k)), complex.fullTurn()))) or
+      (exists k: peano.Nat;
+         w = complex.add(z, complex.mul(complex.fromReal(real.toReal(k)), complex.fullTurn())))) ->
+     complex.exp(z) = complex.exp(w))
 
 hole theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiI cites "std/complex/exp.b4m:theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiI":
   theExponentialsOfTwoComplexNumbersAreEqualExactlyWhenTheyDifferByAnIntegerMultipleOfTwoPiIHolds()
@@ -105,7 +132,7 @@ hole theConjugateTransposeMovesAcrossTheDotProduct cites "std/matrix.b4m:theConj
   theConjugateTransposeMovesAcrossTheDotProductHolds()
 
 // `AddSubgroup.relIndex_map_map_of_injective`: for an injective homomorphism f and subgroups H, K, the relative index of f(H) in f(K) is the relative index of H in K
-// opaque: AddSubgroup.relIndex, AddSubgroup.map
+// opaque: AddSubgroup.relIndex, map and quantification over subgroups and homomorphisms; std has no index of a subgroup
 
 pred theRelativeIndexOfTheImagesOfSubgroupsUnderAnInjectiveHomomorphismIsTheRelativeIndexOfTheSubgroupsHolds()
 
@@ -113,7 +140,7 @@ hole theRelativeIndexOfTheImagesOfSubgroupsUnderAnInjectiveHomomorphismIsTheRela
   theRelativeIndexOfTheImagesOfSubgroupsUnderAnInjectiveHomomorphismIsTheRelativeIndexOfTheSubgroupsHolds()
 
 // `AddSubgroup.relIndex_comap`, `AddSubgroup.map_comap_eq_self_of_surjective`: for a surjective homomorphism f and subgroups S, S' of the target, the relative index of the preimage of S in the preimage of S' is the relative index of S in S'
-// opaque: AddSubgroup.relIndex, AddSubgroup.comap
+// opaque: AddSubgroup.relIndex, comap and quantification over subgroups and homomorphisms; std has no index of a subgroup
 
 pred theRelativeIndexOfPreimagesUnderASurjectiveHomomorphismIsTheRelativeIndexOfTheSubgroupsHolds()
 
@@ -121,7 +148,7 @@ hole theRelativeIndexOfPreimagesUnderASurjectiveHomomorphismIsTheRelativeIndexOf
   theRelativeIndexOfPreimagesUnderASurjectiveHomomorphismIsTheRelativeIndexOfTheSubgroupsHolds()
 
 // `isIntegral_ratCast_iff`: a rational number is integral over the integers exactly when it is an integer
-// opaque: IsIntegral, Rat.cast
+// opaque: IsIntegral (a root of a monic integer polynomial) and the rational cast; std has no integral-element notion
 
 pred aRationalNumberIsIntegralOverTheIntegersExactlyWhenItIsAnIntegerHolds()
 
@@ -145,7 +172,7 @@ hole aSeriesOfIntegralsOverACountableIndexDominatedByAnIntegrableFunctionHasTheI
   aSeriesOfIntegralsOverACountableIndexDominatedByAnIntegrableFunctionHasTheIntegralOfTheSumAsSumHolds()
 
 // `Set.forall_mem_image`: a statement about every member of the image f(s) of a set is a statement about f x for every x in s
-// opaque: Set.image, Set.forall_mem_image
+// opaque: Set.image and a quantified predicate on the image (second-order quantification over predicates)
 
 pred aStatementAboutTheImageOfASetIsAStatementAboutItsMembersHolds()
 

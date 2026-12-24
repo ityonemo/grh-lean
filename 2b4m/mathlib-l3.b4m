@@ -1,26 +1,45 @@
 // examples/grh-lean/2b4m/mathlib-l3.b4m — the Mathlib results the proofs of the rows, heights, selmer and columns leaves
-// use, each stated as an opaque nullary predicate whose comment quotes the statement.
+// use, each stated as a macro over std vocabulary where std has it and as an opaque predicate otherwise, with a comment that quotes the statement.
+
+theory real <<< "std/real.b4m"
+theory peano <<< "std/peano.b4m"
+theory integer <<< "std/integer.b4m"
+theory group <<< "std/group.b4m"
+theory module <<< "std/ring/module.b4m"
+theory commutative <<< "std/ring/commutative.b4m"
+theory finite <<< "std/set/finite.b4m"
 
 // `Real.exp_add`, `Real.exp_nonneg`: exp(x + y) = exp x · exp y, and exp x ≥ 0
-// opaque: Real, Real.exp_add, Real.exp_nonneg
 
-pred theExponentialOfASumIsTheProductOfTheExponentialsAndIsNonnegativeHolds()
+macro theExponentialOfASumIsTheProductOfTheExponentialsAndIsNonnegativeHolds =
+  (forall x: real.Real; forall y: real.Real;
+     real.exp(real.add(x, y)) = real.mul(real.exp(x), real.exp(y))) and
+  (forall x: real.Real; real.lessOrEqual(real.ZERO, real.exp(x)))
 
 hole theExponentialOfASumIsTheProductOfTheExponentialsAndIsNonnegative cites "std/real/exp.b4m:theExponentialOfASumIsTheProductOfTheExponentialsAndIsNonnegative":
   theExponentialOfASumIsTheProductOfTheExponentialsAndIsNonnegativeHolds()
 
 // `mul_le_mul`: if a ≤ b, c ≤ d, 0 ≤ c and 0 ≤ b then a·c ≤ b·d
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the generality of an ordered semiring; the statement is at ℝ
 
-pred aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds()
+macro aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds =
+  forall a: real.Real; forall b: real.Real; forall c: real.Real; forall d: real.Real;
+    real.lessOrEqual(a, b) ->
+    real.lessOrEqual(c, d) ->
+    real.lessOrEqual(real.ZERO, c) ->
+    real.lessOrEqual(real.ZERO, b) ->
+    real.lessOrEqual(real.mul(a, c), real.mul(b, d))
 
 hole aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBounds cites "std/field/ordering.b4m:aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBounds":
   aProductOfNonnegativeBoundedFactorsIsBoundedByTheProductOfTheBoundsHolds()
 
 // `mul_mul_mul_comm`: in a commutative ring (a·b)·(c·d) = (a·c)·(b·d)
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds()
+macro aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds =
+  forall a: commutative.Ring; forall b: commutative.Ring; forall c: commutative.Ring;
+  forall d: commutative.Ring;
+    commutative.mul(commutative.mul(a, b), commutative.mul(c, d)) =
+      commutative.mul(commutative.mul(a, c), commutative.mul(b, d))
 
 hole aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProducts cites "std/ring/commutative.b4m:aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProducts":
   aProductOfTwoProductsRegroupsAsTheProductOfTheCrossProductsHolds()
@@ -34,15 +53,17 @@ hole theInnerProductOfFiniteSumsIsTheDoubleSumOfTheInnerProducts cites "std/fiel
   theInnerProductOfFiniteSumsIsTheDoubleSumOfTheInnerProductsHolds()
 
 // `Group.mulLeft_bijective`: for a group element a, the map x ↦ a·x is a bijection of the group
-// opaque: Group.mulLeft_bijective
 
-pred leftMultiplicationByAGroupElementIsABijectionHolds()
+macro leftMultiplicationByAGroupElementIsABijectionHolds =
+  forall a: group.Group;
+    (forall x: group.Group; forall y: group.Group; group.op(a, x) = group.op(a, y) -> x = y) and
+    (forall y: group.Group; exists x: group.Group; group.op(a, x) = y)
 
 hole leftMultiplicationByAGroupElementIsABijection cites "std/group/action.b4m:leftMultiplicationByAGroupElementIsABijection":
   leftMultiplicationByAGroupElementIsABijectionHolds()
 
 // `exists_maximalFor_of_wellFoundedGT`: for a function from a nonempty type whose order is well-founded upward, with values bounded above, some argument maximises a property that holds somewhere
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: an arbitrary type with a well-founded order (WellFoundedGT) and a function into it; std has no order-parametric type
 
 pred aBoundedFamilyOnAWellFoundedOrderHasAMaximalMemberHolds()
 
@@ -66,15 +87,19 @@ hole theRangeAndKernelOfACompositeWithAQuotientMapAreTheExpectedSubspaces cites 
   theRangeAndKernelOfACompositeWithAQuotientMapAreTheExpectedSubspacesHolds()
 
 // `Finset.card_insert_le`: #(insert a s) ≤ #s + 1
-// opaque: Finset, Finset.card_insert_le
+// lost: a Finset is a set with a size (`hasSize`), and `insert` is the union with a singleton
 
-pred aSetWithOneElementInsertedHasAtMostOneMoreElementHolds()
+macro aSetWithOneElementInsertedHasAtMostOneMoreElementHolds =
+  forall s: finite.Set; forall a: finite.Element; forall n: finite.Nat; forall m: finite.Nat;
+    finite.hasSize(s, n) ->
+    finite.hasSize(finite.union(s, finite.singleton(a)), m) ->
+    finite.lessOrEqual(m, finite.succ(n))
 
 hole aSetWithOneElementInsertedHasAtMostOneMoreElement cites "std/set/finite.b4m:aSetWithOneElementInsertedHasAtMostOneMoreElement":
   aSetWithOneElementInsertedHasAtMostOneMoreElementHolds()
 
 // `Real.log_div`, `Real.log_le_sub_one_of_pos`: log(x / y) = log x − log y for x, y ≠ 0, and log x ≤ x − 1 for x > 0
-// opaque: Real, Real.log_div, Real.log_le_sub_one_of_pos
+// opaque: Lean's log is total (log |x| for x != 0); std log needs a positive argument, so x, y != 0 is not stated
 
 pred theLogarithmOfAQuotientIsTheDifferenceOfTheLogarithmsAndIsAtMostTheArgumentMinusOneHolds()
 
@@ -82,7 +107,7 @@ hole theLogarithmOfAQuotientIsTheDifferenceOfTheLogarithmsAndIsAtMostTheArgument
   theLogarithmOfAQuotientIsTheDifferenceOfTheLogarithmsAndIsAtMostTheArgumentMinusOneHolds()
 
 // `exists_fun_fin_finrank_span_eq`: if S spans a finite-dimensional space of dimension d, some family of members of S indexed by Fin d is linearly independent and spans the same space
-// opaque: Fin n
+// opaque: finrank, Fin d and a span as an object; std has no dimension of a module
 
 pred aSpanningSetOfAFiniteDimensionalSpaceContainsALinearlyIndependentFamilyIndexedByTheDimensionThatSpansItHolds()
 
@@ -146,7 +171,7 @@ hole theTraceOfAnOperatorIsTheSumOfTheDiagonalInnerProductsAndTheTraceOfAComposi
   theTraceOfAnOperatorIsTheSumOfTheDiagonalInnerProductsAndTheTraceOfACompositeCommutesHolds()
 
 // `Finite.ciInf_le`: for a finite family of reals indexed by a finite type, the infimum is at most every member
-// opaque: Finite.ciInf_le
+// opaque: the infimum of a family of reals indexed by a finite type (ciInf); std has no infimum of a family
 
 pred theInfimumOfAFiniteFamilyIsAtMostEachMemberHolds()
 
@@ -162,7 +187,7 @@ hole theDeterminantOfAProductOfMatricesIsTheProductOfTheDeterminants cites "std/
   theDeterminantOfAProductOfMatricesIsTheProductOfTheDeterminantsHolds()
 
 // `norm_mul`, `norm_prod`: in a normed field the norm of a finite product is the product of the norms
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: a normed field and the product over a Finset; std has no abstract norm and no real finite product
 
 pred theNormOfAFiniteProductIsTheProductOfTheNormsHolds()
 
@@ -170,24 +195,29 @@ hole theNormOfAFiniteProductIsTheProductOfTheNorms cites "std/field/valuation.b4
   theNormOfAFiniteProductIsTheProductOfTheNormsHolds()
 
 // `Submodule.mem_span_range_iff_exists_fun`: v lies in the span of the range of a family e over a finite index set exactly when v = ∑ c i • e i for some coefficients c
-// opaque: finite sums over a Finset, Submodule.mem_span_range_iff_exists_fun
-// opaque: Finset, finite sums over a Finset, Submodule.mem_span_range_iff_exists_fun
+// lost: the index Finset is the first k entries of a sequence; `inSpan` is the span
 
-pred aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds()
+macro aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds =
+  forall v: module.Module; forall s: module.ModuleSeq; forall k: module.Nat;
+    module.inSpan(v, s, k) iff (exists c: module.ScalarSeq; v = module.combination(c, s, k))
 
 hole aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSet cites "std/ring/module.b4m:aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSet":
   aMemberOfTheSpanOfAFamilyIsALinearCombinationOfTheFamilyWithCoefficientsIndexedByTheIndexSetHolds()
 
 // `Real.exp_neg`, `Real.exp_nat_mul`: exp(−x) = (exp x)⁻¹ and exp(n·x) = (exp x)^n
-// opaque: Real, Real.exp_nat_mul, Real.exp_neg
+// the hypothesis nonzero(exp x) is the guard of `recip`
 
-pred theExponentialOfANegativeIsTheReciprocalAndTheExponentialOfANaturalMultipleIsThePowerHolds()
+macro theExponentialOfANegativeIsTheReciprocalAndTheExponentialOfANaturalMultipleIsThePowerHolds =
+  (forall x: real.Real;
+     real.nonzero(real.exp(x)) -> real.exp(real.neg(x)) = real.recip(real.exp(x))) and
+  (forall n: peano.Nat; forall x: real.Real;
+     real.exp(real.mul(real.toReal(n), x)) = real.power(real.exp(x), n))
 
 hole theExponentialOfANegativeIsTheReciprocalAndTheExponentialOfANaturalMultipleIsThePower cites "std/real/exp.b4m:theExponentialOfANegativeIsTheReciprocalAndTheExponentialOfANaturalMultipleIsThePower":
   theExponentialOfANegativeIsTheReciprocalAndTheExponentialOfANaturalMultipleIsThePowerHolds()
 
 // `Polynomial.coeff_sum`: the k-th coefficient of a finite sum of polynomials is the sum of the k-th coefficients
-// opaque: Polynomial, Polynomial.coeff_sum
+// opaque: a finite sum of polynomials over an arbitrary Finset and a generic coefficient ring
 
 pred theCoefficientOfAFiniteSumOfPolynomialsIsTheSumOfTheCoefficientsHolds()
 
@@ -195,7 +225,7 @@ hole theCoefficientOfAFiniteSumOfPolynomialsIsTheSumOfTheCoefficients cites "std
   theCoefficientOfAFiniteSumOfPolynomialsIsTheSumOfTheCoefficientsHolds()
 
 // `gciMapComap`, `GaloisCoinsertion.l_le_l_iff`: for an injective linear map f, M ≤ N holds exactly when the preimage of the span of the image of M is below the preimage of the span of the image of N
-// opaque: GaloisCoinsertion.l_le_l_iff
+// opaque: submodules as objects and their order, preimage and span of an image
 
 pred aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds()
 
@@ -203,7 +233,7 @@ hole aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAre cit
   aSubmoduleIsBelowAnotherExactlyWhenTheirPreimagesUnderAnInjectiveMapAreHolds()
 
 // `Submodule.span_le`: span S ≤ N exactly when S ⊆ N
-// opaque: Submodule.span_le
+// opaque: a submodule as an object (span S ≤ N); std states submodules only as a predicate on one fixed module
 
 pred aSpanIsBelowASubmoduleContainingTheGeneratorsHolds()
 
@@ -211,7 +241,7 @@ hole aSpanIsBelowASubmoduleContainingTheGenerators cites "std/ring/module.b4m:aS
   aSpanIsBelowASubmoduleContainingTheGeneratorsHolds()
 
 // `exists_wellFoundedLT`: a nonempty set of naturals has a least element, so a type with a well-founded order has a minimal element of every nonempty subset
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the second clause quantifies over an arbitrary type with a well-founded order; std has no order-parametric type
 
 pred aNonemptySetOfNaturalsHasALeastElementHolds()
 
@@ -219,25 +249,39 @@ hole aNonemptySetOfNaturalsHasALeastElement cites "std/peano/ordering.b4m:aNonem
   aNonemptySetOfNaturalsHasALeastElementHolds()
 
 // `Even.trans_dvd`: if a is even and a divides b then b is even
-// opaque: Even.trans_dvd
+// lost: `Even a` is stated as 2 ∣ a on ℕ
 
-pred aMultipleOfAnEvenNumberIsEvenHolds()
+macro aMultipleOfAnEvenNumberIsEvenHolds =
+  forall a: peano.Nat; forall b: peano.Nat;
+    peano.divides(peano.TWO, a) -> peano.divides(a, b) -> peano.divides(peano.TWO, b)
 
 hole aMultipleOfAnEvenNumberIsEven cites "std/peano/parity.b4m:aMultipleOfAnEvenNumberIsEven":
   aMultipleOfAnEvenNumberIsEvenHolds()
 
 // `orderOf_dvd_of_pow_eq_one`: if x^n = 1 then the order of x divides n
-// opaque: the vocabulary of the quoted Lean statement
+// lost: `orderOf` is a total function (0 for an element of infinite order); the statement is for a positive
+// exponent e, where g^e = 1 forces finite order, and the order is the value n with `hasOrder(g, n)`. The exponent 0 is
+// the trivial case 0 ∣ 0
 
-pred killedIffOrderDividesHolds()
+macro killedIffOrderDividesHolds =
+  forall g: group.Group; forall e: integer.Int;
+    integer.lessThan(integer.ZERO, e) ->
+    group.power(g, e) = group.E ->
+    exists n: integer.Int; group.hasOrder(g, n) and integer.divides(n, e)
 
 hole killedIffOrderDivides cites "std/group/order.b4m:killedIffOrderDivides":
   killedIffOrderDividesHolds()
 
 // `Finset.card_le_card_of_surjOn`: if f maps a finite set s onto a set t then #t ≤ #s
-// opaque: Finset, Finset.card_le_card_of_surjOn
+// lost: a Finset is a set with a size (`hasSize`)
 
-pred aSurjectionBoundsTheCardinalityOfTheTargetHolds()
+macro aSurjectionBoundsTheCardinalityOfTheTargetHolds =
+  forall f: finite.Fn; forall s: finite.Set; forall t: finite.Set; forall n: finite.Nat;
+  forall m: finite.Nat;
+    finite.hasSize(s, n) ->
+    finite.hasSize(t, m) ->
+    finite.surjectiveOnto(f, s, t) ->
+    finite.lessOrEqual(m, n)
 
 hole aSurjectionBoundsTheCardinalityOfTheTarget cites "std/set/finite.b4m:aSurjectionBoundsTheCardinalityOfTheTarget":
   aSurjectionBoundsTheCardinalityOfTheTargetHolds()
@@ -267,15 +311,16 @@ hole theDeterminantAndTraceAreInvariantUnderConjugationByAUnit cites "std/matrix
   theDeterminantAndTraceAreInvariantUnderConjugationByAUnitHolds()
 
 // `sub_smul`: (a − b)·v = a·v − b·v
-// opaque: the vocabulary of the quoted Lean statement
 
-pred aDifferenceOfScalarsActsAsTheDifferenceOfTheActionsHolds()
+macro aDifferenceOfScalarsActsAsTheDifferenceOfTheActionsHolds =
+  forall a: module.Scalar; forall b: module.Scalar; forall v: module.Module;
+    module.scale(module.subScalar(a, b), v) = module.sub(module.scale(a, v), module.scale(b, v))
 
 hole aDifferenceOfScalarsActsAsTheDifferenceOfTheActions cites "std/ring/module.b4m:aDifferenceOfScalarsActsAsTheDifferenceOfTheActions":
   aDifferenceOfScalarsActsAsTheDifferenceOfTheActionsHolds()
 
 // `CommMonoid.torsion`, `IsUnit.isOfFinOrder`: in a commutative monoid the elements of finite order are closed under finite products, and a unit of finite order has finite order
-// opaque: CommMonoid.torsion, IsUnit.isOfFinOrder
+// opaque: the torsion submonoid and units of a commutative monoid; std has the finite order of group elements only
 
 pred aUnitOfFiniteOrderHasFiniteOrderHolds()
 
@@ -291,7 +336,7 @@ hole aPrimeIdealContainingAProductContainsAFactor cites "std/ring/commutative.b4
   aPrimeIdealContainingAProductContainsAFactorHolds()
 
 // `add_pow_prime_pow_eq`, `dvd_sub_pow_of_dvd_sub`, `pow_dvd_pow`: if u^(ℓ^k) = 1 and k + M ≤ N then ℓ divides (1 + t(u − 1) − 1)^(ℓ^k) and ℓ^M divides (1 + t(u − 1))^(ℓ^N) − 1
-// opaque: the vocabulary of the quoted Lean statement
+// opaque: the quote does not fix the binder types or the primality hypothesis of the Lean lemmas
 
 pred aPowerOfAnIntegerOneModuloAPrimePowerIsOneModuloAHigherPrimePowerHolds()
 
@@ -299,7 +344,7 @@ hole aPowerOfAnIntegerOneModuloAPrimePowerIsOneModuloAHigherPrimePower cites "st
   aPowerOfAnIntegerOneModuloAPrimePowerIsOneModuloAHigherPrimePowerHolds()
 
 // `Nat.coprime_mul_iff_left`, `Nat.Coprime.prod_left`, `Nat.Coprime.coprime_iff_not_dvd`: a number is coprime to a product exactly when it is coprime to each factor, and a prime is coprime to a number exactly when it does not divide it
-// opaque: Nat, Nat.Coprime.coprime_iff_not_dvd, Nat.Coprime.prod_left, Nat.coprime_mul_iff_left
+// opaque: a finite product of naturals over a Finset (Nat.Coprime.prod_left); std has no Nat product over an arbitrary finite family
 
 pred aNumberCoprimeToEachFactorIsCoprimeToTheProductHolds()
 

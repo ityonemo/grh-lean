@@ -1,5 +1,25 @@
 // examples/grh-lean/2b4m/mathlib-r1b.b4m — the Mathlib results the proofs of the closing-wave mirrors use, each stated as an opaque nullary predicate whose comment quotes the statement.
 
+theory equivalence <<< "std/equivalence.b4m"
+theory module <<< "std/ring/module.b4m"
+
+sort Element = equivalence.Element
+sort Relation = equivalence.Relation
+
+pred relatesPoints = equivalence.relatesPoints
+pred isAnEquivalence = equivalence.isAnEquivalence
+
+oper classOf = equivalence.classOf
+
+sort Nat = module.Nat
+sort Module = module.Module
+sort ScalarSeq = module.ScalarSeq
+sort ModuleSeq = module.ModuleSeq
+
+oper combination = module.combination
+
+pred inSpan = module.inSpan
+
 // `IsSMulRegular.pow, IsSMulRegular.right_eq_zero_of_smul, exact_lsmul_mkQ_smul_top, Module.Flat.rTensor_preserves_injective_linearMap, IsLocalizedModule.mem_ker_iff, isSMulRegular_quotient_iff_mem_of_smul_mem, IsWeaklyRegular.of_flat`: a regular element stays regular on powers and has no nonzero torsion, scalar multiplication by r gives an exact sequence with the quotient by r, a flat base change preserves injectivity of linear maps, the kernel of a localization map is the elements killed by a power of the multiplicative set, and a weakly regular sequence stays weakly regular after a flat map
 // opaque: the vocabulary of the quoted Mathlib statement
 
@@ -41,7 +61,7 @@ hole theTruncationOfWittVectorsIsSurjectiveWithKernelTheVanishingLowCoordinates 
   theTruncationOfWittVectorsIsSurjectiveWithKernelTheVanishingLowCoordinatesHolds()
 
 // `Module.Finite.of_surjective, Module.basisFun, Basis.constr, Function.invFun, IsAdicComplete`: a module that is the image of a finite module under a linear map is finite, the standard basis of a finite free module defines linear maps by values on it, and invFun picks a preimage along a surjection
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: finite modules, Basis.constr and the choice operator invFun
 
 pred aSurjectiveLinearImageOfAFiniteModuleIsFiniteAndAMapOutOfAFreeModuleIsDefinedOnTheBasisHolds()
 
@@ -97,7 +117,7 @@ hole theExtensionClassIsNaturalAndCompositionOfExtClassesIsAssociativeWithIdenti
   theExtensionClassIsNaturalAndCompositionOfExtClassesIsAssociativeWithIdentityDegreeZeroClassHolds()
 
 // `bijective_iff_has_inverse, Function.Bijective.of_comp_iff`: a function is bijective exactly when it has a two-sided inverse, and composing with a bijection on one side preserves and reflects bijectivity of the other factor
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: composition of functions across three distinct types; std composes on one sort
 
 pred aFunctionIsBijectiveExactlyWhenItHasATwoSidedInverseAndComposingWithABijectionPreservesBijectivityHolds()
 
@@ -121,9 +141,12 @@ hole aPrimeIdealOfANumberFieldHasAbsoluteNormAPowerOfItsResidueCharacteristic ci
   aPrimeIdealOfANumberFieldHasAbsoluteNormAPowerOfItsResidueCharacteristicHolds()
 
 // `Submodule.mem_span_range_iff_exists_fun`: a vector lies in the span of a finite family exactly when it is a linear combination of the family with coefficients indexed by the family
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the finite index type is the first k natural numbers, and the span is the set of linear combinations of the first k entries (`inSpan` is defined by that clause, not as a closure under submodules)
 
-pred aVectorLiesInTheSpanOfAFiniteFamilyExactlyWhenItIsALinearCombinationOfTheFamilyHolds()
+macro aVectorLiesInTheSpanOfAFiniteFamilyExactlyWhenItIsALinearCombinationOfTheFamilyHolds =
+  forall v: Module; forall s: ModuleSeq; forall k: Nat;
+    (inSpan(v, s, k) -> exists c: ScalarSeq; v = combination(c, s, k)) and
+    ((exists c: ScalarSeq; v = combination(c, s, k)) -> inSpan(v, s, k))
 
 hole aVectorLiesInTheSpanOfAFiniteFamilyExactlyWhenItIsALinearCombinationOfTheFamily cites "std/ring/module/span.b4m:aVectorLiesInTheSpanOfAFiniteFamilyExactlyWhenItIsALinearCombinationOfTheFamily":
   aVectorLiesInTheSpanOfAFiniteFamilyExactlyWhenItIsALinearCombinationOfTheFamilyHolds()
@@ -185,7 +208,7 @@ hole theCyclotomicPolynomialHasPrimitiveRootsAsRootsAndEveryRootOfUnityIsAPowerO
   theCyclotomicPolynomialHasPrimitiveRootsAsRootsAndEveryRootOfUnityIsAPowerOfAPrimitiveOneHolds()
 
 // `WellFounded.not_rel_apply_succ, one_sub_dvd_one_sub_pow, IsCoprime.pow, IsCoprime.sub_one_right_of_dvd, mul_dvd_mul, pow_dvd_pow_of_dvd, IsIdempotentElem.pow_succ_eq`: a well-founded relation has no infinite descending sequence, one minus x divides one minus a power of x, powers of coprime elements are coprime, an element and its predecessor are coprime, divisibility is compatible with products and powers, and a power of an idempotent past the first is the idempotent
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: well-founded relations on a type, coprime elements and idempotents of an arbitrary ring
 
 pred aWellFoundedRelationHasNoInfiniteDescentAndOneMinusXDividesOneMinusAPowerOfXHolds()
 
@@ -241,9 +264,14 @@ hole aFamilySpanningTheWholeLocalRingContainsAUnit cites "std/ring/local.b4m:aFa
   aFamilySpanningTheWholeLocalRingContainsAUnitHolds()
 
 // `Quotient.eq`: two elements have equal classes in a quotient by a setoid exactly when they are related
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the quotient is the set of classes `classOf`, and a class is a Set of Element
 
-pred twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelatedHolds()
+macro twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelatedHolds =
+  forall r: Relation;
+    isAnEquivalence(r) ->
+    forall a: Element; forall b: Element;
+      (classOf(r, a) = classOf(r, b) -> relatesPoints(r, a, b)) and
+      (relatesPoints(r, a, b) -> classOf(r, a) = classOf(r, b))
 
 hole twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelated cites "std/set/quotient.b4m:twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelated":
   twoElementsHaveEqualClassesInAQuotientExactlyWhenTheyAreRelatedHolds()
@@ -257,7 +285,7 @@ hole theIdealSpannedByOneElementIsTheWholeRingExactlyWhenItIsAUnit cites "std/ri
   theIdealSpannedByOneElementIsTheWholeRingExactlyWhenItIsAUnitHolds()
 
 // `IsUnit.mul_left_eq_zero, IsUnit.mul_left_cancel, Fintype.sum_eq_single, Nat.cast_injective, smul_left_injective`: a unit factor can be cancelled on the left or removed from a vanishing product, a sum supported at one index equals its value there, and the natural number cast and scalar multiplication by a nonzero element are injective
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: sums over an arbitrary Fintype, natural-number casts into a ring and scalar-multiplication injectivity over modules
 
 pred aUnitFactorCancelsAndASumSupportedAtOneIndexEqualsItsValueThereHolds()
 
@@ -313,7 +341,7 @@ hole aVectorSpaceOverAnInfiniteFieldIsNotAFiniteUnionOfProperSubspacesAndTheChar
   aVectorSpaceOverAnInfiniteFieldIsNotAFiniteUnionOfProperSubspacesAndTheCharacteristicPolynomialLiftsHolds()
 
 // `Finite.exists_max, RingHom.kerLiftAlg_injective, Associated.isUnit_iff, isUnit_of_mul_isUnit_left, map_eq_one_iff`: a finite family has a member of maximal valuation, the kernel lift of an algebra map is injective, associated elements are simultaneously units, a factor of a unit product is a unit, and an injective ring map sends an element to one only if it is one
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: valuations, finite families with a maximal member and algebra-map kernel lifts
 
 pred aFiniteFamilyHasAMaximalMemberAndAssociatedElementsAreSimultaneouslyUnitsHolds()
 
@@ -353,7 +381,7 @@ hole theAdjoinedRootQuotientKillsThePolynomialAndEvaluationCommutesWithMapsOfCoe
   theAdjoinedRootQuotientKillsThePolynomialAndEvaluationCommutesWithMapsOfCoefficientsHolds()
 
 // `Quotient.mk_out, Quotient.out_equiv_out, Quotient.out_eq, Quot.sound, exists_eq_left'`: a representative of a quotient class is related to the original element, classes are equal exactly when their chosen representatives are related, and related elements have equal classes
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the choice operator Quotient.out
 
 pred aChosenRepresentativeOfAQuotientClassIsRelatedToAnyElementOfTheClassHolds()
 
