@@ -31,6 +31,13 @@ theory real_power <<< "std/real/power.b4m"
 theory peano_factorial <<< "std/peano/factorial.b4m"
 theory scaling <<< "std/real/scaling.b4m"
 theory complex <<< "std/complex.b4m"
+theory topology <<< "std/topology.b4m"
+theory topology_filter <<< "std/topology/filter.b4m"
+theory topology_map <<< "std/topology/map.b4m"
+theory submodule_lattice <<< "std/ring/module/submodule-lattice.b4m"
+theory quotient <<< "std/ring/module/quotient.b4m"
+theory root_of_unity <<< "std/field/root-of-unity.b4m"
+theory real_abs <<< "std/real/abs.b4m"
 theory mathlib <<< "mathlib.b4m"
 
 sort Nat = peano.Nat
@@ -69,7 +76,7 @@ hole theNormOfThePrimeInThePadicNumbersIsBelowOne cites "std/padic.b4m:theNormOf
   forall p: Nat; isPrime(p) -> theNormOfThePrimeInThePadicNumbersIsBelowOneHolds(p)
 
 // `LinearMap.range_domRestrict`: the range of the restriction of a linear map to a submodule S is the image of S
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the restriction of a linear map to a submodule regarded as a module, and the image of a submodule; std/ring/module/linear.b4m has linear maps between a separate pair of modules, with no restriction to a submodule
 
 pred theRestrictionOfAMapToASubmoduleHasTheImageOfTheSubmoduleAsItsRangeHolds()
 
@@ -77,7 +84,7 @@ hole theRestrictionOfAMapToASubmoduleHasTheImageOfTheSubmoduleAsItsRange cites "
   theRestrictionOfAMapToASubmoduleHasTheImageOfTheSubmoduleAsItsRangeHolds()
 
 // `LinearMap.quotKerEquivRange`: the quotient of the domain by the kernel of a linear map is linearly isomorphic to its range
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a linear map out of or between quotient modules; std/ring/module/quotient.b4m builds the quotient and its class map over the one ambient module, while std/ring/module/linear.b4m has linear maps between a separate pair of modules
 
 pred theQuotientByTheKernelIsIsomorphicToTheRangeHolds()
 
@@ -101,7 +108,7 @@ hole theLengthIsAdditiveAlongAnExactSequence cites "std/ring/module/length.b4m:t
   theLengthIsAdditiveAlongAnExactSequenceHolds()
 
 // `Submodule.inclusion_injective, Submodule.range_inclusion`: the inclusion of a submodule into a larger submodule is injective, with the expected range
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the inclusion of one submodule into another as a linear map between submodules regarded as modules; std/ring/module/submodule-lattice.b4m has submodules as elements of one sort, not as modules in their own right
 
 pred theInclusionOfASubmoduleIsInjectiveHolds()
 
@@ -109,9 +116,11 @@ hole theInclusionOfASubmoduleIsInjective cites "std/ring/module/submodule.b4m:th
   theInclusionOfASubmoduleIsInjectiveHolds()
 
 // `Submodule.mkQ_surjective`: the quotient map onto M modulo N is surjective
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the quotient of the one ambient module of `std/ring/module.b4m` by a submodule; the quotient map is the class map `coset`
 
-pred theTheQuotientMapIsSurjectiveHolds()
+macro theTheQuotientMapIsSurjectiveHolds =
+  forall A: submodule_lattice.Submodule; forall q: quotient.Quotient;
+    quotient.modulus(q) = A -> exists v: submodule_lattice.Module; q = quotient.coset(A, v)
 
 hole theTheQuotientMapIsSurjective cites "std/ring/module/quotient.b4m:theTheQuotientMapIsSurjective":
   theTheQuotientMapIsSurjectiveHolds()
@@ -149,15 +158,26 @@ hole aModuleThatInjectsIntoAnotherHasAtMostItsLength cites "std/ring/module/leng
   aModuleThatInjectsIntoAnotherHasAtMostItsLengthHolds()
 
 // `Submodule.factor_surjective`: for submodules S below S' the quotient by S maps onto the quotient by S' and the factor map is surjective
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the quotients of the one ambient module of `std/ring/module.b4m`; the factor map is given by its action on representatives, `coset(A, v)` to `coset(B, v)`, whose well-definedness and surjectivity are stated
 
-pred theQuotientMapFactorsThroughALargerQuotientHolds()
+macro theQuotientMapFactorsThroughALargerQuotientHolds =
+  forall A, B: submodule_lattice.Submodule;
+    submodule_lattice.submoduleOf(A, B) ->
+    ((forall u, v: submodule_lattice.Module;
+        quotient.coset(A, u) = quotient.coset(A, v) ->
+        quotient.coset(B, u) = quotient.coset(B, v)) and
+     (forall q: quotient.Quotient;
+        quotient.modulus(q) = B ->
+        exists p: quotient.Quotient;
+          quotient.modulus(p) = A and
+          (exists v: submodule_lattice.Module;
+             p = quotient.coset(A, v) and q = quotient.coset(B, v))))
 
 hole theQuotientMapFactorsThroughALargerQuotient cites "std/ring/module/quotient.b4m:theQuotientMapFactorsThroughALargerQuotient":
   theQuotientMapFactorsThroughALargerQuotientHolds()
 
 // `Submodule.ker_mapQ, LinearMap.ker_eq_bot`: the map induced on quotients by a linear map has kernel the quotient of the preimage
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a linear map out of or between quotient modules; std/ring/module/quotient.b4m builds the quotient and its class map over the one ambient module, while std/ring/module/linear.b4m has linear maps between a separate pair of modules
 
 pred theInducedMapOnQuotientsHasTheExpectedKernelHolds()
 
@@ -165,7 +185,7 @@ hole theInducedMapOnQuotientsHasTheExpectedKernel cites "std/ring/module/quotien
   theInducedMapOnQuotientsHasTheExpectedKernelHolds()
 
 // `Submodule.ker_liftQ_eq_bot', LinearMap.ker_pi, Submodule.submoduleOf`: the map out of a quotient induced by a map vanishing on the submodule has the expected kernel
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a linear map out of or between quotient modules; std/ring/module/quotient.b4m builds the quotient and its class map over the one ambient module, while std/ring/module/linear.b4m has linear maps between a separate pair of modules
 
 pred theMapOutOfAQuotientHasTheExpectedKernelHolds()
 
@@ -213,9 +233,15 @@ hole theRenamingOfAMonomialIsTheMonomialOfTheRenamedExponent cites "std/polynomi
   theRenamingOfAMonomialIsTheMonomialOfTheRenamedExponentHolds()
 
 // `Submodule.mem_sup`: an element lies in the sup of two submodules exactly when it is a sum of an element of each
-// opaque: std lacks submodules as quantified objects
+// lost: the one ambient module of `std/ring/module.b4m`, not a quantified module
 
-pred anElementOfASumOfSubmodulesIsTheSumOfElementsHolds()
+macro anElementOfASumOfSubmodulesIsTheSumOfElementsHolds =
+  forall A, X: submodule_lattice.Submodule; forall v: submodule_lattice.Module;
+    submodule_lattice.inSubmodule(v, submodule_lattice.join(A, X)) iff
+    (exists u: submodule_lattice.Module; exists w: submodule_lattice.Module;
+       submodule_lattice.inSubmodule(u, A) and
+       submodule_lattice.inSubmodule(w, X) and
+       v = submodule_lattice.add(u, w))
 
 hole anElementOfASumOfSubmodulesIsTheSumOfElements cites "std/ring/module/submodule.b4m:anElementOfASumOfSubmodulesIsTheSumOfElements":
   anElementOfASumOfSubmodulesIsTheSumOfElementsHolds()
@@ -347,7 +373,7 @@ hole theFinsetInductionOnTheMaximumElement cites "std/data/finset.b4m:theFinsetI
   theFinsetInductionOnTheMaximumElementHolds()
 
 // `Submodule.mem_span_set`: x lies in the span of a set exactly when it is a linear combination of members of the set
-// opaque: std lacks the span of a set in an arbitrary module and finitely supported linear combinations
+// opaque: the span of a set as a quantified object and finitely supported linear combinations of the members of a set; std/ring/module/span.b4m states the span as a schema over a predicate on the module, with no operation to apply to a set variable
 
 pred anElementOfTheSpanOfASetIsALinearCombinationHolds()
 
@@ -371,7 +397,7 @@ hole theCurryingOfAFunctionOnAProductIsALinearEquivalence cites "std/ring/module
   theCurryingOfAFunctionOnAProductIsALinearEquivalenceHolds()
 
 // `Finset.sum_prod_type`: a sum over a product type is the iterated sum over the factors
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a sum indexed by pairs of elements; std/set/monoid.b4m sums over sets of one element sort, with no pair index
 
 pred aSumOverAProductIndexIsTheIteratedSumHolds()
 
@@ -626,15 +652,19 @@ hole aProductOverAFinsetOfAConstantIsThePower cites "std/data/finset.b4m:aProduc
   aProductOverAFinsetOfAConstantIsThePowerHolds()
 
 // `pow_le_one_iff`: x^n has absolute value at most one exactly when x does, for n nonzero
-// opaque: the norm of a generic normed field is not the std absolute value of ℝ
+// lost: the norm is the absolute value of ℝ, not that of a generic normed field
 
-pred thePowerOfAnElementIsAtMostOneExactlyWhenTheElementIsAtMostOneForANonzeroExponentHolds()
+macro thePowerOfAnElementIsAtMostOneExactlyWhenTheElementIsAtMostOneForANonzeroExponentHolds =
+  forall x: real.Real; forall n: peano.Nat;
+    n != peano.ZERO ->
+    (real.lessOrEqual(real_abs.abs(real.power(x, n)), real.ONE) iff
+     real.lessOrEqual(real_abs.abs(x), real.ONE))
 
 hole thePowerOfAnElementIsAtMostOneExactlyWhenTheElementIsAtMostOneForANonzeroExponent cites "std/ring/power.b4m:thePowerOfAnElementIsAtMostOneExactlyWhenTheElementIsAtMostOneForANonzeroExponent":
   thePowerOfAnElementIsAtMostOneExactlyWhenTheElementIsAtMostOneForANonzeroExponentHolds()
 
 // `sq_dvd_add_pow_sub_sub`: a squared multiple of the base divides (x + b y)^n - x^n - n x^(n-1) b y
-// opaque: std lacks divisibility and powers in an arbitrary commutative ring as a quantified object
+// opaque: the binomial remainder of a power divided by a square; std/ring/commutative/divisibility.b4m has divisibility and the divisibility of aⁿ − bⁿ by a − b, and no expansion of (x + b y)^n
 
 pred theSquareOfAnElementDividesTheDifferenceOfPowersHolds()
 
@@ -663,9 +693,21 @@ hole theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOf
     theKernelOfTheReductionOfThePadicIntegersModuloAPowerIsTheIdealOfThePowerOfThePrimeHolds(p, r)
 
 // `IsPrimitiveRoot.pow_inj, pow_eq_pow_mod`: for a primitive root of order n two powers are equal exactly when the exponents agree modulo n
-// opaque: std lacks a primitive root of unity in an arbitrary monoid with zero
+// lost: a primitive root of a field, a nonzero element, with integer exponents
 
-pred thePowersOfAPrimitiveRootAreDistinctModuloTheOrderHolds()
+macro thePowersOfAPrimitiveRootAreDistinctModuloTheOrderHolds =
+  forall root: root_of_unity.FStar; forall n: root_of_unity.Int;
+    root_of_unity.isPrimitiveRoot(root, n) ->
+    ((forall i: root_of_unity.Int; forall j: root_of_unity.Int;
+        root_of_unity.power(root, i) = root_of_unity.power(root, j) iff
+        root_of_unity.dividesInt(n, root_of_unity.subInt(i, j))) and
+     (forall i: root_of_unity.Int; forall j: root_of_unity.Int;
+        root_of_unity.lessOrEqualInt(root_of_unity.ZERO_INT, i) ->
+        root_of_unity.lessThanInt(i, n) ->
+        root_of_unity.lessOrEqualInt(root_of_unity.ZERO_INT, j) ->
+        root_of_unity.lessThanInt(j, n) ->
+        root_of_unity.power(root, i) = root_of_unity.power(root, j) ->
+        i = j))
 
 hole thePowersOfAPrimitiveRootAreDistinctModuloTheOrder cites "std/ring/root-of-unity.b4m:thePowersOfAPrimitiveRootAreDistinctModuloTheOrder":
   thePowersOfAPrimitiveRootAreDistinctModuloTheOrderHolds()
@@ -739,7 +781,7 @@ proof
 qed
 
 // `Topology.IsQuotientMap.continuous_iff`: a map out of a space is continuous exactly when its composite with a quotient map is, for a quotient map
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: quotient maps and a third space receiving a map out of the quotient; std/topology/map.b4m has one map between two spaces
 
 pred aQuotientMapCharacterisesContinuityOfTheMapsOutOfItHolds()
 
@@ -772,7 +814,7 @@ proof
 qed
 
 // `isOpen_of_isClosed_of_finiteIndex`: a closed subgroup of a topological group with finite index is open
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a topological group, a group with a topology on its carrier compatible with the operation; std/topology.b4m is one abstract space and std/group/index.b4m gives the index of a subgroup, but nothing ties a topology to a group
 
 pred aClosedSubgroupOfFiniteIndexIsOpenHolds()
 
@@ -807,7 +849,7 @@ proof
 qed
 
 // `continuous_of_tendsto_nhds_one`: a homomorphism of topological groups that is continuous at the identity is continuous
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a topological group, a group with a topology on its carrier compatible with the operation; std/topology.b4m is one abstract space and std/group/index.b4m gives the index of a subgroup, but nothing ties a topology to a group
 
 pred aGroupHomomorphismIsContinuousWhenItIsContinuousAtOneHolds()
 
@@ -815,9 +857,15 @@ hole aGroupHomomorphismIsContinuousWhenItIsContinuousAtOne cites "std/topology/g
   aGroupHomomorphismIsContinuousWhenItIsContinuousAtOneHolds()
 
 // `tendsto_nhds_of_eventually_eq`: a function equal near a point to a constant tends to the constant
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the source and the target are the two spaces of `std/topology/map.b4m` and the map is its one distinguished map; "eventually equal along `l`" is a member of `l` on which the map is the constant
 
-pred aFunctionEqualToAConstantNearAPointTendsToTheConstantHolds()
+macro aFunctionEqualToAConstantNearAPointTendsToTheConstantHolds =
+  forall c: topology_map.Point; forall l: topology_map.Filter;
+    (exists A: topology_map.Set;
+       topology_map.inFilter(A, l) and
+       (forall a: topology_map.Element;
+          topology.member(a, A) -> topology_map.imageOfPoint(a) = c)) ->
+    topology_map.tendstoMap(l, topology_map.neighbourhoodPointFilter(c))
 
 hole aFunctionEqualToAConstantNearAPointTendsToTheConstant cites "std/topology/filter.b4m:aFunctionEqualToAConstantNearAPointTendsToTheConstant":
   aFunctionEqualToAConstantNearAPointTendsToTheConstantHolds()
@@ -831,7 +879,7 @@ hole theRationalsModuloTheIntegersExtensionPropertyForAdditiveGroupHomomorphisms
   theRationalsModuloTheIntegersExtensionPropertyForAdditiveGroupHomomorphismsHolds()
 
 // `LinearMap.kerLift_injective, QuotientAddGroup.lift`: the map induced on the quotient by the kernel is injective, and a homomorphism killing the kernel lifts to the quotient
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a linear map out of or between quotient modules; std/ring/module/quotient.b4m builds the quotient and its class map over the one ambient module, while std/ring/module/linear.b4m has linear maps between a separate pair of modules
 
 pred theKernelLiftOfAHomomorphismIsInjectiveHolds()
 
@@ -871,7 +919,7 @@ hole aProductWithAFactorOfNormAtMostOneHasAtMostTheNormOfTheOtherFactor cites "s
   aProductWithAFactorOfNormAtMostOneHasAtMostTheNormOfTheOtherFactorHolds()
 
 // `HasEnoughRootsOfUnity.prim`: a field with enough roots of unity has a primitive root of the given order
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: HasEnoughRootsOfUnity, the field hypothesis that every order has a primitive root; std/field/root-of-unity.b4m has isPrimitiveRoot of a nonzero element and no such hypothesis on a field
 
 pred aFieldWithEnoughRootsOfUnityHasAPrimitiveRootHolds()
 
@@ -879,7 +927,7 @@ hole aFieldWithEnoughRootsOfUnityHasAPrimitiveRoot cites "std/ring/root-of-unity
   aFieldWithEnoughRootsOfUnityHasAPrimitiveRootHolds()
 
 // `IsPrimitiveRoot.coe_submonoidClass_iff`: a primitive root in a submonoid corresponds to a primitive root in the ambient monoid
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a primitive root in a submonoid and its coercion into the ambient monoid; std/field/root-of-unity.b4m has primitive roots of the nonzero elements of a field only
 
 pred aPrimitiveRootOfASubmonoidCoercionIsAPrimitiveRootOfTheSubmonoidHolds()
 
@@ -1044,15 +1092,24 @@ hole aRootOfUnityOfAnOrderHasNormOne cites "std/ring/root-of-unity.b4m:aRootOfUn
   aRootOfUnityOfAnOrderHasNormOneHolds()
 
 // `Continuous.tendsto, Filter.tendsto_iff_comap`: a function continuous at a point tends to its value there, and a map tends to a filter exactly when the comap of the filter is below the source filter
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the source and the target are the two spaces of `std/topology/map.b4m` and the map is its one distinguished map; the comap of a filter along the map is given by its members, the sets that contain the preimage of a member
 
-pred aContinuousFunctionTendsToItsValueAtThePointAndTheComapOfAFilterTendsToTheFilterHolds()
+macro aContinuousFunctionTendsToItsValueAtThePointAndTheComapOfAFilterTendsToTheFilterHolds =
+  (topology_map.isContinuousMap() ->
+   forall a: topology_map.Element;
+     topology_map.tendstoMap(topology_filter.neighbourhoodFilter(a),
+       topology_map.neighbourhoodPointFilter(topology_map.imageOfPoint(a)))) and
+  (forall l: topology_map.Filter; forall m: topology_map.PointFilter;
+     topology_map.tendstoMap(l, m) iff
+     (forall B: topology_map.PointSet;
+        topology_map.inPointFilter(B, m) ->
+        topology_map.inFilter(topology_map.preimageUnderPointSet(B), l)))
 
 hole aContinuousFunctionTendsToItsValueAtThePointAndTheComapOfAFilterTendsToTheFilter cites "std/topology/filter.b4m:aContinuousFunctionTendsToItsValueAtThePointAndTheComapOfAFilterTendsToTheFilter":
   aContinuousFunctionTendsToItsValueAtThePointAndTheComapOfAFilterTendsToTheFilterHolds()
 
 // `Topology.IsOpenEmbedding.isOpenMap, Topology.IsOpenEmbedding.continuous`: an open embedding is continuous and maps open sets to open sets, and the image of a filter-large set is large
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: embeddings and open maps, and the image of a set under a map between two spaces; std/topology/map.b4m has the preimage and continuity only
 
 pred anOpenEmbeddingIsAnOpenMapAndContinuousHolds()
 
@@ -1060,9 +1117,15 @@ hole anOpenEmbeddingIsAnOpenMapAndContinuous cites "std/topology/embedding.b4m:a
   anOpenEmbeddingIsAnOpenMapAndContinuousHolds()
 
 // `dense_iff_inter_open`: a set is dense exactly when it meets every nonempty open set
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the one ambient topological space of `std/topology.b4m`, not a quantified space
 
-pred aSetIsDenseExactlyWhenItMeetsEveryNonemptyOpenSetHolds()
+macro aSetIsDenseExactlyWhenItMeetsEveryNonemptyOpenSetHolds =
+  forall A: topology.Set;
+    topology.isDense(A) iff
+    (forall U: topology.Set;
+       topology.isOpen(U) ->
+       (exists a: topology.Element; topology.member(a, U)) ->
+       exists b: topology.Element; topology.member(b, U) and topology.member(b, A))
 
 hole aSetIsDenseExactlyWhenItMeetsEveryNonemptyOpenSet cites "std/topology/dense.b4m:aSetIsDenseExactlyWhenItMeetsEveryNonemptyOpenSet":
   aSetIsDenseExactlyWhenItMeetsEveryNonemptyOpenSetHolds()
@@ -1108,7 +1171,7 @@ hole theCoefficientOfTheUniversalCharacteristicPolynomialEvaluatesToTheCoefficie
   theCoefficientOfTheUniversalCharacteristicPolynomialEvaluatesToTheCoefficientOfTheMatrixHolds()
 
 // `Metric.nhds_basis_closedBall, Metric.closedBall_mem_nhds`: closed balls form a neighbourhood basis in a metric space and are neighbourhoods of their centre
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a metric on the space and its closed balls; std/topology.b4m and std/topology/filter.b4m have no metric structure or filter basis
 
 pred theClosedBallsFormANeighbourhoodBasisAndTendstoIsCharacterisedByThemHolds()
 
@@ -1311,7 +1374,7 @@ proof
 qed
 
 // `Finset.sum_pos`: a sum of strictly positive terms over a nonempty finset is positive
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: an order on the carrier of a finite sum; std/set/monoid.b4m sums in a commutative monoid with no order
 
 pred aSumOfPositiveTermsOverANonemptyFinsetIsPositiveHolds()
 
@@ -1319,7 +1382,7 @@ hole aSumOfPositiveTermsOverANonemptyFinsetIsPositive cites "std/data/finset.b4m
   aSumOfPositiveTermsOverANonemptyFinsetIsPositiveHolds()
 
 // `Finset.sum_comm`: a sum over two finsets can be taken in either order
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a Monoid-valued function of two variables as a quantified object; std/set/monoid/exchange.b4m states the exchange as a schema over the cell function
 
 pred aDoubleSumOverTwoFinsetsCanBeSwappedHolds()
 
@@ -1335,7 +1398,7 @@ hole anAdditiveHomomorphismBetweenRationalVectorSpacesIsRationalLinear cites "st
   anAdditiveHomomorphismBetweenRationalVectorSpacesIsRationalLinearHolds()
 
 // `Finset.mul_sum`: a * sum f = sum of a * f
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: multiplication of a finite sum by a ring element; std/set/monoid.b4m sums in a commutative monoid with no second operation
 
 pred aScalarTimesAFiniteSumIsTheSumOfTheScalarTimesHolds()
 

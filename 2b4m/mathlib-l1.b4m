@@ -7,6 +7,10 @@ theory group_factor <<< "std/group/factor.b4m"
 theory ring_factor <<< "std/ring/factor.b4m"
 theory homomorphism <<< "std/group/homomorphism.b4m"
 theory metric <<< "std/real/metric.b4m"
+theory topology <<< "std/topology.b4m"
+theory heine_borel <<< "std/real/heine-borel.b4m"
+theory std_real <<< "std/real.b4m"
+theory quotient <<< "std/ring/module/quotient.b4m"
 
 // `Nat.card_congr`: if α and β are in bijection then Nat.card α = Nat.card β
 // opaque: Nat.card of a type, a totalizing cardinality (std states hasSize of sets in bijection)
@@ -33,25 +37,33 @@ hole aFiniteFamilyOfElementsHasACompactRange cites "std/topology/compact.b4m:aFi
   aFiniteFamilyOfElementsHasACompactRangeHolds()
 
 // `IsOpen.mem_nhds`: if U is open and x ∈ U then U ∈ nhds x
-// opaque: topology, IsOpen.mem_nhds
+// lost: the topological space is the one ambient space of `std/topology.b4m`
 
-pred anOpenSetContainingAPointIsANeighbourhoodOfThePointHolds()
+macro anOpenSetContainingAPointIsANeighbourhoodOfThePointHolds =
+  forall U: topology.Set; forall x: topology.Element;
+    topology.isOpen(U) -> topology.member(x, U) -> topology.isNeighbourhood(U, x)
 
 hole anOpenSetContainingAPointIsANeighbourhoodOfThePoint cites "std/topology/neighbourhood.b4m:anOpenSetContainingAPointIsANeighbourhoodOfThePoint":
   anOpenSetContainingAPointIsANeighbourhoodOfThePointHolds()
 
 // `Submodule.smul_mem_iff`: over a field, for c ≠ 0, c • x ∈ S ↔ x ∈ S for a subspace S
-// opaque: a subspace as an object (std fixes one submodule predicate per theory) and scalar multiplication on a module
+// lost: the field and nonzero `c` are generalized to a scalar `c` of a ring with a left inverse `d`; the module is std's one ambient module
 
-pred aNonzeroScalarMultipleLiesInASubspaceExactlyWhenTheVectorDoesHolds()
+macro aNonzeroScalarMultipleLiesInASubspaceExactlyWhenTheVectorDoesHolds =
+  forall a: quotient.Submodule; forall c, d: quotient.Scalar;
+    quotient.mulScalar(d, c) = quotient.ONE_SCALAR ->
+    forall v: quotient.Module;
+      quotient.inSubmodule(quotient.scaleModule(c, v), a) iff quotient.inSubmodule(v, a)
 
 hole aNonzeroScalarMultipleLiesInASubspaceExactlyWhenTheVectorDoes cites "std/field/vector/subspace.b4m:aNonzeroScalarMultipleLiesInASubspaceExactlyWhenTheVectorDoes":
   aNonzeroScalarMultipleLiesInASubspaceExactlyWhenTheVectorDoesHolds()
 
 // `closure_mono`: s ⊆ t implies closure s ⊆ closure t
-// opaque: the closure of a set in a topological space (std has no closure operator)
+// lost: the topological space is the one ambient space of `std/topology.b4m`
 
-pred aSetIsContainedInTheClosureOfAnyLargerSetHolds()
+macro aSetIsContainedInTheClosureOfAnyLargerSetHolds =
+  forall s, t: topology.Set;
+    topology.subset(s, t) -> topology.subset(topology.closure(s), topology.closure(t))
 
 hole aSetIsContainedInTheClosureOfAnyLargerSet cites "std/topology/closure.b4m:aSetIsContainedInTheClosureOfAnyLargerSet":
   aSetIsContainedInTheClosureOfAnyLargerSetHolds()
@@ -73,7 +85,7 @@ hole aNonzeroNaturalNumberIsNonzeroInARingOfCharacteristicZero cites "std/ring/c
   aNonzeroNaturalNumberIsNonzeroInARingOfCharacteristicZeroHolds()
 
 // `DenseRange.exists_mem_open`: for a dense range of f and a nonempty open set U there is a point of the domain whose image lies in U
-// opaque: DenseRange.exists_mem_open
+// opaque: the range of a map as a set (std/topology.b4m has preimage, no image or range)
 
 pred aDenseRangeMeetsEveryNonemptyOpenSetHolds()
 
@@ -81,9 +93,12 @@ hole aDenseRangeMeetsEveryNonemptyOpenSet cites "std/topology/dense.b4m:aDenseRa
   aDenseRangeMeetsEveryNonemptyOpenSetHolds()
 
 // `IsOpen.preimage`: for a continuous f and open U, the set f⁻¹ U is open
-// opaque: topology, IsOpen.preimage
+// lost: the topological spaces are the one ambient space of `std/topology.b4m`, so the map is an endomap of it
 
-pred thePreimageOfAnOpenSetUnderAContinuousMapIsOpenHolds()
+macro thePreimageOfAnOpenSetUnderAContinuousMapIsOpenHolds =
+  forall f: topology.Fn;
+    topology.isContinuous(f) ->
+    forall U: topology.Set; topology.isOpen(U) -> topology.isOpen(topology.preimage(f, U))
 
 hole thePreimageOfAnOpenSetUnderAContinuousMapIsOpen cites "std/topology/continuity.b4m:thePreimageOfAnOpenSetUnderAContinuousMapIsOpen":
   thePreimageOfAnOpenSetUnderAContinuousMapIsOpenHolds()
@@ -179,7 +194,7 @@ hole theProductOfAMatrixWithASumOfVectorsIsTheSumOfTheProducts cites "std/matrix
   theProductOfAMatrixWithASumOfVectorsIsTheSumOfTheProductsHolds()
 
 // `Finset.sum_fn`: (∑ a ∈ s, f a) i = ∑ a ∈ s, f a i for functions into a product
-// opaque: Finset, finite sums over a Finset, Finset.sum_fn
+// opaque: sums of functions into a product (std/set/monoid.b4m sums one commutative monoid; the monoid of functions with pointwise evaluation is a second structure)
 
 pred aFiniteSumOfFunctionsEvaluatesPointwiseHolds()
 
@@ -389,7 +404,7 @@ hole aNonzeroPolynomialOverAnInfiniteDomainDoesNotVanishAtEveryPoint cites "std/
   aNonzeroPolynomialOverAnInfiniteDomainDoesNotVanishAtEveryPointHolds()
 
 // `finprod_ne_zero, Finset.prod_eq_zero_iff`: in a domain a finite product is nonzero iff every factor is nonzero
-// opaque: Finset, Finset.prod_eq_zero_iff
+// opaque: a finite product in the multiplication of a domain (std/set/monoid.b4m sums one abstract commutative monoid, not a ring's multiplication)
 
 pred aFiniteProductIsNonzeroExactlyWhenEachFactorIsNonzeroHolds()
 
@@ -449,9 +464,18 @@ hole anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEach cites "std/r
   anElementLiesInAnIntersectionOfSubringsExactlyWhenItLiesInEachHolds()
 
 // `le_csInf_iff`: for a nonempty set bounded below, a ≤ sInf s iff a ≤ b for every b in s
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the infimum is given as a greatest lower bound `g` of a set of reals, not an operator; a set of reals is std's `RealSet`
 
-pred anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMemberHolds()
+macro anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMemberHolds =
+  forall s: heine_borel.RealSet; forall g: heine_borel.Real;
+    (exists x: heine_borel.Real; heine_borel.member(x, s)) ->
+    (forall x: heine_borel.Real; heine_borel.member(x, s) -> std_real.lessOrEqual(g, x)) ->
+    (forall b: heine_borel.Real;
+       (forall x: heine_borel.Real; heine_borel.member(x, s) -> std_real.lessOrEqual(b, x)) ->
+       std_real.lessOrEqual(b, g)) ->
+    forall a: heine_borel.Real;
+      std_real.lessOrEqual(a, g) iff
+      (forall x: heine_borel.Real; heine_borel.member(x, s) -> std_real.lessOrEqual(a, x))
 
 hole anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMember cites "std/ordering.b4m:anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMember":
   anElementIsAtLeastASetOfLowerBoundsInfimumExactlyWhenItIsAtLeastEveryMemberHolds()
@@ -473,9 +497,11 @@ hole theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficient cites "std/ring
   theCoefficientOfAMappedPolynomialIsTheImageOfTheCoefficientHolds()
 
 // `Submodule.ker_mkQ`: the kernel of M → M ⧸ N is N
-// opaque: Submodule.ker_mkQ
+// lost: the module is std's one ambient module
 
-pred theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds()
+macro theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds =
+  forall a: quotient.Submodule; forall v: quotient.Module;
+    quotient.coset(a, v) = quotient.zero(a) iff quotient.inSubmodule(v, a)
 
 hole theKernelOfTheQuotientMapOfASubmoduleIsTheSubmodule cites "std/ring/module/quotient.b4m:theKernelOfTheQuotientMapOfASubmoduleIsTheSubmodule":
   theKernelOfTheQuotientMapOfASubmoduleIsTheSubmoduleHolds()
@@ -506,7 +532,7 @@ hole theEntryOfAProductOfMatricesIsTheSumOfTheProductsOfTheEntries cites "std/ma
   theEntryOfAProductOfMatricesIsTheSumOfTheProductsOfTheEntriesHolds()
 
 // `Finset.sum_comm'`: if x ∈ s ∧ y ∈ t x iff y ∈ t' ∧ x ∈ s' y, then ∑ x ∈ s, ∑ y ∈ t x, f x y = ∑ y ∈ t', ∑ x ∈ s' y, f x y
-// opaque: Finset, finite sums over a Finset, Finset.sum_comm
+// opaque: a family of finite sets indexed by elements, for the dependent ranges (std/set/monoid/exchange.b4m exchanges sums over two fixed sets)
 
 pred aSumOverARangeThatDependsOnTheIndexMayBeReindexedByTheDependencyHolds()
 
@@ -525,7 +551,7 @@ hole twoElementsOfAQuotientGroupAreEqualExactlyWhenTheirQuotientLiesInTheSubgrou
   twoElementsOfAQuotientGroupAreEqualExactlyWhenTheirQuotientLiesInTheSubgroupHolds()
 
 // `Finset.sum_smul`: (∑ i ∈ s, f i) • x = ∑ i ∈ s, f i • x
-// opaque: Finset, finite sums over a Finset, Finset.sum_smul
+// opaque: a sum in the scalar ring and a sum in the module at once (std/set/monoid.b4m fixes one commutative monoid per theory)
 
 pred aSumOfScalarMultiplesIsTheSumOfTheScalarsActingOnTheVectorHolds()
 

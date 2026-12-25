@@ -8,6 +8,9 @@ theory integer <<< "std/integer.b4m"
 theory embedding <<< "std/integer/embedding.b4m"
 theory group <<< "std/group.b4m"
 theory finite <<< "std/set/finite.b4m"
+theory group_index <<< "std/group/index.b4m"
+theory real_series <<< "std/real/sequence/series.b4m"
+theory monoid_sum <<< "std/set/monoid.b4m"
 theory complex <<< "std/complex.b4m"
 theory series <<< "std/complex/sequence/series.b4m"
 theory mathlib <<< "mathlib.b4m"
@@ -83,7 +86,7 @@ hole theNormOfAProductIsAtMostTheProductOfTheNorms cites "std/complex/modulus.b4
   theNormOfAProductIsAtMostTheProductOfTheNormsHolds()
 
 // `Finset.sum_comm`: a sum over a product of two finite sets may be taken in either order
-// opaque: Finset, Finset.sum_comm
+// opaque: a double sum over two finite sets with a two-variable summand: std/set/monoid/exchange.b4m states the exchange as a theorem schema in the cell function, and a macro takes no function argument
 
 pred aDoubleSumOverFiniteSetsExchangesHolds()
 
@@ -91,7 +94,7 @@ hole aDoubleSumOverFiniteSetsExchanges cites "std/ring/sum.b4m:aDoubleSumOverFin
   aDoubleSumOverFiniteSetsExchangesHolds()
 
 // `Finset.mul_sum`, `Finset.sum_mul`: a finite sum multiplied on either side is the sum of the products
-// opaque: Finset, Finset.mul_sum, Finset.sum_mul
+// opaque: a finite sum in a ring with multiplication over it (std/set/monoid.b4m sums in a commutative monoid, which has no second operation)
 
 pred aProductWithAFiniteSumIsTheSumOfTheProductsHolds()
 
@@ -99,9 +102,21 @@ hole aProductWithAFiniteSumIsTheSumOfTheProducts cites "std/ring/sum.b4m:aProduc
   aProductWithAFiniteSumIsTheSumOfTheProductsHolds()
 
 // `Finset.sum_eq_zero`, `Finset.sum_filter_ne_zero`: a sum of terms that all vanish is zero, and a sum over a set equals the sum over its nonzero terms
-// opaque: Finset, Finset.sum_eq_zero, Finset.sum_filter_ne_zero
+// lost: the monoid is the one ambient commutative monoid of std/set/monoid.b4m (the additive and multiplicative sums are two models of it) and the index type is std's one universe `Element`; the set of nonzero terms is the set whose members are the members of the given set with a non-neutral value
 
-pred aSumOverASetIsTheSumOverItsNonzeroTermsHolds()
+macro aSumOverASetIsTheSumOverItsNonzeroTermsHolds =
+  (forall A: monoid_sum.Set; forall f: monoid_sum.Family;
+     monoid_sum.isFinite(A) ->
+     (forall a: monoid_sum.Element;
+        monoid_sum.member(a, A) -> monoid_sum.valueAt(f, a) = monoid_sum.E) ->
+     monoid_sum.setSum(A, f) = monoid_sum.E) and
+  (forall A: monoid_sum.Set; forall B: monoid_sum.Set; forall f: monoid_sum.Family;
+     monoid_sum.isFinite(A) ->
+     monoid_sum.isFinite(B) ->
+     (forall a: monoid_sum.Element;
+        monoid_sum.member(a, B) iff
+        (monoid_sum.member(a, A) and monoid_sum.valueAt(f, a) != monoid_sum.E)) ->
+     monoid_sum.setSum(B, f) = monoid_sum.setSum(A, f))
 
 hole aSumOverASetIsTheSumOverItsNonzeroTerms cites "std/ring/sum.b4m:aSumOverASetIsTheSumOverItsNonzeroTerms":
   aSumOverASetIsTheSumOverItsNonzeroTermsHolds()
@@ -123,9 +138,13 @@ hole aSubringIsClosedUnderProductsAndNaturalNumbers cites "std/ring/subring.b4m:
   aSubringIsClosedUnderProductsAndNaturalNumbersHolds()
 
 // `Finset.sum_nonneg`: a finite sum of nonnegative reals is nonnegative
-// opaque: Finset, Finset.sum_nonneg
+// lost: the finite index set is the first k terms of a series
 
-pred aFiniteSumOfNonnegativeRealsIsNonnegativeHolds()
+macro aFiniteSumOfNonnegativeRealsIsNonnegativeHolds =
+  forall s: real_series.Series; forall k: peano.Nat;
+    (forall i: peano.Nat;
+       peano.lessThan(i, k) -> real.lessOrEqual(real.ZERO, real_series.term(s, i))) ->
+    real.lessOrEqual(real.ZERO, real_series.sumUpTo(s, k))
 
 hole aFiniteSumOfNonnegativeRealsIsNonnegative cites "std/real/sequence/finite-sum.b4m:aFiniteSumOfNonnegativeRealsIsNonnegative":
   aFiniteSumOfNonnegativeRealsIsNonnegativeHolds()
@@ -291,7 +310,7 @@ hole twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruent cites "std/i
     twoNaturalNumbersHaveTheSameResidueExactlyWhenTheyAreCongruentHolds(a, b, n)
 
 // `Finset.sum_div`: a finite sum divided by a nonzero constant is the sum of the quotients
-// opaque: Finset, Finset.sum_div
+// opaque: a finite sum in a division ring with division over it (std/set/monoid.b4m sums in a commutative monoid, which has no second operation)
 
 pred aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotientsHolds()
 
@@ -299,9 +318,25 @@ hole aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotients cites "std/field
   aSumOverAFiniteSetDividedByAConstantIsTheSumOfTheQuotientsHolds()
 
 // `Finset.sum_congr_of_eq_on_inter`: two sums over finite sets are equal when the terms agree on the intersection and vanish off it
-// opaque: Finset, Finset.sum_congr_of_eq_on_inter
+// lost: the monoid is the one ambient commutative monoid of std/set/monoid.b4m (the additive and multiplicative sums are two models of it) and the index type is std's one universe `Element`
 
-pred sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds()
+macro sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds =
+  forall A, B: monoid_sum.Set; forall f, g: monoid_sum.Family;
+    monoid_sum.isFinite(A) ->
+    monoid_sum.isFinite(B) ->
+    (forall a: monoid_sum.Element;
+       monoid_sum.member(a, A) ->
+       (not monoid_sum.member(a, B)) ->
+       monoid_sum.valueAt(f, a) = monoid_sum.E) ->
+    (forall a: monoid_sum.Element;
+       monoid_sum.member(a, B) ->
+       (not monoid_sum.member(a, A)) ->
+       monoid_sum.valueAt(g, a) = monoid_sum.E) ->
+    (forall a: monoid_sum.Element;
+       monoid_sum.member(a, A) ->
+       monoid_sum.member(a, B) ->
+       monoid_sum.valueAt(f, a) = monoid_sum.valueAt(g, a)) ->
+    monoid_sum.setSum(A, f) = monoid_sum.setSum(B, g)
 
 hole sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideIt cites "std/ring/sum.b4m:sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideIt":
   sumsOverTwoSetsAgreeWhenTheirTermsAgreeOnTheIntersectionAndVanishOutsideItHolds()
@@ -353,15 +388,21 @@ hole theNormOfANaturalNumberInTheCompletionIsOne cites "std/padic.b4m:theNormOfA
     mathlib_lib.isPrime(l) -> theNormOfANaturalNumberInTheCompletionIsOneHolds(l, n)
 
 // `Finset.prod_eq_single`, `Fintype.sum_eq_single`: a finite sum or product all of whose terms but one are neutral is that term
-// opaque: Finset, Fintype, Finset.prod_eq_single, Fintype.sum_eq_single
+// lost: the monoid is the one ambient commutative monoid of std/set/monoid.b4m (the additive and multiplicative sums are two models of it) and the index type is std's one universe `Element`; the Fintype form is the case of the set of all indices
 
-pred aSumWithASingleNonzeroTermIsThatTermHolds()
+macro aSumWithASingleNonzeroTermIsThatTermHolds =
+  forall A: monoid_sum.Set; forall f: monoid_sum.Family; forall a: monoid_sum.Element;
+    monoid_sum.isFinite(A) ->
+    (forall b: monoid_sum.Element;
+       monoid_sum.member(b, A) -> b != a -> monoid_sum.valueAt(f, b) = monoid_sum.E) ->
+    ((not monoid_sum.member(a, A)) -> monoid_sum.valueAt(f, a) = monoid_sum.E) ->
+    monoid_sum.setSum(A, f) = monoid_sum.valueAt(f, a)
 
 hole aSumWithASingleNonzeroTermIsThatTerm cites "std/ring/sum.b4m:aSumWithASingleNonzeroTermIsThatTerm":
   aSumWithASingleNonzeroTermIsThatTermHolds()
 
 // `Fintype.sum_prod_type`: a sum over a product of two finite types is the iterated sum
-// opaque: Fintype, Fintype.sum_prod_type
+// opaque: a sum over a product of two finite types, which needs pairs as the index (std/set/monoid.b4m sums over a finite set of Element and has no pairing)
 
 pred aSumOverAProductOfFiniteTypesIsTheIteratedSumHolds()
 
@@ -425,9 +466,14 @@ hole anIntegerIsAUnitModuloNExactlyWhenItIsCoprimeToN cites "std/integer/mod-n-u
   forall n: Nat; anIntegerIsAUnitModuloNExactlyWhenItIsCoprimeToNHolds(n)
 
 // `Subgroup.card_mul_index`: the cardinality of a finite group is the cardinality of a subgroup times its index
-// opaque: a subgroup and its index as objects; std states the count through coset listings and a subgroup predicate schema
+// lost: the group is finite and its cardinality, the cardinality of the subgroup and the index are read off listings: the entries of a list of the group, a list of the subgroup, and a list of representatives of its cosets; the subgroup is the one subgroup predicate of std/group/index.b4m, reached at each instance by a model
 
-pred theCardinalityOfAGroupIsTheCardinalityOfASubgroupTimesItsIndexHolds()
+macro theCardinalityOfAGroupIsTheCardinalityOfASubgroupTimesItsIndexHolds =
+  forall reps, h_listing, group_listing: group_index.Seq; forall k, m, n: group_index.Nat;
+    group_index.listsCosetReps(reps, k) ->
+    group_index.listsTheSubgroup(h_listing, m) ->
+    group_index.listsTheGroup(group_listing, n) ->
+    n = group_index.mul(k, m)
 
 hole theCardinalityOfAGroupIsTheCardinalityOfASubgroupTimesItsIndex cites "std/group/lagrange.b4m:theCardinalityOfAGroupIsTheCardinalityOfASubgroupTimesItsIndex":
   theCardinalityOfAGroupIsTheCardinalityOfASubgroupTimesItsIndexHolds()

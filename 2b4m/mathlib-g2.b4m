@@ -20,6 +20,10 @@ theory std_real <<< "std/real.b4m"
 theory std_abs <<< "std/real/abs.b4m"
 theory std_continuity <<< "std/real/continuity.b4m"
 theory std_series <<< "std/real/sequence/series.b4m"
+theory std_topology <<< "std/topology.b4m"
+theory std_filter <<< "std/topology/filter.b4m"
+theory std_map <<< "std/topology/map.b4m"
+theory std_quotient <<< "std/ring/module/quotient.b4m"
 
 // `Ideal.isRadical_iff_quotient_reduced`: an ideal is radical exactly when its quotient ring is reduced
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -54,23 +58,32 @@ hole aLiftThroughAClosedImmersionComposesBackToTheOriginalMorphism cites "std/al
   aLiftThroughAClosedImmersionComposesBackToTheOriginalMorphismHolds()
 
 // `closure_preimage_subset`: for a continuous map f, closure (f ⁻¹' s) ⊆ f ⁻¹' closure s
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the two spaces are the source and target of the one map of std/topology/map.b4m
 
-pred theClosureOfAPreimageIsInsideThePreimageOfTheClosureHolds()
+macro theClosureOfAPreimageIsInsideThePreimageOfTheClosureHolds =
+  std_map.isContinuousMap() ->
+  forall B: std_map.PointSet;
+    std_topology.subset(std_map.closure(std_map.preimageUnderPointSet(B)),
+      std_map.preimageUnderPointSet(std_map.closurePointSet(B)))
 
 hole theClosureOfAPreimageIsInsideThePreimageOfTheClosure cites "std/topology/closure.b4m:theClosureOfAPreimageIsInsideThePreimageOfTheClosure":
   theClosureOfAPreimageIsInsideThePreimageOfTheClosureHolds()
 
 // `dense_indiscrete`: a nonempty subset of an indiscrete topological space is dense
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the indiscrete topology is the hypothesis that every open set is empty or the whole space, on the space's own topology
 
-pred aNonemptySetInAnIndiscreteSpaceIsDenseHolds()
+macro aNonemptySetInAnIndiscreteSpaceIsDenseHolds =
+  (forall OpenSet: std_topology.Set;
+     std_topology.isOpen(OpenSet) ->
+     (OpenSet = std_topology.EMPTY_SET or OpenSet = std_topology.WHOLE_SPACE)) ->
+  forall A: std_topology.Set;
+    (exists a: std_topology.Element; std_topology.member(a, A)) -> std_topology.isDense(A)
 
 hole aNonemptySetInAnIndiscreteSpaceIsDense cites "std/topology/dense.b4m:aNonemptySetInAnIndiscreteSpaceIsDense":
   aNonemptySetInAnIndiscreteSpaceIsDenseHolds()
 
 // `dense_iff`: for a topological embedding f, a set s is dense exactly when its image f '' s is dense in the range of f
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: topological embeddings and the subspace topology on the range of a map
 
 pred aSetIsDenseExactlyWhenItsImageUnderAnEmbeddingIsDenseInTheRangeHolds()
 
@@ -168,9 +181,15 @@ hole aSmoothMorphismOfSchemesIsAnOpenMap cites "std/algebraic-geometry/smooth.b4
   aSmoothMorphismOfSchemesIsAnOpenMapHolds()
 
 // `mem_closure_iff`: a point lies in the closure of a set exactly when every open set containing it meets the set
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aPointIsInTheClosureExactlyWhenEveryOpenNeighbourhoodMeetsTheSetHolds()
+macro aPointIsInTheClosureExactlyWhenEveryOpenNeighbourhoodMeetsTheSetHolds =
+  forall A: std_topology.Set; forall a: std_topology.Element;
+    std_topology.member(a, std_topology.closure(A)) iff
+    (forall OpenSet: std_topology.Set;
+       std_topology.isOpen(OpenSet) ->
+       std_topology.member(a, OpenSet) ->
+       exists b: std_topology.Element;
+         std_topology.member(b, OpenSet) and std_topology.member(b, A))
 
 hole aPointIsInTheClosureExactlyWhenEveryOpenNeighbourhoodMeetsTheSet cites "std/topology/closure.b4m:aPointIsInTheClosureExactlyWhenEveryOpenNeighbourhoodMeetsTheSet":
   aPointIsInTheClosureExactlyWhenEveryOpenNeighbourhoodMeetsTheSetHolds()
@@ -192,7 +211,7 @@ hole twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqual cites "s
   twoMorphismsToASeparatedSchemeThatAgreeOnADominantMorphismAreEqualHolds()
 
 // `mem_iSup`: x lies in the supremum of a family of open sets exactly when it lies in one of them
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a family of open sets as an object, the lattice Opens and its supremum (std/topology.b4m states unions of two sets and openness of a locally open set)
 
 pred aPointIsInAnUnionOfOpensExactlyWhenItIsInOneOfThemHolds()
 
@@ -347,7 +366,7 @@ hole aQuotientElementIsTheClassOfItsChosenRepresentative cites "std/set/quotient
   aQuotientElementIsTheClassOfItsChosenRepresentativeHolds()
 
 // `Opens.coe_iInf`: the underlying set of the infimum of a finite family of open sets is the intersection of the underlying sets
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the lattice Opens, its infimum over a finite family and the coercion to sets
 
 pred theCarrierOfAFiniteInfimumOfOpensIsTheIntersectionHolds()
 
@@ -419,7 +438,7 @@ hole theExponentialOfAnIntegerMinusOneIsTheInverseOfTheExponential cites "std/ri
   theExponentialOfAnIntegerMinusOneIsTheInverseOfTheExponentialHolds()
 
 // `isCompact_iff_compactSpace`: a subset is compact exactly when it is a compact space in the subspace topology
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the subspace topology on a subset and a compact space as a whole-space statement
 
 pred aSubsetIsCompactExactlyWhenItsSubspaceIsACompactSpaceHolds()
 
@@ -427,7 +446,7 @@ hole aSubsetIsCompactExactlyWhenItsSubspaceIsACompactSpace cites "std/topology/c
   aSubsetIsCompactExactlyWhenItsSubspaceIsACompactSpaceHolds()
 
 // `isOpen_valuationSubring`: the valuation subring of a valued field is an open subset
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: valued fields, their valuation subring and the topology the valuation induces
 
 pred theValuationSubringOfAValuedFieldIsOpenHolds()
 
@@ -709,7 +728,7 @@ hole aContinuousFunctionIsIntegrableOnACompactSet cites "std/real/integral.b4m:a
   aContinuousFunctionIsIntegrableOnACompactSetHolds()
 
 // `isClosed_eq`: for continuous maps into a Hausdorff space the set where they agree is closed
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: two continuous maps into a Hausdorff target (std/topology/map.b4m has one map, and the target has no Hausdorff predicate)
 
 pred theSetWhereTwoContinuousMapsAgreeIsClosedHolds()
 
@@ -750,7 +769,7 @@ hole aQuotientEqualsAnElementExactlyWhenTheNumeratorIsTheProduct cites "std/grou
   aQuotientEqualsAnElementExactlyWhenTheNumeratorIsTheProductHolds()
 
 // `isProperMap_subtypeVal`: the inclusion of a closed subset into the ambient space is a proper map
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: proper maps (preimages of compact sets are compact; std/topology/compact.b4m has compact sets of one space) and the subspace topology
 
 pred theInclusionOfAClosedSubsetIsAProperMapHolds()
 
@@ -758,7 +777,7 @@ hole theInclusionOfAClosedSubsetIsAProperMap cites "std/topology/proper.b4m:theI
   theInclusionOfAClosedSubsetIsAProperMapHolds()
 
 // `isCompact_preimage`: the preimage of a compact set under a proper map is compact
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: proper maps (closed maps with compact fibres) between two spaces; std/topology/map.b4m has no compactness in the target
 
 pred theInverseImageOfACompactSetUnderAProperMapIsCompactHolds()
 
@@ -782,7 +801,7 @@ hole aContinuousFunctionOnACompactSetIsIntegrable cites "std/real/integral.b4m:a
   aContinuousFunctionOnACompactSetIsIntegrableHolds()
 
 // `subtype_mk`: a map into a subtype is continuous when its composite with the inclusion is continuous
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the subspace topology on a subtype (std/topology/map.b4m has a map between two spaces, not a subspace of one)
 
 pred aMapIntoASubtypeIsContinuousWhenItsValueMapIsContinuousHolds()
 
@@ -814,9 +833,10 @@ hole theConjugateOfAMatrixVectorProductIsTheConjugateMatrixTimesTheConjugateVect
   theConjugateOfAMatrixVectorProductIsTheConjugateMatrixTimesTheConjugateVectorHolds()
 
 // `isClosed_of_closure_subset`: a set that contains its closure is closed
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aSetContainingItsClosureIsClosedHolds()
+macro aSetContainingItsClosureIsClosedHolds =
+  forall A: std_topology.Set;
+    std_topology.subset(std_topology.closure(A), A) -> std_topology.isClosed(A)
 
 hole aSetContainingItsClosureIsClosed cites "std/topology/closed.b4m:aSetContainingItsClosureIsClosed":
   aSetContainingItsClosureIsClosedHolds()
@@ -851,7 +871,7 @@ hole aSumOverASubtypeIsTheSumOfTheFunctionTimesTheIndicator cites "std/real/sequ
 pred theChosenRepresentativeOfAQuotientClassIsInTheClassHolds()
 
 // `continuous_out`: the function on the quotient induced by a continuous periodic function composed with a chosen section is continuous
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the quotient topology, a periodic function and a chosen section of the quotient map
 
 pred theFunctionOfAContinuousPeriodicFunctionOnTheQuotientIsContinuousHolds()
 
@@ -964,9 +984,14 @@ hole aSequenceConvergingInMeasureHasAnAlmostEverywhereConvergentSubsequence cite
   aSequenceConvergingInMeasureHasAnAlmostEverywhereConvergentSubsequenceHolds()
 
 // `tendsto_nhds_unique`: a filter converging to two points in a Hausdorff space has equal limits
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred aLimitOfAFilterInAHausdorffSpaceIsUniqueHolds()
+macro aLimitOfAFilterInAHausdorffSpaceIsUniqueHolds =
+  std_filter.isHausdorff() ->
+  (forall source_filter: std_filter.Filter; forall a, b: std_filter.Element;
+     std_filter.isProper(source_filter) ->
+     std_filter.converges(source_filter, a) ->
+     std_filter.converges(source_filter, b) ->
+     a = b)
 
 hole aLimitOfAFilterInAHausdorffSpaceIsUnique cites "std/topology/hausdorff.b4m:aLimitOfAFilterInAHausdorffSpaceIsUnique":
   aLimitOfAFilterInAHausdorffSpaceIsUniqueHolds()
@@ -1313,7 +1338,7 @@ hole theStructureMapOfATowerIsTheCompositeOfTheStructureMaps cites "std/ring/alg
   theStructureMapOfATowerIsTheCompositeOfTheStructureMapsHolds()
 
 // `IsHausdorff.eq_iff_smodEq`: in an I-adically Hausdorff module two elements are equal exactly when they are congruent modulo every power of I times the module
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the I-adic topology on a module, Hausdorffness of it, and the powers of an ideal times the module (std/ring/module/quotient.b4m has congruence modulo one submodule)
 
 pred twoElementsOfAHausdorffModuleAreEqualExactlyWhenTheyAreCongruentModEveryPowerHolds()
 
@@ -1329,9 +1354,11 @@ hole thePowerOfAPrincipalIdealIsTheIdealOfThePower cites "std/ring/ideal/princip
   thePowerOfAPrincipalIdealIsTheIdealOfThePowerHolds()
 
 // `SModEq.sub_mem`: x and y are congruent modulo a submodule exactly when x - y lies in it
-// opaque: the vocabulary of the quoted Mathlib statement
 
-pred congruentElementsHaveDifferenceInTheSubmoduleHolds()
+macro congruentElementsHaveDifferenceInTheSubmoduleHolds =
+  forall A: std_quotient.Submodule; forall x, y: std_quotient.Module;
+    std_quotient.coset(A, x) = std_quotient.coset(A, y) iff
+    std_quotient.inSubmodule(std_quotient.subModule(x, y), A)
 
 hole congruentElementsHaveDifferenceInTheSubmodule cites "std/module/quotient.b4m:congruentElementsHaveDifferenceInTheSubmodule":
   congruentElementsHaveDifferenceInTheSubmoduleHolds()

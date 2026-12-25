@@ -7,6 +7,10 @@ theory group_order <<< "std/group/order.b4m"
 theory primes <<< "std/primes.b4m"
 theory ring_power <<< "std/ring/power.b4m"
 theory commutative <<< "std/ring/commutative.b4m"
+theory set_monoid <<< "std/set/monoid.b4m"
+theory natural_sum <<< "std/set/monoid/natural.b4m"
+theory abs_product <<< "std/real/abs/product.b4m"
+theory real_sequence <<< "std/real/sequence.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -61,9 +65,16 @@ hole theFiniteProductOverTheCoercedSetOfAFinsetIsItsFinsetProduct cites "std/mon
   theFiniteProductOverTheCoercedSetOfAFinsetIsItsFinsetProductHolds()
 
 // `Finset.prod_mul_distrib`: the finset product of f i * g i over s is the product of f over s times the product of g over s
-// opaque: Finset, Finset.prod_mul_distrib
+// lost: the index set is a finite set of elements and the product is the finite sum of a commutative monoid, read at its operation; the combined family is given by its values
 
-pred theProductOfAProductOfTwoFamiliesIsTheProductOfTheProductsHolds()
+macro theProductOfAProductOfTwoFamiliesIsTheProductOfTheProductsHolds =
+  forall A: set_monoid.Set; forall f, g, total: set_monoid.Family;
+    set_monoid.isFinite(A) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, A) ->
+       set_monoid.valueAt(total, a) =
+         set_monoid.op(set_monoid.valueAt(f, a), set_monoid.valueAt(g, a))) ->
+    set_monoid.setSum(A, total) = set_monoid.op(set_monoid.setSum(A, f), set_monoid.setSum(A, g))
 
 hole theProductOfAProductOfTwoFamiliesIsTheProductOfTheProducts cites "std/monoid/product.b4m:theProductOfAProductOfTwoFamiliesIsTheProductOfTheProducts":
   theProductOfAProductOfTwoFamiliesIsTheProductOfTheProductsHolds()
@@ -79,17 +90,30 @@ hole aSubringIsClosedUnderFiniteSums cites "std/ring/subring.b4m:aSubringIsClose
   aSubringIsClosedUnderFiniteSumsHolds()
 
 // `Finset.single_le_sum`: for a family of nonnegative terms over a finset s and a in s, f a is at most the sum of f over s
-// opaque: Finset, Finset.single_le_sum
+// lost: the terms are natural numbers, which are nonnegative, rather than the terms of an ordered additive monoid
 
-pred aSingleTermOfANonnegativeFiniteSumIsAtMostTheSumHolds()
+macro aSingleTermOfANonnegativeFiniteSumIsAtMostTheSumHolds =
+  forall A: natural_sum.Set; forall f: natural_sum.NatMap; forall a: natural_sum.Element;
+    natural_sum.isFinite(A) ->
+    set_monoid.member(a, A) ->
+    peano.lessOrEqual(natural_sum.valueAt(f, a), natural_sum.setSum(A, f))
 
 hole aSingleTermOfANonnegativeFiniteSumIsAtMostTheSum cites "std/ring/sum.b4m:aSingleTermOfANonnegativeFiniteSumIsAtMostTheSum":
   aSingleTermOfANonnegativeFiniteSumIsAtMostTheSumHolds()
 
 // `Finset.sum_subset`: for finsets s₁ ⊆ s₂ with f x = 0 for every x in s₂ outside s₁, the sum of f over s₁ is the sum over s₂
-// opaque: Finset, Finset.sum_subset
+// lost: the sum is the finite sum of a commutative monoid over a finite set of elements
 
-pred aSumOverASubsetIsTheSumOverTheSupersetWhenTheRestVanishesHolds()
+macro aSumOverASubsetIsTheSumOverTheSupersetWhenTheRestVanishesHolds =
+  forall A, B: set_monoid.Set; forall f: set_monoid.Family;
+    set_monoid.isFinite(A) ->
+    set_monoid.isFinite(B) ->
+    set_monoid.subset(A, B) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, B) ->
+       (not set_monoid.member(a, A)) ->
+       set_monoid.valueAt(f, a) = set_monoid.E) ->
+    set_monoid.setSum(A, f) = set_monoid.setSum(B, f)
 
 hole aSumOverASubsetIsTheSumOverTheSupersetWhenTheRestVanishes cites "std/ring/sum.b4m:aSumOverASubsetIsTheSumOverTheSupersetWhenTheRestVanishes":
   aSumOverASubsetIsTheSumOverTheSupersetWhenTheRestVanishesHolds()
@@ -132,9 +156,12 @@ hole theNormOfAUnitaryElementOfACStarRingIsOne cites "std/matrix/positive.b4m:th
   theNormOfAUnitaryElementOfACStarRingIsOneHolds()
 
 // `abs_prod`: |∏ i ∈ s, f i| = ∏ i ∈ s, |f i|
-// opaque: std has no finite product over a Finset of an arbitrary index type for ℝ (only sums over an initial range of a sequence)
+// lost: the finite product is over an initial range of a real sequence, the entries of the second sequence being the absolute values of the first
 
-pred theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValuesHolds()
+macro theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValuesHolds =
+  forall s, t: real_sequence.Seq;
+    (forall i: peano.Nat; real_sequence.at(t, i) = real.abs(real_sequence.at(s, i))) ->
+    (forall k: peano.Nat; real.abs(abs_product.productUpTo(k, s)) = abs_product.productUpTo(k, t))
 
 hole theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValues cites "std/real/abs.b4m:theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValues":
   theAbsoluteValueOfAFiniteProductIsTheProductOfTheAbsoluteValuesHolds()
@@ -239,7 +266,7 @@ hole aCommutingProductOfAnElementWithAPrimePowerOrderElementHasTheLargerOrder ci
 // `IsPrimitiveRoot.iff_orderOf, IsPrimitiveRoot.eq_orderOf, IsPrimitiveRoot.isOfFinOrder`: ξ is a primitive n-th root iff orderOf ξ = n, a primitive root has order n, and has finite order for n ≠ 0
 // opaque: IsPrimitiveRoot.eq_orderOf, IsPrimitiveRoot.iff_orderOf, IsPrimitiveRoot.isOfFinOrder
 
-// opaque: std lacks IsPrimitiveRoot over a monoid and a total orderOf (infinite order is 0); group/order.b4m has only the relation hasOrder over Int exponents, so the n = 0 case of iff_orderOf and the monoid generality are not expressible
+// opaque: a total orderOf (infinite order is 0) and IsPrimitiveRoot over a monoid; std/field/root-of-unity.b4m has isPrimitiveRoot only for a nonzero element of a field, and std/group/order.b4m only the relation hasOrder over Int exponents, so the n = 0 case of iff_orderOf and the monoid generality are not expressible
 
 pred aPrimitiveRootHasTheOrderOfItsOrderFormulationHolds()
 

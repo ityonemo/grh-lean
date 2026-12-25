@@ -8,6 +8,11 @@ theory integer <<< "std/integer.b4m"
 theory group <<< "std/group.b4m"
 theory analytic <<< "std/real/exp/analytic.b4m"
 theory polynomial <<< "std/ring/polynomial.b4m"
+theory root_of_unity <<< "std/field/root-of-unity.b4m"
+theory divisibility <<< "std/ring/commutative/divisibility.b4m"
+theory scaling <<< "std/ring/scaling.b4m"
+theory set_monoid <<< "std/set/monoid.b4m"
+theory topology_map <<< "std/topology/map.b4m"
 
 // `aComplexConjugationSquaresToTheIdentity`: [Lean: lemma IsComplexConj.mul_self (h : IsComplexConj c) : c * c = 1]
 // opaque: the vocabulary of the quoted Mathlib statement
@@ -48,9 +53,14 @@ hole theModularCyclotomicCharacterIsTheExponentOfTheGaloisActionOnRootsOfUnity c
   theModularCyclotomicCharacterIsTheExponentOfTheGaloisActionOnRootsOfUnityHolds()
 
 // `aPrimitiveRootHasInjectivePowersModuloItsOrder`: for a primitive N-th root ζ, ζ^i = ζ^j implies i ≡ j modulo N (`IsPrimitiveRoot.pow_inj`)
-// opaque: IsPrimitiveRoot in a general commutative ring; std has no primitive-root notion for an arbitrary ring, and a ℂ-only form would be weaker
+// lost: the ring is a field, the root a nonzero element of it, and the exponents are integers
 
-pred aPrimitiveRootHasInjectivePowersModuloItsOrderHolds()
+macro aPrimitiveRootHasInjectivePowersModuloItsOrderHolds =
+  forall root: root_of_unity.FStar; forall n: root_of_unity.Int;
+    root_of_unity.isPrimitiveRoot(root, n) ->
+    forall i, j: root_of_unity.Int;
+      root_of_unity.power(root, i) = root_of_unity.power(root, j) ->
+      root_of_unity.dividesInt(n, root_of_unity.subInt(i, j))
 
 hole aPrimitiveRootHasInjectivePowersModuloItsOrder cites "std/field/cyclotomic.b4m:aPrimitiveRootHasInjectivePowersModuloItsOrder":
   aPrimitiveRootHasInjectivePowersModuloItsOrderHolds()
@@ -76,9 +86,15 @@ hole anAlgebraicallyClosedFieldOfCharacteristicZeroHasAPrimitiveRootOfEveryOrder
   anAlgebraicallyClosedFieldOfCharacteristicZeroHasAPrimitiveRootOfEveryOrderHolds()
 
 // `aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTerm`: in a commutative ring x^2 divides (x + y)^n − y^n − n y^(n−1) x (`sq_dvd_add_pow_sub_sub`)
-// opaque: the natural-number cast into an arbitrary commutative ring (n • y^(n-1)); std/ring has no cast of ℕ
+// lost: the exponent n is positive, written as the successor of m; for n = 0 the expression is zero
 
-pred aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTermHolds()
+macro aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTermHolds =
+  forall x, y: divisibility.Ring; forall m: divisibility.Nat;
+    divisibility.divides(divisibility.mul(x, x),
+      divisibility.sub(
+        divisibility.sub(divisibility.power(divisibility.add(x, y), divisibility.succNat(m)),
+          divisibility.power(y, divisibility.succNat(m))),
+        scaling.scale(divisibility.succNat(m), divisibility.mul(divisibility.power(y, m), x))))
 
 hole aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTerm cites "std/ring/binomial.b4m:aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTerm":
   aSquareOfAnElementDividesTheBinomialExpansionOfAPowerMinusItsLinearTermHolds()
@@ -92,7 +108,7 @@ hole aPowerOfAnElementHasValuationAtMostOneExactlyWhenTheElementDoes cites "std/
   aPowerOfAnElementHasValuationAtMostOneExactlyWhenTheElementDoesHolds()
 
 // `aMapIsContinuousExactlyWhenItsCompositeWithAClosedEmbeddingIs`: for a closed embedding e the map f is continuous exactly when e ∘ f is (`Topology.IsClosedEmbedding.continuous_iff`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a closed embedding (the subspace topology with closed range); std/topology/map.b4m has continuity of a map but no embedding
 
 pred aMapIsContinuousExactlyWhenItsCompositeWithAClosedEmbeddingIsHolds()
 
@@ -100,7 +116,7 @@ hole aMapIsContinuousExactlyWhenItsCompositeWithAClosedEmbeddingIs cites "std/to
   aMapIsContinuousExactlyWhenItsCompositeWithAClosedEmbeddingIsHolds()
 
 // `aMapIntoAProductIsContinuousExactlyWhenEachCoordinateIs`: a map into a product of spaces is continuous exactly when every coordinate is (`continuous_pi`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the product topology on a family of spaces; std/topology/map.b4m has one target space
 
 pred aMapIntoAProductIsContinuousExactlyWhenEachCoordinateIsHolds()
 
@@ -108,15 +124,17 @@ hole aMapIntoAProductIsContinuousExactlyWhenEachCoordinateIs cites "std/topology
   aMapIntoAProductIsContinuousExactlyWhenEachCoordinateIsHolds()
 
 // `aLocallyConstantMapIsContinuous`: a locally constant map is continuous (`IsLocallyConstant.continuous`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: a map is locally constant when the preimage of every set of the target is open; the target is a topological space
 
-pred aLocallyConstantMapIsContinuousHolds()
+macro aLocallyConstantMapIsContinuousHolds =
+  (forall B: topology_map.PointSet; topology_map.isOpen(topology_map.preimageUnderPointSet(B))) ->
+  topology_map.isContinuousMap()
 
 hole aLocallyConstantMapIsContinuous cites "std/topology/locally-constant.b4m:aLocallyConstantMapIsContinuous":
   aLocallyConstantMapIsContinuousHolds()
 
 // `aLocallyConstantMapOnTheRangeOfAnInjectiveMapDescendsToALocallyConstantMap`: a locally constant map that factors through an injective map j descends along j to a locally constant map (`IsLocallyConstant.desc`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the subspace topology on the range of an injective map; std/topology/map.b4m has maps between two spaces but no subspace or injective-map descent
 
 pred aLocallyConstantMapOnTheRangeOfAnInjectiveMapDescendsToALocallyConstantMapHolds()
 
@@ -140,7 +158,7 @@ hole aMapOutOfAQuotientIsInjectiveWhenItsKernelIsTrivialOnTheQuotient cites "std
   aMapOutOfAQuotientIsInjectiveWhenItsKernelIsTrivialOnTheQuotientHolds()
 
 // `theOrderOfAnElementDividesAnIntegerExactlyWhenTheIntegerMultipleIsZero`: the additive order of an element divides n exactly when n times the element is zero (`addOrderOf_dvd_iff_zsmul_eq_zero`)
-// opaque: addOrderOf as a total function (0 for an element of infinite order); std has the relation hasOrder and no totalizing function
+// opaque: addOrderOf as a total function (0 for an element of infinite order); std/group/order.b4m has the relation hasOrder and no totalizing function
 
 pred theOrderOfAnElementDividesAnIntegerExactlyWhenTheIntegerMultipleIsZeroHolds()
 
@@ -187,7 +205,7 @@ hole anExtendedNonnegativeRealIsAtLeastTheRealExactlyWhenItsRealPartIs cites "st
   anExtendedNonnegativeRealIsAtLeastTheRealExactlyWhenItsRealPartIsHolds()
 
 // `aPredicateHoldsEventuallyAtTopExactlyWhenItHoldsBeyondSomeBound`: in a directed order, a predicate holds eventually at the top exactly when it holds at every element above some element (`Filter.eventually_atTop`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the atTop filter of a directed order; std/topology/filter.b4m has filters on the points of a topological space, none on the elements of an order
 
 pred aPredicateHoldsEventuallyAtTopExactlyWhenItHoldsBeyondSomeBoundHolds()
 
@@ -249,15 +267,31 @@ hole aLinearMapOutOfABasisTakesTheValuesOfItsConstructionData cites "std/ring/mo
   aLinearMapOutOfABasisTakesTheValuesOfItsConstructionDataHolds()
 
 // `aSumOverTwoSupportsWithEqualTermsOnTheIntersectionAreEqual`: two finite sums whose terms agree on the intersection of the supports and vanish elsewhere are equal (`Finset.sum_congr_of_eq_on_inter`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// lost: the sum is the finite sum of a commutative monoid over a finite set of elements
 
-pred aSumOverTwoSupportsWithEqualTermsOnTheIntersectionAreEqualHolds()
+macro aSumOverTwoSupportsWithEqualTermsOnTheIntersectionAreEqualHolds =
+  forall A, B: set_monoid.Set; forall f, g: set_monoid.Family;
+    set_monoid.isFinite(A) ->
+    set_monoid.isFinite(B) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, A) ->
+       (not set_monoid.member(a, B)) ->
+       set_monoid.valueAt(f, a) = set_monoid.E) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, B) ->
+       (not set_monoid.member(a, A)) ->
+       set_monoid.valueAt(g, a) = set_monoid.E) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, A) ->
+       set_monoid.member(a, B) ->
+       set_monoid.valueAt(f, a) = set_monoid.valueAt(g, a)) ->
+    set_monoid.setSum(A, f) = set_monoid.setSum(B, g)
 
 hole aSumOverTwoSupportsWithEqualTermsOnTheIntersectionAreEqual cites "std/ring/sum.b4m:aSumOverTwoSupportsWithEqualTermsOnTheIntersectionAreEqual":
   aSumOverTwoSupportsWithEqualTermsOnTheIntersectionAreEqualHolds()
 
 // `aSumOverASigmaTypeIsTheIteratedSum`: a sum over a sigma type of finite types is the iterated sum (`Fintype.sum_sigma`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: a sigma type of finite types; std/set/monoid.b4m sums over a finite set of elements and std/set/monoid/exchange.b4m exchanges two sums, with no sigma or product of index sets
 
 pred aSumOverASigmaTypeIsTheIteratedSumHolds()
 
@@ -289,7 +323,7 @@ hole theDeterminantOfABlockTriangularMatrixIsTheProductOfItsDiagonalEntries cite
   theDeterminantOfABlockTriangularMatrixIsTheProductOfItsDiagonalEntriesHolds()
 
 // `aFiniteProductIsZeroExactlyWhenSomeFactorIsZero`: a finite product in a ring with no zero divisors is zero exactly when one of its factors is (`Finset.prod_eq_zero_iff`)
-// opaque: the vocabulary of the quoted Mathlib statement
+// opaque: the finite product of a ring over a finite set; std/set/monoid.b4m sums an abstract commutative monoid, with no model at a ring's multiplication, whose zero is not the identity of the monoid
 
 pred aFiniteProductIsZeroExactlyWhenSomeFactorIsZeroHolds()
 

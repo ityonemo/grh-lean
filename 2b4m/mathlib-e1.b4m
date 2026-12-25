@@ -8,6 +8,7 @@ theory complex <<< "std/complex.b4m"
 theory modulus <<< "std/complex/modulus.b4m"
 theory finite <<< "std/set/finite.b4m"
 theory submodule <<< "std/ring/module/submodule.b4m"
+theory set_monoid <<< "std/set/monoid.b4m"
 
 sort Nat = peano.Nat
 sort Real = real.Real
@@ -195,9 +196,27 @@ hole aFinitePrimeIdealIsAboveAnIntersectionOfPrimesExactlyWhenItContainsOneOfThe
   theIdealIsPrimeInfLePrimeIdealIsPrimeProdLeMathlibFactHolds()
 
 // `Finset.sum_of_injective`: for an injective c, a sum over the image of c of a function supported there equals the sum over the source
-// opaque: Finset.sum, Function.Injective
+// lost: the sums are in one commutative monoid over finite sets of the one universe `Element`; the index types are the finite sets A and B, the injection c is injective and maps A into B, and g vanishes on the members of B outside the image of A
 
-pred theFinsetSumOfInjectiveMathlibFactHolds()
+macro theFinsetSumOfInjectiveMathlibFactHolds =
+  forall A, B: set_monoid.Set; forall c: set_monoid.Fn; forall f, g: set_monoid.Family;
+    set_monoid.isFinite(A) ->
+    set_monoid.isFinite(B) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, A) -> set_monoid.member(set_monoid.apply(c, a), B)) ->
+    (forall a, b: set_monoid.Element;
+       set_monoid.member(a, A) ->
+       set_monoid.member(b, A) ->
+       set_monoid.apply(c, a) = set_monoid.apply(c, b) ->
+       a = b) ->
+    (forall b: set_monoid.Element;
+       set_monoid.member(b, B) ->
+       (forall a: set_monoid.Element; set_monoid.member(a, A) -> set_monoid.apply(c, a) != b) ->
+       set_monoid.valueAt(g, b) = set_monoid.E) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, A) ->
+       set_monoid.valueAt(f, a) = set_monoid.valueAt(g, set_monoid.apply(c, a))) ->
+    set_monoid.setSum(A, f) = set_monoid.setSum(B, g)
 
 hole aSumOverTheImageOfAnInjectiveMapIsTheSumOverTheSourceAndAnIndicatorSumRestrictsToTheSupport cites "std/set/finite.b4m:aSumOverTheImageOfAnInjectiveMapIsTheSumOverTheSourceAndAnIndicatorSumRestrictsToTheSupport":
   theFinsetSumOfInjectiveMathlibFactHolds()

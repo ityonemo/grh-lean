@@ -2,6 +2,12 @@
 
 theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
+theory topology <<< "std/topology.b4m"
+theory collection <<< "std/collection.b4m"
+theory units <<< "std/ring/units.b4m"
+theory peano <<< "std/peano.b4m"
+theory monoid_sum <<< "std/set/monoid.b4m"
+theory real_abs_product <<< "std/real/abs/product.b4m"
 
 // `MulAction.surjective₀`: a nonzero element of a field acts surjectively on a module over the field
 // opaque: std lacks modules over a field as quantified objects
@@ -36,7 +42,7 @@ hole aMapIntoACompletionAtAnIdealOfAPrincipalIdealIsContinuousExactlyWhenItIsAtE
   aMapIntoACompletionAtAnIdealOfAPrincipalIdealIsContinuousExactlyWhenItIsAtEveryComponentHolds()
 
 // `continuous_inclusion`: the inclusion of a subset into a larger set carrying a coarser topology is continuous
-// opaque: continuity
+// opaque: the subspace topology, and two topologies on one carrier
 
 pred anInclusionOfASubringWithTheSubspaceTopologyIsContinuousHolds()
 
@@ -44,7 +50,7 @@ hole anInclusionOfASubringWithTheSubspaceTopologyIsContinuous cites "std/topolog
   anInclusionOfASubringWithTheSubspaceTopologyIsContinuousHolds()
 
 // `continuous_pi`: a map into a product of spaces is continuous exactly when every component is
-// opaque: continuity
+// opaque: the product topology on a product of spaces
 
 pred aMapIntoAProductIsContinuousExactlyWhenEachComponentIsHolds()
 
@@ -173,7 +179,7 @@ hole theRationalFieldIsDenseInTheFiniteAdeles cites "std/field/number-field/adel
   theRationalFieldIsDenseInTheFiniteAdelesHolds()
 
 // `DenseRange.comp`: the composite of a surjection-image-dense map with a continuous map has dense range
-// opaque: DenseRange
+// opaque: the range of a map, and a second topological space
 
 pred theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDenseHolds()
 
@@ -181,9 +187,12 @@ hole theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDense cites "
   theCompositionOfADenseRangeMapAndAContinuousMapOfASurjectionIsDenseHolds()
 
 // `IsUnit.mul_inv_eq_iff_eq_mul`: for a unit u, a * u⁻¹ = b exactly when a = b * u
-// opaque: std lacks IsUnit and the inverse of a unit in an arbitrary monoid
 
-pred aMultiplicativeUnitQuotientEqualsAnElementExactlyWhenTheProductIsTheOtherHolds()
+// lost: the generality of a monoid; the statement is given in a commutative ring, with the inverse of the unit named by the element v
+
+macro aMultiplicativeUnitQuotientEqualsAnElementExactlyWhenTheProductIsTheOtherHolds =
+  forall a: units.Ring; forall b: units.Ring; forall u: units.Ring; forall v: units.Ring;
+    units.mul(u, v) = units.ONE -> (units.mul(a, v) = b iff a = units.mul(b, u))
 
 hole aMultiplicativeUnitQuotientEqualsAnElementExactlyWhenTheProductIsTheOther cites "std/group/units.b4m:aMultiplicativeUnitQuotientEqualsAnElementExactlyWhenTheProductIsTheOther":
   aMultiplicativeUnitQuotientEqualsAnElementExactlyWhenTheProductIsTheOtherHolds()
@@ -197,9 +206,14 @@ hole aFubiniExchangeOfTheOrderOfIntegrationOfAnIntegrableFunction cites "std/rea
   aFubiniExchangeOfTheOrderOfIntegrationOfAnIntegrableFunctionHolds()
 
 // `Finset.prod_pos`: a finite product of positive reals is positive
-// opaque: Finset
 
-pred aFiniteProductOfPositiveRealsIsPositiveHolds()
+// lost: the product over a Finset of positive reals; the statement is the product of the first k entries of a real sequence
+
+macro aFiniteProductOfPositiveRealsIsPositiveHolds =
+  forall s: real_abs_product.Seq; forall k: real_abs_product.Nat;
+    (forall i: real_abs_product.Nat;
+       peano.lessThan(i, k) -> real.lessThan(real.ZERO, real_abs_product.at(s, i))) ->
+    real.lessThan(real.ZERO, real_abs_product.productUpTo(k, s))
 
 hole aFiniteProductOfPositiveRealsIsPositive cites "std/ring/sum.b4m:aFiniteProductOfPositiveRealsIsPositive":
   aFiniteProductOfPositiveRealsIsPositiveHolds()
@@ -341,9 +355,13 @@ hole aNonDiscreteNormedFieldHasAnElementOfNormAboveOne cites "std/real/normed.b4
   aNonDiscreteNormedFieldHasAnElementOfNormAboveOneHolds()
 
 // `isOpen_iUnion`: an indexed union of open sets is open
-// opaque: IsOpen
 
-pred aUnionOfOpenSetsIsOpenHolds()
+// lost: an indexed family of sets is the collection of its members; the statement is for a collection of open sets, in the one topological space of std
+
+macro aUnionOfOpenSetsIsOpenHolds =
+  forall x: collection.Collection;
+    (forall a: topology.Set; collection.inCollection(a, x) -> topology.isOpen(a)) ->
+    topology.isOpen(collection.bigUnion(x))
 
 hole aUnionOfOpenSetsIsOpen cites "std/topology/basic.b4m:aUnionOfOpenSetsIsOpen":
   aUnionOfOpenSetsIsOpenHolds()
@@ -369,7 +387,7 @@ hole theSquareRootOfANonnegativeNumberIsBoundedByTheNumberExactlyWhenTheSquareIs
   theSquareRootOfANonnegativeNumberIsBoundedByTheNumberExactlyWhenTheSquareIsBoundedHolds()
 
 // `Finset.prod_le_prod_of_subset_of_le_one₀`: a product over a subset of factors in [0,1] is at least the product over the superset
-// opaque: Finset
+// opaque: a finite product of reals over a subset of an index set (std has the product of the first k entries of a sequence, and the sum of a finite set only in a commutative monoid)
 
 pred aFiniteProductOfNonnegativeTermsBoundedByOneOnASubsetIsMonotoneHolds()
 
@@ -393,17 +411,36 @@ hole anOffDiagonalEntryOfTheIdentityMatrixIsZero cites "std/matrix.b4m:anOffDiag
   anOffDiagonalEntryOfTheIdentityMatrixIsZeroHolds()
 
 // `Fintype.sum_eq_add`: a function on a finite type vanishing off two points has sum the sum of its values at those points
-// opaque: Fintype.sum
 
-pred aSumOverATypeWithTwoMarkedPointsIsTheSumOfTheTwoTermsHolds()
+// lost: the type and its Fintype instance; a finite set of indices of a commutative monoid, with the sum stated as the relation hasSetSum; the additive and the multiplicative sum are two models of the monoid
+
+macro aSumOverATypeWithTwoMarkedPointsIsTheSumOfTheTwoTermsHolds =
+  forall f: monoid_sum.Family; forall A: monoid_sum.Set; forall a: monoid_sum.Element;
+  forall b: monoid_sum.Element;
+    a != b ->
+    monoid_sum.member(a, A) ->
+    monoid_sum.member(b, A) ->
+    (forall x: monoid_sum.Element;
+       monoid_sum.member(x, A) -> x != a -> x != b -> monoid_sum.valueAt(f, x) = monoid_sum.E) ->
+    monoid_sum.isFinite(A) ->
+    monoid_sum.hasSetSum(A, f, monoid_sum.op(monoid_sum.valueAt(f, a), monoid_sum.valueAt(f, b)))
 
 hole aSumOverATypeWithTwoMarkedPointsIsTheSumOfTheTwoTerms cites "std/ring/sum.b4m:aSumOverATypeWithTwoMarkedPointsIsTheSumOfTheTwoTerms":
   aSumOverATypeWithTwoMarkedPointsIsTheSumOfTheTwoTermsHolds()
 
 // `Finset.sum_add_distrib`: a finite sum of sums is the sum of the sums
-// opaque: Finset.sum
 
-pred aFiniteSumOfSumsIsTheSumOfTheSumsHolds()
+// lost: the generality of a Finset sum in an additive commutative monoid; the sum is the relation hasSetSum of a commutative monoid, with the family of sums given pointwise
+
+macro aFiniteSumOfSumsIsTheSumOfTheSumsHolds =
+  forall f: monoid_sum.Family; forall g: monoid_sum.Family; forall h: monoid_sum.Family;
+  forall A: monoid_sum.Set; forall s: monoid_sum.Monoid; forall t: monoid_sum.Monoid;
+    (forall x: monoid_sum.Element;
+       monoid_sum.valueAt(h, x) =
+         monoid_sum.op(monoid_sum.valueAt(f, x), monoid_sum.valueAt(g, x))) ->
+    monoid_sum.hasSetSum(A, f, s) ->
+    monoid_sum.hasSetSum(A, g, t) ->
+    monoid_sum.hasSetSum(A, h, monoid_sum.op(s, t))
 
 hole aFiniteSumOfSumsIsTheSumOfTheSums cites "std/ring/sum.b4m:aFiniteSumOfSumsIsTheSumOfTheSums":
   aFiniteSumOfSumsIsTheSumOfTheSumsHolds()
@@ -465,9 +502,14 @@ hole aRepresentativeOfAQuotientClassIsInTheClass cites "std/group/subgroup.b4m:a
   aRepresentativeOfAQuotientClassIsInTheClassHolds()
 
 // `Finset.sum_pair`: the sum over a two-element set is the sum of the two terms
-// opaque: Finset
 
-pred aSumOverATwoElementSetIsTheSumOfTheTwoTermsHolds()
+// lost: the generality of a monoid with the commutative-monoid law; the sum is stated for a commutative monoid, which both the additive and the multiplicative sum are models of, and as the relation hasSetSum
+
+macro aSumOverATwoElementSetIsTheSumOfTheTwoTermsHolds =
+  forall f: monoid_sum.Family; forall a: monoid_sum.Element; forall b: monoid_sum.Element;
+    a != b ->
+    monoid_sum.hasSetSum(monoid_sum.union(monoid_sum.singleton(a), monoid_sum.singleton(b)), f,
+      monoid_sum.op(monoid_sum.valueAt(f, a), monoid_sum.valueAt(f, b)))
 
 hole aSumOverATwoElementSetIsTheSumOfTheTwoTerms cites "std/ring/sum.b4m:aSumOverATwoElementSetIsTheSumOfTheTwoTerms":
   aSumOverATwoElementSetIsTheSumOfTheTwoTermsHolds()
@@ -481,9 +523,14 @@ hole theNormOfAGaloisExtensionIsTheProductOverTheAutomorphisms cites "std/field/
   theNormOfAGaloisExtensionIsTheProductOverTheAutomorphismsHolds()
 
 // `Finset.prod_pair`: the product over a two-element set is the product of the two terms
-// opaque: Finset
 
-pred aProductOverATwoElementSetIsTheProductOfTheTwoTermsHolds()
+// lost: the generality of a monoid with the commutative-monoid law; the sum is stated for a commutative monoid, which both the additive and the multiplicative sum are models of, and as the relation hasSetSum
+
+macro aProductOverATwoElementSetIsTheProductOfTheTwoTermsHolds =
+  forall f: monoid_sum.Family; forall a: monoid_sum.Element; forall b: monoid_sum.Element;
+    a != b ->
+    monoid_sum.hasSetSum(monoid_sum.union(monoid_sum.singleton(a), monoid_sum.singleton(b)), f,
+      monoid_sum.op(monoid_sum.valueAt(f, a), monoid_sum.valueAt(f, b)))
 
 hole aProductOverATwoElementSetIsTheProductOfTheTwoTerms cites "std/ring/sum.b4m:aProductOverATwoElementSetIsTheProductOfTheTwoTerms":
   aProductOverATwoElementSetIsTheProductOfTheTwoTermsHolds()

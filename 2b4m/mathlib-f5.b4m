@@ -3,6 +3,11 @@
 theory peano <<< "std/peano.b4m"
 theory real <<< "std/real.b4m"
 theory complex <<< "std/complex.b4m"
+theory set_monoid <<< "std/set/monoid.b4m"
+theory module <<< "std/ring/module.b4m"
+theory submodule_lattice <<< "std/ring/module/submodule-lattice.b4m"
+theory group_order <<< "std/group/order.b4m"
+theory complex_root <<< "std/complex/root-of-unity.b4m"
 
 // `MeasureTheory.integral_mconv`: the Bochner integral of a function integrable against a convolution of measures is the iterated integral
 // opaque: MeasureTheory.integral_mconv
@@ -13,9 +18,14 @@ hole theBochnerIntegralAgainstAConvolutionOfMeasuresIsTheIteratedBochnerIntegral
   theBochnerIntegralAgainstAConvolutionOfMeasuresIsTheIteratedBochnerIntegralHolds()
 
 // `Finset.prod_congr`: a finite product over a finset of two families that agree at every index of the finset is the same
-// opaque: Finset.prod_congr
+// lost: the product is the combination of one commutative monoid over a finite set of the one universe `Element`, so an indexed family is a `Family`
 
-pred aFiniteProductOfFactorsThatAgreeAtEveryIndexIsTheSameHolds()
+macro aFiniteProductOfFactorsThatAgreeAtEveryIndexIsTheSameHolds =
+  forall A: set_monoid.Set; forall f, g: set_monoid.Family;
+    set_monoid.isFinite(A) ->
+    (forall a: set_monoid.Element;
+       set_monoid.member(a, A) -> set_monoid.valueAt(f, a) = set_monoid.valueAt(g, a)) ->
+    set_monoid.setSum(A, f) = set_monoid.setSum(A, g)
 
 hole aFiniteProductOfFactorsThatAgreeAtEveryIndexIsTheSame cites "std/monoid/product.b4m:aFiniteProductOfFactorsThatAgreeAtEveryIndexIsTheSame":
   aFiniteProductOfFactorsThatAgreeAtEveryIndexIsTheSameHolds()
@@ -78,9 +88,16 @@ hole aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAny
   aCyclicQuotientOfTheUnitGroupOfAFiniteFieldHasAMultiplicativeCharacterOfAnyOrderDividingItsOrderHolds()
 
 // `orderOf_pow`, `orderOf_dvd_iff_pow_eq_one`: the order of a power of an element and the order divisibility criterion
-// opaque: orderOf as a total function (0 for an element of infinite order); std has the relation hasOrder and no totalizing function
+// lost: the group is the one ambient group of std/group.b4m, the element has an order n (a finite order) given by the relation `hasOrder` in place of the total `orderOf`, the exponents are integers, and the order of the power is the m with n = gcd(k, n) * m
 
-pred anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds()
+macro anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds =
+  forall g: group_order.Group; forall n: group_order.Int;
+    group_order.hasOrder(g, n) ->
+    ((forall e: group_order.Int;
+        group_order.power(g, e) = group_order.E iff group_order.divides(n, e)) and
+     (forall k: group_order.Int; exists m: group_order.Int;
+        n = group_order.mul(group_order.gcd(k, n), m) and
+        group_order.hasOrder(group_order.power(g, k), m)))
 
 hole anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotient cites "std/group/order.b4m:anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotient":
   anElementOfAGroupHasOrderDividingNExactlyWhenItsNthPowerIsTheIdentityAndThePowerOfAnElementHasOrderTheQuotientHolds()
@@ -120,9 +137,15 @@ hole everyAutomorphismOfAFiniteFieldIsAPowerOfTheFrobeniusAndACyclotomicRootIsDe
   everyAutomorphismOfAFiniteFieldIsAPowerOfTheFrobeniusAndACyclotomicRootIsDeterminedByItsMinimalPolynomialRootsHolds()
 
 // `Finset.sum_eq_single`: a finite sum in which every term but one vanishes is that term
-// opaque: Finset.sum_eq_single
+// lost: the sum is the combination of one commutative monoid over a finite set of the one universe `Element`, so an indexed family is a `Family`; the exceptional index is a member of the set
 
-pred aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds()
+macro aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds =
+  forall A: set_monoid.Set; forall f: set_monoid.Family; forall a: set_monoid.Element;
+    set_monoid.isFinite(A) ->
+    set_monoid.member(a, A) ->
+    (forall b: set_monoid.Element;
+       set_monoid.member(b, A) -> b != a -> set_monoid.valueAt(f, b) = set_monoid.E) ->
+    set_monoid.setSum(A, f) = set_monoid.valueAt(f, a)
 
 hole aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTerm cites "std/matrix.b4m:aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTerm":
   aSumOverAnIndexSetWithAllTermsButOneZeroIsThatTermHolds()
@@ -160,9 +183,17 @@ hole aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesIn
   aNonzeroIdealOfADedekindDomainHasFinitelyManyPrimeFactorsAndAnElementLiesInAnIdealExactlyWhenTheIdealDividesItsPrincipalIdealHolds()
 
 // `Submodule.sum_mem`, `Submodule.smul_mem`: a submodule is closed under finite sums and under scalar multiplication by ring elements
-// opaque: a submodule as a quantified object; std/ring/module/submodule.b4m has one fixed predicate inSubmodule with closure as axioms
+// lost: the module is the one ambient module of std/ring/module.b4m; a finite sum of members is a combination of a listing of members, a plain sum being the combination with every coefficient one
 
-pred aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
+macro aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds =
+  forall A: submodule_lattice.Submodule;
+    (forall a: module.Scalar; forall v: module.Module;
+       submodule_lattice.inSubmodule(v, A) ->
+       submodule_lattice.inSubmodule(module.scale(a, v), A)) and
+    (forall coefficients: module.ScalarSeq; forall s: module.ModuleSeq; forall k: peano.Nat;
+       (forall i: peano.Nat;
+          peano.lessThan(i, k) -> submodule_lattice.inSubmodule(module.atModuleSeq(s, i), A)) ->
+       submodule_lattice.inSubmodule(module.combination(coefficients, s, k), A))
 
 hole aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiples cites "std/ring/module.b4m:aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiples":
   aSubmoduleIsClosedUnderFiniteSumsAndScalarMultiplesHolds()
@@ -184,7 +215,7 @@ hole theConjugateTransposeOfAProductIsTheReversedProductOfConjugateTransposesAnd
   theConjugateTransposeOfAProductIsTheReversedProductOfConjugateTransposesAndAMatrixWithAMultiplicativeInverseIsInvertibleHolds()
 
 // `Subgroup.index_ker`, `MonoidHom.range_eq_top`: the index of the kernel of a group homomorphism is the cardinality of its range, and a surjective homomorphism has full range
-// opaque: Subgroup.index, ker and the cardinality of a range; std has no index of a subgroup and no homomorphism as an object
+// opaque: a homomorphism as an object with its kernel and the cardinality of its range (std/group/index.b4m has the index of the one module-level subgroup as `hasIndex`, and std/group/homomorphism.b4m fixes one homomorphism)
 
 pred theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds()
 
@@ -192,9 +223,20 @@ hole theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImage cites "std/group/sub
   theIndexOfTheKernelOfAHomomorphismIsTheOrderOfItsImageHolds()
 
 // `IsPrimitiveRoot.zpow_eq_one_iff_dvd`, `zpow_natCast`, `zpow_sub₀`: an integer power of a primitive root of unity is one exactly when the order divides the exponent, and integer powers of a nonzero element satisfy the natural-cast and subtraction rules
-// opaque: IsPrimitiveRoot.zpow_eq_one_iff_dvd, zpow_natCast, zpow_sub₀
+// lost: the primitive root is in ℂ*, and subtraction of exponents is stated multiplicatively as a^(m-n) * a^n = a^m
 
-pred aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersComposeHolds()
+macro aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersComposeHolds =
+  (forall z: complex_root.CStar; forall n: complex_root.Int;
+     complex_root.isPrimitiveRoot(z, n) ->
+     forall e: complex_root.Int;
+       (complex_root.power(z, e) = complex_root.ONE iff complex_root.dividesInt(n, e))) and
+  (forall a: complex.Complex;
+     complex.nonzero(a) ->
+     ((forall n: complex_root.Nat;
+         complex_root.powerAtNatural(a, n) = complex_root.power(a, complex_root.toInt(n))) and
+      (forall m, n: complex_root.Int;
+         complex.mul(complex_root.power(a, complex_root.subInt(m, n)), complex_root.power(a, n)) =
+           complex_root.power(a, m))))
 
 hole aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersCompose cites "std/field/units.b4m:aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersCompose":
   aPowerOfAPrimitiveRootOfUnityIsOneExactlyWhenTheExponentIsDivisibleByTheOrderAndIntegerPowersComposeHolds()

@@ -13,6 +13,11 @@ theory exp <<< "std/complex/exp.b4m"
 theory scaling <<< "std/real/scaling.b4m"
 theory complex_series <<< "std/complex/sequence/series.b4m"
 theory real_series <<< "std/real/sequence/series.b4m"
+theory topology <<< "std/topology.b4m"
+theory compact <<< "std/topology/compact.b4m"
+theory divisibility <<< "std/ring/commutative/divisibility.b4m"
+theory group_order <<< "std/group/order.b4m"
+theory lagrange <<< "std/group/lagrange.b4m"
 
 // `InfiniteGalois.fixingSubgroup_fixedField`: for a Galois extension of fields, a closed subgroup of the Galois group is the subgroup fixing its fixed field
 // opaque: Subgroup
@@ -31,7 +36,7 @@ hole theAlgebraEndomorphismsOfANormalExtensionAreItsAutomorphisms cites "std/fie
   theAlgebraEndomorphismsOfANormalExtensionAreItsAutomorphismsHolds()
 
 // `Continuous.isClosedEmbedding, IsClosedEmbedding.continuous_iff, IsCompact.isClosed`: a continuous injection from a compact space to a Hausdorff space is a closed embedding, a map into the domain of an embedding is continuous exactly when the composite is, and the range of a continuous map from a compact space is closed
-// opaque: continuity, Continuous.isClosedEmbedding, IsClosedEmbedding.continuous_iff, IsCompact.isClosed
+// opaque: a compact source and a Hausdorff target for one map (std/topology/map.b4m has maps between two spaces but compactness and separation are of the source only), and closed embeddings
 
 pred aContinuousInjectionOfACompactSpaceIntoAHausdorffSpaceIsAClosedEmbeddingHolds()
 
@@ -79,7 +84,7 @@ hole aFiniteDimensionalSpaceOverACompleteValuedFieldIsComplete cites "std/padic.
   aFiniteDimensionalSpaceOverACompleteValuedFieldIsCompleteHolds()
 
 // `uniformContinuous_uniformly_extend, DenseRange.extend, extendRingHom`: a uniformly continuous ring homomorphism defined on a dense subring of a complete target extends to a continuous ring homomorphism of the completion
-// opaque: continuity, RingHom, DenseRange.extend
+// opaque: uniform spaces, completions and dense subrings (std/topology.b4m has density and continuity but no uniform structure)
 
 pred aUniformlyContinuousRingMapOnADenseSubringExtendsToTheCompletionHolds()
 
@@ -87,9 +92,14 @@ hole aUniformlyContinuousRingMapOnADenseSubringExtendsToTheCompletion cites "std
   aUniformlyContinuousRingMapOnADenseSubringExtendsToTheCompletionHolds()
 
 // `isClosed_property`: a property that holds on a dense range with closed preimage holds everywhere
-// opaque: the vocabulary of the quoted Lean statement
+// lost: the space is the one ambient topological space of std/topology.b4m, the closed preimage of the property is a closed set, and the dense range is a dense set
 
-pred aPropertyHoldingOnADenseSubsetOfAClosedSetHoldsOnTheWholeClosedSetHolds()
+macro aPropertyHoldingOnADenseSubsetOfAClosedSetHoldsOnTheWholeClosedSetHolds =
+  forall DenseSet, ClosedSet: topology.Set;
+    topology.isDense(DenseSet) ->
+    topology.isClosed(ClosedSet) ->
+    topology.subset(DenseSet, ClosedSet) ->
+    forall a: topology.Element; topology.member(a, ClosedSet)
 
 hole aPropertyHoldingOnADenseSubsetOfAClosedSetHoldsOnTheWholeClosedSet cites "std/topology/dense.b4m:aPropertyHoldingOnADenseSubsetOfAClosedSetHoldsOnTheWholeClosedSet":
   aPropertyHoldingOnADenseSubsetOfAClosedSetHoldsOnTheWholeClosedSetHolds()
@@ -175,17 +185,32 @@ hole theValuationOfADifferenceWithTheLargerTermIsTheLargerValue cites "std/field
   theValuationOfADifferenceWithTheLargerTermIsTheLargerValueHolds()
 
 // `zmultiplesHom_ker_eq, Int.mem_zmultiples_iff, addOrderOf`: the kernel of the map n to n times r is the integer multiples of the additive order of r
-// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; additive order of an element of an arbitrary additive group
+// lost: the group is the one ambient group of std/group.b4m, written multiplicatively, and the additive order is the relation `hasOrder` for an element of finite order, an element with no finite order having only the exponent zero in its kernel
 
-pred theKernelOfTheMapFromTheIntegersByAnElementIsTheMultiplesOfItsOrderHolds()
+macro theKernelOfTheMapFromTheIntegersByAnElementIsTheMultiplesOfItsOrderHolds =
+  forall g: group_order.Group;
+    (forall n: group_order.Int;
+       group_order.hasOrder(g, n) ->
+       forall e: group_order.Int;
+         (group_order.power(g, e) = group_order.E iff group_order.divides(n, e))) and
+    ((not group_order.hasFiniteOrder(g)) ->
+     forall e: group_order.Int; group_order.power(g, e) = group_order.E -> e = group_order.ZERO)
 
 hole theKernelOfTheMapFromTheIntegersByAnElementIsTheMultiplesOfItsOrder cites "std/group/cyclic.b4m:theKernelOfTheMapFromTheIntegersByAnElementIsTheMultiplesOfItsOrder":
   theKernelOfTheMapFromTheIntegersByAnElementIsTheMultiplesOfItsOrderHolds()
 
 // `Continuous.equalizer, DenseRange.equalizer`: two continuous maps into a Hausdorff space that agree on a dense subset are equal
-// opaque: continuity, Continuous.equalizer, DenseRange.equalizer
+// lost: the maps are self-maps of the one ambient topological space of std/topology.b4m, which is Hausdorff, and equality of maps is equality at every point
 
-pred twoContinuousMapsAgreeingOnADenseSubsetAreEqualHolds()
+macro twoContinuousMapsAgreeingOnADenseSubsetAreEqualHolds =
+  topology.isHausdorff() ->
+  forall f, g: topology.Fn; forall DenseSet: topology.Set;
+    topology.isContinuous(f) ->
+    topology.isContinuous(g) ->
+    topology.isDense(DenseSet) ->
+    (forall a: topology.Element;
+       topology.member(a, DenseSet) -> topology.apply(f, a) = topology.apply(g, a)) ->
+    forall a: topology.Element; topology.apply(f, a) = topology.apply(g, a)
 
 hole twoContinuousMapsAgreeingOnADenseSubsetAreEqual cites "std/topology/dense.b4m:twoContinuousMapsAgreeingOnADenseSubsetAreEqual":
   twoContinuousMapsAgreeingOnADenseSubsetAreEqualHolds()
@@ -215,7 +240,7 @@ hole aFractionFieldElementIsAQuotientOfIntegersWithNonzeroDenominator cites "std
   aFractionFieldElementIsAQuotientOfIntegersWithNonzeroDenominatorHolds()
 
 // `IsCompact.relIndex_ne_zero, Subgroup.relIndex_mul_index, Subgroup.index_comap`: a compact subgroup of a topological group has finite relative index in every open subgroup, and indices multiply along a chain
-// opaque: Subgroup, IsCompact.relIndex_ne_zero, Subgroup.index_comap, Subgroup.relIndex_mul_index
+// opaque: a topological group (a group carrying a compatible topology) and the relative index of two subgroups (std/group/index.b4m has the index of one subgroup in a listed group)
 
 pred aCompactSubgroupHasFiniteRelativeIndexInAnOpenSubgroupHolds()
 
@@ -287,9 +312,11 @@ hole aHomomorphismTrivialOnASubgroupFactorsThroughTheQuotient cites "std/group/f
   aHomomorphismTrivialOnASubgroupFactorsThroughTheQuotientHolds()
 
 // `isOfFinOrder_of_finite`: an element of a finite group has finite order
-// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; finiteness of a group
+// lost: the group is the one ambient group of std/group.b4m, and a finite group is one whose elements a listing without repetition covers
 
-pred everyElementOfAFiniteGroupHasFiniteOrderHolds()
+macro everyElementOfAFiniteGroupHasFiniteOrderHolds =
+  forall s: lagrange.Seq; forall n: lagrange.Nat;
+    lagrange.listsTheGroup(s, n) -> forall g: group_order.Group; group_order.hasFiniteOrder(g)
 
 hole everyElementOfAFiniteGroupHasFiniteOrder cites "std/group/order.b4m:everyElementOfAFiniteGroupHasFiniteOrder":
   everyElementOfAFiniteGroupHasFiniteOrderHolds()
@@ -441,9 +468,14 @@ hole theAbsoluteNormOfAPrimeAboveIsThePowerOfTheNormBelowByTheInertiaDegree cite
   theAbsoluteNormOfAPrimeAboveIsThePowerOfTheNormBelowByTheInertiaDegreeHolds()
 
 // `IsCompact.elim_finite_subcover, IsCompact.diff`: a compact set minus an open set is covered by finitely many sets of any open cover of the difference
-// opaque: IsCompact.diff, IsCompact.elim_finite_subcover
+// lost: the space is the one ambient topological space of std/topology.b4m, the difference is the meet with the complement, and the cover is a `Collection` of open sets
 
-pred aCompactSetMinusAnOpenSetIsCoveredByFinitelyManyMembersOfAnOpenCoverHolds()
+macro aCompactSetMinusAnOpenSetIsCoveredByFinitelyManyMembersOfAnOpenCoverHolds =
+  forall CompactSet, OpenSet: topology.Set; forall X: compact.Collection;
+    compact.isCompact(CompactSet) ->
+    topology.isOpen(OpenSet) ->
+    compact.isOpenCover(X, topology.intersection(CompactSet, topology.complement(OpenSet))) ->
+    compact.hasFiniteSubcover(X, topology.intersection(CompactSet, topology.complement(OpenSet)))
 
 hole aCompactSetMinusAnOpenSetIsCoveredByFinitelyManyMembersOfAnOpenCover cites "std/topology/compact.b4m:aCompactSetMinusAnOpenSetIsCoveredByFinitelyManyMembersOfAnOpenCover":
   aCompactSetMinusAnOpenSetIsCoveredByFinitelyManyMembersOfAnOpenCoverHolds()
@@ -457,7 +489,7 @@ hole leftMultiplicationInATopologicalGroupIsAnOpenMap cites "std/topology/group.
   leftMultiplicationInATopologicalGroupIsAnOpenMapHolds()
 
 // `Continuous.isOpen_mulSupport`: the set where a continuous map into a discrete group differs from one is open
-// opaque: continuity, Continuous.isOpen_mulSupport
+// opaque: a discrete topological group (std/topology/map.b4m has continuous maps between spaces, with no group structure on the target)
 
 pred theSupportOfAContinuousMapToADiscreteGroupIsOpenHolds()
 
@@ -532,7 +564,7 @@ proof
 qed
 
 // `Set.Finite.star, Filter.eventually_and, Filter.eventually_cofinite`: the image of a finite set under an involution is finite, and a property holds cofinitely often exactly when its failure set is finite
-// opaque: Filter, Set, Filter.eventually_and, Filter.eventually_cofinite, Set.Finite.star
+// opaque: the cofinite filter on an arbitrary type and the image of a finite set under an involution (std/topology/filter.b4m has filters on the ambient space and no cofinite filter)
 
 pred aFiniteSetAndItsImageUnderAnInvolutionAreFiniteAndAComplementOfAFiniteSetIsCofiniteHolds()
 
@@ -548,9 +580,12 @@ hole theUnitCoefficientOfANonzeroPadicIntegerDividesItsValuationPart cites "std/
   theUnitCoefficientOfANonzeroPadicIntegerDividesItsValuationPartHolds()
 
 // `sub_dvd_pow_sub_pow`: x - y divides x^n - y^n in a commutative ring
-// opaque: std theories fix one ambient structure (group, ring, module, monoid, homomorphism); there is no quantification over structures or their maps; arbitrary commutative ring
+// lost: the ring is the one ambient commutative ring of std/ring/commutative/divisibility.b4m, and the exponent is a natural number
 
-pred aDifferenceDividesTheDifferenceOfPowersHolds()
+macro aDifferenceDividesTheDifferenceOfPowersHolds =
+  forall a, b: divisibility.Ring; forall n: divisibility.Nat;
+    divisibility.divides(divisibility.sub(a, b),
+      divisibility.sub(divisibility.power(a, n), divisibility.power(b, n)))
 
 hole aDifferenceDividesTheDifferenceOfPowers cites "std/ring/commutative.b4m:aDifferenceDividesTheDifferenceOfPowers":
   aDifferenceDividesTheDifferenceOfPowersHolds()
